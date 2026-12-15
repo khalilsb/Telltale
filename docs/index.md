@@ -28,7 +28,7 @@ flowchart LR
         D["Compressible flow<br/>without a body"]
     end
     subgraph Planned
-        E["Comparison with<br/>a panel method"]
+        E["Compressible flow<br/>around a body"]
         F["Comparison with<br/>experiments"]
         G["Adaptive grid"]
         H["Predicted transition"]

@@ -94,6 +94,26 @@ The moment is taken about the quarter chord and is positive nose down.
 Move the grid before you trust a number ([how](results.md#how-much-should-i-trust-it)). For NACA
 0012 that changes lift and peak pressure more than the choice of panels does.
 
+## NACA 0012 against the panel method
+
+The [panel method](../theory/09-verification.md#an-independent-panel-method) gives an independent
+answer for any section. It was first checked on exact flows. Here both methods get the same
+imported NACA 0012:
+
+![NACA 0012 pressure, its difference and its convergence](../figures/naca0012-panel.png)
+
+| 320 × 320, three grid positions | 4° | 8° |
+|---|---:|---:|
+| Lift coefficient, panel method | 0.4826 | 0.9629 |
+| Lift, largest difference | 0.09% | 0.08% |
+| Pressure coefficient, RMS difference, 2 to 95% chord | 0.0013 | 0.0024 |
+| Lowest pressure coefficient, panel method | −1.538 | −4.266 |
+| Lowest pressure coefficient, largest difference | 0.4% | 2.6% |
+
+The suction peak is the hardest part. At 8° it lies within one nose radius of the leading edge,
+which is two cells on this grid. The difference there falls at about first order: 4.5% at 160²,
+0.8% at 640². Use a finer grid or a smaller box when the peak matters.
+
 ## Add boundary layers
 
 Add this to the case file for a one-way run:
@@ -136,5 +156,4 @@ can too.
   NACA 6412 are refused with a message that says where they cross it.
 - Only four-digit NACA sections are built in. Use a file for others.
 - Coupled runs, `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil.
-- NACA sections have not yet been compared with another solver or with experiments
-  ([issue 8](https://github.com/khalilsb/Telltale/issues/8)).
+- NACA sections have been compared with a panel method, not with experiments.
