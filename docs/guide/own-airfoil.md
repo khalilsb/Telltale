@@ -52,8 +52,8 @@ json.dump(case, open("my-airfoil.json", "w"), indent=2)
 .\build\msvc\Release\aero-solve.exe --case my-airfoil.json --out build/my-airfoil
 ```
 
-`center` places the origin of your points on the grid. Keep that origin inside the airfoil,
-because the outer boundary expands the flow around it.
+`center` places the origin of your points in the box. With points from 0 at the nose to 1 at
+the tail, set it to `[-0.5, 0]` to keep the airfoil in the middle.
 
 Use `"farfield": "free_air"`. With `uniform_plus_circulation` the lift in this box would be
 about 7% too low ([chapter 3](../theory/03-lift.md#outer-boundary-for-free-air)).

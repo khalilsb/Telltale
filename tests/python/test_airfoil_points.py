@@ -18,10 +18,10 @@ def points(per_side=64, chord=4.):
     return upper+[[x, -y] for x, y in upper[-2:0:-1]]
 
 
-def run(tmp_path, pts, **domain):
+def run(tmp_path, pts, center=None, **domain):
     case = json.loads((ROOT/"examples/airfoil.json").read_text(encoding="utf-8"))
     del case["boundary_layer"]
-    case["geometry"] = dict(kind="airfoil_points", center=[0, 0], points=pts, wall_tag="wall")
+    case["geometry"] = dict(kind="airfoil_points", center=center or [0, 0], points=pts, wall_tag="wall")
     case["grid"]["cells"] = [100, 100]
     case["domain"].update(dict(farfield="free_air"), **domain)
     config, out = tmp_path/"case.json", tmp_path/"out"
@@ -82,3 +82,15 @@ def test_layers_on_points_match_the_mapped_airfoil(tmp_path):
         loads[name] = json.loads((out/"result.json").read_text(encoding="utf-8"))["coefficients"]
     assert loads["points"]["lift"] == pytest.approx(loads["map"]["lift"], rel=1e-3)
     assert loads["points"]["drag_wake_momentum"] == pytest.approx(loads["map"]["drag_wake_momentum"], rel=1e-4)
+
+
+def test_origin_of_the_points_does_not_matter(tmp_path):
+    """Coordinate files put the origin at the nose. The same layout must give the same lift."""
+    circulation = []
+    for shift in (0., 2., -2.):
+        pts = [[x+shift, y] for x, y in points()]
+        (tmp_path/str(shift)).mkdir()
+        proc, out = run(tmp_path/str(shift), pts, center=[-shift, 0])
+        assert proc.returncode == 0, proc.stderr
+        circulation.append(json.loads((out/"diagnostics.json").read_text(encoding="utf-8"))["circulation"])
+    assert circulation[1:] == pytest.approx(circulation[:1]*2, rel=1e-6)

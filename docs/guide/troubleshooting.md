@@ -34,7 +34,7 @@ flowchart TD
 | `basis or combined flow above tolerance` | The linear solve ran out of iterations. Raise `max_iterations`. A 320 × 320 grid needs about 750. |
 | `two fluid intervals on one face: refine or shift the grid` | The body splits one cell face. Change `translation_fraction` slightly or refine. |
 | `isolated cut fragment`, `unresolved airfoil slice` | The grid is too coarse for the shape. Refine it. |
-| `far field did not settle` | Lower `solver.nonlinear_tolerance`, or put the origin of the points inside the airfoil. |
+| `far field did not settle` | Lower `solver.nonlinear_tolerance`, or make the box larger. |
 | `singular Kutta response` | Check that the domain extends several chords and that the cut angle is sensible. |
 
 ## Boundary layer

@@ -11,7 +11,6 @@
 #include <iostream>
 #include <map>
 #include <numbers>
-#include <sstream>
 #include <stdexcept>
 #include <string_view>
 
@@ -225,9 +224,12 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     std::ofstream surface(out/"surface.csv");
     surface.exceptions(std::ios::badbit|std::ios::failbit);
     surface << "side,x,y,theta_rad,tangential_speed,cp,analytic_cp\n" << std::setprecision(17);
-    for(const auto& p:res.surface) surface << (p.theta<std::numbers::pi?"upper":"lower") << ','
-        << p.position[0] << ',' << p.position[1] << ',' << p.theta << ',' << p.ut << ','
-        << p.cp << ',' << (mapped ? (std::ostringstream{} << std::setprecision(17) << p.exact_cp).str() : "") << '\n';
+    for(const auto& p:res.surface) {
+        surface << (p.theta<std::numbers::pi?"upper":"lower") << ',' << p.position[0] << ','
+                << p.position[1] << ',' << p.theta << ',' << p.ut << ',' << p.cp << ',';
+        if(mapped) surface << p.exact_cp; // no exact flow for points
+        surface << '\n';
+    }
     surface.close();
     if(export_field) write_field(out,field,res);
     if(!res.wake_stations.empty()) {

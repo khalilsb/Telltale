@@ -152,7 +152,8 @@ $$
 +\mathrm{Re}\sum_{n=1}^{6}c_n\left(\frac Lz\right)^n .
 $$
 
-$q$ is the net volume flux leaving the wall and wake. It is zero unless wall or wake speeds
+Here $z$ is measured from mid-chord on the chord line, for any origin of the points. $q$ is
+the net volume flux leaving the wall and wake. It is zero unless wall or wake speeds
 are prescribed. The option `uniform_plus_circulation` keeps only the first two terms. It
 leaves out the displacement of the body itself, which is the $n=1$ term.
 

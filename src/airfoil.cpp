@@ -78,9 +78,10 @@ Section point_section(const std::vector<Point>& points) {
 struct Multipoles {
     static constexpr int order=6;
     double length=1.,source=0.;
+    Z centre=0.;
     std::array<Z,order> c{};
     double operator()(Z z) const {
-        const Z r=length/z;
+        const Z r=length/(z-centre);
         Z sum=0.;
         for(int n=order;n-->0;) sum=(sum+c[n])*r;
         return sum.real()-source*std::log(std::abs(r))/tau;
@@ -106,14 +107,15 @@ SolidInterval intersect_line(const std::vector<Segment>& panels,double line,bool
     return {std::min(crossings[0],crossings[1]),std::max(crossings[0],crossings[1])};
 }
 // Potential basis for the remote boundary and the optional exact-field replay.
-std::array<double,2> potential_basis(Z z,const Airfoil& c,bool analytic) {
+// The vortex sits at `vortex`, on the chord line. Analytic fields ignore it.
+std::array<double,2> potential_basis(Z z,const Airfoil& c,bool analytic,Z vortex=0.) {
     Z q=z/(2*c.scale), root=std::sqrt(q*q-1.);
     Z w1=q+root+c.offset,w2=q-root+c.offset;
     Z w=std::abs(w1)>std::abs(w2)?w1:w2;
     Z field=analytic ? c.scale*(w*std::polar(1.,-c.alpha)
                     +std::pow(1+c.offset,2)*std::polar(1.,c.alpha)/w)
                     : z*std::polar(1.,-c.alpha);
-    double angle=std::arg(analytic?w:z);
+    double angle=std::arg(analytic?w:z-vortex);
     if(angle<0) angle+=tau;
     return {c.speed*field.real(),0.5-angle/tau};
 }
@@ -592,6 +594,9 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
     const Section section=mapped ? joukowski_section(c) : point_section(c.points);
     const auto& panels=section.panels;
     const double te=section.te,le=section.le;
+    // Far-field terms are centred on the chord. The Joukowski airfoil keeps
+    // its own origin, so its outputs do not change.
+    const Z far_centre=mapped ? 0. : Z((le+te)/2,0.);
     for(const auto& panel:panels) {
         const Z b=panel.b;
         if(b.real()-g.x.front()<5*g.h || g.x.back()-b.real()<5*g.h ||
@@ -626,7 +631,7 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
             jump[k]+=correction; jump[other]-=correction;
         };
         auto bc=[&](Z face,double weight){
-            auto value=potential_basis(face,c,c.analytic_farfield);
+            auto value=potential_basis(face,c,c.analytic_farfield,far_centre);
             if(c.free_air) outer.push_back({k,weight,face});
             rows[k].boundary+=weight; rows[k].diag+=weight;
             bc0[k]+=weight*value[0];
@@ -653,6 +658,7 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
     else out.viscous_wake_flux=apply_wake_flux(c,te,g,rows,normal_jump);
     Multipoles far;
     far.length=te-le;
+    far.centre=far_centre;
     auto set_far=[&](const Multipoles& next) {
         for(const auto& f:outer) {
             const double change=f.weight*(next(f.point)-far(f.point));
@@ -711,12 +717,12 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
             auto trace=[&](int col,int j) {
                 const int k=j*nx+col;
                 const Z z=g.centre(col,j);
-                const auto free=potential_basis(z,c,false);
+                const auto free=potential_basis(z,c,false,far_centre);
                 return phi[k]+out.circulation*unit[k]-free[0]-out.circulation*free[1];
             };
             auto link=[&](int ic,int jc,int io,int jo,double weight) {
                 const double in=trace(ic,jc),ex=trace(io,jo);
-                const Z zi=g.centre(ic,jc)/far.length,zo=g.centre(io,jo)/far.length;
+                const Z zi=(g.centre(ic,jc)-far.centre)/far.length,zo=(g.centre(io,jo)-far.centre)/far.length;
                 Z pi_n=1.,po_n=1.;
                 for(int n=1;n<=Multipoles::order;++n) {
                     pi_n*=zi; po_n*=zo;
@@ -773,7 +779,7 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
         // Recover gradients from the same open links and branch jumps as
         // the circulation integral. A covered face contributes no sample.
         auto outside=[&](Z face) {
-            auto basis=potential_basis(face,c,c.analytic_farfield);
+            auto basis=potential_basis(face,c,c.analytic_farfield,far_centre);
             return basis[0]+out.circulation*basis[1]+(c.free_air ? far(face) : 0.);
         };
         const double w=upper_weight(g);
