@@ -7,6 +7,8 @@ a minor version may change case files or results.
 
 ### Added
 
+- `aero airfoil`, which writes a case from a NACA four-digit number or a coordinate file. It
+  closes an open trailing edge on request.
 - Geometry `airfoil_points`: an airfoil given as a closed list of wall points, with camber and
   a finite trailing-edge angle. See [Your own airfoil](docs/guide/own-airfoil.md).
 - Outer boundary `free_air`, for any airfoil. It measures the body's far field from the

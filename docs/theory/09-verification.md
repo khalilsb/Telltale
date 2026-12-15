@@ -45,8 +45,8 @@ a single result can be trusted.
 
 - No comparison with wind-tunnel data or with another solver on the same airfoil.
 - Flow around a body is incompressible and uses a uniform grid.
-- Airfoils given by points are checked inviscidly, at 5° and a 16° trailing edge. Standard
-  sections such as NACA 0012 have not been compared with another solver yet.
+- Airfoils given by points or files are checked against exact flow at 5° and a 16° trailing
+  edge. NACA sections have not been compared with another solver yet.
 - Pressure in the last cell before a trailing edge with a finite angle is not resolved.
 - Coupled runs use the Joukowski airfoil only.
 - Coupled runs cover 1° only. Coupling through laminar separation at 5° did not converge.

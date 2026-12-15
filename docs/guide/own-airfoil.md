@@ -1,84 +1,140 @@
 # Your own airfoil
 
-Telltale can solve the flow around any airfoil with a sharp trailing edge. You give it the
-wall as a list of points.
+One command turns a NACA number or a coordinate file into a case.
 
-![Section, surface pressure and lift under refinement](../figures/karman-trefftz.png)
+```powershell
+aero airfoil naca2412 --alpha 4 --out naca2412.json
+.\build\msvc\Release\aero-solve.exe --case naca2412.json --out build/naca2412
+```
 
-## Order of the points
+![Shape and pressure of NACA 0012, 2412 and 4412 at 4°](../figures/guide/naca-sections.png)
+
+The command prints what it found:
+
+```text
+nose radius          0.01578 c
+trailing-edge angle  16.50 degrees
+grid cell            0.00781 c, 2.0 cells per nose radius
+Case in naca2412.json
+```
+
+Check the last number. Below about two cells per nose radius the peak suction depends on where
+the grid lies. For NACA 0012 at 4° it moves by 0.027 between grid positions at one cell per
+radius, and by 0.004 at two. Use more `--cells` or a smaller `--box`.
+
+## From a coordinate file
+
+```powershell
+aero airfoil my-section.dat --alpha 2 --out my-section.json
+```
 
 ```mermaid
 flowchart LR
-    A["Trailing edge<br/>y = 0"] --> B["Upper side<br/>y > 0"] --> C["One nose point<br/>y = 0"] --> D["Lower side<br/>y < 0"]
-    D -. "closed for you" .-> A
+    A["Coordinate file"] --> B["One loop:<br/>tail, upper, nose, lower"]
+    B --> C{"Trailing edge<br/>closed?"}
+    C -- no --> D["--close<br/>removes the gap"]
+    C -- yes --> E["Cubic spline"]
+    D --> E
+    E --> F["1024 panels, closest<br/>at nose and tail"]
+    F --> G["Case file,<br/>free air, chord 1"]
 ```
 
-- Do not repeat the trailing edge at the end.
-- All upper points lie above $y=0$ and all lower points below it. Strongly cambered airfoils
-  whose lower side rises above the chord line are not supported yet.
-- The trailing edge must be closed. Files with a blunt trailing edge need closing first.
-- Each pair of neighbours becomes one flat panel. Use several hundred points, and place them
-  closer together at the nose and the trailing edge. The solver does not smooth or add points.
+Both common layouts work, with or without a title line:
 
-## Write the case
+| Layout | Order of the points |
+|---|---|
+| One loop | From the tail around the nose and back to the tail, in either direction |
+| Two blocks | Each side from the nose to the tail, with or without the number of points first |
 
-This script changes the example case to a symmetric section 12% thick, thickest at a third of
-the chord, with a pointed tail. Replace `thickness` with your own shape.
+The section is moved and scaled to chord 1. It is not rotated, so an incidence of 0° means what
+it means in the file.
 
-```python
-import json
-import math
+| Option | Default | Meaning |
+|---|---|---|
+| `--alpha` | 0 | Incidence in degrees |
+| `--cells` | 320 | Grid cells per side |
+| `--box` | 2.5 | Box width in chords |
+| `--panels` | 1024 | Wall panels |
+| `--close` | off | Close an open trailing edge |
 
-def thickness(x):                      # half thickness at x from 0 (nose) to 1 (tail)
-    return 0.15 * math.sqrt(x) * (1 - x)
+### Open trailing edges
 
-n = 256                                # panels per side
-x = [(1 + math.cos(math.pi * k / n)) / 2 for k in range(n + 1)]   # tail to nose
-upper = [[s - 0.5, thickness(s)] for s in x]
-upper[0][1] = upper[-1][1] = 0.0       # exact zeros at the tail and the nose
-lower = [[a, -b] for a, b in upper[-2:0:-1]]
+Many published files end with a small gap, and the solver needs a sharp edge. The command stops
+and reports the size of the gap. With `--close` it removes a thickness that grows evenly from zero
+at the nose to the whole gap at the tail. Each side moves by at most half the gap.
 
-case = json.load(open("examples/airfoil.json"))
-case["case_id"] = "my-airfoil"
-case["geometry"] = {"kind": "airfoil_points", "center": [0, 0],
-                    "points": upper + lower, "wall_tag": "wall"}
-case["reference"].update(length=1.0, area=1.0)
-case["domain"] = {"lower": [-1.25, -1.25], "upper": [1.25, 1.25], "farfield": "free_air"}
-del case["boundary_layer"]             # inviscid first
-json.dump(case, open("my-airfoil.json", "w"), indent=2)
-```
+The built-in NACA sections are closed. They use −0.1036 as the last thickness coefficient instead
+of the original −0.1015. At 12% thickness that moves the wall by at most 0.13% of chord, at the
+tail.
 
-```powershell
-.\build\msvc\Release\aero-solve.exe --case my-airfoil.json --out build/my-airfoil
-```
+## How good does the file need to be?
 
-`center` places the origin of your points in the box. With points from 0 at the nose to 1 at
-the tail, set it to `[-0.5, 0]` to keep the airfoil in the middle.
+![Nose, pressure and errors for sampled files](../figures/coordinate-import.png)
 
-Use `"farfield": "free_air"`. With `uniform_plus_circulation` the lift in this box would be
-about 7% too low ([chapter 3](../theory/03-lift.md#outer-boundary-for-free-air)).
+Two sections with a known exact flow were written out as files, imported and solved at 5° on a
+320 × 320 grid. Errors are the larger of the two sections:
+
+| File | Wall position | Circulation | Pressure coefficient, 2 to 95% chord |
+|---|---:|---:|---:|
+| 1024 points, no rounding | – | 0.18% | 0.001 |
+| 121 points, 6 decimals | 0.000001 c | 0.17% | 0.001 |
+| 61 points, 4 decimals | 0.00006 c | 0.59% | 0.004 |
+
+About 120 points with six decimals is as good as the exact shape. With four decimals the pressure
+shows small waves, because rounding changes the curvature. The command does not smooth the points.
 
 ## What to expect
 
-There is no exact flow for a general shape, so `analytic_cp` in `surface.csv` is blank and
-`diagnostics.json` has no error against one. On sections with a known flow and a 16° trailing
-edge, at 5° in a box of 2.5 chords:
+There is no exact flow for a general shape, so `analytic_cp` in `surface.csv` is blank. Pressure in
+the last 0.3% of the chord is not accurate on a 320 × 320 grid: the true flow stops at a trailing
+edge with a finite angle, within a distance smaller than a cell.
 
-| | 160 × 160 | 320 × 320 |
-|---|---:|---:|
-| Lift circulation error, up to | 0.32% | 0.18% |
-| Surface pressure coefficient, RMS error from 2 to 95% chord | 0.004 | 0.001 |
-| False pressure drag coefficient, up to | 0.0008 | 0.0003 |
+The moment is taken about the quarter chord and is positive nose down.
 
-Pressure in the last 0.6% (160 × 160) or 0.3% (320 × 320) of the chord is not accurate. The
-true flow stops at a trailing edge with a finite angle, within a distance smaller than a cell.
+Move the grid before you trust a number ([how](results.md#how-much-should-i-trust-it)). For NACA
+0012 that changes lift and peak pressure more than the choice of panels does.
 
-Move the grid before you trust a number ([how](results.md#how-much-should-i-trust-it)).
+## Add boundary layers
+
+Add this to the case file for a one-way run:
+
+```json
+"boundary_layer": {"method": "one_way_fixed_trip", "trip_s_over_c": 0.05, "station_stride": 1}
+```
+
+The Reynolds number is `density × speed × chord / dynamic_viscosity`, 4 million as written. With
+this trip on the default 320 × 320 grid:
+
+| Section | 0° | 1° | 4° |
+|---|---|---|---|
+| NACA 0012 | runs | runs | runs |
+| NACA 2412 | runs | runs | separates |
+| NACA 4412 | runs | separates | separates |
+
+"Separates" means the turbulent layer leaves the attached model near the trailing edge, and the run
+ends with `Head entrainment shape outside attached model`. Lift and pressure from that run are still
+valid for the outer flow. The same cases on a 160 × 160 grid get further, so treat the limit as
+approximate.
+
+## Write the points yourself
+
+The geometry `airfoil_points` takes the wall directly. The command writes it for you, but a script
+can too.
+
+- Start at the trailing edge, go over the upper side to the nose and back along the lower side.
+- Do not repeat the trailing edge at the end.
+- The trailing edge and one nose point lie on $y=0$, upper points above it, lower points below.
+- Each pair of neighbours becomes one flat panel. Use several hundred, closer together at the nose
+  and the tail.
+- `center` places the origin of your points in the box.
+- Use `"farfield": "free_air"`. With `uniform_plus_circulation` the lift in a box of 2.5 chords is
+  about 7% too low ([chapter 3](../theory/03-lift.md#outer-boundary-for-free-air)).
 
 ## Limits for now
 
-- `boundary_layer` works in a one-way run. Coupled runs, `wall_normal_speed` and
-  `wake.displacement` need the Joukowski airfoil.
-- `domain.farfield` cannot be `analytic`, and `--check-reconstruction` is not available.
-- Reading coordinate files directly is
-  [planned](https://github.com/khalilsb/Telltale/issues/8).
+- The lower side must stay below the line from nose to tail. Strongly cambered sections such as
+  NACA 6412 are refused with a message that says where they cross it.
+- Only four-digit NACA sections are built in. Use a file for others.
+- Coupled runs, `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil.
+- NACA sections have not yet been compared with another solver or with experiments
+  ([issue 8](https://github.com/khalilsb/Telltale/issues/8)).

@@ -22,10 +22,22 @@ flowchart TD
 | `unknown Joukowski wall_velocity_fit` | Use a value from the [case reference](case-file.md#solver). |
 | `need at least eight cells per direction` | Use a finer grid. |
 | `airfoil outside box`, `insufficient clearance around airfoil`, `insufficient clearance for wall stencils` | Make `domain` larger or the cells smaller. |
-| `airfoil trailing edge must lie on y=0`, `airfoil points must run over the upper side, ...` | Order the points as in [Your own airfoil](own-airfoil.md#order-of-the-points). |
+| `airfoil trailing edge must lie on y=0`, `airfoil points must run over the upper side, ...` | Order the points as in [Your own airfoil](own-airfoil.md#write-the-points-yourself). |
 | `repeated airfoil point` | Remove the duplicate. A closed file often repeats the trailing edge at the end. |
 | `displacement needs a Joukowski airfoil for now` | Coupling is not available for points yet. |
 | `[json.exception... | The file is not valid JSON, or a required field is missing. The message names the field. |
+
+## Importing an airfoil
+
+`aero airfoil` prints one line and writes nothing when it cannot use a section.
+
+| Message | What to do |
+|---|---|
+| `the trailing edge is open by ...` | Add `--close`, or close the edge in the file. |
+| `the upper side must stay above the line from nose to tail ...` | The section has too much camber for now. The message says where it crosses the line. |
+| `points must start at the trailing edge ...` | Reorder the file as in [Your own airfoil](own-airfoil.md#from-a-coordinate-file). |
+| `line ...: expected two numbers` | Remove text and extra columns after the title. |
+| `repeated point` | Delete the duplicate. |
 
 ## Outer flow
 

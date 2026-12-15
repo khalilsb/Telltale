@@ -22,13 +22,13 @@ viscous wake.
 ```mermaid
 flowchart LR
     subgraph Works today
-        A["Lifting airfoil<br/>from points, incompressible"]
+        A["Lifting airfoil from a NACA<br/>number or coordinate file"]
         B["Laminar and turbulent<br/>boundary layers"]
         C["Two-way coupling<br/>at 1°"]
         D["Compressible flow<br/>without a body"]
     end
     subgraph Planned
-        E["Airfoil coordinate files"]
+        E["Comparison with<br/>a panel method"]
         F["Comparison with<br/>experiments"]
         G["Adaptive grid"]
         H["Predicted transition"]

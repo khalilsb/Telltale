@@ -95,7 +95,8 @@ show a remaining leading-edge pressure error and spurious pressure drag on the
 finest uniform grid. `focal_nose` has since removed most of it
 ([chapter 5](theory/05-leading-edge.md)).
 
-Airfoils can also be given as points. They use a Kutta condition for a finite
+Airfoils can also be given as points, a coordinate file or a NACA four-digit number
+([guide](guide/own-airfoil.md)). They use a Kutta condition for a finite
 trailing-edge angle and an outer boundary for free air, both checked against exact
 Kármán–Trefftz flows ([chapter 3](theory/03-lift.md)).
 
