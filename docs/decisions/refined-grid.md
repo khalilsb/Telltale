@@ -1,14 +1,13 @@
 # Choosing the refined grid and solver
 
-**Status: recommended, waiting for the maintainer's decision.** Tested in December 2026 with
-AMReX 26.12 ([issue #19](https://github.com/khalilsb/Telltale/issues/19)).
+**Status: accepted on 15 December 2026.** Tested with AMReX 26.12 ([issue #19](https://github.com/khalilsb/Telltale/issues/19)).
 
 The refined grid and the finite wing need three things Telltale does not have: grids of
 different cell size that exchange mass exactly, a solver whose cost does not grow with the
 grid, and parallel runs. [AMReX](https://amrex-codes.github.io/) is a C++ library that offers
 all three. This page records what it did on problems with known answers.
 
-## Recommendation
+## Decision
 
 **Build the refined grid on AMReX. Keep the wake, the Kutta condition and the boundary layers
 as Telltale code. Do not rewrite in Rust.**
@@ -211,8 +210,7 @@ Telltale's conjugate-gradient solver takes 84 iterations on a 64² cylinder and 
 | Kratos | Already has a potential-flow module | Uses unstructured meshes. Not tested |
 
 The [implementation plan](../implementation_plan.md) asks for a comparison with Kratos before
-the refined grid. **That comparison has not been made.** Accepting this recommendation means
-dropping it.
+the refined grid. **That comparison was not made**, and this decision drops it.
 
 ### Why not Rust
 
@@ -248,7 +246,7 @@ if AMReX is rejected.
 - Geometry from an STL file or a spline
 - More than eight processes, Linux, or a GPU
 
-## If accepted
+## Next steps
 
 Start [the refined grid](https://github.com/khalilsb/Telltale/issues/15) with the 2D build of
 AMReX and repeat a Telltale airfoil on one level. Lift and pressure should match the present

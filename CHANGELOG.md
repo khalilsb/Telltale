@@ -30,8 +30,8 @@ a minor version may change case files or results.
   and in `failure.side` and `failure.s_over_c`. Each coupled run ends with one line that says
   whether it converged and, if not, why.
 - A trial of AMReX for the refined grid, with a
-  [recommendation](docs/decisions/refined-grid.md). It is a separate prototype and changes
-  nothing in Telltale.
+  [decision](docs/decisions/refined-grid.md) to build on it. The trial is a separate prototype
+  and changes nothing in Telltale.
 
 ### Changed
 
