@@ -647,7 +647,8 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
         const Z b=panel.b;
         if(b.real()-g.x.front()<5*g.h || g.x.back()-b.real()<5*g.h ||
            b.imag()-g.y.front()<5*g.h || g.y.back()-b.imag()<5*g.h)
-            throw std::invalid_argument("insufficient clearance around airfoil");
+            throw std::invalid_argument(nested ? "the refined region must reach five fine cells beyond the airfoil"
+                                               : "insufficient clearance around airfoil");
     }
     std::vector<SolidInterval> xs(nx+1),ys(ny+1),columns(nx);
     for(int i=0;i<=nx;++i) xs[i]=intersect_line(panels,g.x[i],true);
@@ -724,20 +725,21 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
         nest=detail::make_nested_grid(layout);
         out.refined_cells=size;
     }
-    auto balance=[&](const detail::NestedSolve& s,double limit) {
+    double interface_base=0.,interface_unit=0.;
+    auto balance=[&](const detail::NestedSolve& s,double limit,double& mismatch) {
         detail::LinearBalance b;
         b.iterations=s.iterations;
         b.residual=s.residual*c.density;
         b.farfield_flux=s.outflow*c.density;
         b.imbalance=std::abs(b.farfield_flux);
         b.converged=s.converged && b.imbalance<=limit;
-        out.interface_imbalance=std::max(out.interface_imbalance,s.mismatch*c.density);
+        mismatch=s.mismatch*c.density;
         return b;
     };
     auto solve_base=[&](std::vector<double>& field) {
         if(nested) return balance(nest->solve([&](double x,double y) {
             return potential_basis({x,y},c,c.analytic_farfield,far_centre)[0]+(c.free_air ? far({x,y}) : 0.);
-        },{},c.residual_tol/(4*c.density),c.max_iterations,field),c.balance_tol/4);
+        },{},c.residual_tol/(4*c.density),c.max_iterations,field),c.balance_tol/4,interface_base);
         return detail::solve_graph(rows,nx,field,bc0,c.density,out.wall_flux+out.viscous_wake_flux,
                                    c.residual_tol/4,c.balance_tol/4,c.max_iterations);
     };
@@ -753,7 +755,7 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
         vortex=balance(nest->solve([&](double x,double y) {
             return potential_basis({x,y},c,c.analytic_farfield,far_centre)[1]-carrier.potential({x,y});
         },[&](double x,double y) { return carrier.stream({x,y}); },
-            c.residual_tol/(4*circulation_scale*c.density),c.max_iterations,unit),c.balance_tol/(4*circulation_scale));
+            c.residual_tol/(4*circulation_scale*c.density),c.max_iterations,unit),c.balance_tol/(4*circulation_scale),interface_unit);
         for(int j=0;j<ny;++j) for(int i=0;i<nx;++i) unit[j*nx+i]+=carrier.potential(g.centre(i,j));
     } else vortex=detail::solve_graph(rows,nx,unit,bc1,c.density,0,c.residual_tol/(4*circulation_scale),
                                     c.balance_tol/(4*circulation_scale),c.max_iterations);
@@ -911,7 +913,9 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
     out.imbalance=std::abs(out.farfield_flux+out.wall_flux+out.viscous_wake_flux);
     // Triangle bound on the coupled field residual, in integrated mass units.
     out.residual=base.residual+std::abs(out.circulation)*vortex.residual;
+    out.interface_imbalance=interface_base+std::abs(out.circulation)*interface_unit;
     out.converged=base.converged && vortex.converged && out.imbalance<=c.balance_tol &&
+                  out.interface_imbalance<=c.balance_tol &&
                   out.residual<=c.residual_tol &&
                   out.kutta_residual<=1e-10*c.speed*std::sqrt(te-le) &&
                   out.wake_jump_residual<=1e-10*circulation_scale;

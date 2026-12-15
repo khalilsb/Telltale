@@ -219,6 +219,7 @@
                        {"required": ["wake"], "properties": {"wake": {"required": ["displacement"]}}}]},
       "then": {"properties": {
         "geometry": {"properties": {"kind": {"const": "symmetric_joukowski"}}},
+        "grid": {"not": {"required": ["refined_region"]}},
         "physics": {"properties": {"flow_model": {"const": "incompressible_potential"},
                                    "viscous_interaction": {"const": false}}}
       }}
@@ -233,6 +234,7 @@
         "domain": {"properties": {"farfield": {"enum": ["analytic","free_air","uniform_plus_circulation"]}}}
       }},
       "else": {"not": {"required": ["wake"]}, "properties": {
+        "grid": {"not": {"required": ["refined_region"]}},
         "solver": {"not": {"required": ["wall_velocity_fit"]}},
         "domain": {"properties": {"farfield": {"enum": ["analytic","uniform_dirichlet"]}}}
       }}

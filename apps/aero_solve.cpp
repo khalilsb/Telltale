@@ -394,6 +394,7 @@ int main(int argc,char** argv) try {
     if(check) throw std::invalid_argument("reconstruction audit requires an airfoil case");
     if(j.contains("wall_normal_speed")) throw std::invalid_argument("panel wall_normal_speed requires an airfoil case");
     if(j.at("solver").contains("wall_velocity_fit")) throw std::invalid_argument("wall_velocity_fit requires an airfoil case");
+    if(j.at("grid").contains("refined_region")) throw std::invalid_argument("refined_region requires an airfoil case");
     if(j.contains("boundary_layer") || (j.contains("wake") && j.at("wake").contains("displacement")))
         throw std::invalid_argument("boundary layer and wake displacement require an airfoil case");
     aero::Cylinder c{base.nx,base.ny,base.max_iterations,base.lower,base.upper,

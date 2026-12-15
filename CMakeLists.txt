@@ -81,6 +81,10 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/ladson.py" $<TARGET_FILE:aero-solve> --held-back)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
+    if(TELLTALE_AMREX)
+      add_test(NAME refined-region COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/refined_grid.py" $<TARGET_FILE:aero-solve>)
+    endif()
     add_test(NAME cylinder-refinement COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/cylinder/sweep.py" $<TARGET_FILE:aero-solve>)
   endif()

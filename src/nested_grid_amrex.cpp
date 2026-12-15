@@ -187,8 +187,11 @@ public:
         const double cell=geom.back().CellSize(0)*geom.back().CellSize(1);
         NestedSolve out;
         // AMReX measures the residual per unit area. The coarse cells are four times larger.
-        solver.solve(GetVecOfPtrs(phi),GetVecOfConstPtrs(rhs),0.,residual_tol/(4*cell));
-        out.converged=true;
+        // It throws at the iteration limit and leaves its last field in `phi`.
+        try {
+            solver.solve(GetVecOfPtrs(phi),GetVecOfConstPtrs(rhs),0.,residual_tol/(4*cell));
+            out.converged=true;
+        } catch(const MLMG::error&) {}
         out.iterations=solver.getNumIters();
         out.residual=solver.getFinalResidual()*4*cell;
         solver.getFluxes(GetVecOfArrOfPtrs(flux),MLMG::Location::FaceCentroid);

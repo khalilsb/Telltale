@@ -59,6 +59,12 @@ a cell, so the coefficient is $2\Delta y/\Delta x$ on a vertical side. The exact
 Joukowski or cylinder flow can supply $\phi_b$. The alternative is a uniform stream
 with the leading circulation term, which shows the effect of the finite box.
 
+## Two cell sizes
+
+The cells can be halved in a rectangle around the airfoil. The large cells at its edge then use
+the sum of the small fluxes, so no mass is lost. The wake needs extra care there, which is the
+subject of [chapter 3](03-lift.md#refined-region).
+
 ## Linear solver
 
 The matrix is symmetric and positive definite. Conjugate gradients solve it,

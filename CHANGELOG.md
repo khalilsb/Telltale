@@ -32,6 +32,10 @@ a minor version may change case files or results.
 - A trial of AMReX for the refined grid, with a
   [decision](docs/decisions/refined-grid.md) to build on it. The trial is a separate prototype
   and changes nothing in Telltale.
+- `grid.refined_region`, which halves the cells in a rectangle around the airfoil. It conserves
+  mass at the edge, and the wake can leave through it without changing lift
+  ([chapter 3](docs/theory/03-lift.md#refined-region)). It needs a build with AMReX
+  (`-DTELLTALE_AMREX=ON`) and does not work with coupled runs yet.
 
 ### Changed
 

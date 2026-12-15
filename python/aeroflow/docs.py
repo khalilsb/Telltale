@@ -27,8 +27,9 @@ RULES = """
 ## Rules between fields
 
 - An airfoil case needs `wake`. A cylinder case must not have one.
-- `solver.wall_velocity_fit` and `boundary_layer` apply to airfoils only.
-- `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil for now.
+- `solver.wall_velocity_fit`, `grid.refined_region` and `boundary_layer` apply to airfoils only.
+- `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil for now, and a grid
+  without `refined_region`.
 - An airfoil given by points has no exact flow, so `domain.farfield` cannot be `analytic`.
 - `one_way_fixed_trip` needs exactly one of `boundary_layer.trip_s_over_c` and
   `boundary_layer.trip_x_over_c`. Neither is allowed for `one_way_thwaites`, and the same goes
@@ -89,7 +90,7 @@ def sections(node, schema, path=""):
             rows.append((f"`{name}`{optional}", "section", "See below."))
         elif child.get("type") == "object":
             nested.append((child, place))
-            rows.append((f"`{name}`{optional}", "section", "See below."))
+            rows.append((f"`{name}`{optional}", "section", f"{child.get('description', '')} See below.".strip()))
         else:
             text = child.get("description", "Selects the shape." if name == "kind" else None)
             if text is None:

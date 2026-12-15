@@ -48,6 +48,29 @@ export AERO_SOLVE=build/native/aero-solve AERO_GOLDEN_RTOL=1e-6
 python -m pytest
 ```
 
+## Optional: refined grids
+
+`grid.refined_region` needs [AMReX](https://amrex-codes.github.io/) 26.12 and a second build
+of Telltale. Everything else works without it. Build AMReX once. It takes 4 to 7 minutes.
+
+```powershell
+git clone --depth 1 --branch 26.12 https://github.com/AMReX-Codes/amrex.git build/amrex/src
+cmake -S build/amrex/src -B build/amrex/cell-2d -G "Visual Studio 17 2022" -A x64 `
+  -DAMReX_SPACEDIM=2 -DAMReX_EB=ON -DAMReX_MPI=OFF -DAMReX_PARTICLES=OFF `
+  -DAMReX_LINEAR_SOLVERS_INCFLO=OFF -DAMReX_LINEAR_SOLVERS_EM=OFF `
+  -DCMAKE_INSTALL_PREFIX="$PWD/build/amrex/install-2d"
+cmake --build build/amrex/cell-2d --config Release --target install
+
+cmake -S . -B build/refined -G "Visual Studio 17 2022" -A x64 `
+  -DTELLTALE_AMREX=ON -DCMAKE_PREFIX_PATH="$PWD/build/amrex/install-2d"
+cmake --build build/refined --config Release
+ctest --test-dir build/refined -C Release -R refined-region
+```
+
+`AMReX_LINEAR_SOLVERS_INCFLO=OFF` and `AMReX_LINEAR_SOLVERS_EM=OFF` leave out solvers that
+Telltale does not use and that compile very slowly on Windows. This build has been tested on
+Windows only, and the automatic checks on GitHub do not cover it.
+
 ## Check the installation
 
 ```powershell

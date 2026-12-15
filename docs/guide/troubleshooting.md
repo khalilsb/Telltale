@@ -47,6 +47,12 @@ flowchart TD
 | `two fluid intervals on one face: refine or shift the grid` | The body splits one cell face. Change `translation_fraction` slightly or refine. |
 | `isolated cut fragment`, `unresolved airfoil slice` | The grid is too coarse for the shape. Refine it. |
 | `far field did not settle` | Lower `solver.nonlinear_tolerance`, or make the box larger. |
+| `grid.refined_region needs a build with AMReX` | Use the [second build](install.md#optional-refined-grids), or remove the region. |
+| `the refined region needs eight coarse cells and a margin of two inside the box` | Move the region inward, or enlarge the box. |
+| `the refined region must reach five fine cells beyond the airfoil` | Enlarge the region. It must hold the whole airfoil. |
+| `the chord line must lie on a coarse grid line` | Use a whole number for the second `translation_fraction`, and an even number of cells in y for an airfoil in the middle of the box. |
+| `the grid lost part of the airfoil` | Part of the airfoil is thinner than the cells can hold. Use more cells. |
+| `displacement needs a uniform grid for now` | Coupled runs do not work with `refined_region` yet. Remove it. |
 | `singular Kutta response` | Check that the domain extends several chords and that the cut angle is sensible. |
 
 ## Boundary layer
