@@ -322,6 +322,12 @@ change when the airfoil moves across a cell. Wall pressure is compared with the 
 
 ![Circulation error, effect of the edge the wake crosses, and run time](../figures/refined-grid.png)
 
+The flow itself shows where the two grids differ. Velocity changes by more than 0.1% of the
+freestream speed in 30 of the 4,024 cells, all within six small cells of the nose. Elsewhere the
+largest change is 0.07%. Nothing marks the edge of the region or the wake leaving it.
+
+![Speed and streamlines in the refined region, and the change from a uniform grid](../figures/refined-flow.png)
+
 | Airfoil, 5° | Small cells along the box | Circulation, largest difference | Limit | Lift, largest difference | Limit | Largest $C_p$ error, 20–80% chord, refined | Uniform |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Joukowski | 160 | 0.040% | 0.117% | 0.078% | 0.120% | 0.0041 | 0.0047 |
