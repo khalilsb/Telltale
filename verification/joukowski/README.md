@@ -1253,3 +1253,33 @@ foreach ($n in 240,320,400) {
 python verification/joukowski/wake_alignment.py build --csv verification/joukowski/wake-alignment.csv --plot docs/figures/wake-alignment.png
 python verification/joukowski/field.py --solve $solve --campaign build/wake-aligned320 --out build/aligned-field320 --plots docs/figures/aligned
 ```
+
+### Incidence from 0° to 5°
+
+`incidence.py` runs the coupled model at 0°, 1°, …, 5° on both placements at 320². It uses
+the square-root nose fit, transported shear on the body and in the wake, and an aligned wake.
+With the trip at 0.05c every run converges, in 8–12 updates centered and 18–30 shifted.
+With the trip at 0.10c the 5° runs stop in the one-way solve. The upper layer separates in
+transition, 0.157c (centered) and 0.161c (shifted) from stagnation.
+[Chapter 8](../../docs/theory/08-coupling.md#from-0-to-5) has the table and figure.
+[incidence.csv](incidence.csv) holds lift, wake drag at 0.25c and at the exit, updates and
+the stop message of each run.
+
+![Lift loss, drag and updates from 0° to 5°](../../docs/figures/incidence.png)
+
+Every run prints one line when it ends, and `history.json` keeps it as `message`:
+`converged after N updates`, `no convergence in N updates …` with the last residuals, or
+`stopped …` with the failing stage, side and place.
+
+```powershell
+$solve = "build/msvc/Release/aero-solve.exe"
+$verify = "build/msvc/Release/aero-verify.exe"
+Push-Location verification/joukowski
+python incidence.py ../../build/incidence320 --solve ../../$solve --verify ../../$verify --trip 0.05
+python incidence.py ../../build/incidence320-trip10 --solve ../../$solve --verify ../../$verify --trip 0.1
+Pop-Location
+aero figures incidence --publish
+```
+
+The second command ends with the 5° stop message, because its checks require every run to
+converge.

@@ -18,6 +18,11 @@ a minor version may change case files or results.
   grids ([chapter 8](docs/theory/08-coupling.md#where-the-last-3-goes)).
 - An independent linear-vorticity panel method, `aeroflow.panel`, and a NACA 0012 comparison
   with it at 4° and 8°.
+- Coupled runs from 0° to 5° with a trip at 5% chord. They converge on both grid positions
+  ([chapter 8](docs/theory/08-coupling.md#from-0-to-5)).
+- A boundary-layer failure now names the side and the distance from stagnation, in its message
+  and in `failure.side` and `failure.s_over_c`. Each coupled run ends with one line that says
+  whether it converged and, if not, why.
 
 ### Changed
 
