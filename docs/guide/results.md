@@ -1,0 +1,93 @@
+# Results and output files
+
+Each run writes one folder. Always check `status` in `result.json` before using a number.
+
+| Exit code | Meaning |
+|---:|---|
+| 0 | Converged |
+| 1 | Finished, but not converged or failed. `result.json` says which. |
+| 2 | Could not run. The reason is printed. See [troubleshooting](troubleshooting.md). |
+
+## Which file do I need?
+
+```mermaid
+flowchart TD
+    Q{"What are you<br/>looking for?"} --> A["Lift, drag, moment"] --> A1["result.json"]
+    Q --> B["Pressure on the surface"] --> B1["surface.csv"]
+    Q --> C["Friction and thickness"] --> C1["boundary_layer.csv"]
+    Q --> D["Can I trust the solve?"] --> D1["result.json, convergence<br/>diagnostics.json"]
+    Q --> E["Flow field"] --> E1["Rerun with --field<br/>field.csv, mesh.json"]
+```
+
+## result.json
+
+| Field | Meaning |
+|---|---|
+| `status` | `converged`, or why it did not |
+| `coefficients.lift` | Lift from surface pressure |
+| `coefficients.drag_pressure` | Drag from surface pressure |
+| `coefficients.drag_wake_momentum` | Profile drag from the trailing-edge momentum deficit. Needs a turbulent boundary layer. |
+| `coefficients.moment` | Moment about `reference.moment_origin`, divided by dynamic pressure, area and length |
+| `convergence.outer_residual` | Largest mass residual in a cell |
+| `convergence.global_mass_imbalance` | Net mass error of the whole grid |
+| `convergence.kutta_residual` | Error in the Kutta condition |
+| `validity_flags` | Short names of the assumptions behind this result |
+
+Do not add `drag_pressure` to `drag_wake_momentum`. The wake value is already the total
+([chapter 7](../theory/07-viscous-wake.md#profile-drag)).
+
+## surface.csv
+
+One row per wall panel.
+
+| Column | Meaning |
+|---|---|
+| `side` | `upper` or `lower` |
+| `x`, `y` | Panel midpoint |
+| `theta_rad` | Angle on the generating circle |
+| `tangential_speed` | Wall speed, positive counterclockwise |
+| `cp` | Pressure coefficient |
+| `analytic_cp` | Exact inviscid value, for comparison |
+
+## boundary_layer.csv
+
+One row per station, starting at stagnation on each side.
+
+| Column | Meaning |
+|---|---|
+| `branch` | `upper` or `lower` |
+| `s` | Distance from stagnation along the surface |
+| `contour_arc` | Distance around the whole contour |
+| `edge_speed` | Speed at the edge of the layer |
+| `momentum_thickness`, `displacement_thickness`, `shape_factor` | $\theta$, $\delta^{\ast}$ and $H$ |
+| `cf` | Skin friction coefficient, based on the local edge speed |
+| `regime` | `laminar`, `transition` or `turbulent` |
+| `intermittency` | Turbulent fraction, 0 to 1 |
+| `energy_shape`, `shear_coefficient` | $H^{\ast}$ and $c_\tau$, with the `energy_shear_lag` model only |
+
+A laminar-only case has fewer columns. `boundary_layer.json` gives the stagnation point and
+the state at the end of each side. Its `termination` says where the march stopped.
+
+## Other files
+
+| File | Written when | Contents |
+|---|---|---|
+| `diagnostics.json` | Always | Circulation, flux totals and errors against the exact flow |
+| `viscous_wake.json` | Trip and both sides reach the trailing edge | Wake inlet state, stations and drag |
+| `field.csv`, `mesh.json` | `--field` | Potential, velocity and pressure in every cell, and the grid |
+| `reconstruction.csv`, `leading_stencils.csv`, `nose_stencil.csv` | `--check-reconstruction` | Wall speeds recovered from exact potentials, and the cells used |
+| `prescribed_wall_flux.csv` | `wall_normal_speed` is given | Flux through each wall piece |
+| `wake_path.csv`, `wake_deposits.csv` | `wake.displacement` is given | Wake line and the sources placed on it |
+
+## How much should I trust it?
+
+A converged solve means the equations were solved, not that the answer is accurate. Two
+cheap tests help:
+
+1. **Move the grid.** Run again with `translation_fraction` set to `[0.37, -0.23]`. The
+   change in a coefficient is the least uncertainty you should quote.
+2. **Refine the grid.** Compare 160, 240 and 320 cells.
+
+![Error against resolution](../figures/convergence.png)
+
+The [verification report](../verification.md) lists the accuracy of every checked quantity.

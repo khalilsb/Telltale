@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-latest, solver: build/ci/aero-solve }
+          - { name: Windows, os: windows-latest, solver: build/ci/Release/aero-solve.exe }
+    env:
+      # The stored outputs come from one MSVC version. Other compilers round differently.
+      AERO_GOLDEN_RTOL: "1e-6"
+      AERO_SOLVE: ${{ github.workspace }}/${{ matrix.solver }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install Python packages
+        run: python -m pip install -e ".[test,plots,coupling]"
+      - name: Get the JSON headers
+        run: git clone --quiet --depth 1 --branch v3.11.3 https://github.com/nlohmann/json.git build/json
+      - name: Build
+        run: |
+          cmake -S . -B build/ci -DCMAKE_BUILD_TYPE=Release -DNLOHMANN_INCLUDE_DIR=build/json/include
+          cmake --build build/ci --config Release --parallel
+      - name: Run every test and accuracy check
+        run: aero verify --native build/ci --out build/results
+      - name: Keep the accuracy numbers
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: accuracy-${{ matrix.name }}
+          path: build/results/summary.json
+          if-no-files-found: ignore

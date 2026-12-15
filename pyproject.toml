@@ -12,7 +12,9 @@ dependencies = ["numpy>=2.0"]
 [project.optional-dependencies]
 plots = ["matplotlib>=3.7"]
 coupling = ["scipy>=1.11"]
-test = ["jsonschema>=4.20", "pytest>=8", "scipy>=1.11"]
+docs = ["sphinx==9.2.0", "myst-parser==5.2.0", "furo==2025.12.19", "sphinx-copybutton==0.5.2",
+        "sphinxcontrib-mermaid==2.1.1"]
+test = ["jsonschema>=4.20", "matplotlib>=3.7", "pytest>=8", "scipy>=1.11"]
 
 [project.scripts]
 aero = "aeroflow.cli:main"

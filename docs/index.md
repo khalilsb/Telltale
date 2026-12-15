@@ -1,0 +1,90 @@
+# Telltale
+
+Telltale computes two-dimensional flow around airfoils. It solves the potential equation
+on a Cartesian grid that the body cuts through, and couples it to boundary layers and a
+viscous wake.
+
+![Speed and pressure around the airfoil](figures/airfoil-flow.png)
+
+| I want to | Go to |
+|---|---|
+| Build it and run something | [Install](guide/install.md), then [your first case](guide/first-case.md) |
+| Look up a setting | [Case file reference](guide/case-file.md) |
+| Understand an output file | [Results](guide/results.md) |
+| Include viscous effects | [Coupled runs](guide/coupled-runs.md) |
+| Fix a failed run | [Troubleshooting](guide/troubleshooting.md) |
+| Know the equations | [Theory manual](theory/index.md) |
+| See how accurate it is | [Verification report](verification.md) |
+| Change the code | [Developer guide](guide/developer.md) |
+
+## What it can do
+
+```mermaid
+flowchart LR
+    subgraph Works today
+        A["Lifting airfoil<br/>incompressible"]
+        B["Laminar and turbulent<br/>boundary layers"]
+        C["Two-way coupling<br/>at 1°"]
+        D["Compressible flow<br/>without a body"]
+    end
+    subgraph Planned
+        E["Real airfoil shapes"]
+        F["Comparison with<br/>experiments"]
+        G["Adaptive grid"]
+        H["Predicted transition"]
+        I["Finite wings"]
+    end
+    A --> E --> F
+    C --> F
+    A --> G
+    B --> H
+    G --> I
+```
+
+**Telltale has not been validated against experiments.** It handles one airfoil family in
+incompressible, attached flow. Do not use it for design decisions yet.
+
+## Explore a solved flow
+
+<!-- The site serves these pages. On GitHub, download them and open them in a browser. -->
+
+- [Flow explorer, straight wake](figures/airfoil-explorer.html)
+- [Flow explorer, wake aligned with the flow](figures/aligned/airfoil-explorer.html)
+
+```{toctree}
+:hidden:
+:caption: User guide
+
+guide/install
+guide/first-case
+guide/coupled-runs
+guide/case-file
+guide/results
+guide/troubleshooting
+```
+
+```{toctree}
+:hidden:
+:caption: Theory manual
+
+theory/index
+theory/01-governing-equations
+theory/02-cut-cells
+theory/03-lift
+theory/04-wall-speed
+theory/05-leading-edge
+theory/06-boundary-layers
+theory/07-viscous-wake
+theory/08-coupling
+theory/09-verification
+```
+
+```{toctree}
+:hidden:
+:caption: Project
+
+verification
+guide/developer
+conventions
+implementation_plan
+```

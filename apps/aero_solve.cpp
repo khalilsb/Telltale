@@ -138,6 +138,7 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     else if(fit_name=="tapered_shared_nose") c.wall_fit=aero::WallFit::tapered_shared_nose;
     else if(fit_name=="cubic_nose") c.wall_fit=aero::WallFit::cubic_nose;
     else if(fit_name=="constrained_cubic_nose") c.wall_fit=aero::WallFit::constrained_cubic_nose;
+    else if(fit_name=="focal_nose") c.wall_fit=aero::WallFit::focal_nose;
     else if(fit_name!="original") throw std::invalid_argument("unknown Joukowski wall_velocity_fit");
     if(j.contains("wall_normal_speed")) {
         c.wall_normal_speed=j.at("wall_normal_speed").get<std::vector<double>>();

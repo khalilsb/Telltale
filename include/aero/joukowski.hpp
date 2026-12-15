@@ -3,7 +3,7 @@
 #include <vector>
 
 namespace aero {
-enum class WallFit { original, tapered, tapered_shared_nose, cubic_nose, constrained_cubic_nose };
+enum class WallFit { original, tapered, tapered_shared_nose, cubic_nose, constrained_cubic_nose, focal_nose };
 struct Joukowski : EmbeddedCase {
     double scale, offset;
     int panels;

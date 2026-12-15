@@ -1,0 +1,70 @@
+# Troubleshooting
+
+`aero-solve` stops at the first problem and prints one line. Find the message below. The
+failures in a finished run are in `result.json` under `failure`.
+
+```mermaid
+flowchart TD
+    A["Run the case"] --> B{"Exit code"}
+    B -- 0 --> C["Converged. Check accuracy<br/>by moving the grid."]
+    B -- 1 --> D{"failure.code"}
+    B -- 2 --> E["Case or setup problem.<br/>Read the printed message."]
+    D -- outer_solve --> F["Raise max_iterations"]
+    D -- boundary_layer --> G["Pressure and lift are usable.<br/>See Boundary layer below."]
+```
+
+## Starting a run
+
+| Message | What to do |
+|---|---|
+| `output directory already exists` | Give `--out` a new folder name. Results are never overwritten. |
+| `expected a supported version 1.0 inviscid incompressible 2D case` | Set `flow_model` to `incompressible_potential` and `viscous_interaction` to `false`. Check that `farfield` suits the shape. |
+| `unknown Joukowski wall_velocity_fit` | Use a value from the [case reference](case-file.md#solver). |
+| `need at least eight cells per direction` | Use a finer grid. |
+| `airfoil outside box`, `insufficient clearance around airfoil`, `insufficient clearance for wall stencils` | Make `domain` larger or the cells smaller. |
+| `[json.exception...` | The file is not valid JSON, or a required field is missing. The message names the field. |
+
+## Outer flow
+
+| Message | What to do |
+|---|---|
+| `basis or combined flow above tolerance` | The linear solve ran out of iterations. Raise `max_iterations`. A 320 × 320 grid needs about 750. |
+| `two fluid intervals on one face: refine or shift the grid` | The body splits one cell face. Change `translation_fraction` slightly or refine. |
+| `isolated cut fragment`, `unresolved airfoil slice` | The grid is too coarse for the shape. Refine it. |
+| `singular Kutta response` | Check that the domain extends several chords and that the cut angle is sensible. |
+
+## Boundary layer
+
+These appear as `failure.message`. Lift and pressure drag in the same file are still valid
+for the outer flow.
+
+| Message | Meaning | What to do |
+|---|---|---|
+| `laminar separation before or at trip` | The laminar layer separates first | Move `trip_s_over_c` forward. On a coarse grid, refine first: rough edge speeds cause false separation. |
+| `laminar separation during transition` | The same, inside the transition length | Move the trip forward or shorten `transition_length_over_c` |
+| `Head entrainment shape outside attached model` | The turbulent layer is separating | Reduce incidence. Separated flow is outside the model. |
+| `turbulent wall separation`, `outside the attached turbulent energy branch`, `no attached energy root` | The same, with the `energy_shear_lag` model | Reduce incidence |
+| `transition requires a nonnegative length and six lengths after trip` | Transition would run past the trailing edge | Shorten it or move the trip forward |
+| `expected one interior negative-to-positive stagnation crossing` | Edge speed changes sign more than once at the nose | Refine, and use `focal_nose` |
+
+For example, at 5° a trip at 30% chord fails with laminar separation, and a trip at 10% runs.
+
+## Coupled runs
+
+| Symptom | What to do |
+|---|---|
+| Residual levels off near the trip | Set `--transition-length 0.01`. An abrupt trip moves between panels. |
+| Residual oscillates or grows | Use `--anderson-depth 16` and `--surface-transport` |
+| `iteration_limit` | Raise `--steps`. Continue the same run into a new folder with `--replay-from OLD_FOLDER`. |
+| `layer_failure` | A layer separated during the iteration. See the table above. |
+| Surface drag far from wake drag | Use `--wall-fit focal_nose` |
+
+## Build and tools
+
+| Message | What to do |
+|---|---|
+| CMake cannot find `NLOHMANN_INCLUDE_DIR` | Pass the folder that contains `nlohmann/`. See [Install](install.md). |
+| `No module named aeroflow` | Run `python -m pip install -e .`, or set `PYTHONPATH=python` |
+| `native solver not built at ...` (skipped tests) | Build first, or set `AERO_SOLVE` to the program |
+| `test_golden` fails with another compiler | Set `AERO_GOLDEN_RTOL=1e-6` |
+| `aero figures` prints `skipped` | That figure needs a saved campaign in `build/` that you do not have |

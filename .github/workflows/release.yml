@@ -1,0 +1,76 @@
+# A tag such as v0.1.0 builds the programs and opens a draft release.
+# Check the draft, then publish it by hand.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-latest, programs: build/release }
+          - { name: windows-x64, os: windows-latest, programs: build/release/Release }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Check that the tag matches the package version
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          version = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          tag = os.environ["GITHUB_REF_NAME"]
+          assert tag == f"v{version}", f"tag {tag} does not match version {version}"
+          PY
+      - name: Build and test
+        run: |
+          git clone --quiet --depth 1 --branch v3.11.3 https://github.com/nlohmann/json.git build/json
+          python -m pip install -e ".[test,coupling]"
+          cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release -DNLOHMANN_INCLUDE_DIR=build/json/include
+          cmake --build build/release --config Release --parallel
+          ctest --test-dir build/release -C Release --output-on-failure
+      - name: Collect the programs
+        run: |
+          mkdir -p "package/telltale-$GITHUB_REF_NAME-${{ matrix.name }}"
+          cp ${{ matrix.programs }}/aero-solve* ${{ matrix.programs }}/aero-verify* CHANGELOG.md examples/airfoil.json \
+            "package/telltale-$GITHUB_REF_NAME-${{ matrix.name }}/"
+          cd package && python -m zipfile -c "telltale-$GITHUB_REF_NAME-${{ matrix.name }}.zip" telltale-*/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: package/*.zip
+          if-no-files-found: error
+
+  draft:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: package
+          merge-multiple: true
+      - name: Open a draft with this version's changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v head="## ${GITHUB_REF_NAME#v} " 'index($0" ", head)==1 {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section for $GITHUB_REF_NAME"; exit 1; }
+          gh release create "$GITHUB_REF_NAME" package/*.zip --draft --verify-tag \
+            --title "Telltale $GITHUB_REF_NAME" --notes-file notes.md

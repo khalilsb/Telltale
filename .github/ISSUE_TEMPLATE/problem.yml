@@ -1,0 +1,28 @@
+name: Problem
+description: A crash, a wrong number or a failed run
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the printed message and the `failure` entry of result.json, if any.
+    validations:
+      required: true
+  - type: textarea
+    id: case
+    attributes:
+      label: Case file and command
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: Give the reference value and where it comes from.
+  - type: input
+    id: version
+    attributes:
+      label: Version and compiler
+      placeholder: v0.1.0 or commit, Visual Studio 2022

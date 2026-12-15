@@ -165,6 +165,9 @@ checks exact and computed potentials on ten grids. Across six offsets at
 320² the pressure-drag range falls by 83% relative to the earlier cubic.
 Both coupled runs converge, but the centered case needs 49 updates and
 the inviscid drag error is negative. The new fit remains experimental.
+The [square-root fit](theory/05-leading-edge.md) `focal_nose` then removes
+the cause. Inviscid drag at 320² is 0.00005 to 0.00020 over six offsets,
+and coupled surface drag agrees with the wake value to about 3%.
 
 - Implement four independently callable operations: outer residual at
   prescribed wall flux, edge-state sampling, BL residual evaluation, and
