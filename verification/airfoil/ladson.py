@@ -131,9 +131,10 @@ def pressure_errors(case):
     data = case["data"]
     x_m, cp_m = data[:, 0], data[:, 1]
     if case["both_sides"]:
-        # Ladson lists the upper side from the nose back, then the lower side.
-        split = int(np.argmax(np.diff(x_m) < 0))+1
-        segments = [(x_m[:split], cp_m[:split], "upper"), (x_m[split:], cp_m[split:], "lower")]
+        # Ladson lists the lower side from the trailing edge to the nose, then the
+        # upper side back to the trailing edge. At 10° the second half carries the suction.
+        nose = int(np.argmin(x_m))
+        segments = [(x_m[nose:], cp_m[nose:], "upper"), (x_m[:nose+1][::-1], cp_m[:nose+1][::-1], "lower")]
     else:
         segments = [(x_m, cp_m, "upper")]
     out = []
