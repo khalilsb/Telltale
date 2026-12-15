@@ -21,7 +21,7 @@ plotting are in Python.
 |---|---|
 | Compressible potential flow | Manufactured solution on a square, Mach 0 and 0.4, second order |
 | Flow around a body | Incompressible cylinder, Joukowski airfoil and [airfoils from a NACA number or coordinate file](docs/guide/own-airfoil.md) on cut cells |
-| Lift | Wake jump with a discrete Kutta condition, for cusped and finite-angle trailing edges |
+| Lift | Wake jump with a discrete Kutta condition, for cusped and finite-angle trailing edges. NACA 0012 lift within 0.1% of a panel method |
 | Outer boundary | Free air in a small box, within 4 × 10⁻⁵ of the exact boundary |
 | Boundary layer | Laminar, then turbulent from a fixed trip, on both surfaces |
 | Two-way coupling | Converged at 1° incidence, Re 4 million, on two grid placements |

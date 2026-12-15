@@ -14,6 +14,8 @@ a minor version may change case files or results.
 - Outer boundary `free_air`, for any airfoil. It measures the body's far field from the
   solution, so a small box gives the lift of open air.
 - Checks against exact Kármán–Trefftz flows.
+- An independent linear-vorticity panel method, `aeroflow.panel`, and a NACA 0012 comparison
+  with it at 4° and 8°.
 
 ### Changed
 
