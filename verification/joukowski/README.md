@@ -799,7 +799,9 @@ python verification/joukowski/surface_match.py build/wake-transport320-32 build/
 ### Coupling sensitivity
 
 At 1° and Re = 4 million, the 320² matched control and all eight
-perturbations passed three consecutive unfiltered checks. The comparisons
+perturbations passed three consecutive unfiltered checks. The study was
+repeated with the `focal_nose` wall fit, which is now the default; the
+second table gives those results. The comparisons
 use the same 1,024 airfoil panels, prescribed trip, 0.01c transition length
 and straight wake. Each change is relative to its own grid placement.
 The [full results](coupling-sensitivity.csv) include signed differences.
@@ -820,7 +822,18 @@ global mass balance separately.
 | Body and wake limits 1e-4 → 1e-6 | 19 / 31 | 1.50e-7 | 2.10e-8 | 9.11e-10 | 1.19e-8 / 2.91e-9 |
 | Wake length 0.5c → 0.25c | 11 / 18 | 4.75e-6 | 9.70e-6 | 1.19e-7 | 5.54e-7 / 1.19e-6 |
 
-The wider domain adds 40 cells on every side, preserving the 0.03125
+With `focal_nose`:
+
+| Change | Updates | Max ΔCL | Max ΔCD pressure | Max ΔCD wake at 0.25c | Mass gap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Control | 14 / 18 | — | — | — | 1.66e-8 / 1.12e-6 |
+| BL stride 1 → 2 | 8 / 11 | 1.23e-6 | 5.35e-7 | 2.71e-7 | 1.99e-7 / 1.41e-6 |
+| Domain width 10 → 12.5 | 14 / 18 | 3.37e-5 | 3.78e-8 | 7.45e-7 | 1.69e-8 / 1.12e-6 |
+| Body and wake limits 1e-4 → 1e-6 | 23 / 31 | 2.09e-7 | 4.82e-8 | 5.72e-8 | 8.51e-10 / 2.50e-9 |
+| Wake length 0.5c → 0.25c | 14 / 18 | 4.74e-6 | 9.53e-6 | 1.20e-7 | 7.92e-9 / 1.17e-6 |
+
+The new fit lowers pressure drag from 0.0058 to 0.0009 but leaves every
+sensitivity at the same size. The wider domain adds 40 cells on every side, preserving the 0.03125
 cell spacing. It gives the largest lift and common-station wake drag
 changes among these four variations. Tightening the limits reduces the
 mass gap by factors of 46 and 391 with very little effect on loads.
@@ -862,6 +875,11 @@ python $driver $solve $verify build/wake-sensitivity-stride @transport --wake-in
 python $driver $solve $verify build/wake-sensitivity-domain @transport --wake-intervals 32 --padding-cells 40
 python $driver $solve $verify build/wake-sensitivity-tight @transport --wake-intervals 32 --coupling-tolerance 1e-6
 python $driver $solve $verify build/wake-sensitivity-short @transport --wake-intervals 16 --wake-length 0.25
+$focal = $transport + @("--wall-fit","focal_nose")
+python $driver $solve $verify build/focal-sensitivity-stride @focal --wake-intervals 32 --station-stride 2
+python $driver $solve $verify build/focal-sensitivity-domain @focal --wake-intervals 32 --padding-cells 40
+python $driver $solve $verify build/focal-sensitivity-tight @focal --wake-intervals 32 --coupling-tolerance 1e-6
+python $driver $solve $verify build/focal-sensitivity-short @focal --wake-intervals 16 --wake-length 0.25
 python verification/joukowski/sensitivity.py build --csv verification/joukowski/coupling-sensitivity.csv --plot docs/figures/coupling-sensitivity.png
 ```
 
@@ -1059,6 +1077,20 @@ The quadratic fit left +60% and +61%. See
 python verification/joukowski/focal_nose.py --solve $solve
 python $driver $solve $verify build/wake-focal320 @transport --wake-intervals 32 --wall-fit focal_nose
 aero figures focal-nose focal-theory drag-budget
+```
+
+The remaining difference splits into a false inviscid pressure drag that
+changes with the grid, and two parts that do not: friction counted along
+the wall rather than the stream (−1.56 × 10⁻⁴) and an outer pressure drag
+below the boundary layer's form drag (−1.9 to −2.0 × 10⁻⁴). See
+[where the last 3% goes](../../docs/theory/08-coupling.md#where-the-last-3-goes)
+and the [table](drag-gap.csv).
+
+```powershell
+foreach ($n in 240,400) {
+    python $driver $solve $verify "build/wake-focal$n" @options --grid $n --wake-intervals 32 --wake-transport --surface-transport --wall-fit focal_nose
+}
+python verification/joukowski/drag_gap.py build --csv verification/joukowski/drag-gap.csv --plot docs/figures/drag-gap.png
 ```
 
 ### Mesh and flow field

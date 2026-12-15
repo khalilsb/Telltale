@@ -61,6 +61,8 @@ def build(figure, destination, build_dir, release):
 
 def table_difference(new, old):
     """Largest relative change between two CSV tables with the same layout."""
+    if not old.exists():
+        return math.inf  # a table published for the first time
     rows = []
     for path in (new, old):
         with path.open(newline="", encoding="utf-8") as stream:

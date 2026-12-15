@@ -14,6 +14,8 @@ a minor version may change case files or results.
 - Outer boundary `free_air`, for any airfoil. It measures the body's far field from the
   solution, so a small box gives the lift of open air.
 - Checks against exact Kármán–Trefftz flows.
+- A breakdown of the difference between surface and wake drag in coupled runs, over three
+  grids ([chapter 8](docs/theory/08-coupling.md#where-the-last-3-goes)).
 - An independent linear-vorticity panel method, `aeroflow.panel`, and a NACA 0012 comparison
   with it at 4° and 8°.
 
