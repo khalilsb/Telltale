@@ -77,7 +77,7 @@ the state at the end of each side. Its `termination` says where the march stoppe
 | `wall_mass_flux`, `viscous_wake_mass_flux`, `farfield_mass_flux` | Mass entering through each boundary |
 | `analytic_circulation`, `cp_rms` | Exact circulation and pressure error. Joukowski airfoil only. |
 | `trailing_edge_angle_deg` | Angle between the last panels. Airfoil given by points only. |
-| `refined_cells`, `interface_mass_imbalance` | Cells in the refined region, and the largest mass error of a large cell around it. With `grid.refined_region` only. |
+| `refined_cells`, `interface_mass_imbalance` | Cells in the refined region, and a bound on the largest mass error of a large cell around it. With `grid.refined_region` only. |
 | `farfield_updates`, `farfield_change` | Passes of the `free_air` boundary, and the last change in its potential |
 
 ## Other files

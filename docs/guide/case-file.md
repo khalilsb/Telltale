@@ -134,7 +134,7 @@ Every field below is required unless marked optional.
 |---|---|---|
 | `cells` | 2 values, each integer, at least 8 | Number of cells in x and y. |
 | `translation_fraction` | 2 values, each number | Shift of the body relative to the grid, in cells. Use it to test sensitivity to grid placement. |
-| `refined_region` (optional) | section | Rectangle in which the cells are halved. It must hold the whole airfoil. The chord line must lie on a grid line. Needs a build with AMReX. See below. |
+| `refined_region` (optional) | section | Rectangle in which the cells are halved. It must hold the whole airfoil. The chord line must lie on a grid line, and the cell counts must be even. Needs a build with AMReX. See below. |
 
 ## `grid.refined_region`
 

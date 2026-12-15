@@ -65,7 +65,7 @@ struct LiftingResult {
     int farfield_updates{};
     double farfield_change{}; // last change of the free-air boundary potential
     double trailing_angle{};
-    double interface_imbalance{}; // largest, over the coarse cells around a refined region
+    double interface_imbalance{}; // bound on the largest, over the coarse cells around a refined region: base plus |circulation| times unit
     int refined_cells{};
     std::vector<double> wake_edge_speed;
     std::vector<WakeStation> wake_stations;

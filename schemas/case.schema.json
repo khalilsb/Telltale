@@ -167,7 +167,7 @@
         },
         "translation_fraction": { "description": "Shift of the body relative to the grid, in cells. Use it to test sensitivity to grid placement.", "$ref": "#/$defs/vector2" },
         "refined_region": {
-          "description": "Rectangle in which the cells are halved. It must hold the whole airfoil. The chord line must lie on a grid line. Needs a build with AMReX.",
+          "description": "Rectangle in which the cells are halved. It must hold the whole airfoil. The chord line must lie on a grid line, and the cell counts must be even. Needs a build with AMReX.",
           "type": "object",
           "additionalProperties": false,
           "required": ["lower", "upper"],

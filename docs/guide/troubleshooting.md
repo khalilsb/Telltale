@@ -51,6 +51,7 @@ flowchart TD
 | `the refined region needs eight coarse cells and a margin of two inside the box` | Move the region inward, or enlarge the box. |
 | `the refined region must reach five fine cells beyond the airfoil` | Enlarge the region. It must hold the whole airfoil. |
 | `the chord line must lie on a coarse grid line` | Use a whole number for the second `translation_fraction`, and an even number of cells in y for an airfoil in the middle of the box. |
+| `with a refined region the cell counts must be even` | Multigrid halves the large cells. Use even counts, and preferably ones with several factors of two. |
 | `the grid lost part of the airfoil` | Part of the airfoil is thinner than the cells can hold. Use more cells. |
 | `displacement needs a uniform grid for now` | Coupled runs do not work with `refined_region` yet. Remove it. |
 | `singular Kutta response` | Check that the domain extends several chords and that the cut angle is sensible. |

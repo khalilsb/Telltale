@@ -241,7 +241,8 @@ F_{\text{large}}=F_{\text{small},1}+F_{\text{small},2} .
 $$
 
 After each solve the code sums the fluxes of every large cell outside the region. The largest
-sum is reported as `interface_mass_imbalance`, and the run counts as converged only if it is
+sum of the base solution, plus $|\Gamma|$ times that of the unit solution, bounds the largest sum
+of the combined flow. It is reported as `interface_mass_imbalance`, and the run counts as converged only if it is
 below `mass_balance_tolerance`. It is about $10^{-12}$. Without the replacement it is
 $10^{-5}$, so the check does detect a leak.
 
@@ -297,8 +298,10 @@ Two requirements pull in opposite directions.
 - **Not concentrated near a wall.** A thin airfoil leaves little room. A point vortex is
   perfectly smooth at the edge, but the remainder then varies quickly at the wall beside it.
 
-Four versions were tried. The circulation errors are for the Joukowski airfoil at one position,
-the wall errors for a 4% thick section at another:
+Four versions were tried. The circulation errors are for the Joukowski airfoil with the airfoil on
+a grid line. The wall errors are the largest from 35 to 65% chord on a 4% thick section, a quarter
+of a large cell off a grid line. The first three versions were measured on earlier commits and are
+not options in the code:
 
 | Known flow | Circulation error, 160² | 320² | $C_p$ error at mid-chord, thin section, 320² |
 |---|---:|---:|---:|
@@ -323,8 +326,8 @@ change when the airfoil moves across a cell. Wall pressure is compared with the 
 ![Circulation error, effect of the edge the wake crosses, and run time](../figures/refined-grid.png)
 
 The flow itself shows where the two grids differ. Velocity changes by more than 0.1% of the
-freestream speed in 30 of the 4,024 cells, all within six small cells of the nose. Elsewhere the
-largest change is 0.07%. Nothing marks the edge of the region or the wake leaving it.
+freestream speed in 30 of the 4,024 cells, all within seven small cells of the nose. Elsewhere the
+largest change is 0.09%. Nothing marks the edge of the region or the wake leaving it.
 
 ![Speed and streamlines in the refined region, and the change from a uniform grid](../figures/refined-flow.png)
 
@@ -341,7 +344,7 @@ largest change is 0.07%. Nothing marks the edge of the region or the wake leavin
 | 4° edge, 4% thick | 320 | 0.037% | 0.072% | 0.032% | 0.053% | 0.0003 | 0.0008 |
 
 Moving the downstream edge of the region from $x=2.6$ to $x=4.5$, with the trailing edge at
-$x=2$, changes circulation by less than 0.0001%. The wake crossing the edge has no visible
+$x=2$, changes circulation by about 0.0001%. The wake crossing the edge has no visible
 effect on lift. The difference from the uniform grid is the same when the region
 covers nearly the whole box, so the edge of the region does not cause it. Most likely it comes
 from the cut cells, which AMReX treats differently. AMReX may also drop part of the last cell at a
@@ -357,7 +360,8 @@ needs about 30 iterations on every grid, conjugate gradients 1,470 at 640.
 Limits for now:
 
 - One region with one halving. It must hold the whole airfoil with five small cells to spare.
-- The chord line must lie on a line of the large grid.
+- The chord line must lie on a line of the large grid, and the cell counts must be even.
+- With a very blunt nose the sheet starts at 2% chord instead of the nose's focus.
 - No displacement flux, so coupled boundary-layer runs need a uniform grid. One-way boundary
   layers work.
 - `--field` writes the cells of the refined region only.

@@ -35,10 +35,24 @@ void start_amrex() {
     static Session session;
 }
 
-// Signed distance to the wall polygon, positive inside the body.
+// Signed distance to the wall polygon, positive inside the body. Away from the
+// body only the sign matters, so return the distance to a box around it. That
+// keeps the geometry's cost from growing with panels times the whole grid.
 struct Body {
     std::shared_ptr<const std::vector<Point>> points;
+    double left,right,bottom,top;
+    explicit Body(const std::vector<Point>& wall)
+        : points(std::make_shared<const std::vector<Point>>(wall)),left(INFINITY),right(-INFINITY),bottom(INFINITY),top(-INFINITY) {
+        for(const auto& p:wall) {
+            left=std::min(left,p[0]); right=std::max(right,p[0]);
+            bottom=std::min(bottom,p[1]); top=std::max(top,p[1]);
+        }
+        const double margin=.01*(right-left);
+        left-=margin; right+=margin; bottom-=margin; top+=margin;
+    }
     Real operator()(const RealArray& p) const {
+        const double dx=std::max({left-p[0],0.,p[0]-right}),dy=std::max({bottom-p[1],0.,p[1]-top});
+        if(dx>0 || dy>0) return -std::hypot(dx,dy);
         const auto& v=*points;
         double nearest=INFINITY;
         bool inside=false;
@@ -102,7 +116,7 @@ public:
         }
         // Each level takes its geometry from the shape. Deriving the coarse one
         // from the fine cells can fail even for smooth bodies.
-        const Body body{std::make_shared<const std::vector<Point>>(in.body)};
+        const Body body(in.body);
         EB2::Build(EB2::makeShop(body),geom.back(),levels-1,levels-1+30,4,false);
         for(int l=0;l<levels;++l)
             factory.push_back(makeEBFabFactory(geom[l],grids[l],maps[l],{2,2,2},EBSupport::full));

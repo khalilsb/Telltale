@@ -17,7 +17,7 @@ struct NestedSolve {
     bool converged{};
     int iterations{};
     double residual{};  // largest volume flux left in a cell
-    double outflow{};   // net volume flux out of the box
+    double outflow{};   // net volume flux into the box, as farfield_flux
     double mismatch{};  // largest imbalance of a coarse cell outside the region, fine fluxes summed
 };
 class NestedGrid {

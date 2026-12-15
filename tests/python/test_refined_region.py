@@ -43,7 +43,9 @@ def test_cylinder_has_no_region(tmp_path):
     (dict(region=dict(lower=[-3, -1.5], upper=[6, 1.5])), "a margin of two inside the box"),
     (dict(region=dict(lower=[-3, -1.5], upper=[1.5, 1.5])), "five fine cells beyond the airfoil"),
     (dict(shift=(0, .5)), "the chord line must lie on a coarse grid line"),
-], ids=["outside the box", "cuts the airfoil", "chord between lines"])
+    (dict(shift=(0, 8e-10)), "the chord line must lie on a coarse grid line"),
+    (dict(cells=81), "the cell counts must be even"),
+], ids=["outside the box", "cuts the airfoil", "chord between lines", "chord almost on a line", "odd cells"])
 def test_bad_regions_are_refused(tmp_path, change, message):
     proc, out = run(tmp_path, make_case(**change))
     assert proc.returncode == 2 and message in proc.stderr, proc.stderr
@@ -64,5 +66,5 @@ def test_region_runs_or_names_the_missing_option(tmp_path):
         return
     assert proc.returncode == 0, proc.stderr
     diagnostics = json.loads((out/"diagnostics.json").read_text(encoding="utf-8"))
-    assert diagnostics["interface_mass_imbalance"] < 5e-9
+    assert diagnostics["interface_mass_imbalance"] < 1e-10
     assert diagnostics["circulation"] == pytest.approx(diagnostics["analytic_circulation"], rel=2e-3)

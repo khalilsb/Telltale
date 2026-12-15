@@ -36,11 +36,23 @@ COLUMNS = ("section", "cells_per_side", "grid", "shift", "downstream_edge", "cel
            "circulation_error", "lift", "cp_error", "interface_imbalance", "iterations", "seconds")
 
 
+def blunt(k):
+    """A 5.7° wedge whose nose is a parabola x = -2 + k y², flat for small k. Its nose focus lies
+    behind the trailing edge for k = 0.04, so the vortex sheet must start somewhere else."""
+    upper = [[x, .05*(2-x)] for x in np.linspace(2, -1.99, 40)]+[[-2.+k*y*y, y] for y in (.15, .1, .05)]
+    points = upper+[[-2., 0.]]+[[x, -y] for x, y in reversed(upper)][:-1]
+    points[0][1] = 0.
+    return points
+
+
 def make_case(section, n, refined, shift, face):
     """`n` counts small cells along the box, so a refined case has n/2 large ones."""
     case = base_case(n//2 if refined else n, [shift if refined else 2*shift, 0.], 5.)
     if section == "joukowski":
         case["domain"]["farfield"] = "analytic"
+    elif section.startswith("blunt"):
+        case["reference"].update(length=4., area=4.)
+        case["geometry"] = dict(kind="airfoil_points", center=[0, 0], points=blunt(float(section[5:])), wall_tag="wall")
     else:
         case["reference"].update(length=4., area=4.)
         case["geometry"] = dict(kind="airfoil_points", center=[0, 0],
@@ -68,6 +80,8 @@ def measure(exe, root, section, n, refined, shift, face=3., repeats=1):
                 surface = list(csv.DictReader(stream))
     assert result["status"] == "converged"
     gamma = diag["circulation"]
+    if section.startswith("blunt"):
+        return dict(section=section, grid="refined" if refined else "uniform", circulation=diag["circulation"])
     exact = diag["analytic_circulation"] if section == "joukowski" else SECTIONS[section].circulation(math.radians(5))
     x = (np.array([float(r["x"]) for r in surface])-diag["center"][0]+2)/4
     cp = np.array([float(r["cp"]) for r in surface])
@@ -108,8 +122,10 @@ def compare(rows, section, n, tolerance):
                          and r["downstream_edge"] in ("", 3.)}
     uniform, refined = pick("uniform"), pick("refined")
     name = f"{section} section, {n}² cells, 5°"
+    # The run already fails above the tolerance, so check against the 1e-12 the method reaches.
+    # Without the fine fluxes on the edge it is 1e-5.
     check(f"{name}: largest mass imbalance of a cell around the refined region",
-          max(r["interface_imbalance"] for r in refined.values()), below=tolerance)
+          max(r["interface_imbalance"] for r in refined.values()), below=min(tolerance, 1e-10))
     for key in ("circulation", "lift"):
         values = [r[key] for r in uniform.values()]
         spread = (max(values)-min(values))/np.mean(values)
@@ -129,14 +145,27 @@ def experiment(exe, root):
             compare(rows, section, n, tolerance)
     (speed, layers), (refined_speed, refined_layers) = (outputs(exe, root, r) for r in (False, True))
     assert len(refined_speed) > 16000 and refined_speed.keys() <= speed.keys()
-    change = [math.dist(v, speed[k]) for k, v in refined_speed.items()]
+    change = {k: math.dist(v, speed[k]) for k, v in refined_speed.items()}
     check("joukowski section, 320² cells: velocity, refined against uniform, 99th percentile over the region",
-          np.percentile(change, 99), below=2e-3)
+          np.percentile(list(change.values()), 99), below=2e-3)
+    # The wake leaves the region along y = 0 behind x = 2, and the last stored cells lie next
+    # to its edge. Neither may show a change.
+    h = 10/320
+    wake = [v for (x, y), v in change.items() if x > 2.1 and abs(y) < 3*h]
+    edge = [v for (x, y), v in change.items() if abs(x) > 3-3*h or abs(y) > 1.5-3*h]
+    check("joukowski section, 320² cells: velocity, refined against uniform, largest in the wake rows",
+          max(wake), below=1e-3)
+    check("joukowski section, 320² cells: velocity, refined against uniform, largest next to the region's edge",
+          max(edge), below=1e-3)
+    # A nose too blunt for its focus to lie inside: the sheet must still start inside the body.
+    uniform, refined = (measure(exe, root, "blunt0.04", 160, r, 0.)["circulation"] for r in (False, True))
+    check("blunt wedge, focus of the nose behind the trailing edge, 160² cells: circulation, refined against uniform",
+          refined/uniform-1, below=2e-3)
     for side, a, b in zip(("upper", "lower"), refined_layers, layers):
         check(f"joukowski section, 320² cells: {side} momentum thickness at the trailing edge, "
               "refined against uniform", a/b-1, below=1e-3)
     base = measure(exe, root, "joukowski", 160, True, 0.)
-    for face in FACES:
+    for face in (f for f in FACES if f != 3.):
         row = measure(exe, root, "joukowski", 160, True, 0., face)
         check(f"joukowski section, 160² cells: circulation with the region ending at x = {face:g}, "
               "relative to x = 3", row["circulation"]/base["circulation"]-1, below=1e-5)

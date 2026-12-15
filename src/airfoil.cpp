@@ -586,6 +586,11 @@ Airfoil refined_case(const Airfoil& c,detail::NestedLayout& layout) {
         throw std::invalid_argument("displacement needs a uniform grid for now");
     Airfoil patch=c;
     layout.cells={c.nx,c.ny};
+    // Multigrid coarsens by halving. An odd count stops it at once, and the flux
+    // balance then fails. The fine patch is checked again in solve_airfoil.
+    if(c.nx<16 || c.ny<16 || 1LL*c.nx*c.ny>2000000)
+        throw std::invalid_argument("unsupported Joukowski case parameters");
+    if(c.nx%2 || c.ny%2) throw std::invalid_argument("with a refined region the cell counts must be even");
     for(int d=0;d<2;++d) {
         const double h=(c.upper[d]-c.lower[d])/layout.cells[d];
         if(!(h>0)) throw std::invalid_argument("invalid box");
@@ -637,6 +642,10 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
        c.panels<32 || c.panels>16384 || (c.points.empty() ? c.panels%2!=0 : c.points.size()!=std::size_t(c.panels)) || std::abs(c.wake_angle)>pi/3 ||
        c.max_iterations<1) throw std::invalid_argument("unsupported Joukowski case parameters");
     Grid g=grid(c);
+    // `grid` adds a line at the chord unless one is within 1e-9 fine cells. The
+    // nested grid has none to add, so its rows would no longer match.
+    if(nested && g.ny!=c.ny)
+        throw std::invalid_argument("with a refined region the chord line must lie on a coarse grid line");
     const int nx=g.nx,ny=g.ny,size=nx*ny;
     const bool mapped=c.points.empty();
     if(!mapped && (c.analytic_farfield || check_reconstruction))
@@ -757,7 +766,10 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
     if(nested) {
         // The carrier flow holds the whole jump. The grids only see the rest,
         // which is continuous where the wake leaves the refined region.
-        const double front=nose_focus(section).point.real();
+        // Any point of the chord between nose and trailing edge is inside the
+        // airfoil. A very blunt or flat nose puts the focus outside, or nowhere.
+        double front=nose_focus(section).point.real();
+        if(!(front>le && front<le+.25*(te-le))) front=le+.02*(te-le);
         const Carrier carrier{(te+front)/2,(te-front)/2};
         vortex=balance(nest->solve([&](double x,double y) {
             return potential_basis({x,y},c,c.analytic_farfield,far_centre)[1]-carrier.potential({x,y});
