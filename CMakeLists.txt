@@ -64,6 +64,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/karman_trefftz.py" $<TARGET_FILE:aero-solve>)
     add_test(NAME coordinate-import COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/coordinate_import.py" $<TARGET_FILE:aero-solve>)
+    add_test(NAME naca0012-panel COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/naca0012.py" $<TARGET_FILE:aero-solve>)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
     add_test(NAME cylinder-refinement COMMAND "${Python3_EXECUTABLE}"

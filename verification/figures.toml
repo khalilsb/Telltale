@@ -287,3 +287,10 @@ topic = "outer"
 script = "airfoil/coordinate_import.py"
 args = ["{solve}", "--plot", "{figures}/coordinate-import.png", "--plot-sections", "{figures}/guide/naca-sections.png"]
 makes = ["coordinate-import.png", "guide/naca-sections.png"]
+
+[[figure]]
+name = "naca0012-panel"
+topic = "outer"
+script = "airfoil/naca0012.py"
+args = ["{solve}", "--plot", "{figures}/naca0012-panel.png"]
+makes = ["naca0012-panel.png"]
