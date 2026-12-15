@@ -5,8 +5,15 @@ integral boundary layer, working towards a TranAir-like method on an adaptive
 Cartesian grid. The numerical core is C++20. Case handling, verification and
 plotting are in Python.
 
-**[Verification report](docs/verification.md)**: test results, accuracy numbers,
-observed order and every current figure.
+![Speed and pressure around the airfoil](docs/figures/airfoil-flow.png)
+
+| Start here | |
+|---|---|
+| [Your first case](docs/guide/first-case.md) | Run and plot an airfoil in five minutes |
+| [User guide](docs/index.md) | Settings, output files, coupled runs, troubleshooting |
+| [Theory manual](docs/theory/index.md) | Every equation, with figures |
+| [Verification report](docs/verification.md) | Test results and accuracy numbers |
+| [Developer guide](docs/guide/developer.md) | Code map and how to contribute a change |
 
 ## What works today
 
@@ -22,41 +29,35 @@ observed order and every current figure.
 Current limits:
 
 - Flow around a body is incompressible, on a uniform grid, for analytic shapes only.
-- Inviscid pressure drag should be zero. At 320² and 1° the default wall fit gives
-  about 0.005, against an estimated viscous drag of 0.008. Most of
-  it comes from the first 5% of chord. See the
-  [pressure study](verification/joukowski/README.md#leading-edge-pressure-recovery).
+- Inviscid pressure drag should be zero. At 320² and 1° the default wall fit gives about
+  0.005, against an estimated viscous drag of 0.008. **Set `wall_velocity_fit` to
+  `focal_nose` for new work.** It gives 0.0002 or less. See
+  [leading-edge reconstruction](docs/theory/05-leading-edge.md).
+- Results have not been compared with experiments.
 - Coupling through laminar separation at 5° did not converge. Those runs are
   [archived](verification/archive/exchange/README.md).
 
 ## Build
 
-You need CMake, a C++20 compiler, the nlohmann/json headers and Python 3.11 or
-newer. On Windows with the Visual Studio 2022 C++ Build Tools:
+On Windows with the Visual Studio 2022 C++ Build Tools:
 
 ```powershell
-python -m pip install -e ".[test,plots]"
+python -m pip install -e ".[test,plots,coupling]"
 cmake -S . -B build/msvc -G "Visual Studio 17 2022" -A x64
 cmake --build build/msvc --config Release
 ```
 
-If CMake cannot find the JSON headers, add
-`-DNLOHMANN_INCLUDE_DIR=<directory containing nlohmann/>`. Anaconda keeps them in
-`C:/ProgramData/anaconda3/Library/include`.
-
-With another compiler, configure with `cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release`.
-For Zig 0.14.1, also add `-G Ninja --toolchain cmake/zig.cmake`, and set
-`ZIG_DIR` if Zig is not on PATH.
+[Install](docs/guide/install.md) covers requirements, Linux, other compilers and missing
+JSON headers.
 
 ## Run a case
 
 ```powershell
-.\build\msvc\Release\aero-solve.exe --case verification/joukowski/case.json --out build/my-airfoil
+.\build\msvc\Release\aero-solve.exe --case examples/airfoil.json --out build/my-airfoil
 ```
 
 The output directory holds the loads, diagnostics and surface distribution.
-Other starting points are `verification/cylinder/case.json` and
-`verification/joukowski/fixed-trip.json`.
+[Results](docs/guide/results.md) explains each file.
 
 ## Verify and plot
 
@@ -65,6 +66,7 @@ aero verify             # run both test suites and record every accuracy check
 aero report             # write docs/verification.md from those results
 aero figures            # redraw every registered figure into build/figures
 aero figures --publish  # the same, then replace docs/figures
+aero docs               # rewrite the case-file reference from the schema
 ```
 
 Without installing, set `PYTHONPATH=python` and use `python -m aeroflow.cli` in
@@ -78,9 +80,10 @@ suite alone, use `ctest --test-dir build/msvc -C Release` or `python -m pytest`.
 To look inside the flow, open the [flow explorer](docs/figures/airfoil-explorer.html)
 or the [aligned-wake version](docs/figures/aligned/airfoil-explorer.html) in a browser.
 
-## Documents
+## More documents
 
-- Method and results: [airfoil](verification/joukowski/README.md),
+- [Changelog](CHANGELOG.md)
+- Study records: [airfoil](verification/joukowski/README.md),
   [cylinder](verification/cylinder/README.md),
   [boundary layer](verification/attached/README.md)
 - [Implementation plan](docs/implementation_plan.md)

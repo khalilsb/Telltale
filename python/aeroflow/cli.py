@@ -1,9 +1,9 @@
-"""Command line: `aero figures`, `aero verify` and `aero report`."""
+"""Command line: `aero figures`, `aero verify`, `aero report` and `aero docs`."""
 import argparse
 import json
 from pathlib import Path
 
-from . import figures, report, verify
+from . import docs, figures, report, verify
 from .plotting import ROOT, revision
 
 
@@ -22,7 +22,11 @@ def main():
     ver.add_argument("--out", type=Path, help="default: build/verification/REVISION")
     rep = commands.add_parser("report", help="write docs/verification.md from a summary")
     rep.add_argument("summary", nargs="?", type=Path, help="default: the summary of this revision")
+    commands.add_parser("docs", help="write docs/guide/case-file.md from the case schema")
     args = parser.parse_args()
+    if args.command == "docs":
+        docs.write()
+        return
     results = args.build/"verification"/revision()
     if args.command == "figures":
         out = (args.out or args.build/"figures"/revision()).resolve()
