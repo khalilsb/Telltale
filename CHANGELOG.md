@@ -29,6 +29,9 @@ a minor version may change case files or results.
 - A boundary-layer failure now names the side and the distance from stagnation, in its message
   and in `failure.side` and `failure.s_over_c`. Each coupled run ends with one line that says
   whether it converged and, if not, why.
+- A trial of AMReX for the refined grid, with a
+  [recommendation](docs/decisions/refined-grid.md). It is a separate prototype and changes
+  nothing in Telltale.
 
 ### Changed
 

@@ -241,7 +241,7 @@ plots alongside the scalar convergence history.
 4. Run the independent lifting-backend comparison before choosing the aircraft backend.
 5. Demonstrate a conservative coarse/fine interface crossing the wake.
 
-AMReX and PETSc are deliberately deferred until the numerical contracts work
-on a small CPU grid.  AMReX is introduced for block AMR/embedded metrics after
-the sharp trailing-edge topology experiment; PETSc becomes useful when the
+AMReX has been tried on a sphere, a wake jump and thin edges. The
+[decision page](decisions/refined-grid.md) recommends it for step 5 and for the finite wing,
+and waits for the maintainer's decision. PETSc becomes useful when the
 coupled residual and block preconditioner exist.

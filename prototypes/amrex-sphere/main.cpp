@@ -31,6 +31,7 @@
 #include <AMReX_ParallelDescriptor.H>
 #include <AMReX_ParmParse.H>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -62,6 +63,8 @@ struct Settings {
     Real radius = .25;
     std::array<Real,3> shift{0., 0., 0.};  // grid shift, fraction of a coarse cell
     Real circulation = 1.;      // geometry=cylinder
+    int fit_only = 0;           // 1: give the wall-speed fit the exact potential, to see its own error
+    int fade = 0;               // 1: fade the jump out before the refined boundary
     int span = 1;               // cylinder refined along its whole length
     Real tol = 1e-10;
     int max_grid = 32;
@@ -73,6 +76,19 @@ struct Settings {
 Real exact_phi(Real x, Real y, Real z, Real R) {
     const Real r2 = x*x+y*y+z*z, r = std::sqrt(r2);
     return x*(1+R*R*R/(2*r2*r));
+}
+
+// Blend that fades the jump out before the refined box ends at x = 0.5 (option
+// `fade`). The solver then works with psi = phi - G w(x) below the plane z = 0,
+// which is continuous at the refined boundary. `slope` is dw/dx.
+constexpr Real fade_from = .27, fade_to = .43;
+Real blend(Real x) {
+    const Real t = std::clamp((x-fade_from)/(fade_to-fade_from), 0., 1.);
+    return t*t*t*(10+t*(-15+6*t));
+}
+Real blend_slope(Real x) {
+    const Real t = std::clamp((x-fade_from)/(fade_to-fade_from), 0., 1.);
+    return 30*t*t*(1-t)*(1-t)/(fade_to-fade_from);
 }
 
 // The angle runs from 0 just above the cut to 2 pi just below it.
@@ -181,7 +197,7 @@ int main(int argc, char* argv[]) {
         ParmParse pp;
         pp.query("n", s.n); pp.query("levels", s.levels); pp.query("half", s.half);
         pp.query("radius", s.radius); pp.query("tol", s.tol);
-        pp.query("circulation", s.circulation); pp.query("span", s.span); pp.query("coarsen", s.coarsen);
+        pp.query("circulation", s.circulation); pp.query("span", s.span); pp.query("fade", s.fade); pp.query("fit_only", s.fit_only); pp.query("coarsen", s.coarsen);
         pp.query("max_grid", s.max_grid); pp.query("geometry", s.geometry); pp.query("thickness", s.thickness);
         std::vector<Real> shift; if (pp.queryarr("shift", shift)) for (int d = 0; d < 3; ++d) s.shift[d] = shift[d];
 
@@ -218,7 +234,7 @@ int main(int argc, char* argv[]) {
 
         const bool vortex = s.geometry == "cylinder", has_exact = vortex || s.geometry == "sphere";
         const auto exact = [&](Real x, Real y, Real z) {
-            return vortex ? vortex_phi(x, z, s.circulation) : has_exact ? exact_phi(x, y, z, s.radius) : x;
+            return vortex ? vortex_phi(x, z, s.circulation)-(s.fade && z < 0 ? s.circulation*blend(x) : 0.) : has_exact ? exact_phi(x, y, z, s.radius) : x;
         };
         const Real t_eb0 = amrex::second();
         const Real hc = h0/std::pow(2., s.levels-1);
@@ -239,6 +255,8 @@ int main(int argc, char* argv[]) {
             EB2::Build(EB2::makeShop(EB2::makeIntersection(upper, lower, front)), geom.back(), s.levels-1, s.levels-1+30, 4, s.coarsen != 0);
         }
         const Real t_eb = amrex::second()-t_eb0;
+        double eb_memory = peak_memory_mb();
+        ParallelDescriptor::ReduceRealSum(eb_memory);
 
         Vector<std::unique_ptr<EBFArrayBoxFactory>> factory(s.levels);
         Vector<MultiFab> phi(s.levels), rhs(s.levels), acoef(s.levels);
@@ -293,11 +311,16 @@ int main(int argc, char* argv[]) {
                 const auto az = cut ? factory[l]->getAreaFrac()[2]->const_array(mfi) : Array4<Real const>{};
                 const auto vf = factory[l]->getVolFrac().const_array(mfi);
                 amrex::LoopOnCpu(mfi.validbox(), [&](int i, int j, int k) {
-                    if (fl(i,j,k).isCovered() || lo[0]+(i+.5)*dx[0] < 0) return;
+                    const Real xc = lo[0]+(i+.5)*dx[0], zc = lo[2]+(k+.5)*dx[2];
+                    if (fl(i,j,k).isCovered() || xc < 0) return;
+                    // Removing w below the plane leaves the source G w''(x), written
+                    // as a difference of face slopes so that its sum is exact.
+                    if (s.fade && zc < 0)
+                        b(i,j,k) += s.circulation*(blend_slope(xc+.5*dx[0])-blend_slope(xc-.5*dx[0]))/dx[0];
                     for (int side = 0; side < 2; ++side) {
                         if (std::abs(lo[2]+(k+side)*dx[2]) > 1e-9*dx[2]) continue;
                         const Real a = cut ? az(i,j,k+side) : 1.;
-                        b(i,j,k) += (side ? 1. : -1.)*a/vf(i,j,k)*s.circulation/(dx[2]*dx[2]);
+                        b(i,j,k) += (side ? 1. : -1.)*a/vf(i,j,k)*s.circulation*(s.fade ? 1-blend(xc) : 1.)/(dx[2]*dx[2]);
                     }
                 });
             }
@@ -324,7 +347,7 @@ int main(int argc, char* argv[]) {
         // Mass: net flux out of the outer box on the coarse level, and out of the
         // refined box measured with fine faces and with the coarse faces under it.
         const Real scale = 2*(2*s.half)*(2*s.half);  // inflow plus outflow of the stream
-        const Real outer = net_flux(flux[0], *factory[0], geom[0].Domain(), h0);
+        Real outer = net_flux(flux[0], *factory[0], geom[0].Domain(), h0);
         Real fine_out = 0, coarse_out = 0;
         if (s.levels > 1) {
             fine_out = net_flux(flux[1], *factory[1], fine_region, h0/2);
@@ -343,6 +366,7 @@ int main(int argc, char* argv[]) {
                 MultiFab::Copy(joined[d], flux[0][d], 0, 0, 1, 0);
             }
             EB_average_down_faces(amrex::GetArrOfConstPtrs(flux[1]), amrex::GetArrOfPtrs(joined), 2, 0);
+            outer = net_flux(joined, *factory[0], geom[0].Domain(), h0);  // the cylinder's refined box reaches the sides
             for (MFIter mfi(phi[0]); mfi.isValid(); ++mfi) {
                 const auto x = joined[0].const_array(mfi), y = joined[1].const_array(mfi), z = joined[2].const_array(mfi);
                 const Array4<Real const> before[3] = {flux[0][0].const_array(mfi), flux[0][1].const_array(mfi), flux[0][2].const_array(mfi)};
@@ -364,7 +388,18 @@ int main(int argc, char* argv[]) {
             ParallelDescriptor::ReduceRealMax(mismatch);
         }
 
+        if (s.fit_only && s.geometry == "sphere") {
+            for (int l = 0; l < s.levels; ++l) for (MFIter mfi(phi[l]); mfi.isValid(); ++mfi) {
+                const auto p = phi[l].array(mfi);
+                const Real h = geom[l].CellSize(0);
+                amrex::LoopOnCpu(mfi.validbox(), [&](int i, int j, int k) {
+                    p(i,j,k) = exact_phi(lo[0]+(i+.5)*h, lo[1]+(j+.5)*h, lo[2]+(k+.5)*h, s.radius);
+                });
+            }
+        }
+
         // Accuracy on the finest level that holds each cell.
+        std::array<Real,3> where{};  // of the largest potential error on this rank
         double phi_max = 0, phi_max_interface = 0, phi_sum = 0, vol = 0, speed_max = 0, speed_sum = 0, wall_area = 0;
         long long speed_points = 0, speed_failed = 0;
         if (has_exact) {
@@ -388,7 +423,7 @@ int main(int argc, char* argv[]) {
                         if (fl(i,j,k).isCovered() || (!finer.empty() && finer.contains(IntVect(i,j,k)))) return;
                         const Real x = lo[0]+(i+.5)*h, y = lo[1]+(j+.5)*h, z = lo[2]+(k+.5)*h;
                         const double e = std::abs(p(i,j,k)-exact(x, y, z));
-                        phi_max = std::max(phi_max, e);
+                        if (e > phi_max) { phi_max = e; where = {x, y, z}; }
                         if (s.levels > 1) {  // within two coarse cells of the refined box's surface
                             const Box& inner = amrex::grow(fine_region, -4);
                             const Box outer_box = amrex::grow(amrex::coarsen(fine_region, 2), 2);
@@ -412,7 +447,9 @@ int main(int argc, char* argv[]) {
             }
         }
 
+        const double local_max = phi_max;
         ParallelDescriptor::ReduceRealMax(phi_max);
+        for (Real& v : where) { if (local_max < phi_max) v = -1e9; ParallelDescriptor::ReduceRealMax(v); }
         ParallelDescriptor::ReduceRealMax(phi_max_interface);
         ParallelDescriptor::ReduceRealMax(speed_max);
         for (double* v : {&phi_sum, &vol, &speed_sum, &wall_area}) ParallelDescriptor::ReduceRealSum(*v);
@@ -425,16 +462,16 @@ int main(int argc, char* argv[]) {
                     "\"finest_h_over_R\": %.6g, \"ranks\": %d, \"max_grid\": %d, \"cells\": %lld, "
                     "\"cut_cells\": %lld, \"covered_cells\": %lld, "
                     "\"iterations\": %d, \"final_residual\": %.3e, \"tolerance\": %.1e, "
-                    "\"eb_seconds\": %.4f, \"solve_seconds\": %.4f, \"peak_memory_mb\": %.1f, "
-                    "\"phi_error_max\": %.6e, \"phi_error_max_interface\": %.6e, \"phi_error_mean\": %.6e, "
+                    "\"eb_seconds\": %.4f, \"solve_seconds\": %.4f, \"geometry_memory_mb\": %.1f, \"peak_memory_mb\": %.1f, "
+                    "\"phi_error_max\": %.6e, \"phi_error_max_at\": [%.5g, %.5g, %.5g], \"phi_error_max_interface\": %.6e, \"phi_error_mean\": %.6e, "
                     "\"speed_error_max\": %.6e, \"speed_error_rms\": %.6e, \"speed_points\": %lld, \"speed_failed\": %lld, "
                     "\"outer_net_flux\": %.6e, \"fine_net_flux\": %.6e, \"coarse_net_flux_under_fine\": %.6e, "
                     "\"cell_imbalance_max\": %.6e, \"cell_imbalance_sum\": %.6e, \"interface_flux_mismatch_max\": %.6e, "
                     "\"body_end_x\": %.6g, \"body_end_exact\": %.6g, \"flux_scale\": %.6e}\n",
                     s.geometry.c_str(), s.n, s.levels, s.shift[0], s.shift[1], s.shift[2],
                     hc/s.radius, ParallelDescriptor::NProcs(), s.max_grid, cells, cut_cells, covered_cells,
-                    mlmg.getNumIters(), mlmg.getFinalResidual(), s.tol, t_eb, t_solve, memory,
-                    phi_max, phi_max_interface, vol > 0 ? phi_sum/vol : 0., speed_max,
+                    mlmg.getNumIters(), mlmg.getFinalResidual(), s.tol, t_eb, t_solve, eb_memory, memory,
+                    phi_max, where[0], where[1], where[2], phi_max_interface, vol > 0 ? phi_sum/vol : 0., speed_max,
                     wall_area > 0 ? std::sqrt(speed_sum/wall_area) : 0., speed_points, speed_failed,
                     outer, fine_out, coarse_out, imbalance, imbalance_sum, mismatch,
                     body_end, s.geometry == "sphere" || vortex ? s.radius : .5*s.half, scale);

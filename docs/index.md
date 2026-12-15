@@ -91,4 +91,5 @@ verification
 guide/developer
 conventions
 implementation_plan
+decisions/refined-grid
 ```

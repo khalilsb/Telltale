@@ -1,12 +1,13 @@
 # AMReX trial
 
-The test program behind the [grid and solver decision](../../docs/theory/11-refined-grid-choice.md).
+The test program behind the [grid and solver decision](../../docs/decisions/refined-grid.md).
 It is not part of Telltale. The main build, CI and `aero verify` never touch it.
 
 | File | Purpose |
 |---|---|
 | `main.cpp` | Solves one case with AMReX and prints one JSON line |
 | `measure.py` | Runs every case and writes `results.json` |
+| `plot.py` | Draws the figure and table from `results.json`. `aero figures amrex-trial` runs it |
 | `results.json` | The raw output behind the figures and tables |
 
 ## Build
@@ -42,4 +43,8 @@ build/amrex/sphere-serial/Release/amrex-sphere.exe n=64 levels=2 shift=.3 .4 .2
 | `shift` | Grid position, in coarse cells | 0 0 0 |
 | `geometry` | `sphere`, `cylinder` (circulation and a wake jump), `plate` or `wedge` | `sphere` |
 | `thickness` | Plate thickness in finest cells, or the tangent of the wedge half-angle | 0.2 |
+| `fade` | 1 fades the cylinder's wake jump out before the refined boundary | 0 |
+| `span` | 0 stops the cylinder's refined box halfway along its length | 1 |
+| `fit_only` | 1 gives the wall-speed fit the exact potential, to show its own error | 0 |
+| `coarsen` | 0 builds the coarse geometry from the shape, not from the fine cells | 1 |
 | `max_grid` | Largest block, in cells per side | 32 |
