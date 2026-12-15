@@ -1,0 +1,24 @@
+{
+  "cells": [
+    64,
+    64
+  ],
+  "center": [
+    0.0,
+    0.0
+  ],
+  "cp_rms": 0.7562108028144909,
+  "farfield_flux": 2.370881269087022e-13,
+  "injection_speed": 0.0,
+  "reference": {
+    "area": 2.0,
+    "force_per_unit_span": true,
+    "length": 2.0,
+    "moment_origin": [
+      0.0,
+      0.0
+    ]
+  },
+  "tangential_speed_rms": 0.2485525986910137,
+  "wall_flux": 0.0
+}

@@ -7,8 +7,11 @@ import math
 from pathlib import Path
 import subprocess
 
-from laminar import analytic_branch, mapped, thickness
-from reconstruction import records
+from laminar import analytic_branch, thickness
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
+from aeroflow.airfoil import mapped
+from aeroflow.airfoil import records
 
 
 CONFIGURATIONS = ((160, 512), (320, 512), (640, 512), (320, 256), (320, 1024), (640, 1024))
@@ -129,19 +132,17 @@ def summarize(root, plots):
 
 
 def plot(report, baseline, path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
     fig, axes = plt.subplots(2, 2, figsize=(10, 7.2), layout="constrained")
     fig.suptitle("Upper-surface velocity gradient and first laminar separation criterion")
     for ax, (placement, (gradients, event)) in zip(axes[0], baseline.items()):
         band = [r for r in gradients if r["geometric_upper"] and 0.004 <= r["x_over_c"] <= 0.056]
         edges = [r["x_start"] for r in band]+[band[-1]["x_end"]]
-        for key, label, color, line in (("solved", "Solved field", "#17698b", "-"),
-                                        ("exact_field_fit", "Fit to exact field", "#b55431", "--"),
+        for key, label, color, line in (("solved", "Solved field", plotting.BLUE, "-"),
+                                        ("exact_field_fit", "Fit to exact field", plotting.ORANGE, "--"),
                                         ("analytic", "Analytic gradient", "#202020", "-")):
             ax.stairs([r[key] for r in band], edges, baseline=None, linestyle=line, color=color, label=label, lw=1.5)
-        ax.plot(event["event_x_over_c"], event["event_gradient"], "o", color="#17698b",
+        ax.plot(event["event_x_over_c"], event["event_gradient"], "o", color=plotting.BLUE,
                 label="First criterion")
         ax.set(title=f"{placement.capitalize()} · 320 × 320, 512 panels",
                xlabel="Chord position  $x/c$", ylabel="Gradient  $(c/U_∞)\u2009dU_e/ds$")
@@ -149,7 +150,7 @@ def plot(report, baseline, path):
     for ax, changing, fixed, count, xlabel in (
         (axes[1, 0], "cells", "panels", 512, "Cartesian cells per axis"),
         (axes[1, 1], "panels", "cells", 320, "Surface panels")):
-        for placement, color, mark in (("centered", "#17698b", "o"), ("shifted", "#b55431", "s")):
+        for placement, color, mark in (("centered", plotting.BLUE, "o"), ("shifted", plotting.ORANGE, "s")):
             series = sorted((r for r in report["runs"] if r[fixed] == count and r["placement"] == placement),
                             key=lambda r: r[changing])
             x = [r[changing] for r in series]
@@ -166,8 +167,7 @@ def plot(report, baseline, path):
         ax.legend(fontsize=8)
     for ax in axes.flat:
         ax.grid(alpha=0.2)
-    fig.savefig(path, dpi=180)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__ == "__main__":

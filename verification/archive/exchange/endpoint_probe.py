@@ -7,10 +7,11 @@ import subprocess
 
 import numpy as np
 
-from prescribed_flux import polygon, run
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import polygon, run
 from relaxation import evaluate
-from wall_flux import panel_normal_speeds
-from reconstruction import records
+from aeroflow.wall_transfer import panel_normal_speeds
+from aeroflow.airfoil import records
 
 
 def continuation_delta(verify, old, case, lengths, layer, width):

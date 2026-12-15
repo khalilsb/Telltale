@@ -8,7 +8,9 @@ import subprocess
 import numpy as np
 
 from pressure_budget import panel_forces, polygon
-from tripped import baseline
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
+from aeroflow.airfoil import baseline
 
 
 def configurations():
@@ -112,15 +114,13 @@ def replay(root,n,side,offset):
 
 
 def plot(rows,path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
 
     fig,axes = plt.subplots(2,2,figsize=(11,7.2))
     fig.subplots_adjust(left=.085,right=.985,bottom=.11,top=.81,wspace=.22,hspace=.45)
     fig.suptitle("Leading-edge reconstruction under grid translation",fontsize=16,weight="bold",y=.98)
     labels = ("Quadratic","Cubic","Row weights only","Constraint only","Both changes")
-    colors = ("#657188","#b34328","#bd7b0d","#4263a5","#007568")
+    colors = ("#657188",plotting.ORANGE,plotting.GOLD,plotting.BLUE,plotting.TEAL)
     offsets = ("Centered","Shifted","x only","y only","Diagonal","Near seam")
     for ax,(key,title) in zip(axes[0],(("max_condition","Largest condition number"),
                                        ("max_gain","Largest slope sensitivity"))):
@@ -141,13 +141,10 @@ def plot(rows,path):
         ax.set_title(title+"  × 10³")
     for ax in axes.flat:
         ax.grid(axis="y",alpha=.22)
-        ax.spines[["top","right"]].set_visible(False)
     fig.legend(*axes[1,0].get_legend_handles_labels(),loc="upper center",bbox_to_anchor=(.5,.935),
                ncol=5,frameon=False,columnspacing=1.,handletextpad=.3)
     fig.text(.5,.867,"Joukowski at 1°   •   320 × 320 cells   •   Six positions per fit",ha="center",color="#455164")
-    path.parent.mkdir(parents=True,exist_ok=True)
-    fig.savefig(path,dpi=145)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

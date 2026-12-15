@@ -1,0 +1,31 @@
+{
+  "analytic_circulation": 1.2047545009905012,
+  "cells": [
+    160,
+    160
+  ],
+  "center": [
+    0.0,
+    0.0
+  ],
+  "circulation": 1.203297511074641,
+  "cl_from_circulation": 0.5966764517725492,
+  "contour_circulation": 1.203297511074641,
+  "cp_rms": 0.049600306028873095,
+  "farfield_mass_flux": -1.1232953994651213e-09,
+  "reference": {
+    "area": 4.033333333333333,
+    "force_per_unit_span": true,
+    "length": 4.033333333333333,
+    "moment_origin": [
+      0,
+      0
+    ]
+  },
+  "viscous_wake_mass_flux": 0.0,
+  "wake": {
+    "angle_deg": 0
+  },
+  "wall_mass_flux": 0.0,
+  "wall_velocity_fit": "original"
+}

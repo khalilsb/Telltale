@@ -6,7 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
+import _aeroflow  # noqa: F401
+from aeroflow import checks
 from aeroflow.cartesian import integrated_residual_2d
 from aeroflow.potential import PerfectGasFlow
 
@@ -32,7 +33,7 @@ def check(executable: str) -> None:
     diagonal = -a*np.pi**2*np.sin(x)*np.sin(y)
     cross = a*np.pi**2*np.cos(x)*np.cos(y)
     source = diagonal * (jac[..., 0, 0] + jac[..., 1, 1]) + 2*cross*jac[..., 0, 1]
-    np.testing.assert_allclose(divergence, source, rtol=0, atol=1.01e-9)
+    checks.check("Mach 0.4: native residual from the Python kernels", np.max(np.abs(divergence-source)), below=1.01e-9)
     print(f"Python reference residual (max) {np.max(np.abs(divergence-source)):.4e}")
 
 

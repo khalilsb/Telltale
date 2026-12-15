@@ -4,8 +4,9 @@ import json
 from pathlib import Path
 import numpy as np
 
-from prescribed_flux import polygon, run
-from wall_flux import panel_normal_speeds
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import polygon, run
+from aeroflow.wall_transfer import panel_normal_speeds
 
 
 def experiment(exe, source_root, root, plots):

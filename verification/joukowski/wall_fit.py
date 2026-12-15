@@ -7,12 +7,15 @@ from pathlib import Path
 import numpy as np
 
 from gradient_refinement import CONFIGURATIONS, PLACEMENTS, analyze, run_cases
-from laminar import analytic_branch, mapped
-from reconstruction import records
+from laminar import analytic_branch
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
+from aeroflow.airfoil import mapped
+from aeroflow.airfoil import records
 
 
 FITS = {"original": "Original", "tapered": "Tapered", "tapered_shared_nose": "Tapered, shared nose"}
-COLORS = ("#69737d", "#b95721", "#007782")
+COLORS = ("#69737d", plotting.ORANGE, plotting.TEAL)
 NOSE_CASE = "shifted-g320-p1024"
 
 
@@ -80,9 +83,7 @@ def summarize(root, plots):
 
 
 def plot(report, path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
     fig, axes = plt.subplots(1, 3, figsize=(13, 4.6), layout="constrained")
     fig.suptitle("Wall-velocity reconstruction on the 5° Joukowski airfoil")
     for ax, placement in zip(axes[:2], PLACEMENTS):
@@ -107,8 +108,7 @@ def plot(report, path):
            xticks=[0, 1], xticklabels=["Lower panel", "Upper panel"], xlim=(-0.12, 1.12))
     for ax in axes:
         ax.grid(axis="y", alpha=0.2)
-    fig.savefig(path, dpi=180)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__ == "__main__":

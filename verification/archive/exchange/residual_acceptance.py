@@ -8,9 +8,10 @@ import numpy as np
 
 from adaptive_relaxation import MAX_WEIGHT
 from filtered_relaxation import read, update
-from prescribed_flux import polygon, run
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import polygon, run
 from relaxation import evaluate
-from wall_flux import panel_normal_speeds
+from aeroflow.wall_transfer import panel_normal_speeds
 
 
 def experiment(solve, verify, baseline, scan, out):

@@ -6,6 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
 from downstream_wake import audit
 from sensitivity import matched_drag
 from transition_feedback import check_convergence
@@ -51,19 +53,17 @@ def compare(build,n):
 
 
 def plot(rows,curves,path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
     from matplotlib.ticker import MaxNLocator
 
     fig,axes = plt.subplots(2,2,figsize=(11.2,7.6))
     fig.subplots_adjust(left=.09,right=.98,bottom=.1,top=.818,hspace=.48,wspace=.27)
     fig.text(.07,.935,"Viscous wake alignment",fontsize=20,weight="bold",color="#112f41")
     fig.text(.07,.888,"Joukowski at 1°    /    Re = 4 million    /    changes relative to the straight wake on each grid",
-             color="#476174",fontsize=11)
+             color=plotting.BLUE,fontsize=11)
     path_ax,residual = axes[0]
     grids = sorted({r["grid"] for r in rows})
-    for side,color,marker in (("centered","#116687","o"),("shifted","#bd5124","s")):
+    for side,color,marker in (("centered","#116687","o"),("shifted",plotting.ORANGE,"s")):
         s,y,history = curves[320,side]
         path_ax.plot(s,100*y,lw=2,color=color,marker=marker,markevery=(0 if side=="centered" else 2,4),
                      ms=5,mfc="white",label=side.capitalize())
@@ -88,11 +88,9 @@ def plot(rows,curves,path):
         ax.axhline(0,lw=.9,color=".55")
         ax.margins(y=.12)
     for ax in axes.flat:
-        ax.spines[["top","right"]].set_visible(False)
         ax.grid(axis="y",alpha=.22)
     path.parent.mkdir(exist_ok=True,parents=True)
-    fig.savefig(path,dpi=155)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

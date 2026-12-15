@@ -4,12 +4,15 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 import numpy as np
 
-from prescribed_flux import polygon, run
-from tripped import baseline
-from wall_flux import transfer
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
+from aeroflow.airfoil import polygon, run
+from aeroflow.airfoil import baseline
+from aeroflow.wall_transfer import transfer
 
 
 def wall_targets(verify,case,directory,lengths,width):
@@ -203,9 +206,7 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
 
 
 def plot(root,path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
     from matplotlib.ticker import MaxNLocator
 
     reports = [json.loads(p.read_text()) for p in root.glob("*/history.json")]
@@ -230,12 +231,11 @@ def plot(root,path):
                 ax.plot([r["step"] for r in h],values,"o-",color=colors[width],
                         label=label,ms=4)
                 if h and report["status"]=="layer_failure":
-                    ax.scatter(h[-1]["step"],values[-1],marker="x",color="#b43526",s=55,zorder=4)
+                    ax.scatter(h[-1]["step"],values[-1],marker="x",color=plotting.ALERT,s=55,zorder=4)
         for ax in (top,mid):
             ax.set_yscale("log")
-            ax.axhline(tolerance,color="#ad552c",ls="--",lw=1.)
+            ax.axhline(tolerance,color=plotting.ORANGE,ls="--",lw=1.)
         for ax in (top,mid,bottom):
-            ax.spines[["right","top"]].set_visible(False)
             ax.grid(axis="y",alpha=.2)
         bottom.ticklabel_format(axis="y",style="plain",useOffset=False)
         bottom.xaxis.set_major_locator(MaxNLocator(integer=True))
@@ -243,16 +243,17 @@ def plot(root,path):
     axes[0,0].set_ylabel("Peak mismatch against\napplied model / U∞")
     axes[1,0].set_ylabel("Peak mismatch against\nraw target / U∞")
     axes[2,0].set_ylabel("Estimated wake drag coefficient\n(completed runs)")
-    axes[0,0].plot([],[],ls="--",color="#ad552c",label="Tolerance")
-    axes[0,0].plot([],[],ls="none",marker="x",color="#b43526",label="Last state before failure")
+    axes[0,0].plot([],[],ls="--",color=plotting.ORANGE,label="Tolerance")
+    axes[0,0].plot([],[],ls="none",marker="x",color=plotting.ALERT,label="Last state before failure")
     fig.legend(*axes[0,0].get_legend_handles_labels(),loc="outside lower center",
                ncol=len(widths)+2,fontsize=9,frameon=False)
-    path.parent.mkdir(parents=True,exist_ok=True)
-    fig.savefig(path,dpi=155)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":
+    if sys.argv[1:2]==["--plot-saved"]:
+        plot(Path(sys.argv[2]),Path(sys.argv[3]))
+        raise SystemExit
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("solve","verify","out"):
         parser.add_argument(arg,type=Path)

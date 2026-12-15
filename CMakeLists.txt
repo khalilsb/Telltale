@@ -30,6 +30,10 @@ if(BUILD_TESTING)
   add_test(NAME conservative-transpiration COMMAND test-transpiration)
   find_package(Python3 QUIET COMPONENTS Interpreter)
   if(Python3_Interpreter_FOUND)
+    add_test(NAME manufactured-order COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/manufactured/order.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME manufactured-python-residual COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/manufactured/check_native.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME surface-energy-transport COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/surface_transport.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME wake-energy-transport COMMAND "${Python3_EXECUTABLE}"

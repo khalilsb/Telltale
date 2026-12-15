@@ -7,6 +7,9 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+import _aeroflow  # noqa: F401
+from aeroflow.checks import check, order
+
 
 def sweep(exe, root):
     base = json.loads(Path(__file__).with_name("case.json").read_text())
@@ -33,7 +36,7 @@ def sweep(exe, root):
         assert result["convergence"]["outer_residual"] <= case["solver"]["nonlinear_tolerance"]
         assert result["convergence"]["global_mass_imbalance"] <= case["solver"]["mass_balance_tolerance"]
         expected = 2 * math.pi * case["geometry"]["radius"] * case["freestream"]["density"] * injection
-        assert abs(diag["wall_flux"] + expected) < 1e-12
+        check(f"{cid}: wall mass flux", diag["wall_flux"], reference=-expected, below=1e-12)
         assert abs(diag["farfield_flux"] - expected) < 1.1e-12
         drag = result["coefficients"]["drag_pressure"]
         print(f"{n:3} {str(shift):15} {injection:5.2f} {diag['cp_rms']:.6f} "
@@ -46,7 +49,10 @@ def sweep(exe, root):
         coarse, medium, fine = [run(n, shift) for n in (64, 128, 256)]
         for metric in (0, 1):
             assert fine[metric] < medium[metric] < coarse[metric]
-        assert fine[0] < 0.15 and fine[2] < 0.03
+        place = "shifted" if shift[0] else "centered"
+        check(f"{place}: surface Cp RMS error at 256²", fine[0], below=0.15)
+        check(f"{place}: pressure drag at 256², exact 0", fine[2], below=0.03)
+        order(f"{place}: surface Cp RMS error", (64, 128, 256), (coarse[0], medium[0], fine[0]))
         if shift[0]:
             assert fine[2] < coarse[2]
     run(128, [0.37, -0.23], injection=0.03)

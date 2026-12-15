@@ -1,13 +1,11 @@
 import json
-from pathlib import Path
 
 import numpy as np
 import pytest
 
 
 def test_replay_rejects_changed_wall_state(monkeypatch,tmp_path):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
-    from prescribed_flux import run
+    from aeroflow.airfoil import run
 
     (tmp_path/"step-01.json").write_text(json.dumps(dict(case_id="step-01",wall_normal_speed=[.1])))
     with pytest.raises(ValueError,match="replay diverged"):
@@ -17,7 +15,6 @@ def test_replay_rejects_changed_wall_state(monkeypatch,tmp_path):
 
 @pytest.mark.parametrize("placement",["centered","shifted"])
 def test_farfield_padding_preserves_cell_faces(monkeypatch,placement):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from attached_feedback import baseline, configure_grid
 
     def faces(padding):
@@ -34,7 +31,6 @@ def test_farfield_padding_preserves_cell_faces(monkeypatch,placement):
 
 @pytest.mark.parametrize("field",["raw_peak","wake_peak"])
 def test_tight_gate_requires_three_updates(monkeypatch,field):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from transition_feedback import check_convergence
 
     history = [dict(step=i,raw_peak=1.e-7,wake_peak=1.e-7,lift=.1,endpoints=[1.,1.])
@@ -50,7 +46,6 @@ def test_tight_gate_requires_three_updates(monkeypatch,field):
 
 
 def test_wake_path_needs_three_consecutive_passes(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from transition_feedback import check_convergence
 
     history = [dict(step=i,raw_peak=0.,wake_peak=0.,path_peak=1.e-6,lift=.1,endpoints=[1.,1.])
@@ -64,7 +59,6 @@ def test_wake_path_needs_three_consecutive_passes(monkeypatch):
 
 
 def test_wake_drag_requires_shared_station(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from sensitivity import matched_drag
 
     profile = dict(s=[0.,.25,.5],drag=[.009,.008,.007])
@@ -74,7 +68,6 @@ def test_wake_drag_requires_shared_station(monkeypatch):
 
 
 def test_anderson_solves_unstable_affine_wall_map(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from attached_feedback import mix
 
     # A single unstable mode plus a second mode with a different decay rate.
@@ -90,7 +83,6 @@ def test_anderson_solves_unstable_affine_wall_map(monkeypatch):
 
 
 def test_plain_and_repeated_wall_updates(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from attached_feedback import mix
 
     x = np.array([2.,3.])

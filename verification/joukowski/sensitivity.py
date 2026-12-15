@@ -6,7 +6,9 @@ from pathlib import Path
 import numpy as np
 
 from downstream_wake import audit
-from tripped import baseline
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
+from aeroflow.airfoil import baseline
 
 
 def matched_drag(profile,distance):
@@ -61,9 +63,7 @@ def compare(build):
 
 
 def plot(rows,path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
 
     fig,axes = plt.subplots(1,4,figsize=(11.4,4.5),sharey=True)
     fig.subplots_adjust(left=.18,right=.98,top=.73,bottom=.21,wspace=.16)
@@ -75,7 +75,7 @@ def plot(rows,path):
         ax.set_title(title,fontsize=11,weight="bold",pad=10)
         for i in (0,2):
             ax.axhspan(i-.5,i+.5,color="#eff4f7",zorder=0)
-        for side,dy,mark,color in (("centered",-.11,"o","#175981"),("shifted",.11,"D","#bd5022")):
+        for side,dy,mark,color in (("centered",-.11,"o",plotting.BLUE),("shifted",.11,"D",plotting.ORANGE)):
             changes = [abs(r[key]) for r in rows if r["placement"]==side and r["case"]!="control"]
             ax.scatter(changes,np.arange(4)+dy,s=38,marker=mark,color=color,label=side.capitalize(),zorder=3)
         ax.set(xscale="log",xlim=(1.e-10,1.e-4),ylim=(3.5,-.5))
@@ -90,9 +90,7 @@ def plot(rows,path):
              ha="center",fontsize=10)
     fig.text(.58,.028,"The exit is at 0.5c for all runs except the short wake. Only the 0.25c column holds the sampling distance fixed.",
              ha="center",fontsize=9,color="#425260")
-    path.parent.mkdir(parents=True,exist_ok=True)
-    fig.savefig(path,dpi=155)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

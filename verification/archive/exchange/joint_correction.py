@@ -8,8 +8,9 @@ import numpy as np
 
 from adaptive_relaxation import MAX_WEIGHT
 from filtered_relaxation import read, update
-from prescribed_flux import polygon, run
-from reconstruction import records
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import polygon, run
+from aeroflow.airfoil import records
 from relaxation import evaluate
 
 

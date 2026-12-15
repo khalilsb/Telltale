@@ -8,11 +8,10 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-
-def mapped(angle, geometry):
-    offset = geometry["circle_offset"]
-    zeta = (1 + offset)*cmath.exp(1j*angle) - offset
-    return geometry["map_scale"]*(zeta + 1/zeta)
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
+from aeroflow.airfoil import mapped
+from aeroflow.checks import check
 
 
 def analytic_branch(case, end_angle, steps=16384):
@@ -87,7 +86,7 @@ def check_shared_nose(exe, root):
     upper, lower = rows[half-1:half+1]
     change = float(lower["tangential_speed"])-float(upper["tangential_speed"])
     exact = math.sqrt(1-float(upper["analytic_cp"]))-math.sqrt(1-float(lower["analytic_cp"]))
-    assert 0.5*exact < change < 1.5*exact
+    check("Shared nose: speed step over exact step", change/exact, reference=1, below=.5)
     layer = json.loads((out/"boundary_layer.json").read_text())
     assert layer["upper"]["termination"] == "separation_criterion"
     assert abs(layer["upper"]["end_s"]/case["reference"]["length"]-analytic_branch(case,0)[-1][0]) < 0.012
@@ -139,7 +138,7 @@ def experiment(exe, root, plots):
             layer = json.loads((out / "boundary_layer.json").read_text())
             center = json.loads((out / "diagnostics.json").read_text())["center"]
             stag = (complex(*layer["stagnation"])-complex(*center)-leading_edge)/chord
-            assert abs(stag-exact_stag) < 0.003
+            check(f"{name}: stagnation point / chord", abs(stag-exact_stag), below=0.003)
             stagnation[name] = [stag.real, stag.imag]
             with (out / "boundary_layer.csv").open(newline="") as stream:
                 rows = list(csv.DictReader(stream))
@@ -154,21 +153,20 @@ def experiment(exe, root, plots):
                                   "theta_over_c": thickness(curve, station)}
             reference = thickness(curves["analytic"][side], station)
             tolerance = 0.12 if side == "upper" else 0.01
-            assert abs(thickness(curve, station)/reference - 1) < tolerance
+            if name != "analytic":
+                check(f"{name}, {side}: laminar theta, relative", thickness(curve, station)/reference-1, below=tolerance)
     (root / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     if plots:
         plot(curves, root / "joukowski-laminar.png")
 
 
 def plot(curves, path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
     styles = {"analytic": ("Analytic edge speed", "#252525", "-"),
-              "centered-1": ("Centered, every station", "#166690", "-"),
-              "centered-2": ("Centered, every second", "#166690", "--"),
-              "shifted-1": ("Shifted, every station", "#b54d29", "-"),
-              "shifted-2": ("Shifted, every second", "#b54d29", "--")}
+              "centered-1": ("Centered, every station", plotting.BLUE, "-"),
+              "centered-2": ("Centered, every second", plotting.BLUE, "--"),
+              "shifted-1": ("Shifted, every station", plotting.ORANGE, "-"),
+              "shifted-2": ("Shifted, every second", plotting.ORANGE, "--")}
     fig, axes = plt.subplots(1, 2, figsize=(10, 4.4), layout="constrained")
     fig.suptitle("Laminar momentum thickness to the first separation criterion")
     for ax, side in zip(axes, ("upper", "lower")):
@@ -180,8 +178,7 @@ def plot(curves, path):
                ylabel=r"Momentum thickness  $10^3\theta/c$", xlim=(0, None))
         ax.grid(alpha=0.2)
     axes[1].legend(fontsize=8)
-    fig.savefig(path, dpi=180)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__ == "__main__":

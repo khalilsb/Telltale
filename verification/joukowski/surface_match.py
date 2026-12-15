@@ -6,6 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
 from downstream_wake import audit
 
 
@@ -38,9 +40,7 @@ def comparison(head,reset,matched):
 
 
 def plot(groups,path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
 
     base,reset,matched = groups
     ref = matched[0]
@@ -49,7 +49,7 @@ def plot(groups,path):
     fig,((skin,shear),(surface_delta,wake_delta)) = plt.subplots(
         2,2,figsize=(11,7.6),layout="constrained")
     fig.suptitle(f'Surface and wake shear   •   Joukowski at {angle:g}°   •   {ref["grid"]}²',weight="bold")
-    for side,color in (("upper","#216395"),("lower","#b85c21")):
+    for side,color in (("upper",plotting.BLUE),("lower",plotting.ORANGE)):
         for r,style in ((base[0],"--"),(ref,"-")):
             branch = [p for p in r["surface"] if p["branch"]==side and p["cf"]]
             s = np.array([float(p["s"])/chord for p in branch])
@@ -65,25 +65,23 @@ def plot(groups,path):
     skin.plot([],[],"--",color=".4",label="Head control")
     skin.legend(frameon=False,fontsize=9,loc="upper right")
     shear.axvline(0,color=".55",ls=":")
-    shear.plot(ref["profile"]["s"],1e3*ref["wake_shear"],color="#008474",lw=2,label="Matched wake")
-    shear.scatter([0],[1e3*ref["wake_shear"][0]],color="#008474",s=34,zorder=3)
+    shear.plot(ref["profile"]["s"],1e3*ref["wake_shear"],color=plotting.TEAL,lw=2,label="Matched wake")
+    shear.scatter([0],[1e3*ref["wake_shear"][0]],color=plotting.TEAL,s=34,zorder=3)
     shear.set(title="Turbulent shear across the trailing edge",xlabel="Signed distance from trailing edge / chord",
               ylabel="cτ × 1,000",xlim=(-.45,ref["profile"]["s"][-1]))
     shear.legend(frameon=False,fontsize=9)
     for ax,first,second,title in ((surface_delta,base,reset,"Surface transport − Head, equilibrium inlet"),
                                   (wake_delta,reset,matched,"Matched − equilibrium inlet, same surface model")):
-        for before,after,color in zip(first,second,("#344784","#ad4c77")):
+        for before,after,color in zip(first,second,("#344784",plotting.PURPLE)):
             delta = np.subtract(after["profile"]["drag"],before["profile"]["drag"])
             ax.plot(after["profile"]["s"],delta*1.e6,color=color,lw=2,label=after["placement"].capitalize())
         ax.set(title=title,xlabel="Wake extrapolation distance / chord",ylabel="Change in CD × 10⁶")
         ax.legend(frameon=False,fontsize=9)
     for ax in (skin,shear,surface_delta,wake_delta):
         ax.grid(alpha=.17)
-        ax.spines[["right","top"]].set_visible(False)
     fig.supxlabel("The drag panels use different vertical scales. Each curve compares two converged solutions.",
                   fontsize=10)
-    fig.savefig(path,dpi=170)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

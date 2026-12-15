@@ -7,6 +7,10 @@ import subprocess
 import numpy as np
 from scipy.integrate import simpson, solve_bvp
 
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
+from aeroflow.checks import check
+
 
 def similarity(m, limit):
     beta = 2*m/(m+1)
@@ -71,24 +75,24 @@ def campaign(exe):
         lam = m*theta**2
         shape = 2.088+.0731/(lam+.14) if m<0 else 2.61-3.75*lam+5.24*lam**2
         limit = [theta,theta*shape,shape,(1+3*m)*theta+2*m*theta*shape]
-        np.testing.assert_allclose(values[-1,0],theta,rtol=1e-6)
-        np.testing.assert_allclose(values[-1],limit,rtol=1.e-3,atol=0)
+        check(f"m={m:+.2f}: theta against the continuous march, relative", values[-1,0]/theta-1, below=1e-6)
+        check(f"m={m:+.2f}: worst closure value, relative", np.max(abs(values[-1]/limit-1)), below=1.e-3)
         if m not in (0.,1.):
             assert np.all(np.diff(abs(values[:,0]-theta))<0)
         err = 100*(values[-1]/ref-1)
         print(f"m={m:+.2f}   similarity {ref.round(6)}   signed error (%) {err.round(4)}",flush=True)
+        for label,e in zip(("theta","delta*","H","cf"),err):
+            check(f"m={m:+.2f}: {label} model error against Falkner–Skan (%)", e)
         rows.append(err)
     return np.array(rows)
 
 
 def plot(errors, path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
 
     fig,ax = plt.subplots(figsize=(9,4.8),layout="constrained")
     ax.set_title("Laminar model error against Falkner–Skan similarity solutions",pad=13)
-    colors = ["#295b85","#117861","#ad522d","#725486"]
+    colors = [plotting.BLUE,plotting.TEAL,plotting.ORANGE,plotting.PURPLE]
     for i,label in enumerate(["Momentum thickness","Displacement thickness","Shape factor","Skin friction"]):
         bars=ax.bar(np.arange(4)+(i-1.5)*.2,errors[:,i],width=.18,color=colors[i],label=label)
         ax.bar_label(bars,fmt="%.2f",fontsize=8,padding=2)
@@ -96,11 +100,8 @@ def plot(errors, path):
     ax.set_xticks(range(4),["Adverse\nm = −0.05","Flat plate\nm = 0","Favorable\nm = 0.2","Stagnation\nm = 1"])
     ax.set_ylabel("Signed difference (%)")
     ax.margins(y=.2)
-    ax.spines[["top","right"]].set_visible(False)
     fig.legend(loc="outside lower center",ncol=4,frameon=False,fontsize=9)
-    path.parent.mkdir(parents=True,exist_ok=True)
-    fig.savefig(path,dpi=160)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

@@ -1,0 +1,21 @@
+{
+  "case_id": "symmetric_joukowski_5deg",
+  "coefficients": {
+    "drag_pressure": 0.009981327510465265,
+    "lift": 0.5938063965335345,
+    "moment": -0.14720254589163922
+  },
+  "convergence": {
+    "global_mass_imbalance": 1.1232953994651213e-09,
+    "iterations": 372,
+    "kutta_residual": 4.0679265511656126e-16,
+    "outer_residual": 2.3275562681757118e-10,
+    "wake_jump_residual": 0.0
+  },
+  "schema_version": "1.0",
+  "solver_revision": "joukowski-fv-3",
+  "status": "converged",
+  "validity_flags": [
+    "incompressible_symmetric_joukowski_verification"
+  ]
+}

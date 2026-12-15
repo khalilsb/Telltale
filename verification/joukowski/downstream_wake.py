@@ -8,9 +8,11 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from prescribed_flux import polygon, run
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
+from aeroflow.airfoil import baseline, polygon, run
+from aeroflow.checks import check
 from transition_feedback import check_convergence
-from tripped import baseline
 
 
 def surface_inlet(directory,case,report):
@@ -155,7 +157,7 @@ def check_solver(exe,root):
             err = check_path(case,report,tag=="free")
             if tag=="free":
                 print(label,"maximum unforced speed error",err)
-                assert err<.001
+                check(f"{label}: unforced wake speed error / U", err, below=.001)
             runs[tag] = flow["lift"],np.array([p["edge_speed"] for p in report["downstream"]["stations"]])
         changes.append(runs["source"][0]-runs["free"][0])
         assert max(abs(runs["source"][1]-runs["free"][1]))>.001
@@ -182,7 +184,7 @@ def check_solver(exe,root):
         assert proc.returncode==2 and reason in proc.stderr,proc.stderr
     del wake["y_over_c"]
     print("Lift response to identical forcing",changes)
-    assert abs(changes[1]-changes[0])<.001
+    check("Lift response to wake forcing, grid placement spread", changes[1]-changes[0], below=.001)
     case["wake"]["displacement"] = dict(length_over_c=.5,method="energy_shear_lag",normal_speed=velocities)
     run(exe,root,case,vertices,"transport",None)
     check_path(case,json.loads((root/"transport"/"viscous_wake.json").read_text()))
@@ -288,9 +290,7 @@ def audit(root):
 
 
 def plot(pairs,path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
     from matplotlib.ticker import MaxNLocator
 
     fig,axes = plt.subplots(2,2,figsize=(10,7.2),layout="constrained")
@@ -298,7 +298,7 @@ def plot(pairs,path):
     top,bottom = axes
     for ax,data in zip(top,pairs[0]):
         history = data["history"]
-        for key,label,color in (("raw_peak","Body","#185689"),("wake_peak","Wake","#ba5521")):
+        for key,label,color in (("raw_peak","Body",plotting.BLUE),("wake_peak","Wake",plotting.ORANGE)):
             ax.semilogy([r["step"] for r in history],[r[key] for r in history],
                         "o-",ms=4,label=label,color=color)
         ax.axhline(data.get("coupling_tolerance",1.e-4),ls="--",color=".35",lw=1)
@@ -306,7 +306,7 @@ def plot(pairs,path):
                xlabel="Feedback update",ylabel="Peak speed residual / U∞")
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         ax.legend(frameon=False)
-    colors = ("#185689","#ba5521","#008374","#824e95","#996700")
+    colors = (plotting.BLUE,plotting.ORANGE,plotting.TEAL,plotting.PURPLE,plotting.GOLD)
     methods = {pair[0]["wake_method"] for pair in pairs}
     compare_models = len(methods)>1
     same_grid = len({(p[0]["grid"],p[0]["wake_intervals"],p[0]["wake_length_over_c"]) for p in pairs})==1
@@ -333,13 +333,11 @@ def plot(pairs,path):
         ax.set_xlabel("Distance aft of trailing edge / chord")
     for ax in axes.flat:
         ax.grid(alpha=.2)
-        ax.spines[["right","top"]].set_visible(False)
     note = ("Top panels use "+("energy transport." if pairs[0][0]["wake_method"]=="energy_shear_lag"
                                else "prescribed decay."))
     fig.supxlabel(note+" Lower panels show centered (solid) and shifted (dashed) grids.",
                   fontsize=10)
-    fig.savefig(path,dpi=165)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

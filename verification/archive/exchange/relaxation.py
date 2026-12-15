@@ -9,9 +9,10 @@ import subprocess
 
 import numpy as np
 
-from prescribed_flux import polygon, run
-from reconstruction import records
-from wall_flux import panel_normal_speeds
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import polygon, run
+from aeroflow.airfoil import records
+from aeroflow.wall_transfer import panel_normal_speeds
 
 
 WEIGHTS = (0.05, 0.10, 0.25)

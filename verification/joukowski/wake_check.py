@@ -1,10 +1,12 @@
 """Check the C++ viscous wake join against surface integrals and mapped speeds."""
 import csv
 import json
-from pathlib import Path
 import subprocess
 
 import numpy as np
+
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
 
 
 def evaluate(verify,case,curves):
@@ -100,21 +102,19 @@ def check_wakes(verify,root,ref,solutions,reuse):
 
 
 def plot_wakes(summary,path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
 
     fig,axes = plt.subplots(1,2,figsize=(10.5,4.6),layout="constrained")
     fig.suptitle("Fixed-trip wake at 1° incidence, Re = 4 million",weight="bold")
     for ax,key,title in zip(axes,("inlet_momentum_coefficient","drag_wake_momentum"),
                            ("Trailing-edge momentum deficit","Squire–Young drag estimate")):
         target = summary["analytic"][key]
-        for placement,color,marker in (("centered","#315c91","o"),("shifted","#b45422","s")):
+        for placement,color,marker in (("centered",plotting.BLUE,"o"),("shifted",plotting.ORANGE,"s")):
             rows = [r for r in summary["runs"] if r["placement"]==placement and r["stride"]==1]
             grid = [r["grid"] for r in rows]
             ax.plot(range(len(rows)),[100*(r[key]/target-1) for r in rows],ls="-",marker=marker,
                     color=color,label=placement.capitalize(),ms=6,markerfacecolor="white")
-        ax.axhline(0,color="#147266",lw=1.2,ls="--")
+        ax.axhline(0,color=plotting.TEAL,lw=1.2,ls="--")
         ax.set_title(title)
         ax.set_xlabel("Cells per axis")
         ax.set_xticks(range(len(grid)),grid)
@@ -123,9 +123,6 @@ def plot_wakes(summary,path):
         ax.text(.5,.96,f"Mapped-speed reference   {target:.7f}",ha="center",va="top",
                 transform=ax.transAxes,color="#116252",fontsize=9)
         ax.grid(axis="y",alpha=.2)
-        ax.spines[["top","right"]].set_visible(False)
     axes[0].set_ylabel("Difference from mapped-speed reference (%)")
     fig.legend(*axes[0].get_legend_handles_labels(),loc="outside lower center",ncol=2,frameon=False)
-    path.parent.mkdir(parents=True,exist_ok=True)
-    fig.savefig(path,dpi=160)
-    plt.close(fig)
+    plotting.save(fig,path)

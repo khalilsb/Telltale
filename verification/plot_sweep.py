@@ -5,10 +5,13 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
+
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
+from aeroflow.plotting import BLUE, INK, ORANGE, TEAL
+
+plt = plotting.pyplot()
 
 
 @dataclass
@@ -51,9 +54,6 @@ def load_runs(root, kind):
     return sorted(runs, key=lambda r: r.n)
 
 
-BLUE, ORANGE, TEAL, INK = "#266498", "#af451d", "#247b65", "#202e39"
-
-
 def figure(title, subtitle):
     fig, axes = plt.subplots(1, 2, figsize=(10.6, 4.6), layout="constrained")
     fig.suptitle(f"{title}\n{subtitle}", x=0.065, ha="left", fontsize=14, fontweight="medium")
@@ -72,10 +72,7 @@ def grid_axis(ax, ns):
 
 
 def save(fig, out, name):
-    path = out / f"{name}.png"
-    fig.savefig(path, dpi=180, facecolor="white")
-    plt.close(fig)
-    print(path)
+    plotting.save(fig, out / f"{name}.png")
 
 
 def chord_positions(run, surface):
