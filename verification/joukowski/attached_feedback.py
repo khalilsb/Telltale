@@ -107,7 +107,9 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
     report["turbulent_model"] = case["boundary_layer"].get("turbulent_model","head")
     report["wall_velocity_fit"] = case["solver"]["wall_velocity_fit"]
     report["alpha_deg"] = case["freestream"]["angle_of_attack_deg"]
-    report["trip_s_over_c"] = case["boundary_layer"]["trip_s_over_c"]
+    for key in ("trip_s_over_c","trip_x_over_c"):
+        if key in case["boundary_layer"]:
+            report[key] = case["boundary_layer"][key]
     if wake_intervals:
         method = "energy_shear_lag" if wake_decay is None else "prescribed_shape_decay"
         cfg = case["wake"]["displacement"] = dict(length_over_c=wake_length,method=method)
@@ -153,7 +155,9 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
         layer = json.loads((out/name/"boundary_layer.json").read_text())
         ends = [layer[side]["end_s"]/case["reference"]["length"] for side in ("upper","lower")]
         distance = (layer["stagnation_contour_arc"]-lengths.cumsum()+lengths/2)/case["reference"]["length"]
-        near = abs(abs(distance)-layer["trip_s_over_c"])<.015
+        # Positive distance lies on the upper path, which may have its own trip.
+        trip = np.where(distance>0,layer["upper"]["trip_s_over_c"],layer["lower"]["trip_s_over_c"])
+        near = abs(abs(distance)-trip)<.015
         energy = lengths*physical**2
         peak = int(np.argmax(abs(physical)))
         row = dict(step=i,raw_peak=float(max(abs(physical))),peak=float(max(abs(residual))),

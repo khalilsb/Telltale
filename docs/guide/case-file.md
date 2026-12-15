@@ -97,7 +97,8 @@ Every field below is required unless marked optional.
 |---|---|---|
 | `method` | `"one_way_thwaites"`, `"one_way_fixed_trip"` | `one_way_thwaites` is laminar only. `one_way_fixed_trip` adds transition at a given position. |
 | `turbulent_model` (optional) | `"head"`, `"energy_shear_lag"` | Turbulent equations after the trip. The default is `head`. |
-| `trip_s_over_c` (optional) | number, above 0 | Surface distance from stagnation to the trip, in chords. |
+| `trip_s_over_c` (optional) | number, above 0 | Surface distance from stagnation to the trip, in chords, the same on both sides. |
+| `trip_x_over_c` (optional) | number, above 0 | Chordwise trip position from the nose, as in a wind tunnel. Each side is tripped where its wall first reaches this x/c. |
 | `transition_length_over_c` (optional) | number, at least 0 | Distance from 25% to 75% intermittency, in chords. Zero gives an abrupt trip. |
 | `station_stride` (optional) | integer, at least 1 | Use every Nth surface station. The default is 1. |
 
@@ -149,8 +150,9 @@ Every field below is required unless marked optional.
 - `solver.wall_velocity_fit` and `boundary_layer` apply to airfoils only.
 - `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil for now.
 - An airfoil given by points has no exact flow, so `domain.farfield` cannot be `analytic`.
-- `boundary_layer.trip_s_over_c` is required for `one_way_fixed_trip` and not allowed for
-  `one_way_thwaites`. The same goes for the optional turbulent settings.
+- `one_way_fixed_trip` needs exactly one of `boundary_layer.trip_s_over_c` and
+  `boundary_layer.trip_x_over_c`. Neither is allowed for `one_way_thwaites`, and the same goes
+  for the optional turbulent settings.
 - `wake.displacement` needs a `one_way_fixed_trip` boundary layer.
 - `wake.displacement.decay_length_over_c` is required for `prescribed_shape_decay` and
   not allowed for `energy_shear_lag`.

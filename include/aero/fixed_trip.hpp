@@ -30,13 +30,22 @@ std::vector<AttachedState> march_fixed_trip(std::span<const EdgeSample> edge,
                                            double nu, double trip, double transition_length=0,
                                            TurbulentModel model=TurbulentModel::head);
 
+// Surface distance from stagnation to the trip on each side.
+struct TripArcs { double upper, lower; };
 struct FixedTripLayer {
     double stagnation_arc;
     Point stagnation;
     std::vector<AttachedState> upper, lower;
+    TripArcs trip{};
 };
 // Trip distance is measured on each branch from the interpolated stagnation point.
 FixedTripLayer airfoil_fixed_trip(std::span<const AirfoilStation> stations,double nu,
                                  int stride,double trip,double transition_length=0,
                                  TurbulentModel model=TurbulentModel::head);
+FixedTripLayer airfoil_fixed_trip(std::span<const AirfoilStation> stations,double nu,
+                                 int stride,TripArcs trip,double transition_length=0,
+                                 TurbulentModel model=TurbulentModel::head);
+// Distance from stagnation, along each side, to where the wall first reaches
+// x = x_nose + fraction*(x_te - x_nose). Wind-tunnel trips are placed this way.
+TripArcs trip_arcs_at_x(std::span<const AirfoilStation> stations,int stride,double fraction);
 }

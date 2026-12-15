@@ -180,6 +180,44 @@ std::vector<AttachedState> march_fixed_trip(std::span<const EdgeSample> edge,
 
 FixedTripLayer airfoil_fixed_trip(std::span<const AirfoilStation> stations,double nu,
                                  int stride,double trip,double length,TurbulentModel model) {
+    return airfoil_fixed_trip(stations,nu,stride,TripArcs{trip,trip},length,model);
+}
+
+TripArcs trip_arcs_at_x(std::span<const AirfoilStation> stations,int stride,double fraction) {
+    if (!(fraction>0 && fraction<1)) throw std::invalid_argument("trip x fraction must lie in (0,1)");
+    const auto edge=airfoil_edges(stations,stride);
+    // Panel corners in contour order, with their arc lengths.
+    std::vector<double> arc{0},x;
+    for (const auto& p:stations) {
+        x.push_back(p.panel_start[0]);
+        arc.push_back(arc.back()+2*std::hypot(p.position[0]-p.panel_start[0],p.position[1]-p.panel_start[1]));
+    }
+    x.push_back(x.front());
+    const auto [lo,hi]=std::minmax_element(x.begin(),x.end());
+    const double target=*lo+fraction*(*hi-*lo);
+    const double stag=edge.stagnation_arc;
+    const auto first=std::upper_bound(arc.begin(),arc.end(),stag)-arc.begin(); // corner after stagnation
+    if (first<1 || first>=static_cast<std::ptrdiff_t>(arc.size()))
+        throw std::domain_error("stagnation outside the contour");
+    const double x_stag=std::lerp(x[first-1],x[first],(stag-arc[first-1])/(arc[first]-arc[first-1]));
+    if (!(x_stag<target)) throw std::domain_error("trip x position lies ahead of stagnation");
+    // Stagnation lies close to the nose. Walk away from it along each side to
+    // the first corner at or past the target, and interpolate within that panel.
+    auto crossing=[&](std::ptrdiff_t k,std::ptrdiff_t step) {
+        double from_arc=stag,from_x=x_stag;
+        for (; k>=0 && k<static_cast<std::ptrdiff_t>(arc.size()); k+=step) {
+            if (x[k]>=target)
+                return std::abs(std::lerp(from_arc,arc[k],(target-from_x)/(x[k]-from_x))-stag);
+            from_arc=arc[k];
+            from_x=x[k];
+        }
+        throw std::domain_error("trip x position not found on one side");
+    };
+    return {crossing(first-1,-1),crossing(first,1)};
+}
+
+FixedTripLayer airfoil_fixed_trip(std::span<const AirfoilStation> stations,double nu,
+                                 int stride,TripArcs trip,double length,TurbulentModel model) {
     auto edge=airfoil_edges(stations,stride);
     // Both branches retain the cusp-adjacent midpoint at every stride.
     // Hold its edge speed constant over the final half-panel.
@@ -187,12 +225,12 @@ FixedTripLayer airfoil_fixed_trip(std::span<const AirfoilStation> stations,doubl
     edge.lower.push_back({edge.perimeter-edge.stagnation_arc,edge.lower.back().speed});
     auto march=[&](const std::vector<EdgeSample>& branch,const char* side) {
         try {
-            return march_fixed_trip(branch,nu,trip,length,model);
+            return march_fixed_trip(branch,nu,side[0]=='u'?trip.upper:trip.lower,length,model);
         } catch (const LayerFailure& e) {
             throw LayerFailure(e.what(),side,e.s);
         }
     };
     auto upper=march(edge.upper,"upper");
-    return {edge.stagnation_arc,edge.stagnation,std::move(upper),march(edge.lower,"lower")};
+    return {edge.stagnation_arc,edge.stagnation,std::move(upper),march(edge.lower,"lower"),trip};
 }
 }
