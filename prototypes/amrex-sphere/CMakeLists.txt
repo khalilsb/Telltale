@@ -1,6 +1,6 @@
 # Spike for issue #19: AMReX on potential flow past a sphere.
 # Built on its own, never by the root project or CI:
-#   cmake -S prototypes/amrex-sphere -B build/amrex/sphere -DAMReX_DIR=<install>/lib/cmake/AMReX
+#   cmake -S prototypes/amrex-sphere -B build/amrex/sphere -DCMAKE_PREFIX_PATH=<install>
 cmake_minimum_required(VERSION 3.24)
 project(amrex_sphere LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)

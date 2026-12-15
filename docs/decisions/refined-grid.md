@@ -13,11 +13,14 @@ all three. This page records what it did on problems with known answers.
 **Build the refined grid on AMReX. Keep the wake, the Kutta condition and the boundary layers
 as Telltale code. Do not rewrite in Rust.**
 
-Three conditions come with it:
+Four conditions come with it:
 
-1. The wake's jump in potential must be faded out before it reaches a refined boundary.
+1. The wake's jump in potential must not reach a refined boundary. Fading it out first
+   works, but the fade tried here is still too coarse to use as it is.
 2. The refined region must contain the whole body.
-3. A sharp trailing edge must lie on a grid plane, as it already must in Telltale.
+3. A sharp trailing edge must lie on a grid plane of the coarsest level, as it already must
+   in Telltale.
+4. The coarse geometry must be built from the shape, not derived from the fine cells.
 
 The third condition is the largest open risk for a wing with twist, sweep or dihedral.
 
@@ -53,9 +56,9 @@ flowchart LR
 | Is the surface speed right? | Yes. RMS error falls from 0.73% to 0.07% over three grids |
 | Is mass conserved between coarse and fine cells? | Yes, to $10^{-11}$ in every coarse cell |
 | Does the solver slow down on finer grids? | No. It takes 7 iterations on every sphere grid |
-| Can a wake cross the refined boundary? | Not directly. Yes, once the jump is faded out |
+| Can a wake cross the refined boundary? | Not directly. Fading the jump removes the stuck error but adds its own |
 | Can it hold a thin trailing edge? | Yes on a grid plane. No elsewhere |
-| Does it build on Windows? | Yes with MPI. Not with OpenMP |
+| Does it build on Windows? | Yes, in 5 to 7 minutes, with or without MPI. Not with OpenMP |
 
 All values are in [the results table](../../prototypes/amrex-sphere/amrex-trial.csv).
 
@@ -77,8 +80,9 @@ of it. The second grid position moves the grid by 0.3, 0.4 and 0.2 coarse cells.
 | 1/32 | 0.073% | 1.56 | 0.076% | 1.60 |
 
 AMReX returns the potential, not the wall speed. The speed comes from a least-squares fit
-written for this trial. Given the exact potential, the same fit still has errors 61–80% as
-large, so the fit is the first thing to improve.
+written for this trial. Given the exact potential, the same fit still has RMS errors 61–80%
+as large. The largest single error falls more slowly, at about first order between the last
+two grids, from 0.83% to 0.46% on the centered grid.
 
 ### Mass across the refined boundary
 
@@ -90,8 +94,12 @@ AMReX's `getFluxes` does not make that replacement. Its coarse and fine values d
 to $6\times10^{-4}$ per unit area on the coarsest grid. Telltale must average the fine fluxes
 down itself before it reports a mass balance.
 
-When the **body** crosses the refined boundary, conservation is lost. A larger sphere left a
-net outflow of $2\times10^{-4}$, and one grid could not be built.
+When the **body** crosses the refined boundary, conservation is lost. Nine runs with a larger
+sphere, off center, left net outflows from $3\times10^{-5}$ to $1.4\times10^{-2}$.
+
+Those runs also showed that AMReX's default geometry step can fail on a smooth body. It
+derives the coarse cells from the fine ones, and three of the nine spheres could not be
+built. Building the coarse geometry from the shape worked every time.
 
 ### The wake jump
 
@@ -106,21 +114,22 @@ $$
 The test is circulation around a cylinder, $\phi=\Gamma\theta/2\pi$, with the jump on the
 half plane $z=0$, $x>0$.
 
-| Finest cell / radius | One grid level | Crosses the refined boundary | Faded out first |
-|---|---|---|---|
-| 1/4 | 0.018% | | |
-| 1/8 | 0.0069% | 1.61% | 3.98% |
-| 1/16 | 0.0012% | 1.61% | 1.12% |
-| 1/32 | | 1.61% | 0.24% |
+| Coarse cell / radius | One level | Two levels | One level, faded | Two levels, faded |
+|---|---|---|---|---|
+| 1/4 | 0.018% | 1.61% | 4.11% | 3.98% |
+| 1/8 | 0.0069% | 1.61% | 1.16% | 1.12% |
+| 1/16 | 0.0012% | 1.61% | 0.24% | 0.24% |
 
-*Largest error in potential, as a percentage of $\Gamma$.*
+*Largest error in potential, as a percentage of $\Gamma$. The second level halves the cell
+size in the middle of the box.*
 
-On one level the method is second order. With two levels the error stops falling. It sits in
-the last fine cell before the refined boundary, next to the wake. AMReX fills the cells
-beyond that boundary by interpolating coarse values, and the interpolation reaches across the
-jump. Mass still balances, so a mass check alone would miss this.
+On one level, with the wake on a grid plane, the method is second order. With two levels the
+error stops falling. It sits in the last fine cell before the refined boundary, next to the
+wake. AMReX fills the cells beyond that boundary by interpolating coarse values, and the
+interpolation reaches across the jump. Mass still balances, so a mass check alone would miss
+this.
 
-**Fading the jump fixes it without changing AMReX.** Solve for
+**Fading the jump removes the stuck error without changing AMReX.** Solve for
 
 $$
 \psi = \phi-\Gamma\,w(x)\,H(-z),
@@ -131,9 +140,11 @@ refined region. The jump in $\psi$ is $\Gamma(1-w)$, which is zero at the refine
 In exchange, the cells below the wake gain a smooth source $\Gamma w''(x)$. Writing it as a
 difference of $w'$ on the cell faces makes it sum to zero exactly.
 
-The fade is too sharp for the coarse cells on the first grid, so it starts worse. A wider
-fade should help. For a wing, $\Gamma$ also varies along the span and adds a second source
-term, which has not been tested.
+The faded errors are the same with one level and with two, so the refined boundary no longer
+adds any. What remains is the fade's own error. It sits outside the refined region, where the
+coarse cells are too large for the source. It falls at second order, but at 0.24% it is 200
+times the one-level error. A fade that stays inside the refined region has not been tried.
+Neither has circulation that varies along a span, which adds a second source term.
 
 ### Thin trailing edges
 
@@ -142,7 +153,7 @@ passes between grid points disappears, and a cell with fluid on both sides of th
 allowed. The table shows a wedge whose surfaces each slope by 0.1. NACA 0012 closes
 at about 0.14.
 
-| Distance from a grid plane | One level | Two levels | Two levels, coarse geometry built separately |
+| Distance from a coarse grid plane | One level | Two levels, coarse geometry derived | Two levels, coarse geometry from the shape |
 |---|---|---|---|
 | 0 | Whole edge, 8 iterations | Whole edge, 9 iterations | Whole edge, 9 iterations |
 | 0.3 coarse cells | Last 2 cells missing | Cannot be built | Last 3 fine cells missing |
@@ -161,7 +172,8 @@ Telltale has the same limit today. It inserts a grid line along the chord
 ### Speed and memory
 
 Solve time for the centered sphere with two levels. Each entry is the fastest of five runs on
-a 16-core laptop that mixes fast and slow cores.
+a 16-core laptop that mixes fast and slow cores. A second session was up to 3.3 times
+slower, and the laptop was on battery when checked afterwards. Read these as rough sizes.
 
 | Processes | 0.5 million cells | 4.2 million cells | Memory, 4.2 million cells |
 |---|---|---|---|
@@ -170,17 +182,30 @@ a 16-core laptop that mixes fast and slow cores.
 | 4 | 0.38 s | 2.7 s | 2.0 GB |
 | 8 | 0.39 s | 2.4 s | 2.1 GB |
 
-Results are the same on any number of processes. The gain levels off after four.
+Results are the same on any number of processes. The geometry step is extra, at 0.4 to 2.1 s.
+Memory does not simply follow the cell count: the smaller case peaks at 1.5 GB, of which
+1.3 GB is reached while building the geometry.
 
 Telltale's conjugate-gradient solver takes 84 iterations on a 64² cylinder and 1,075 on
-1,024². The second run takes 53 s for one million cells in 2D.
+1,024². The second run takes 53 s for one million cells in 2D, on one core.
+
+## What AMReX does not provide
+
+| Missing | What Telltale would do |
+|---|---|
+| A potential jump across the wake | Source term and fade, shown above |
+| A thin edge that lies between grid planes | Keep the edge on a plane, and check the body's size after every build |
+| More than one wall piece in a cell | Refuse such a grid, as now |
+| Conserved mass where a body crosses the refined boundary | Refine around the whole body |
+| Wall speed and pressure | Keep Telltale's fits and extend them to 3D |
+| Kutta condition, free-air outer boundary, boundary layers | Keep Telltale's code |
 
 ## Options considered
 
 | Option | For | Against |
 |---|---|---|
 | **AMReX** | Everything measured above | Large dependency. The wake needs the fade |
-| AMReX grids with our own solver step | Full control of the wake at the refined boundary | Rewrites the part that worked best. Needed only if the fade fails for a wing |
+| AMReX grids with our own solver step | Full control of the wake at the refined boundary | Rewrites part of what worked best. Needed if no fade is accurate enough |
 | Our own grid and multigrid | No new dependency | Must rebuild and verify what AMReX already does, then add parallel runs |
 | hypre or PETSc | Strong solvers | Solvers only. The grids and cut cells would still be ours. Not tested |
 | Kratos | Already has a potential-flow module | Uses unstructured meshes. Not tested |
@@ -198,9 +223,10 @@ if AMReX is rejected.
 
 ## What it costs
 
-- **Build time.** One Windows build from source took more than an hour and a half, mostly on
-  node-based solvers that Telltale does not need. CI today takes eight minutes in total, so
-  it would need a stored build. Build time on Linux was not measured.
+- **Build time.** A Windows build from source takes 5 to 7 minutes, as long as two sets of
+  solvers that Telltale does not need are switched off. With them on, one build was stopped
+  unfinished after two hours. CI today takes eight minutes in total, so it would need a stored
+  build. Build time on Linux was not measured.
 - **No OpenMP on Windows.** AMReX 26.12 does not compile with OpenMP under MSVC. MPI works
   and needs Microsoft's free runtime and development kit.
 - **License.** AMReX uses a BSD-style license. Keep its notice with any copy.
@@ -226,8 +252,9 @@ if AMReX is rejected.
 
 Start [the refined grid](https://github.com/khalilsb/Telltale/issues/15) with the 2D build of
 AMReX and repeat a Telltale airfoil on one level. Lift and pressure should match the present
-solver. Then add the refined region, with the fade, and check that lift stays within the grid
-error. The present solver stays as the reference.
+solver. Then add the refined region and settle the fade before anything else, checking that
+lift stays within the grid error. If no fade is accurate enough, write our own solver step at
+the refined boundary, the second option above. The present solver stays as the reference.
 
 To repeat this trial, see the
 [prototype's README](https://github.com/khalilsb/Telltale/blob/main/prototypes/amrex-sphere/README.md).

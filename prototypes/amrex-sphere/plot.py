@@ -23,7 +23,7 @@ def draw(data, path):
     plt = pyplot()
     fig, (speed, wake, work) = plt.subplots(1, 3, figsize=(12.6, 4.1), layout="constrained")
 
-    for placement, color, marker in (("centred", BLUE, "o"), ("shifted", ORANGE, "s")):
+    for placement, color, marker in (("centered", BLUE, "o"), ("shifted", ORANGE, "s")):
         rows = pick(data["accuracy"], placement=placement, levels=2)
         speed.loglog([r["finest_h_over_R"] for r in rows], [100*r["speed_error_rms"] for r in rows],
                      marker=marker, color=color, label=f"{placement.capitalize()} grid")
@@ -31,25 +31,25 @@ def draw(data, path):
     speed.loglog(h, [.42*(x/h[0])**2 for x in h], color=MUTED, lw=1, ls="--", label="Second order")
     speed.set(title="Sphere: surface speed", ylabel="RMS error (% of stream speed)")
 
-    series = (("One grid level", BLUE, "o", dict(levels=1)),
+    series = (("One grid level", BLUE, "o", dict(levels=1, fade=0)),
               ("Wake crosses refined boundary", ORANGE, "s", dict(levels=2, fade=0)),
               ("Jump faded out first", TEAL, "^", dict(levels=2, fade=1)))
     for label, color, marker, want in series:
         rows = pick(data["circulation"], **want)
-        wake.loglog([r["finest_h_over_R"] for r in rows], [100*r["phi_error_max"] for r in rows],
+        wake.loglog([8/r["n"] for r in rows], [100*r["phi_error_max"] for r in rows],
                     marker=marker, color=color, label=label)
     wake.set(title="Wake jump: potential", ylabel="Largest error (% of circulation)", ylim=(7e-4, 300))
 
     for axis in (speed, wake):
-        ticks = [.25, .125, .0625, .03125] if axis is wake else h
+        ticks = [.25, .125, .0625] if axis is wake else h
         axis.set_xticks(ticks, [f"1/{round(1/x)}" for x in ticks])
         axis.minorticks_off()
-        axis.set_xlabel("Finest cell / body radius")
+        axis.set_xlabel(f"{'Coarse' if axis is wake else 'Finest'} cell / body radius")
 
     own = data["telltale"]
     work.loglog([r["n"] for r in own], [r["iterations"] for r in own], marker="o", color=BLUE,
                 label="Telltale today, 2D cylinder")
-    rows = pick(data["accuracy"], placement="centred", levels=1)
+    rows = pick(data["accuracy"], placement="centered", levels=1)
     work.loglog([r["n"] for r in rows], [r["iterations"] for r in rows], marker="s", color=ORANGE,
                 label="AMReX multigrid, 3D sphere")
     work.set(title="Solver iterations", xlabel="Cells per side", ylabel="Iterations", ylim=(3, 5000))
@@ -87,7 +87,7 @@ def main():
     parser.add_argument("--plot", type=Path)
     args = parser.parse_args()
     data = json.loads(args.results.read_text(encoding="utf-8"))
-    for placement in ("centred", "shifted"):
+    for placement in ("centered", "shifted"):
         for levels in (1, 2):
             e = [r["speed_error_rms"] for r in pick(data["accuracy"], placement=placement, levels=levels)]
             print(placement, levels, "level(s): orders", *(f"{math.log2(a/b):.2f}" for a, b in zip(e, e[1:])))

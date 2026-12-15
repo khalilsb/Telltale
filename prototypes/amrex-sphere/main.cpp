@@ -40,6 +40,7 @@
 #include <vector>
 
 #ifdef _WIN32
+#define NOMINMAX
 #include <windows.h>
 #include <psapi.h>
 #endif

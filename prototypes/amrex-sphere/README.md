@@ -8,7 +8,7 @@ It is not part of Telltale. The main build, CI and `aero verify` never touch it.
 | `main.cpp` | Solves one case with AMReX and prints one JSON line |
 | `measure.py` | Runs every case and writes `results.json` |
 | `plot.py` | Draws the figure and table from `results.json`. `aero figures amrex-trial` runs it |
-| `results.json` | The raw output behind the figures and tables |
+| `results.json` | The raw output behind the figure and tables. Timings come from two sessions, and the second was slower |
 
 ## Build
 
@@ -19,13 +19,17 @@ off: AMReX does not compile with it under MSVC. From the repository root:
 git clone --depth 1 --branch 26.12 https://github.com/AMReX-Codes/amrex build/amrex/src
 $env:CL = "/MP"   # compile files in parallel
 cmake -S build/amrex/src -B build/amrex/obj-serial -DAMReX_SPACEDIM=3 -DAMReX_EB=ON `
-  -DAMReX_LINEAR_SOLVERS=ON -DAMReX_OMP=OFF -DAMReX_MPI=OFF -DAMReX_FORTRAN=OFF `
-  -DAMReX_PARTICLES=OFF "-DCMAKE_INSTALL_PREFIX=$PWD/build/amrex/install-serial"
+  -DAMReX_LINEAR_SOLVERS=ON -DAMReX_LINEAR_SOLVERS_INCFLO=OFF -DAMReX_LINEAR_SOLVERS_EM=OFF `
+  -DAMReX_OMP=OFF -DAMReX_MPI=OFF -DAMReX_FORTRAN=OFF -DAMReX_PARTICLES=OFF `
+  "-DCMAKE_INSTALL_PREFIX=$PWD/build/amrex/install-serial"
 cmake --build build/amrex/obj-serial --config Release --target install
 cmake -S prototypes/amrex-sphere -B build/amrex/sphere-serial `
-  "-DAMReX_DIR=$PWD/build/amrex/install-serial/lib/cmake/AMReX"
+  "-DCMAKE_PREFIX_PATH=$PWD/build/amrex/install-serial"
 cmake --build build/amrex/sphere-serial --config Release
 ```
+
+Keep the two solver switches off. With them on, one unneeded file compiled for more than an
+hour without finishing.
 
 For the parallel runs, repeat with `-DAMReX_MPI=ON`. That needs the Microsoft MPI runtime and
 its development kit.

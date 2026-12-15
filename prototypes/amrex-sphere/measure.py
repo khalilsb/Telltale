@@ -14,7 +14,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 GRIDS = (32, 64, 128)
-PLACEMENTS = {"centred": (0., 0., 0.), "shifted": (.3, .4, .2)}
+PLACEMENTS = {"centered": (0., 0., 0.), "shifted": (.3, .4, .2)}
 MPIEXEC = Path("C:/Program Files/Microsoft MPI/Bin/mpiexec.exe")
 
 
@@ -82,10 +82,18 @@ def main():
         for levels in (1, 2):
             for n in GRIDS:
                 record("circulation", run(args.serial, geometry="cylinder", n=n, levels=levels))
-        for n in GRIDS:  # the jump faded out before the refined boundary
-            record("circulation", run(args.serial, geometry="cylinder", n=n, levels=2, fade=1))
-        for n in GRIDS:  # a body that crosses the refined boundary
-            record("crossing", run(args.serial, n=n, levels=2, radius=.6, shift=PLACEMENTS["shifted"]))
+        # The jump faded out before the refined boundary. On one level there is no such
+        # boundary, so those runs show the fade's own error.
+        for levels in (1, 2):
+            for n in GRIDS:
+                record("circulation", run(args.serial, geometry="cylinder", n=n, levels=levels, fade=1))
+        for radius in (.59, .6, .61):  # a body that crosses the refined boundary
+            for n in GRIDS:
+                for coarsen in (1, 0):
+                    row = run(args.serial, n=n, levels=2, radius=radius, coarsen=coarsen, shift=PLACEMENTS["shifted"])
+                    # The wall-speed fit would read cells beyond the refined boundary, and the
+                    # cell balance ignores open areas, so neither means anything here.
+                    record("crossing", {k: v for k, v in row.items() if not k.startswith(("speed", "cell_imb"))})
         for geometry, sizes in (("wedge", (.6, .2, .1)), ("plate", (.9, .2))):
             for thickness in sizes:
                 for offset in (0., .3, .5):  # distance of the mid-plane from a grid plane, in coarse cells
