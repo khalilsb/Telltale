@@ -106,7 +106,7 @@ Every field below is required unless marked optional.
 
 | Field | Value | Meaning |
 |---|---|---|
-| `angle_deg` | number, at least -60, at most 60 | Direction of the circulation cut behind the trailing edge. Results should not depend on it. |
+| `angle_deg` | number, at least -60, at most 60 | Direction of the circulation cut behind the trailing edge. Results should not depend on it. Not used with `grid.refined_region`. |
 | `displacement` (optional) | section | See below. |
 
 ## `wake.displacement`

@@ -317,10 +317,12 @@ change when the airfoil moves across a cell.
 Moving the downstream edge of the region from $x=2.6$ to $x=4.5$, with the trailing edge at
 $x=2$, changes circulation by less than 0.00003%. The wake crossing the edge has no visible
 effect on lift. The difference from the uniform grid is the same when the region
-covers nearly the whole box, so it comes from the cut cells, which AMReX treats differently.
+covers nearly the whole box, so the edge of the region does not cause it. Most likely it comes
+from the cut cells, which AMReX treats differently. AMReX may also drop part of the last cell at a
+sharp trailing edge.
 
 At 640 small cells per side the refined case takes about 5 s and the uniform one about 25 s. At 160
-it is slightly slower than the uniform one. Each time is the best of three runs on one laptop and
+the refined Joukowski case is slower: 0.5 to 0.6 s against 0.3 to 0.4 s. Each time is the best of three runs on one laptop and
 varies between runs. The gain comes from 2.6 times fewer cells and from a different solver: multigrid
 needs about 30 iterations on every grid, conjugate gradients 1,470 at 640.
 
@@ -328,7 +330,10 @@ Limits for now:
 
 - One region with one halving. It must hold the whole airfoil with five small cells to spare.
 - The chord line must lie on a line of the large grid.
-- No displacement flux, so coupled boundary-layer runs need a uniform grid.
+- No displacement flux, so coupled boundary-layer runs need a uniform grid. One-way boundary
+  layers work.
+- `--field` writes the cells of the refined region only.
+- `wake.angle_deg` has no effect, because no cut has to be placed on the grid.
 
 ## Results for the Joukowski airfoil
 

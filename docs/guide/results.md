@@ -77,6 +77,7 @@ the state at the end of each side. Its `termination` says where the march stoppe
 | `wall_mass_flux`, `viscous_wake_mass_flux`, `farfield_mass_flux` | Mass entering through each boundary |
 | `analytic_circulation`, `cp_rms` | Exact circulation and pressure error. Joukowski airfoil only. |
 | `trailing_edge_angle_deg` | Angle between the last panels. Airfoil given by points only. |
+| `refined_cells`, `interface_mass_imbalance` | Cells in the refined region, and the largest mass error of a large cell around it. With `grid.refined_region` only. |
 | `farfield_updates`, `farfield_change` | Passes of the `free_air` boundary, and the last change in its potential |
 
 ## Other files
@@ -84,7 +85,7 @@ the state at the end of each side. Its `termination` says where the march stoppe
 | File | Written when | Contents |
 |---|---|---|
 | `viscous_wake.json` | Trip and both sides reach the trailing edge | Wake inlet state, stations and drag |
-| `field.csv`, `mesh.json` | `--field` | Potential, velocity and pressure in every cell, and the grid |
+| `field.csv`, `mesh.json` | `--field` | Potential, velocity and pressure in every cell, and the grid. With `grid.refined_region`, only the cells inside it. |
 | `reconstruction.csv`, `leading_stencils.csv`, `nose_stencil.csv` | `--check-reconstruction` | Wall speeds recovered from exact potentials, and the cells used |
 | `prescribed_wall_flux.csv` | `wall_normal_speed` is given | Flux through each wall piece |
 | `wake_path.csv`, `wake_deposits.csv` | `wake.displacement` is given | Wake line and the sources placed on it |

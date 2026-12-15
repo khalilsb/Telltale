@@ -116,7 +116,7 @@
       "additionalProperties": false,
       "required": ["angle_deg"],
       "properties": {
-        "angle_deg": {"description": "Direction of the circulation cut behind the trailing edge. Results should not depend on it.", "type": "number", "minimum": -60, "maximum": 60},
+        "angle_deg": {"description": "Direction of the circulation cut behind the trailing edge. Results should not depend on it. Not used with `grid.refined_region`.", "type": "number", "minimum": -60, "maximum": 60},
         "displacement": {
           "type": "object", "additionalProperties": false,
           "required": ["length_over_c","normal_speed"],

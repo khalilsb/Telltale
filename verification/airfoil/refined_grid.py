@@ -73,6 +73,20 @@ def measure(exe, root, section, n, refined, shift, face=3., repeats=1):
                 iterations=result["convergence"]["iterations"], seconds=round(min(seconds), 3))
 
 
+def outputs(exe, root, refined):
+    """Velocity around the airfoil and the one-way boundary layers of one case."""
+    case = make_case("joukowski", 320, refined, .25, 3.)
+    case["boundary_layer"] = dict(method="one_way_fixed_trip", trip_s_over_c=.1)
+    config, out = root/f"outputs-{refined}.json", root/f"outputs-{refined}"
+    config.write_text(json.dumps(case), encoding="utf-8")
+    subprocess.run([exe, "--case", config, "--out", out, "--field"], check=True, capture_output=True)
+    with (out/"field.csv").open(newline="", encoding="utf-8") as stream:
+        speed = {(round(float(r["x"]), 6), round(float(r["y"]), 6)): (float(r["u"]), float(r["v"]))
+                 for r in csv.DictReader(stream) if r["u"]}
+    layers = json.loads((out/"boundary_layer.json").read_text(encoding="utf-8"))
+    return speed, [layers[side]["momentum_thickness"] for side in ("upper", "lower")]
+
+
 def compare(rows, section, n, tolerance):
     """The two requirements, for every airfoil position."""
     pick = lambda grid: {r["shift"]: r for r in rows if (r["section"], r["cells_per_side"], r["grid"]) == (section, n, grid)
@@ -95,6 +109,14 @@ def experiment(exe, root):
         for n in (160, 320):
             rows = [measure(exe, root, section, n, refined, s) for s in SHIFTS for refined in (False, True)]
             compare(rows, section, n, tolerance)
+    (speed, layers), (refined_speed, refined_layers) = (outputs(exe, root, r) for r in (False, True))
+    assert len(refined_speed) > 16000 and refined_speed.keys() <= speed.keys()
+    change = [math.dist(v, speed[k]) for k, v in refined_speed.items()]
+    check("joukowski section, 320² cells: velocity, refined against uniform, 99th percentile over the region",
+          np.percentile(change, 99), below=2e-3)
+    for side, a, b in zip(("upper", "lower"), refined_layers, layers):
+        check(f"joukowski section, 320² cells: {side} momentum thickness at the trailing edge, "
+              "refined against uniform", a/b-1, below=1e-3)
     base = measure(exe, root, "joukowski", 160, True, 0.)
     for face in FACES:
         row = measure(exe, root, "joukowski", 160, True, 0., face)
