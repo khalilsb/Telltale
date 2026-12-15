@@ -7,6 +7,9 @@ import subprocess
 import numpy as np
 from scipy.integrate import simpson, solve_bvp
 
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
+
 
 def similarity(m, limit):
     beta = 2*m/(m+1)
@@ -82,13 +85,11 @@ def campaign(exe):
 
 
 def plot(errors, path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
 
     fig,ax = plt.subplots(figsize=(9,4.8),layout="constrained")
     ax.set_title("Laminar model error against Falkner–Skan similarity solutions",pad=13)
-    colors = ["#295b85","#117861","#ad522d","#725486"]
+    colors = [plotting.BLUE,plotting.TEAL,plotting.ORANGE,plotting.PURPLE]
     for i,label in enumerate(["Momentum thickness","Displacement thickness","Shape factor","Skin friction"]):
         bars=ax.bar(np.arange(4)+(i-1.5)*.2,errors[:,i],width=.18,color=colors[i],label=label)
         ax.bar_label(bars,fmt="%.2f",fontsize=8,padding=2)
@@ -96,11 +97,8 @@ def plot(errors, path):
     ax.set_xticks(range(4),["Adverse\nm = −0.05","Flat plate\nm = 0","Favorable\nm = 0.2","Stagnation\nm = 1"])
     ax.set_ylabel("Signed difference (%)")
     ax.margins(y=.2)
-    ax.spines[["top","right"]].set_visible(False)
     fig.legend(loc="outside lower center",ncol=4,frameon=False,fontsize=9)
-    path.parent.mkdir(parents=True,exist_ok=True)
-    fig.savefig(path,dpi=160)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

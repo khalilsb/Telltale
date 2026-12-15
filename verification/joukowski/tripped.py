@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 import _aeroflow  # noqa: F401
+from aeroflow import plotting
 from aeroflow.airfoil import baseline
 from wake_check import check_wakes, plot_wakes
 
@@ -151,13 +152,11 @@ def campaign(solve,verify,root,quick,reuse):
 
 
 def plot(path,ref,solutions,grids):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
 
     fig,axes = plt.subplots(3,2,figsize=(10,8.6),sharey="row",layout="constrained")
     fig.suptitle("Fixed trip on a Joukowski airfoil at 1° incidence, Re = 4 million",weight="bold")
-    colors = ["#b06625","#5276ab","#117865"]
+    colors = [plotting.ORANGE,plotting.BLUE,plotting.TEAL]
     for col,side in enumerate(SIDES):
         velocities,thickness,errors = axes[:,col]
         velocities.set_title(side.capitalize()+" surface")
@@ -170,7 +169,7 @@ def plot(path,ref,solutions,grids):
             ax.axvline(TRIP,color=".5",ls=":",lw=1)
             ax.set_xlim(0,1.04)
         thickness.set_xlabel("Arc distance from stagnation, s/c")
-        for offset,p,color in ((-.17,"centered","#3c659b"),(.17,"shifted","#117865")):
+        for offset,p,color in ((-.17,"centered","#3c659b"),(.17,"shifted",plotting.TEAL)):
             values=[100*(solutions[n,p,1][0][side][-1,2]/ref[side][-1,2]-1) for n in grids]
             bars=errors.bar(np.arange(len(grids))+offset,values,width=.32,color=color,label=p.capitalize())
             errors.bar_label(bars,fmt="%.2f",padding=2,fontsize=9)
@@ -179,15 +178,12 @@ def plot(path,ref,solutions,grids):
         errors.margins(y=.18)
         for ax in axes[:,col]:
             ax.grid(axis="y",alpha=.18)
-            ax.spines[["top","right"]].set_visible(False)
     axes[0,0].set_ylabel("Edge speed / U∞")
     axes[1,0].set_ylabel("Momentum thickness, 1,000 θ/c")
     axes[2,0].set_ylabel("Trailing-edge θ error (%)")
     axes[0,0].legend(frameon=False,fontsize=8,ncol=2,loc="lower center")
     fig.legend(*axes[2,0].get_legend_handles_labels(),loc="outside lower center",ncol=2,frameon=False)
-    path.parent.mkdir(parents=True,exist_ok=True)
-    fig.savefig(path,dpi=155)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

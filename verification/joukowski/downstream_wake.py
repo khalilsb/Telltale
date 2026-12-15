@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 import _aeroflow  # noqa: F401
+from aeroflow import plotting
 from aeroflow.airfoil import polygon, run
 from transition_feedback import check_convergence
 from aeroflow.airfoil import baseline
@@ -289,9 +290,7 @@ def audit(root):
 
 
 def plot(pairs,path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
     from matplotlib.ticker import MaxNLocator
 
     fig,axes = plt.subplots(2,2,figsize=(10,7.2),layout="constrained")
@@ -299,7 +298,7 @@ def plot(pairs,path):
     top,bottom = axes
     for ax,data in zip(top,pairs[0]):
         history = data["history"]
-        for key,label,color in (("raw_peak","Body","#185689"),("wake_peak","Wake","#ba5521")):
+        for key,label,color in (("raw_peak","Body",plotting.BLUE),("wake_peak","Wake",plotting.ORANGE)):
             ax.semilogy([r["step"] for r in history],[r[key] for r in history],
                         "o-",ms=4,label=label,color=color)
         ax.axhline(data.get("coupling_tolerance",1.e-4),ls="--",color=".35",lw=1)
@@ -307,7 +306,7 @@ def plot(pairs,path):
                xlabel="Feedback update",ylabel="Peak speed residual / U∞")
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         ax.legend(frameon=False)
-    colors = ("#185689","#ba5521","#008374","#824e95","#996700")
+    colors = (plotting.BLUE,plotting.ORANGE,plotting.TEAL,plotting.PURPLE,plotting.GOLD)
     methods = {pair[0]["wake_method"] for pair in pairs}
     compare_models = len(methods)>1
     same_grid = len({(p[0]["grid"],p[0]["wake_intervals"],p[0]["wake_length_over_c"]) for p in pairs})==1
@@ -334,13 +333,11 @@ def plot(pairs,path):
         ax.set_xlabel("Distance aft of trailing edge / chord")
     for ax in axes.flat:
         ax.grid(alpha=.2)
-        ax.spines[["right","top"]].set_visible(False)
     note = ("Top panels use "+("energy transport." if pairs[0][0]["wake_method"]=="energy_shear_lag"
                                else "prescribed decay."))
     fig.supxlabel(note+" Lower panels show centered (solid) and shifted (dashed) grids.",
                   fontsize=10)
-    fig.savefig(path,dpi=165)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

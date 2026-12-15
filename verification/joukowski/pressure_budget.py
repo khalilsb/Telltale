@@ -8,6 +8,7 @@ import subprocess
 import numpy as np
 
 import _aeroflow  # noqa: F401
+from aeroflow import plotting
 from aeroflow.airfoil import polygon
 from aeroflow.airfoil import records
 from transition_feedback import check_convergence
@@ -102,13 +103,11 @@ def summarize(x,forces,n,placement):
 
 
 def plot(x,curves,path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
 
     fig,axes = plt.subplots(2,2,figsize=(10.6,7.1),layout="constrained")
     fig.suptitle("Leading-edge pressure recovery   •   Joukowski at 1°",weight="bold",fontsize=15)
-    colors = ("#275d87","#c35620","#228372","#714e8e")
+    colors = (plotting.BLUE,plotting.ORANGE,plotting.TEAL,plotting.PURPLE)
     for ax,side in zip(axes[0],("centered","shifted")):
         data = curves[320,side]
         for (k,label,style),color in zip((("inviscid","Current fit","-"),("reconstructed","Current fit, exact field","--"),
@@ -136,11 +135,8 @@ def plot(x,curves,path):
                   ylabel="Cumulative drag, shifted − centered  × 10⁶",xlim=(0,1))
     axes[1,1].legend(frameon=False,fontsize=8,loc="upper right")
     for ax in axes.flat:
-        ax.spines[["right","top"]].set_visible(False)
         ax.grid(axis="y",alpha=.25)
-    path.parent.mkdir(parents=True,exist_ok=True)
-    fig.savefig(path,dpi=155)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

@@ -5,6 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
 from channel import HEIGHT, NU, TRIP, U, reference, solve
 
 
@@ -62,13 +64,11 @@ def campaign(exe,stress):
 
 
 def plot(rows,profiles,path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
 
     fig,(left,right) = plt.subplots(1,2,figsize=(10.4,4.4),layout="constrained")
     fig.suptitle("Wall response to prescribed transition  •  Re = 4 million",weight="bold")
-    for (length,(mid,g)),color in zip(profiles.items(),("#a63c25","#226da3","#008370")):
+    for (length,(mid,g)),color in zip(profiles.items(),(plotting.ORANGE,plotting.BLUE,plotting.TEAL)):
         label = f"L = {length:g} m" if length else "Abrupt"
         local = (mid>.19)&(mid<.28)
         left.plot(mid[local],g[local],color=color,label=label,lw=2)
@@ -94,9 +94,7 @@ def plot(rows,profiles,path):
                       fontsize=10,color="#923722")
     for ax in (left,right):
         ax.grid(alpha=.18)
-        ax.spines[["right","top"]].set_visible(False)
-    fig.savefig(path,dpi=170)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

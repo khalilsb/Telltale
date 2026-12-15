@@ -9,6 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 import _aeroflow  # noqa: F401
+from aeroflow import plotting
 from aeroflow.airfoil import mapped
 
 
@@ -158,14 +159,12 @@ def experiment(exe, root, plots):
 
 
 def plot(curves, path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
     styles = {"analytic": ("Analytic edge speed", "#252525", "-"),
-              "centered-1": ("Centered, every station", "#166690", "-"),
-              "centered-2": ("Centered, every second", "#166690", "--"),
-              "shifted-1": ("Shifted, every station", "#b54d29", "-"),
-              "shifted-2": ("Shifted, every second", "#b54d29", "--")}
+              "centered-1": ("Centered, every station", plotting.BLUE, "-"),
+              "centered-2": ("Centered, every second", plotting.BLUE, "--"),
+              "shifted-1": ("Shifted, every station", plotting.ORANGE, "-"),
+              "shifted-2": ("Shifted, every second", plotting.ORANGE, "--")}
     fig, axes = plt.subplots(1, 2, figsize=(10, 4.4), layout="constrained")
     fig.suptitle("Laminar momentum thickness to the first separation criterion")
     for ax, side in zip(axes, ("upper", "lower")):
@@ -177,8 +176,7 @@ def plot(curves, path):
                ylabel=r"Momentum thickness  $10^3\theta/c$", xlim=(0, None))
         ax.grid(alpha=0.2)
     axes[1].legend(fontsize=8)
-    fig.savefig(path, dpi=180)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__ == "__main__":

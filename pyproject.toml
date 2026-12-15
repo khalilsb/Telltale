@@ -14,6 +14,9 @@ plots = ["matplotlib>=3.7"]
 coupling = ["scipy>=1.11"]
 test = ["jsonschema>=4.20", "pytest>=8", "scipy>=1.11"]
 
+[project.scripts]
+aero = "aeroflow.cli:main"
+
 [tool.setuptools]
 package-dir = {"" = "python"}
 

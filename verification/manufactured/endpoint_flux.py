@@ -1,5 +1,7 @@
 """Verify flux transfer across a moving attached endpoint on fixed wall panels."""
 import argparse
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
 from bisect import bisect_right
 import csv
 import json
@@ -113,28 +115,25 @@ def run(exe):
 
 
 def plot(summary, curves, path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
     fig, axes = plt.subplots(1,2,figsize=(10,4.2),layout="constrained")
     fig.suptitle("Mass-defect transfer across a moving attached endpoint")
     for key, label, color, style in (("exact","Manufactured reference","#222222","-"),
-                                     ("continued","Cubic continuation","#007782","--"),
-                                     ("cutoff","Zero downstream flux","#b95721",":")):
+                                     ("continued","Cubic continuation",plotting.TEAL,"--"),
+                                     ("cutoff","Zero downstream flux",plotting.ORANGE,":")):
         axes[0].stairs(curves[key],curves["edges"],baseline=None,label=label,color=color,linestyle=style)
     axes[0].axvline(curves["end"],color="#777777",lw=0.8)
     axes[0].set(xlim=(0.32,0.6),xlabel="Surface distance",ylabel="Panel mean defect derivative",
                 title="Equal endpoint mass budget · 128 panels")
-    for key,label,color in (("max_mean_flux_error","Cubic continuation","#007782"),
-                            ("cutoff_max_mean_flux_error","Zero downstream flux","#b95721")):
+    for key,label,color in (("max_mean_flux_error","Cubic continuation",plotting.TEAL),
+                            ("cutoff_max_mean_flux_error","Zero downstream flux",plotting.ORANGE)):
         axes[1].loglog(LEVELS,[r[key] for r in summary],"o-",label=label,color=color)
     axes[1].set(xlabel="Wall panels",ylabel="Maximum panel mean error",title="Grid refinement")
     axes[1].set_xticks(LEVELS,labels=[str(n) for n in LEVELS],minor=False)
     for ax in axes:
         ax.legend(fontsize=8)
         ax.grid(alpha=0.22)
-    fig.savefig(path,dpi=180)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__ == "__main__":

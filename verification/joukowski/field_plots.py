@@ -4,9 +4,6 @@ import csv
 import json
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import matplotlib as mpl
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 from matplotlib.patches import Rectangle
@@ -15,8 +12,12 @@ from matplotlib.lines import Line2D
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
 
-INK,SLATE,TEAL,ORANGE = "#102b40","#486175","#007973","#c34e24"
+
+plt = plotting.pyplot()
+INK,SLATE,TEAL,ORANGE = plotting.INK,plotting.MUTED,plotting.TEAL,plotting.ORANGE
 SPEED = LinearSegmentedColormap.from_list("speed",["#211849","#28438d","#1c7da2","#25b9ad",
                                                   "#a3e2b6","#ffe891","#fc9a4e","#dc402e","#821233"])
 PRESSURE = LinearSegmentedColormap.from_list("pressure",["#163775","#226bac","#6fbcdb","#c5e6ec",
@@ -85,7 +86,7 @@ def mesh_figure(f,shifted,path):
                Line2D([],[],ls="none",marker="o",ms=5,mfc="white",color=INK,label="Panel vertex"),
                Line2D([],[],ls="--",color=ORANGE,label="Wake line")]
     fig.legend(handles=handles,ncol=5,loc="lower center",bbox_to_anchor=(.51,.006),frameon=False)
-    save(fig,path)
+    plotting.save(fig,path)
 
 
 def streamlines(f):
@@ -167,7 +168,7 @@ def flow_figure(f,path):
         cb.ax.tick_params(labelsize=9,length=3)
     fig.text(.075,.019,"White paths follow the computed velocity. The integral boundary layer supplies wall forcing. Its internal velocity profile is unresolved.",
              fontsize=9,color=SLATE)
-    save(fig,path)
+    plotting.save(fig,path)
 
 
 def coupling_figure(f,base,path):
@@ -210,7 +211,7 @@ def coupling_figure(f,base,path):
     fig.legend(*left.get_legend_handles_labels(),loc="lower center",bbox_to_anchor=(.5,.041),ncol=2,frameon=False)
     fig.text(.5,.02,"Blue indicates lower pressure with feedback. Red indicates higher pressure. The dashed line follows the viscous wake.",
              fontsize=9,ha="center",color=SLATE)
-    save(fig,path)
+    plotting.save(fig,path)
 
 
 def wake_figure(fields,path):
@@ -245,12 +246,7 @@ def wake_figure(fields,path):
     handles,_ = axes[0].get_legend_handles_labels()
     handles.append(Line2D([],[],color=ORANGE,ls=":",label="Drag station"))
     fig.legend(handles=handles,loc="lower center",bbox_to_anchor=(.5,.045),frameon=False,ncol=5,fontsize=9)
-    save(fig,path)
-
-
-def save(fig,path):
-    fig.savefig(path,dpi=165,facecolor="white")
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 def explorer(f,base,path):

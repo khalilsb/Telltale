@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import _aeroflow  # noqa: F401
+from aeroflow import plotting
 from aeroflow.airfoil import polygon, run
 
 
@@ -57,13 +58,11 @@ def experiment(exe, root, n, plots):
         report[placement] = states
     (root/"comparison.json").write_text(json.dumps(report,indent=2), encoding="utf-8")
     if plots:
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
+        plt = plotting.pyplot()
         fig, axes = plt.subplots(1,2,figsize=(10,4),layout="constrained")
         fig.suptitle(f"Prescribed airfoil transpiration · 5°, {n} × {n} grid")
         x = curves["centered"][0]
-        axes[0].plot(x,bump[:len(x)],color="#006e78")
+        axes[0].plot(x,bump[:len(x)],color=plotting.TEAL)
         axes[0].set(xlabel="Upper-surface chord position  $x/c$", ylabel="Prescribed $u_n/U_∞$", title="Balanced blowing and suction")
         for label,(x,cp) in curves.items():
             axes[1].plot(x,cp,label=label.capitalize())
@@ -71,8 +70,7 @@ def experiment(exe, root, n, plots):
         axes[1].legend()
         for ax in axes:
             ax.grid(alpha=0.2)
-        fig.savefig(root/"prescribed-airfoil-flux.png",dpi=180)
-        plt.close(fig)
+        plotting.save(fig,root/"prescribed-airfoil-flux.png")
 
 
 if __name__ == "__main__":

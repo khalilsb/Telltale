@@ -5,6 +5,9 @@ from pathlib import Path
 
 import numpy as np
 
+import _aeroflow  # noqa: F401
+from aeroflow import plotting
+
 
 def check_convergence(data):
     """Reapply the requested tolerance to three consecutive unfiltered updates."""
@@ -40,9 +43,7 @@ def read_pair(root):
 
 
 def plot(pairs,path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
     from matplotlib.ticker import MaxNLocator
 
     n, = {d["grid"] for pair in pairs for d in pair}
@@ -50,7 +51,7 @@ def plot(pairs,path):
     fig,axes = plt.subplots(1,2,figsize=(10.4,5.2))
     fig.subplots_adjust(left=.09,right=.98,bottom=.25,top=.84,wspace=.24)
     fig.suptitle(f"Unfiltered wall feedback  •  Joukowski at 1°  •  {n} × {n}",weight="bold")
-    colors = ["#9c432c","#ac7721","#2e78a8","#007869","#724488"]
+    colors = [plotting.ORANGE,plotting.GOLD,plotting.BLUE,plotting.TEAL,plotting.PURPLE]
     for j,pair in enumerate(pairs):
         length = pair[0].get("transition_length_over_c",0.)
         depth = pair[0].get("anderson_depth",0)
@@ -68,7 +69,6 @@ def plot(pairs,path):
     for ax,side in zip(axes,("Centered","Shifted")):
         ax.set(title=f"{side} grid",xlabel="Feedback update")
         ax.axhline(tol,color=".3",ls="--",lw=1.)
-        ax.spines[["right","top"]].set_visible(False)
         ax.grid(axis="y",alpha=.2)
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     axes[0].set_ylabel("Peak raw wall mismatch / U∞")
@@ -76,8 +76,7 @@ def plot(pairs,path):
                ncol=min(len(pairs),4),frameon=False,fontsize=9)
     fig.supxlabel(f"Dashed line = {tol:g}      ○  All checks passed      ×  Last state before failure      □  Step limit",
                   fontsize=10,y=.018)
-    fig.savefig(path,dpi=170)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

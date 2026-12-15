@@ -8,6 +8,7 @@ import numpy as np
 from scipy.integrate import solve_ivp
 
 import _aeroflow  # noqa: F401
+from aeroflow import plotting
 from aeroflow.boundary_layer import blasius_flat_plate
 
 U, NU, RHO, TRIP, HEIGHT = 40., 1e-5, 1.2, 0.2, 0.15
@@ -130,25 +131,23 @@ def campaign(exe):
 
 
 def plot(path,x,flat,straight,ref,history,steps):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = plotting.pyplot()
 
     fig,axes = plt.subplots(2,2,figsize=(10,6.8),layout="constrained")
     fig.suptitle("Attached boundary layer with a fixed trip at 20% of plate length",weight="bold")
     thickness,friction,velocity,convergence = axes.flat
-    for k,label,color in (("delta_star","Displacement","#1d7769"),("theta","Momentum","#335588")):
+    for k,label,color in (("delta_star","Displacement",plotting.TEAL),("theta","Momentum",plotting.BLUE)):
         thickness.plot(x,1000*flat[k],color=color,label=label)
         thickness.plot(x[::20],1000*ref[k][::20],"o",ms=4,mfc="white",color=color)
     thickness.set_ylabel("Boundary-layer thickness (mm)")
     thickness.legend(frameon=False)
     thickness.set_title("Independent integration shown as circles")
-    for mask,label,color in ((x<TRIP,"Laminar","#335588"),(x>=TRIP,"Turbulent","#1d7769")):
+    for mask,label,color in ((x<TRIP,"Laminar",plotting.BLUE),(x>=TRIP,"Turbulent",plotting.TEAL)):
         friction.plot(x[mask],flat["cf"][mask]*1000,color=color,label=label)
     friction.set_ylabel("Local skin friction, 1,000 × $C_f$")
     friction.set_title("Skin friction along the flat plate")
     friction.legend(frameon=False)
-    velocity.plot(x,straight["speed"],color="#1d7769",label="Coupled")
+    velocity.plot(x,straight["speed"],color=plotting.TEAL,label="Coupled")
     velocity.axhline(U,color="#758194",ls="--",label="Inviscid")
     velocity.set_title("Straight channel")
     velocity.set_ylabel("Edge speed (m/s)")
@@ -157,19 +156,16 @@ def plot(path,x,flat,straight,ref,history,steps):
         ax.axvline(TRIP,color="0.6",ls=":",lw=1)
         ax.set_xlabel("Distance along plate (m)")
         ax.set_xlim(0,1)
-    for trace,label,color in ((history,"Manufactured","#335588"),(steps,"Straight","#1d7769")):
+    for trace,label,color in ((history,"Manufactured",plotting.BLUE),(steps,"Straight",plotting.TEAL)):
         convergence.semilogy(np.arange(1,len(trace)+1),trace[:,0],color=color,label=label)
-    convergence.axhline(1e-10,color="#ad552c",ls="--",label="Tolerance")
+    convergence.axhline(1e-10,color=plotting.ORANGE,ls="--",label="Tolerance")
     convergence.set_title("Two-way channel feedback")
     convergence.set_ylabel("Maximum normalized wall mismatch")
     convergence.set_xlabel("Iteration")
     convergence.legend(frameon=False)
     for ax in axes.flat:
         ax.grid(axis="y",alpha=.2)
-        ax.spines[["top","right"]].set_visible(False)
-    path.parent.mkdir(parents=True,exist_ok=True)
-    fig.savefig(path,dpi=160)
-    plt.close(fig)
+    plotting.save(fig,path)
 
 
 if __name__=="__main__":

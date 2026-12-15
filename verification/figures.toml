@@ -1,0 +1,227 @@
+# How to regenerate every published figure and results table.
+#
+# args    {solve} {verify}  native executables
+#         {build}           saved campaigns (read only)
+#         {copy}            temporary copy of the directory named by `copy`,
+#                           for scripts that write into the directory they read
+#         {out}             new temporary directory
+#         {figures}         destination directory
+# saved   campaign directories the command needs
+# makes   files written to {figures}, relative to docs/figures
+# collect files written to {out} or {copy}, renamed on the way to docs/figures
+# tables  published CSV files written to {figures}/tables, and their home
+
+[topic]
+outer = "Outer flow"
+layer = "Boundary layer"
+coupling = "Two-way coupling"
+wake = "Viscous wake"
+field = "Mesh and field"
+
+[[figure]]
+name = "cylinder"
+topic = "outer"
+script = "cylinder/sweep.py"
+args = ["{solve}", "--out", "{out}", "--plots"]
+collect = { "plots/cylinder-pressure.png" = "cylinder-pressure.png" }
+
+[[figure]]
+name = "joukowski"
+topic = "outer"
+script = "joukowski/sweep.py"
+args = ["{solve}", "--out", "{out}", "--plots"]
+collect = { "plots/joukowski-pressure.png" = "joukowski-pressure.png", "plots/joukowski-loads.png" = "joukowski-loads.png" }
+
+[[figure]]
+name = "reconstruction"
+topic = "outer"
+script = "joukowski/reconstruction.py"
+args = ["{solve}", "--out", "{out}", "--plots"]
+collect = { "leading-edge-reconstruction.png" = "leading-edge-reconstruction.png" }
+
+[[figure]]
+name = "pressure-budget"
+topic = "outer"
+script = "joukowski/pressure_budget.py"
+args = ["{build}", "--coupled-cubic", "--csv", "{figures}/tables/pressure-budget.csv", "--plot", "{figures}/pressure-budget.png"]
+saved = ["wake-surface240", "wake-surface320", "wake-surface400", "wake-cubic320", "pressure-replay-cubic"]
+makes = ["pressure-budget.png"]
+tables = { "pressure-budget.csv" = "verification/joukowski/pressure-budget.csv" }
+
+[[figure]]
+name = "nose-conditioning"
+topic = "outer"
+script = "joukowski/nose_conditioning.py"
+args = ["{build}/nose-study", "--csv", "{figures}/tables/nose-conditioning.csv", "--plot", "{figures}/nose-conditioning.png"]
+saved = ["nose-study"]
+makes = ["nose-conditioning.png"]
+tables = { "nose-conditioning.csv" = "verification/joukowski/nose-conditioning.csv" }
+
+[[figure]]
+name = "prescribed-flux"
+topic = "outer"
+script = "joukowski/prescribed_flux.py"
+args = ["{solve}", "--cells", "320", "--out", "{out}", "--plots"]
+collect = { "prescribed-airfoil-flux.png" = "prescribed-airfoil-flux.png" }
+
+[[figure]]
+name = "moving-endpoint"
+topic = "layer"
+script = "manufactured/endpoint_flux.py"
+args = ["{verify}", "--out", "{out}", "--plots"]
+collect = { "moving-endpoint-flux.png" = "moving-endpoint-flux.png" }
+
+[[figure]]
+name = "falkner-skan"
+topic = "layer"
+script = "attached/similarity.py"
+args = ["{verify}", "--plot", "{figures}/falkner-skan.png"]
+makes = ["falkner-skan.png"]
+
+[[figure]]
+name = "attached-channel"
+topic = "layer"
+script = "attached/channel.py"
+args = ["{verify}", "--plot", "{figures}/attached-channel.png"]
+makes = ["attached-channel.png"]
+
+[[figure]]
+name = "transition-response"
+topic = "layer"
+script = "attached/transition.py"
+args = ["{verify}", "--stress", "--plot", "{figures}/transition-response.png"]
+makes = ["transition-response.png"]
+
+[[figure]]
+name = "laminar"
+topic = "layer"
+script = "joukowski/laminar.py"
+args = ["{solve}", "--out", "{out}", "--plots"]
+collect = { "joukowski-laminar.png" = "joukowski-laminar.png" }
+
+[[figure]]
+name = "gradient-refinement"
+topic = "layer"
+script = "joukowski/gradient_refinement.py"
+copy = "joukowski-gradient-refinement"
+args = ["{solve}", "--out", "{copy}", "--reuse", "--plots"]
+saved = ["joukowski-gradient-refinement"]
+collect = { "upper-gradient-refinement.png" = "upper-gradient-refinement.png" }
+
+[[figure]]
+name = "wall-fit"
+topic = "layer"
+script = "joukowski/wall_fit.py"
+copy = "wall-fit-study"
+args = ["{solve}", "--out", "{copy}", "--reuse", "--plots"]
+saved = ["wall-fit-study"]
+collect = { "wall-fit-comparison.png" = "wall-fit-comparison.png" }
+
+[[figure]]
+name = "wall-flux"
+topic = "layer"
+script = "joukowski/wall_flux.py"
+args = ["{build}/wall-fit-study/tapered_shared_nose", "--out", "{out}", "--plots"]
+saved = ["wall-fit-study"]
+collect = { "attached-wall-flux.png" = "attached-wall-flux.png" }
+
+[[figure]]
+name = "tripped"
+topic = "layer"
+script = "joukowski/tripped.py"
+copy = "tripped-airfoil"
+args = ["{solve}", "{verify}", "--out", "{copy}", "--reuse", "--plot", "{figures}/tripped-airfoil.png", "--wake-plot", "{figures}/viscous-wake.png"]
+saved = ["tripped-airfoil"]
+makes = ["tripped-airfoil.png", "viscous-wake.png"]
+
+[[figure]]
+name = "attached-feedback"
+topic = "coupling"
+script = "joukowski/attached_feedback.py"
+args = ["--plot-saved", "{build}/fixed-trip-feedback", "{figures}/attached-feedback.png"]
+saved = ["fixed-trip-feedback"]
+makes = ["attached-feedback.png"]
+
+[[figure]]
+name = "transition-feedback"
+topic = "coupling"
+script = "joukowski/transition_feedback.py"
+args = ["{build}/fixed-trip-feedback", "{build}/transition-airfoil-01", "{build}/transition-airfoil-deep00", "{build}/transition-airfoil-deep01", "--plot", "{figures}/transition-feedback.png"]
+saved = ["fixed-trip-feedback", "transition-airfoil-01", "transition-airfoil-deep00", "transition-airfoil-deep01"]
+makes = ["transition-feedback.png"]
+
+[[figure]]
+name = "coupling-sensitivity"
+topic = "coupling"
+script = "joukowski/sensitivity.py"
+args = ["{build}", "--csv", "{figures}/tables/coupling-sensitivity.csv", "--plot", "{figures}/coupling-sensitivity.png"]
+saved = ["wake-surface320", "wake-sensitivity-stride", "wake-sensitivity-domain", "wake-sensitivity-tight", "wake-sensitivity-short"]
+makes = ["coupling-sensitivity.png"]
+tables = { "coupling-sensitivity.csv" = "verification/joukowski/coupling-sensitivity.csv" }
+
+[[figure]]
+name = "constrained-feedback"
+topic = "coupling"
+script = "joukowski/downstream_wake.py"
+args = ["{solve}", "--audit", "{build}/wake-constrained320-extended", "--plot", "{figures}/constrained-feedback.png"]
+saved = ["wake-constrained320-extended"]
+makes = ["constrained-feedback.png"]
+
+[[figure]]
+name = "downstream-wake"
+topic = "wake"
+script = "joukowski/downstream_wake.py"
+args = ["{solve}", "--audit", "{build}/wake-corrected320", "{build}/wake-corrected320-16", "{build}/wake-corrected240", "{build}/wake-corrected400", "{build}/wake-corrected320-short", "--plot", "{figures}/downstream-wake.png"]
+saved = ["wake-corrected320", "wake-corrected320-16", "wake-corrected240", "wake-corrected400", "wake-corrected320-short"]
+makes = ["downstream-wake.png"]
+
+[[figure]]
+name = "wake-transport"
+topic = "wake"
+script = "joukowski/downstream_wake.py"
+args = ["{solve}", "--audit", "{build}/wake-transport320-32", "{build}/wake-decay025", "{build}/wake-corrected320", "{build}/wake-decay100", "--plot", "{figures}/wake-transport.png"]
+saved = ["wake-transport320-32", "wake-decay025", "wake-corrected320", "wake-decay100"]
+makes = ["wake-transport.png"]
+
+[[figure]]
+name = "wake-transport-grids"
+topic = "wake"
+script = "joukowski/downstream_wake.py"
+args = ["{solve}", "--audit", "{build}/wake-transport320-32", "{build}/wake-transport320-16", "{build}/wake-transport240-32", "{build}/wake-transport400-32", "--plot", "{figures}/wake-transport-grids.png"]
+saved = ["wake-transport320-32", "wake-transport320-16", "wake-transport240-32", "wake-transport400-32"]
+makes = ["wake-transport-grids.png"]
+
+[[figure]]
+name = "surface-match"
+topic = "wake"
+script = "joukowski/surface_match.py"
+args = ["{build}/wake-transport320-32", "{build}/wake-surface320-eq", "{build}/wake-surface320", "--plot", "{figures}/surface-match.png"]
+saved = ["wake-transport320-32", "wake-surface320-eq", "wake-surface320"]
+makes = ["surface-match.png"]
+
+[[figure]]
+name = "wake-alignment"
+topic = "wake"
+script = "joukowski/wake_alignment.py"
+args = ["{build}", "--csv", "{figures}/tables/wake-alignment.csv", "--plot", "{figures}/wake-alignment.png"]
+saved = ["wake-surface240", "wake-surface320", "wake-surface400", "wake-aligned240", "wake-aligned320", "wake-aligned400"]
+makes = ["wake-alignment.png"]
+tables = { "wake-alignment.csv" = "verification/joukowski/wake-alignment.csv" }
+
+[[figure]]
+name = "field"
+topic = "field"
+script = "joukowski/field.py"
+copy = "field320"
+args = ["--campaign", "{build}/wake-surface320", "--out", "{copy}", "--plots", "{figures}"]
+saved = ["wake-surface320", "field320"]
+makes = ["airfoil-mesh.png", "airfoil-flow.png", "airfoil-feedback.png", "airfoil-wake.png", "airfoil-explorer.html"]
+
+[[figure]]
+name = "field-aligned"
+topic = "field"
+script = "joukowski/field.py"
+copy = "aligned-field320"
+args = ["--campaign", "{build}/wake-aligned320", "--out", "{copy}", "--plots", "{figures}/aligned"]
+saved = ["wake-aligned320", "aligned-field320"]
+makes = ["aligned/airfoil-mesh.png", "aligned/airfoil-flow.png", "aligned/airfoil-feedback.png", "aligned/airfoil-wake.png", "aligned/airfoil-explorer.html"]
