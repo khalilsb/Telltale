@@ -1,0 +1,24 @@
+{
+  "case_id": "symmetric_joukowski_fixed_trip",
+  "coefficients": {
+    "drag_pressure": 0.0050249467250190315,
+    "drag_wake_momentum": 0.007966054885282476,
+    "lift": 0.11925344501421126,
+    "moment": -0.029788030650293576
+  },
+  "convergence": {
+    "global_mass_imbalance": 9.654969290635199e-10,
+    "iterations": 734,
+    "kutta_residual": 9.792514021889076e-16,
+    "outer_residual": 1.1319439610007713e-10,
+    "wake_jump_residual": 0.0
+  },
+  "schema_version": "1.0",
+  "solver_revision": "joukowski-fv-3",
+  "status": "converged",
+  "validity_flags": [
+    "incompressible_symmetric_joukowski_verification",
+    "one_way_fixed_trip_diagnostic",
+    "one_way_squire_young_at_trailing_edge"
+  ]
+}

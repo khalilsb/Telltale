@@ -1,0 +1,19 @@
+{
+  "case_id": "cylinder_incompressible_level_0",
+  "coefficients": {
+    "drag_pressure": -2.060018822191978e-13,
+    "lift": 4.4959175271586105e-13,
+    "moment": 0.0
+  },
+  "convergence": {
+    "global_mass_imbalance": 2.370881269087022e-13,
+    "iterations": 84,
+    "outer_residual": 3.1441516057384433e-13
+  },
+  "schema_version": "1.0",
+  "solver_revision": "cylinder-fv-1",
+  "status": "converged",
+  "validity_flags": [
+    "incompressible_cylinder_verification"
+  ]
+}
