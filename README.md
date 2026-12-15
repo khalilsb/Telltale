@@ -33,9 +33,12 @@ Current limits:
 - Inviscid pressure drag should be zero. At 320² and 1° it is 0.0002 or less, against an
   estimated viscous drag of 0.008. See
   [leading-edge reconstruction](docs/theory/05-leading-edge.md).
-- Results have not been compared with experiments.
-- Coupling through laminar separation at 5° did not converge. Those runs are
-  [archived](verification/archive/exchange/README.md).
+- Only one comparison with experiments so far: NACA 0012 against Ladson's data. Drag is within
+  6% up to 4°, and lift is inviscid (see theory chapter 10).
+- Coupled runs converge from 0° to 5° with a trip at 5% chord. With the trip at 10%, the 5°
+  run stops with laminar separation in transition. The model has no natural transition, so a
+  layer that separates before the trip cannot be run. Earlier attempts to couple through
+  laminar separation are [archived](verification/archive/exchange/README.md).
 
 ## Build
 

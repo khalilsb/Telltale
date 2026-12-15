@@ -101,13 +101,14 @@
       "properties": {
         "method": {"description": "`one_way_thwaites` is laminar only. `one_way_fixed_trip` adds transition at a given position.", "enum": ["one_way_thwaites","one_way_fixed_trip"]},
         "turbulent_model": {"description": "Turbulent equations after the trip. The default is `head`.", "enum": ["head","energy_shear_lag"]},
-        "trip_s_over_c": {"description": "Surface distance from stagnation to the trip, in chords.", "type": "number", "exclusiveMinimum": 0},
+        "trip_s_over_c": {"description": "Surface distance from stagnation to the trip, in chords, the same on both sides.", "type": "number", "exclusiveMinimum": 0},
+        "trip_x_over_c": {"description": "Chordwise trip position from the nose, as in a wind tunnel. Each side is tripped where its wall first reaches this x/c.", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
         "transition_length_over_c": {"description": "Distance from 25% to 75% intermittency, in chords. Zero gives an abrupt trip.", "type": "number", "minimum": 0},
         "station_stride": {"description": "Use every Nth surface station. The default is 1.", "type": "integer", "minimum": 1}
       },
       "if": {"properties": {"method": {"const": "one_way_fixed_trip"}}},
-      "then": {"required": ["trip_s_over_c"]},
-      "else": {"not": {"anyOf": [{"required": ["trip_s_over_c"]},{"required": ["transition_length_over_c"]},
+      "then": {"oneOf": [{"required": ["trip_s_over_c"]},{"required": ["trip_x_over_c"]}]},
+      "else": {"not": {"anyOf": [{"required": ["trip_s_over_c"]},{"required": ["trip_x_over_c"]},{"required": ["transition_length_over_c"]},
                                   {"required": ["turbulent_model"]}]}}
     },
     "wake": {

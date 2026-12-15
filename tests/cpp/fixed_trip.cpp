@@ -1,6 +1,8 @@
 #include "aero/fixed_trip.hpp"
 #include <array>
 #include <cmath>
+#include <numbers>
+#include <vector>
 #include <iostream>
 #include <stdexcept>
 
@@ -57,5 +59,34 @@ int main() try {
     const double early=where([&]{aero::march_fixed_trip(separated,nu,0.3);});
     check(early>0 && early<=0.3);
     check(where([&]{aero::march_fixed_trip(adverse,nu,0.2,0.01);})==0.21);
+
+    // Trips placed at x/c on an ellipse, contour from the trailing edge over the
+    // upper side. Edge speed changes sign at a chosen stagnation arc.
+    constexpr int panels=400;
+    std::vector<aero::Point> corner;
+    for (int k=0;k<=panels;++k) {
+        const double a=2*std::numbers::pi*k/panels;
+        corner.push_back({0.5*(1+std::cos(a)),0.06*std::sin(a)});
+    }
+    double perimeter=0;
+    for (int k=0;k<panels;++k)
+        perimeter+=std::hypot(corner[k+1][0]-corner[k][0],corner[k+1][1]-corner[k][1]);
+    auto stations=[&](double stag) {
+        std::vector<aero::AirfoilStation> out;
+        double arc=0;
+        for (int k=0;k<panels;++k) {
+            const auto a=corner[k],b=corner[k+1];
+            const double length=std::hypot(b[0]-a[0],b[1]-a[1]);
+            out.push_back({{(a[0]+b[0])/2,(a[1]+b[1])/2},0.,(arc+length/2-stag)/perimeter,0.,0.,a});
+            arc+=length;
+        }
+        return out;
+    };
+    const auto even=aero::trip_arcs_at_x(stations(perimeter/2+1e-9),1,0.05);
+    check(std::abs(even.upper-even.lower)<1e-6 && even.upper>0.05 && even.upper<0.1);
+    // Moving stagnation onto the lower side lengthens the upper path by the same amount.
+    const auto moved=aero::trip_arcs_at_x(stations(perimeter/2+0.01),1,0.05);
+    check(std::abs(moved.upper-even.upper-0.01)<1e-6 && std::abs(even.lower-moved.lower-0.01)<1e-6);
+    rejects<std::invalid_argument>([&]{aero::trip_arcs_at_x(stations(perimeter/2),1,1.);});
     return 0;
 } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

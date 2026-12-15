@@ -30,8 +30,9 @@ RULES = """
 - `solver.wall_velocity_fit` and `boundary_layer` apply to airfoils only.
 - `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil for now.
 - An airfoil given by points has no exact flow, so `domain.farfield` cannot be `analytic`.
-- `boundary_layer.trip_s_over_c` is required for `one_way_fixed_trip` and not allowed for
-  `one_way_thwaites`. The same goes for the optional turbulent settings.
+- `one_way_fixed_trip` needs exactly one of `boundary_layer.trip_s_over_c` and
+  `boundary_layer.trip_x_over_c`. Neither is allowed for `one_way_thwaites`, and the same goes
+  for the optional turbulent settings.
 - `wake.displacement` needs a `one_way_fixed_trip` boundary layer.
 - `wake.displacement.decay_length_over_c` is required for `prescribed_shape_decay` and
   not allowed for `energy_shear_lag`.

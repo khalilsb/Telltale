@@ -89,9 +89,18 @@ def test_fixed_trip_requires_positive_distance_and_one_way_flow() -> None:
     case["physics"]["viscous_interaction"] = True
     assert not validator.is_valid(case)
     case["physics"]["viscous_interaction"] = False
-    layer["method"] = "one_way_thwaites"
+    # A chordwise trip replaces the surface distance; giving both is ambiguous.
+    layer["trip_x_over_c"] = 0.05
     assert not validator.is_valid(case)
     del layer["trip_s_over_c"]
+    validator.validate(case)
+    for value in (0, 1, "0.05"):
+        layer["trip_x_over_c"] = value
+        assert not validator.is_valid(case)
+    layer["trip_x_over_c"] = 0.05
+    layer["method"] = "one_way_thwaites"
+    assert not validator.is_valid(case)
+    del layer["trip_x_over_c"]
     assert not validator.is_valid(case)
 
 

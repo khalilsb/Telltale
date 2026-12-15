@@ -41,8 +41,10 @@ flowchart LR
     G --> I
 ```
 
-**Telltale has not been validated against experiments.** It handles
-incompressible, attached flow, and coupled runs cover one airfoil family. Do not use it for design decisions yet.
+**Telltale has been compared with only one experiment.** For NACA 0012 its drag is within 6%
+of Ladson's measurements up to 4°. Its lift is still inviscid there, and runs at 6° and above
+stop ([chapter 10](theory/10-validation.md)). It handles incompressible, attached flow, and
+coupled runs cover one airfoil family. Do not use it for design decisions yet.
 
 ## Explore a solved flow
 
@@ -78,6 +80,7 @@ theory/06-boundary-layers
 theory/07-viscous-wake
 theory/08-coupling
 theory/09-verification
+theory/10-validation
 ```
 
 ```{toctree}
