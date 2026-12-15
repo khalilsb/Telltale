@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(Telltale LANGUAGES CXX)
 add_library(aeroflow src/potential.cpp src/transpiration.cpp src/cut_graph.cpp
-  src/cylinder.cpp src/joukowski.cpp src/laminar.cpp src/fixed_trip.cpp src/viscous_wake.cpp
+  src/cylinder.cpp src/airfoil.cpp src/laminar.cpp src/fixed_trip.cpp src/viscous_wake.cpp
   src/wake_transport.cpp)
 target_compile_features(aeroflow PUBLIC cxx_std_20)
 target_include_directories(aeroflow PUBLIC include)
@@ -60,6 +60,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/reconstruction.py" $<TARGET_FILE:aero-solve>)
     add_test(NAME joukowski-focal-nose COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/focal_nose.py" --solve $<TARGET_FILE:aero-solve>)
+    add_test(NAME karman-trefftz-points COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/karman_trefftz.py" $<TARGET_FILE:aero-solve>)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
     add_test(NAME cylinder-refinement COMMAND "${Python3_EXECUTABLE}"

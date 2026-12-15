@@ -20,15 +20,16 @@ plotting are in Python.
 | Capability | State |
 |---|---|
 | Compressible potential flow | Manufactured solution on a square, Mach 0 and 0.4, second order |
-| Flow around a body | Incompressible cylinder and symmetric Joukowski airfoil on cut cells |
-| Lift | Wake jump with a discrete Kutta condition |
+| Flow around a body | Incompressible cylinder, Joukowski airfoil and [airfoils given by points](docs/guide/own-airfoil.md) on cut cells |
+| Lift | Wake jump with a discrete Kutta condition, for cusped and finite-angle trailing edges |
+| Outer boundary | Free air in a small box, within 4 × 10⁻⁵ of the exact boundary |
 | Boundary layer | Laminar, then turbulent from a fixed trip, on both surfaces |
 | Two-way coupling | Converged at 1° incidence, Re 4 million, on two grid placements |
 | Viscous wake | Energy and shear transport along a straight or flow-aligned wake |
 
 Current limits:
 
-- Flow around a body is incompressible, on a uniform grid, for analytic shapes only.
+- Flow around a body is incompressible, on a uniform grid. Coupled runs need the Joukowski airfoil.
 - Inviscid pressure drag should be zero. At 320² and 1° it is 0.0002 or less, against an
   estimated viscous drag of 0.008. See
   [leading-edge reconstruction](docs/theory/05-leading-edge.md).

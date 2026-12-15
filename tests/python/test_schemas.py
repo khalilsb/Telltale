@@ -162,3 +162,24 @@ def test_prescribed_panel_speeds_are_airfoil_only() -> None:
     assert not validator.is_valid(cylinder)
     airfoil["wall_normal_speed"] = []
     assert not validator.is_valid(airfoil)
+
+
+def test_airfoil_points_need_a_truncated_far_field() -> None:
+    validator = jsonschema.Draft202012Validator(load_json("schemas/case.schema.json"))
+    case = load_json("verification/joukowski/fixed-trip.json")
+    points = [[2-k/8, 0.01*(16-abs(16-k))] for k in range(33)] + [[2-(64-k)/8, -0.01*(k-32)*(64-k)/32] for k in range(33, 64)]
+    case["geometry"] = {"kind": "airfoil_points", "center": [0, 0], "points": points, "wall_tag": "wall"}
+    case["domain"]["farfield"] = "free_air"
+    case["solver"].pop("wall_velocity_fit")
+    validator.validate(case)
+    case["domain"]["farfield"] = "analytic"
+    assert not validator.is_valid(case)
+    case["domain"]["farfield"] = "uniform_plus_circulation"
+    validator.validate(case)
+    case["wall_normal_speed"] = [0.0]*len(points)
+    assert not validator.is_valid(case)
+    del case["wall_normal_speed"]
+    case["wake"]["displacement"] = dict(length_over_c=.5, decay_length_over_c=.05, normal_speed=[0.])
+    assert not validator.is_valid(case)
+    del case["wake"]
+    assert not validator.is_valid(case)

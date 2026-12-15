@@ -130,6 +130,6 @@ split at every column face and row center along the path. At 1° the wake rises 
 |---|---|
 | Joining, prescribed decay, drag | `src/viscous_wake.cpp` |
 | Transported wake | `src/wake_transport.cpp` |
-| Sources and sampling on the grid | `src/joukowski.cpp` (`apply_wake_flux`, `sample_wake`, `WakeLine`) |
+| Sources and sampling on the grid | `src/airfoil.cpp` (`apply_wake_flux`, `sample_wake`, `WakeLine`) |
 | Independent ODE integration | `verification/joukowski/wake_transport.py` |
 | Source response, cut rotation, momentum audit | `verification/joukowski/downstream_wake.py` |

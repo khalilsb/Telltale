@@ -101,7 +101,7 @@ Cell velocities come from the same links as the mass balance, averaged by open l
 
 | Part | Location |
 |---|---|
-| Fits | `src/joukowski.cpp` (`surface_velocity`, `focal_velocity`) |
-| Loads | end of `solve_joukowski` |
+| Fits | `src/airfoil.cpp` (`surface_velocity`, `focal_velocity`) |
+| Loads | end of `solve_airfoil` |
 | Curved against flat fit on exact potentials | `verification/joukowski/reconstruction.py` |
 | Force audit by chord position | `verification/joukowski/pressure_budget.py` |

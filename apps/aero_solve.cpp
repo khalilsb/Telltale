@@ -1,5 +1,5 @@
 #include "aero/cylinder.hpp"
-#include "aero/joukowski.hpp"
+#include "aero/airfoil.hpp"
 #include "aero/laminar.hpp"
 #include "aero/fixed_trip.hpp"
 #include "wake_io.hpp"
@@ -17,15 +17,18 @@
 namespace fs = std::filesystem;
 using json = nlohmann::json;
 namespace {
+bool supported(const std::string& kind,const std::string& farfield) {
+    if(kind=="analytic_cylinder") return farfield=="analytic" || farfield=="uniform_dirichlet";
+    const bool truncated=farfield=="free_air" || farfield=="uniform_plus_circulation";
+    return (kind=="symmetric_joukowski" && (truncated || farfield=="analytic")) ||
+           (kind=="airfoil_points" && truncated);
+}
 aero::EmbeddedCase read_case(const json& j) {
     const auto &phys=j.at("physics"), &g=j.at("geometry"), &grid=j.at("grid"),
                &d=j.at("domain"), &f=j.at("freestream"), &r=j.at("reference"), &s=j.at("solver");
     if(j.at("schema_version")!="1.0" || j.at("dimension")!=2 ||
        phys.at("flow_model")!="incompressible_potential" || phys.at("viscous_interaction")!=false ||
-       (g.at("kind")!="analytic_cylinder" && g.at("kind")!="symmetric_joukowski") ||
-       r.at("force_per_unit_span")!=true ||
-       (d.at("farfield")!="analytic" && d.at("farfield")!=
-           (g.at("kind")=="symmetric_joukowski"?"uniform_plus_circulation":"uniform_dirichlet")))
+       r.at("force_per_unit_span")!=true || !supported(g.at("kind"),d.at("farfield")))
         throw std::invalid_argument("expected a supported version 1.0 inviscid incompressible 2D case");
     auto cells=grid.at("cells").get<std::array<int,2>>();
     const auto shift=grid.at("translation_fraction").get<aero::Point>();
@@ -132,8 +135,13 @@ void write_field(const fs::path& out,const aero::AirfoilField& field,const aero:
 }
 int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out,bool check,bool export_field) {
     const auto& g=j.at("geometry");
-    aero::Joukowski c{base,g.at("map_scale"),g.at("circle_offset"),g.at("panels"),
-        j.at("wake").at("angle_deg").get<double>()*std::numbers::pi/180};
+    const double wake_angle=j.at("wake").at("angle_deg").get<double>()*std::numbers::pi/180;
+    const bool mapped=g.at("kind")=="symmetric_joukowski";
+    aero::Airfoil c=mapped ? aero::Airfoil{base,g.at("map_scale"),g.at("circle_offset"),g.at("panels"),wake_angle}
+                           : aero::Airfoil{base,0.,0.,int(g.at("points").size()),wake_angle};
+    if(!mapped) c.points=g.at("points").get<std::vector<aero::Point>>();
+    c.free_air=j.at("domain").at("farfield")=="free_air";
+    if(check && !mapped) throw std::invalid_argument("reconstruction audit requires a Joukowski case");
     const auto fit_name=j.at("solver").value("wall_velocity_fit",std::string("focal_nose"));
     const std::map<std::string,aero::WallFit> fits{
         {"original",aero::WallFit::original},{"tapered",aero::WallFit::tapered},
@@ -211,14 +219,17 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
         }
     }
     aero::AirfoilField field;
-    auto res=aero::solve_joukowski(c,check,export_field ? &field : nullptr);
+    auto res=aero::solve_airfoil(c,check,export_field ? &field : nullptr);
     if(!fs::create_directories(out)) throw std::runtime_error("output directory already exists");
     std::ofstream surface(out/"surface.csv");
     surface.exceptions(std::ios::badbit|std::ios::failbit);
     surface << "side,x,y,theta_rad,tangential_speed,cp,analytic_cp\n" << std::setprecision(17);
-    for(const auto& p:res.surface) surface << (p.theta<std::numbers::pi?"upper":"lower") << ','
-        << p.position[0] << ',' << p.position[1] << ',' << p.theta << ',' << p.ut << ','
-        << p.cp << ',' << p.exact_cp << '\n';
+    for(const auto& p:res.surface) {
+        surface << (p.theta<std::numbers::pi?"upper":"lower") << ',' << p.position[0] << ','
+                << p.position[1] << ',' << p.theta << ',' << p.ut << ',' << p.cp << ',';
+        if(mapped) surface << p.exact_cp; // no exact flow for points
+        surface << '\n';
+    }
     surface.close();
     if(export_field) write_field(out,field,res);
     if(!res.wake_stations.empty()) {
@@ -272,18 +283,27 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
                         << ',' << p.phi << ',' << p.exact_phi << ',' << p.row_fraction << '\n';
         leading.close();
     }
-    write_json(out/"diagnostics.json",{{"circulation",res.circulation},
+    json diagnostics={{"circulation",res.circulation},
         {"contour_circulation",res.contour_circulation},
-        {"analytic_circulation",res.exact_circulation},{"cl_from_circulation",2*res.circulation/(c.speed*c.area)},
-        {"cp_rms",res.cp_rms},{"center",c.center},{"cells",{c.nx,c.ny}},{"wake",j.at("wake")},
+        {"cl_from_circulation",2*res.circulation/(c.speed*c.area)},
+        {"center",c.center},{"cells",{c.nx,c.ny}},{"wake",j.at("wake")},
         {"reference",j.at("reference")},{"wall_velocity_fit",fit_name},{"wall_mass_flux",res.wall_flux},
-        {"viscous_wake_mass_flux",res.viscous_wake_flux},{"farfield_mass_flux",res.farfield_flux}});
+        {"viscous_wake_mass_flux",res.viscous_wake_flux},{"farfield_mass_flux",res.farfield_flux}};
+    if(mapped) {
+        diagnostics["analytic_circulation"]=res.exact_circulation;
+        diagnostics["cp_rms"]=res.cp_rms;
+    } else diagnostics["trailing_edge_angle_deg"]=res.trailing_angle*180/std::numbers::pi;
+    if(c.free_air) {
+        diagnostics["farfield_updates"]=res.farfield_updates;
+        diagnostics["farfield_change"]=res.farfield_change;
+    }
+    write_json(out/"diagnostics.json",diagnostics);
     json result={{"schema_version","1.0"},{"case_id",j.at("case_id")},
         {"status",res.converged?"converged":"not_converged"},{"solver_revision","joukowski-fv-3"},
         {"convergence",{{"iterations",res.iterations},{"outer_residual",res.residual},
                          {"global_mass_imbalance",res.imbalance},{"kutta_residual",res.kutta_residual},
                          {"wake_jump_residual",res.wake_jump_residual}}},
-        {"validity_flags",{"incompressible_symmetric_joukowski_verification"}},
+        {"validity_flags",{mapped?"incompressible_symmetric_joukowski_verification":"incompressible_airfoil"}},
         {"coefficients",{{"lift",res.lift},{"drag_pressure",res.drag},{"moment",res.moment}}}};
     if(!res.converged) result["failure"]={{"code","outer_solve"},{"message","basis or combined flow above tolerance"}};
     if(!c.wall_normal_speed.empty()) result["validity_flags"].push_back("prescribed_wall_speed_unforced_analytic_reference");
@@ -322,8 +342,9 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
         }
     }
     write_json(out/"result.json",result);
-    std::cout << result["status"] << " CL " << res.lift << " Gamma " << res.circulation
-              << " Cp RMS " << res.cp_rms << '\n';
+    std::cout << result["status"] << " CL " << res.lift << " Gamma " << res.circulation;
+    if(mapped) std::cout << " Cp RMS " << res.cp_rms;
+    std::cout << '\n';
     return result["status"]=="converged"?0:1;
 }
 }
@@ -341,16 +362,16 @@ int main(int argc,char** argv) try {
     std::ifstream input(argv[2]);
     auto j=json::parse(input);
     auto base=read_case(j);
-    if(j.at("geometry").at("kind")=="symmetric_joukowski") {
+    if(j.at("geometry").at("kind")!="analytic_cylinder") {
         if(inject) throw std::invalid_argument("injection is only supported on the cylinder");
         return run_airfoil(base,j,argv[4],check,export_field);
     }
-    if(export_field) throw std::invalid_argument("field export requires a Joukowski case");
-    if(check) throw std::invalid_argument("reconstruction audit requires a Joukowski case");
-    if(j.contains("wall_normal_speed")) throw std::invalid_argument("panel wall_normal_speed requires a Joukowski case");
-    if(j.at("solver").contains("wall_velocity_fit")) throw std::invalid_argument("wall_velocity_fit requires a Joukowski case");
+    if(export_field) throw std::invalid_argument("field export requires an airfoil case");
+    if(check) throw std::invalid_argument("reconstruction audit requires an airfoil case");
+    if(j.contains("wall_normal_speed")) throw std::invalid_argument("panel wall_normal_speed requires an airfoil case");
+    if(j.at("solver").contains("wall_velocity_fit")) throw std::invalid_argument("wall_velocity_fit requires an airfoil case");
     if(j.contains("boundary_layer") || (j.contains("wake") && j.at("wake").contains("displacement")))
-        throw std::invalid_argument("boundary layer and wake displacement require a Joukowski case");
+        throw std::invalid_argument("boundary layer and wake displacement require an airfoil case");
     aero::Cylinder c{base.nx,base.ny,base.max_iterations,base.lower,base.upper,
         base.center,base.origin,j.at("geometry").at("radius"),base.speed,base.density,
         base.alpha,base.area,base.length,base.residual_tol,base.balance_tol,base.analytic_farfield};

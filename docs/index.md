@@ -22,13 +22,13 @@ viscous wake.
 ```mermaid
 flowchart LR
     subgraph Works today
-        A["Lifting airfoil<br/>incompressible"]
+        A["Lifting airfoil<br/>from points, incompressible"]
         B["Laminar and turbulent<br/>boundary layers"]
         C["Two-way coupling<br/>at 1°"]
         D["Compressible flow<br/>without a body"]
     end
     subgraph Planned
-        E["Real airfoil shapes"]
+        E["Airfoil coordinate files"]
         F["Comparison with<br/>experiments"]
         G["Adaptive grid"]
         H["Predicted transition"]
@@ -41,8 +41,8 @@ flowchart LR
     G --> I
 ```
 
-**Telltale has not been validated against experiments.** It handles one airfoil family in
-incompressible, attached flow. Do not use it for design decisions yet.
+**Telltale has not been validated against experiments.** It handles
+incompressible, attached flow, and coupled runs cover one airfoil family. Do not use it for design decisions yet.
 
 ## Explore a solved flow
 
@@ -57,6 +57,7 @@ incompressible, attached flow. Do not use it for design decisions yet.
 
 guide/install
 guide/first-case
+guide/own-airfoil
 guide/coupled-runs
 guide/case-file
 guide/results

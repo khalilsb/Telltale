@@ -27,7 +27,7 @@ Every field below is required unless marked optional.
 | `freestream` | section | See below. |
 | `reference` | section | See below. |
 | `geometry` | section | See below. |
-| `wall_normal_speed` (optional) | list of numbers, 32 to 16384 long | One constant body-to-fluid normal speed per Joukowski panel in surface.csv order. |
+| `wall_normal_speed` (optional) | list of numbers, 32 to 16384 long | One constant body-to-fluid normal speed per Joukowski panel in surface.csv order. Not yet available for `airfoil_points`. |
 | `boundary_layer` (optional) | section | See below. |
 | `wake` (optional) | section | See below. |
 | `domain` | section | See below. |
@@ -82,6 +82,15 @@ Every field below is required unless marked optional.
 | `panels` | integer, at least 32, at most 16384, multiple of 2 | Number of straight wall panels. Must be even. |
 | `wall_tag` | text | Label for the wall. |
 
+## geometry, airfoil from points
+
+| Field | Value | Meaning |
+|---|---|---|
+| `kind` | `"airfoil_points"` | Selects the shape. |
+| `center` | 2 values, each number | Body position before the grid translation is applied. Points are relative to it. |
+| `points` | list of (x, y) pairs, 32 to 16384 long | Wall vertices from the trailing edge over the upper side to the nose and back along the lower side. Do not repeat the trailing edge. The trailing edge and one nose point lie on y = 0, upper points above it and lower points below. Each point becomes one straight panel to the next. |
+| `wall_tag` | text | Label for the wall. |
+
 ## `boundary_layer`
 
 | Field | Value | Meaning |
@@ -116,7 +125,7 @@ Every field below is required unless marked optional.
 |---|---|---|
 | `lower` | 2 values, each number | Lower left corner of the grid. |
 | `upper` | 2 values, each number | Upper right corner of the grid. |
-| `farfield` | `"analytic"`, `"uniform_dirichlet"`, `"uniform_plus_circulation"` | Potential on the outer boundary. `analytic` uses the exact flow. `uniform_plus_circulation` adds a vortex to the freestream. `uniform_dirichlet` is for the cylinder. |
+| `farfield` | `"analytic"`, `"free_air"`, `"uniform_dirichlet"`, `"uniform_plus_circulation"` | Potential on the outer boundary. `analytic` uses the exact flow. `uniform_plus_circulation` adds a vortex to the freestream. `free_air` also adds the body's own far field, found from the solution, so that a small box behaves like open air. `uniform_dirichlet` is for the cylinder. |
 
 ## `grid`
 
@@ -137,7 +146,9 @@ Every field below is required unless marked optional.
 ## Rules between fields
 
 - An airfoil case needs `wake`. A cylinder case must not have one.
-- `solver.wall_velocity_fit`, `boundary_layer` and `wall_normal_speed` apply to the airfoil only.
+- `solver.wall_velocity_fit` and `boundary_layer` apply to airfoils only.
+- `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil for now.
+- An airfoil given by points has no exact flow, so `domain.farfield` cannot be `analytic`.
 - `boundary_layer.trip_s_over_c` is required for `one_way_fixed_trip` and not allowed for
   `one_way_thwaites`. The same goes for the optional turbulent settings.
 - `wake.displacement` needs a `one_way_fixed_trip` boundary layer.

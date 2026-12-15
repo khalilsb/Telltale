@@ -22,7 +22,10 @@ flowchart TD
 | `unknown Joukowski wall_velocity_fit` | Use a value from the [case reference](case-file.md#solver). |
 | `need at least eight cells per direction` | Use a finer grid. |
 | `airfoil outside box`, `insufficient clearance around airfoil`, `insufficient clearance for wall stencils` | Make `domain` larger or the cells smaller. |
-| `[json.exception...` | The file is not valid JSON, or a required field is missing. The message names the field. |
+| `airfoil trailing edge must lie on y=0`, `airfoil points must run over the upper side, ...` | Order the points as in [Your own airfoil](own-airfoil.md#order-of-the-points). |
+| `repeated airfoil point` | Remove the duplicate. A closed file often repeats the trailing edge at the end. |
+| `displacement needs a Joukowski airfoil for now` | Coupling is not available for points yet. |
+| `[json.exception... | The file is not valid JSON, or a required field is missing. The message names the field. |
 
 ## Outer flow
 
@@ -31,6 +34,7 @@ flowchart TD
 | `basis or combined flow above tolerance` | The linear solve ran out of iterations. Raise `max_iterations`. A 320 × 320 grid needs about 750. |
 | `two fluid intervals on one face: refine or shift the grid` | The body splits one cell face. Change `translation_fraction` slightly or refine. |
 | `isolated cut fragment`, `unresolved airfoil slice` | The grid is too coarse for the shape. Refine it. |
+| `far field did not settle` | Lower `solver.nonlinear_tolerance`, or make the box larger. |
 | `singular Kutta response` | Check that the domain extends several chords and that the cut angle is sensible. |
 
 ## Boundary layer

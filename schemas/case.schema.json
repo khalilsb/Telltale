@@ -78,12 +78,22 @@
             "panels": {"description": "Number of straight wall panels. Must be even.", "type": "integer", "minimum": 32, "maximum": 16384, "multipleOf": 2},
             "wall_tag": {"description": "Label for the wall.", "type": "string", "minLength": 1}
           }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "center", "points", "wall_tag"],
+          "properties": {
+            "kind": {"const": "airfoil_points"},
+            "center": {"description": "Body position before the grid translation is applied. Points are relative to it.", "$ref": "#/$defs/vector2"},
+            "points": {"description": "Wall vertices from the trailing edge over the upper side to the nose and back along the lower side. Do not repeat the trailing edge. The trailing edge and one nose point lie on y = 0, upper points above it and lower points below. Each point becomes one straight panel to the next.", "type": "array", "minItems": 32, "maxItems": 16384, "items": {"$ref": "#/$defs/vector2"}},
+            "wall_tag": {"description": "Label for the wall.", "type": "string", "minLength": 1}
+          }
         }
       ]
     },
     "wall_normal_speed": {
       "type": "array", "minItems": 32, "maxItems": 16384, "items": {"type": "number"},
-      "description": "One constant body-to-fluid normal speed per Joukowski panel in surface.csv order."
+      "description": "One constant body-to-fluid normal speed per Joukowski panel in surface.csv order. Not yet available for `airfoil_points`."
     },
     "boundary_layer": {
       "type": "object", "additionalProperties": false,
@@ -136,7 +146,7 @@
       "properties": {
         "lower": { "description": "Lower left corner of the grid.", "$ref": "#/$defs/vector2" },
         "upper": { "description": "Upper right corner of the grid.", "$ref": "#/$defs/vector2" },
-        "farfield": { "description": "Potential on the outer boundary. `analytic` uses the exact flow. `uniform_plus_circulation` adds a vortex to the freestream. `uniform_dirichlet` is for the cylinder.", "enum": ["analytic", "uniform_dirichlet", "uniform_plus_circulation"] }
+        "farfield": { "description": "Potential on the outer boundary. `analytic` uses the exact flow. `uniform_plus_circulation` adds a vortex to the freestream. `free_air` also adds the body's own far field, found from the solution, so that a small box behaves like open air. `uniform_dirichlet` is for the cylinder.", "enum": ["analytic", "free_air", "uniform_dirichlet", "uniform_plus_circulation"] }
       }
     },
     "grid": {
@@ -186,7 +196,16 @@
       }}
     },
     {
-      "if": {"anyOf": [{"required": ["boundary_layer"]}, {"required": ["wall_normal_speed"]}]},
+      "if": {"required": ["boundary_layer"]},
+      "then": {"properties": {
+        "geometry": {"properties": {"kind": {"enum": ["symmetric_joukowski", "airfoil_points"]}}},
+        "physics": {"properties": {"flow_model": {"const": "incompressible_potential"},
+                                   "viscous_interaction": {"const": false}}}
+      }}
+    },
+    {
+      "if": {"anyOf": [{"required": ["wall_normal_speed"]},
+                       {"required": ["wake"], "properties": {"wake": {"required": ["displacement"]}}}]},
       "then": {"properties": {
         "geometry": {"properties": {"kind": {"const": "symmetric_joukowski"}}},
         "physics": {"properties": {"flow_model": {"const": "incompressible_potential"},
@@ -194,9 +213,13 @@
       }}
     },
     {
-      "if": {"properties": {"geometry": {"properties": {"kind": {"const": "symmetric_joukowski"}}}}},
+      "if": {"properties": {"geometry": {"properties": {"kind": {"const": "airfoil_points"}}}}},
+      "then": {"properties": {"domain": {"properties": {"farfield": {"not": {"const": "analytic"}}}}}}
+    },
+    {
+      "if": {"properties": {"geometry": {"properties": {"kind": {"enum": ["symmetric_joukowski", "airfoil_points"]}}}}},
       "then": {"required": ["wake"], "properties": {
-        "domain": {"properties": {"farfield": {"enum": ["analytic","uniform_plus_circulation"]}}}
+        "domain": {"properties": {"farfield": {"enum": ["analytic","free_air","uniform_plus_circulation"]}}}
       }},
       "else": {"not": {"required": ["wake"]}, "properties": {
         "solver": {"not": {"required": ["wall_velocity_fit"]}},

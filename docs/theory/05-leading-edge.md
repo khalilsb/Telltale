@@ -181,7 +181,7 @@ These are centered grids. The shifted ones are in
 
 | Part | Location |
 |---|---|
-| Fit | `src/joukowski.cpp` (`nose_focus`, `focal_velocity`) |
+| Fit | `src/airfoil.cpp` (`nose_focus`, `focal_velocity`) |
 | Independent replay, source test, ten-case study | `verification/joukowski/focal_nose.py` |
 | Saved results | `focal-nose.csv`, `focal-incidence.csv` in `verification/joukowski` |
 

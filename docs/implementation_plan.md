@@ -92,7 +92,12 @@ sensitivity; integrated transpiration equals the prescribed endpoint defect.
 The native symmetric Joukowski case now exercises the prescribed cut and Kutta
 solve. [Measured errors and sensitivity runs](../verification/joukowski/README.md)
 show a remaining leading-edge pressure error and spurious pressure drag on the
-finest uniform grid.
+finest uniform grid. `focal_nose` has since removed most of it
+([chapter 5](theory/05-leading-edge.md)).
+
+Airfoils can also be given as points. They use a Kutta condition for a finite
+trailing-edge angle and an outer boundary for free air, both checked against exact
+Kármán–Trefftz flows ([chapter 3](theory/03-lift.md)).
 
 - Add sharp trailing-edge tags and upper/lower correspondence.
 - Store two potential traces across an oriented prescribed wake cut.

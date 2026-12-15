@@ -5,7 +5,18 @@ a minor version may change case files or results.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- Geometry `airfoil_points`: an airfoil given as a closed list of wall points, with camber and
+  a finite trailing-edge angle. See [Your own airfoil](docs/guide/own-airfoil.md).
+- Outer boundary `free_air`, for any airfoil. It measures the body's far field from the
+  solution, so a small box gives the lift of open air.
+- Checks against exact Kármán–Trefftz flows.
+
+### Changed
+
+- The C++ header `aero/joukowski.hpp` is now `aero/airfoil.hpp`, with `Airfoil` and
+  `solve_airfoil`. Results of existing cases are unchanged.
 
 ## 0.1.0 (2026-12-15)
 

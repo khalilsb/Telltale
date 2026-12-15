@@ -1,5 +1,5 @@
 #pragma once
-#include "aero/joukowski.hpp"
+#include "aero/airfoil.hpp"
 #include <optional>
 #include <span>
 #include <vector>
