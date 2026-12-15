@@ -189,7 +189,7 @@ name = "coupling-sensitivity"
 topic = "coupling"
 script = "joukowski/sensitivity.py"
 args = ["{build}", "--csv", "{figures}/tables/coupling-sensitivity.csv", "--plot", "{figures}/coupling-sensitivity.png"]
-saved = ["wake-surface320", "wake-sensitivity-stride", "wake-sensitivity-domain", "wake-sensitivity-tight", "wake-sensitivity-short"]
+saved = ["wake-surface320", "wake-sensitivity-stride", "wake-sensitivity-domain", "wake-sensitivity-tight", "wake-sensitivity-short", "wake-focal320", "focal-sensitivity-stride", "focal-sensitivity-domain", "focal-sensitivity-tight", "focal-sensitivity-short"]
 makes = ["coupling-sensitivity.png"]
 tables = { "coupling-sensitivity.csv" = "verification/joukowski/coupling-sensitivity.csv" }
 
@@ -294,3 +294,12 @@ topic = "outer"
 script = "airfoil/naca0012.py"
 args = ["{solve}", "--plot", "{figures}/naca0012-panel.png"]
 makes = ["naca0012-panel.png"]
+
+[[figure]]
+name = "drag-gap"
+topic = "coupling"
+script = "joukowski/drag_gap.py"
+args = ["{build}", "--csv", "{figures}/tables/drag-gap.csv", "--plot", "{figures}/drag-gap.png"]
+saved = ["wake-focal240", "wake-focal320", "wake-focal400"]
+makes = ["drag-gap.png"]
+tables = { "drag-gap.csv" = "verification/joukowski/drag-gap.csv" }
