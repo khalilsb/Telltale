@@ -258,7 +258,7 @@ if __name__=="__main__":
     for arg in ("solve","verify","out"):
         parser.add_argument(arg,type=Path)
     parser.add_argument("--grid",type=int,default=320)
-    parser.add_argument("--wall-fit",choices=("tapered_shared_nose","cubic_nose","constrained_cubic_nose"))
+    parser.add_argument("--wall-fit",choices=("tapered_shared_nose","cubic_nose","constrained_cubic_nose","focal_nose"))
     parser.add_argument("--station-stride",type=int,default=1,help="sample every Nth boundary-layer station")
     parser.add_argument("--padding-cells",type=int,default=0,help="add cells on each side at fixed spacing")
     parser.add_argument("--coupling-tolerance",type=float,default=1.e-4,

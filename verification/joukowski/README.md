@@ -1041,6 +1041,26 @@ before copying its native outputs. It recomputes the transfers, Anderson
 history and pass counts. It checks inputs but does not fingerprint the
 executable. Omit `--solve` from the first command to reuse the traces.
 
+### Square-root fit at the leading edge
+
+The polynomial fits above cannot converge at the nose, because the flow has a square-root
+singularity about one cell inside it at 320². The option
+`solver.wall_velocity_fit = "focal_nose"` fits in a coordinate that removes it.
+[Theory chapter 5](../../docs/theory/05-leading-edge.md) has the derivation, the results
+and the limits.
+
+![Wall speed, error, placement and refinement for three fits](../../docs/figures/focal-nose.png)
+
+Coupled runs at 320² now close the drag balance to 3.3% and 2.4% on the two placements.
+The quadratic fit left +60% and +61%. See
+[closing the drag balance](../../docs/theory/08-coupling.md#closing-the-drag-balance).
+
+```powershell
+python verification/joukowski/focal_nose.py --solve $solve
+python $driver $solve $verify build/wake-focal320 @transport --wake-intervals 32 --wall-fit focal_nose
+aero figures focal-nose focal-theory drag-budget
+```
+
 ### Mesh and flow field
 
 [Open the flow explorer](../../docs/figures/airfoil-explorer.html) locally

@@ -102,6 +102,26 @@ double smoothstep(double x) {
     return x*x*(3.-2.*x);
 }
 
+// Gauss-Jordan elimination with partial pivoting. The solution replaces column `count`.
+template<int Rows,int Cols>
+void eliminate(double (&mat)[Rows][Cols],int count) {
+    for(int k=0;k<count;++k) {
+        int pivot=k;
+        for(int l=k+1;l<count;++l) if(std::abs(mat[l][k])>std::abs(mat[pivot][k])) pivot=l;
+        if(std::abs(mat[pivot][k])<1e-10) throw std::domain_error("unresolved wall slope");
+        for(int l=k;l<=count;++l) std::swap(mat[k][l],mat[pivot][l]);
+        double diag=mat[k][k];
+        for(int l=k;l<=count;++l) mat[k][l]/=diag;
+        for(int l=0;l<count;++l) if(l!=k) {
+            double factor=mat[l][k];
+            for(int m=k;m<=count;++m) mat[l][m]-=factor*mat[k][m];
+        }
+    }
+}
+
+// Nose fits reach full strength at 5% chord and end at 10%.
+double nose_blend(double x_over_c) { return smoothstep((0.10-x_over_c)/0.05); }
+
 // Harmonic local fit with prescribed normal speed at the panel midpoint. Keep samples
 // on the same branch and on the fluid side of this panel and of the contour.
 double surface_velocity(const Segment& panel,const Grid& g,const std::vector<double>& phi,
@@ -114,7 +134,7 @@ double surface_velocity(const Segment& panel,const Grid& g,const std::vector<dou
     const bool constrained=fit==WallFit::constrained_cubic_nose;
     const bool cubic=constrained || fit==WallFit::cubic_nose;
     const double blend=cubic ?
-        smoothstep((0.10-(mid.real()-leading_x)/chord)/0.05) : 0.;
+        nose_blend((mid.real()-leading_x)/chord) : 0.;
     const int terms=blend>0 ? 5 : 4;
     double gram[5][6]{};
     auto first=[&](const auto& faces,double v){
@@ -167,23 +187,79 @@ double surface_velocity(const Segment& panel,const Grid& g,const std::vector<dou
             for(int l=0;l<count;++l) mat[k][l]=gram[term(k)][term(l)];
             mat[k][count]=gram[term(k)][5];
         }
-        for(int k=0;k<count;++k) {
-            int pivot=k;
-            for(int l=k+1;l<count;++l) if(std::abs(mat[l][k])>std::abs(mat[pivot][k])) pivot=l;
-            if(std::abs(mat[pivot][k])<1e-10) throw std::domain_error("unresolved wall slope");
-            for(int l=k;l<=count;++l) std::swap(mat[k][l],mat[pivot][l]);
-            double diag=mat[k][k];
-            for(int l=k;l<=count;++l) mat[k][l]/=diag;
-            for(int l=0;l<count;++l) if(l!=k) {
-                double factor=mat[l][k];
-                for(int m=k;m<=count;++m) mat[l][m]-=factor*mat[k][m];
-            }
-        }
+        eliminate(mat,count);
         return mat[1][count]/g.h;
     };
     if(blend==0.) return slope(false);
     if(blend==1.) return slope(true);
     return std::lerp(slope(false),slope(true),blend);
+}
+
+// Focus of the parabola that matches the nose vertex, tangent and curvature.
+// The flow continued into the body has a square-root branch point near here.
+struct NoseFocus { Z point,axis; };
+NoseFocus nose_focus(const std::vector<Segment>& panels) {
+    const auto half=panels.size()/2;
+    const Z nose=panels[half].a,a=panels[half-1].a-nose,b=panels[half].b-nose;
+    // Centre of the circle through the nose vertex and its two neighbours.
+    const Z centre=(std::norm(a)*b-std::norm(b)*a)/(std::conj(a)*b-a*std::conj(b));
+    return {nose+centre/2.,centre/std::abs(centre)};
+}
+
+// Harmonic cubic in omega=sqrt(-(z-focus)/axis), where a parabolic nose is a
+// straight wall. Least squares combines cell potentials with the normal speed
+// of every panel in reach. `speeds` is empty for an impermeable wall.
+double focal_velocity(const std::vector<Segment>& panels,std::size_t index,const Grid& g,
+                      const std::vector<double>& phi,const std::vector<SolidInterval>& columns,
+                      const NoseFocus& focus,const std::vector<double>& speeds) {
+    constexpr int order=3,terms=2*order+1;
+    constexpr double reach=3.5,wall_weight=10.;
+    const Segment& panel=panels[index];
+    const Z mid=(panel.a+panel.b)/2.,tangent=(panel.b-panel.a)/std::abs(panel.b-panel.a);
+    auto omega=[&](Z z) { return std::sqrt(-(z-focus.point)/(focus.axis*g.h)); };
+    auto slope=[&](Z w) { return -1./(2.*focus.axis*w); }; // h*d(omega)/dz
+    // Scale s so that h*ds/dz=1 along the panel. Then the coefficient of
+    // Re(s) is h times the tangential velocity.
+    const Z origin=omega(mid),scale=1./(slope(origin)*tangent);
+    double mat[terms][terms+1]{};
+    auto add=[&](const double (&basis)[terms],double weight,double value) {
+        for(int k=0;k<terms;++k) {
+            for(int l=0;l<terms;++l) mat[k][l]+=weight*basis[k]*basis[l];
+            mat[k][terms]+=weight*basis[k]*value;
+        }
+    };
+    auto first=[&](const auto& faces,double v) {
+        return std::max(0,int(std::lower_bound(faces.begin(),faces.end(),v-reach*g.h)-faces.begin())-1);
+    };
+    for(int j=first(g.y,mid.imag());j<g.ny && g.y[j]<mid.imag()+reach*g.h;++j)
+        for(int i=first(g.x,mid.real());i<g.nx && g.x[i]<mid.real()+reach*g.h;++i) {
+            const Z z=g.centre(i,j);
+            const double r=std::abs(z-mid)/g.h;
+            if(r>=reach || (z.imag()>columns[i].lo && z.imag()<columns[i].hi)) continue;
+            const Z s=(omega(z)-origin)*scale;
+            double basis[terms]{1.};
+            Z power=1.;
+            for(int k=1;k<=order;++k) {
+                power*=s;
+                basis[2*k-1]=power.real(); basis[2*k]=power.imag();
+            }
+            add(basis,smoothstep(reach-r)/(1.+r*r),phi[j*g.nx+i]);
+        }
+    for(std::size_t p=0;p<panels.size();++p) {
+        const Z edge=panels[p].b-panels[p].a,z=(panels[p].a+panels[p].b)/2.;
+        const double r=std::abs(z-mid)/g.h,length=std::abs(edge);
+        if(r>=reach) continue;
+        const Z w=omega(z),s=(w-origin)*scale,normal=edge/length*Z(0,-1);
+        double basis[terms]{};
+        Z power=slope(w)*scale*normal;
+        for(int k=1;k<=order;++k) {
+            basis[2*k-1]=k*power.real(); basis[2*k]=k*power.imag();
+            power*=s;
+        }
+        add(basis,wall_weight*length/g.h*smoothstep(reach-r),speeds.empty()?0.:g.h*speeds[p]);
+    }
+    eliminate(mat,terms);
+    return mat[1][terms]/g.h;
 }
 
 // Interpolate tangential velocity to the horizontal seam. Use the transpose
@@ -585,6 +661,19 @@ LiftingResult solve_joukowski(const Joukowski& c,bool check_reconstruction,Airfo
             exact_phi[j*nx+col]=basis[0]+out.exact_circulation*basis[1];
         }
     }
+    const bool focal=c.wall_fit==WallFit::focal_nose;
+    const NoseFocus focus=focal ? nose_focus(panels) : NoseFocus{};
+    // `speeds` is empty for the exact field, whose wall is impermeable.
+    auto wall_speed=[&](std::size_t index,const std::vector<double>& field,double kappa,
+                        const std::vector<double>& speeds,std::vector<NoseSample>* trace=nullptr) {
+        const auto& panel=panels[index];
+        const double un=speeds.empty()?0.:speeds[index];
+        const double aft=surface_velocity(panel,g,field,columns,kappa,
+            focal?WallFit::tapered_shared_nose:c.wall_fit,le,te-le,un,trace);
+        const double blend=focal ? nose_blend((((panel.a+panel.b)/2.).real()-le)/(te-le)) : 0.;
+        if(blend==0.) return aft;
+        return std::lerp(aft,focal_velocity(panels,index,g,field,columns,focus,speeds),blend);
+    };
     double fx=0,fy=0,perimeter=0;
     for(std::size_t index=0;index<panels.size();++index) {
         const auto& panel=panels[index];
@@ -595,17 +684,18 @@ LiftingResult solve_joukowski(const Joukowski& c,bool check_reconstruction,Airfo
         if(check_reconstruction && (mid.real()-le<.1*(te-le) || index==half-1 || index==half))
             trace=&out.leading_samples[index];
         const double un=c.wall_normal_speed.empty()?0.:c.wall_normal_speed[index];
-        double ut=surface_velocity(panel,g,phi,columns,curvature,c.wall_fit,le,te-le,un,trace);
+        double ut=wall_speed(index,phi,curvature,c.wall_normal_speed,trace);
         if(trace) for(auto& sample:*trace) sample.exact_phi=exact_phi[sample.cell];
         if(trace && (index==half-1 || index==half))
             out.nose_samples[index-(half-1)]=*trace;
         double cp=1-std::pow(ut/c.speed,2)-std::pow(un/c.speed,2);
         if(check_reconstruction) {
-            auto fit_cp=[&](const std::vector<double>& field,double kappa,double vn) {
-                return 1-std::pow(surface_velocity(panel,g,field,columns,kappa,c.wall_fit,le,te-le,vn)/c.speed,2)-std::pow(vn/c.speed,2);
+            auto fit_cp=[&](const std::vector<double>& field,double kappa,const std::vector<double>& speeds) {
+                const double vn=speeds.empty()?0.:speeds[index];
+                return 1-std::pow(wall_speed(index,field,kappa,speeds)/c.speed,2)-std::pow(vn/c.speed,2);
             };
-            out.reconstruction.push_back({fit_cp(phi,0.,un),fit_cp(exact_phi,0.,0.),
-                                          fit_cp(exact_phi,curvature,0.)});
+            out.reconstruction.push_back({fit_cp(phi,0.,c.wall_normal_speed),fit_cp(exact_phi,0.,{}),
+                                          fit_cp(exact_phi,curvature,{})});
         }
         Z w=std::polar(1+c.offset,panel.theta), zeta=w-c.offset;
         Z derivative=c.speed*(std::polar(1.,-c.alpha)-std::polar(1.,c.alpha)*

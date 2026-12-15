@@ -17,18 +17,19 @@
     "solver"
   ],
   "properties": {
-    "schema_version": { "const": "1.0" },
-    "case_id": { "type": "string", "minLength": 1 },
-    "dimension": { "const": 2 },
+    "schema_version": { "description": "Version of this file format.", "const": "1.0" },
+    "case_id": { "description": "Name copied into `result.json`.", "type": "string", "minLength": 1 },
+    "dimension": { "description": "Number of space dimensions.", "const": 2 },
     "physics": {
       "type": "object",
       "additionalProperties": false,
       "required": ["flow_model", "viscous_interaction"],
       "properties": {
         "flow_model": {
+          "description": "Outer flow equation. `aero-solve` currently accepts `incompressible_potential` only.",
           "enum": ["incompressible_potential", "isentropic_full_potential"]
         },
-        "viscous_interaction": { "type": "boolean" }
+        "viscous_interaction": { "description": "Reserved. Keep `false`. Coupled runs use the Python driver.", "type": "boolean" }
       }
     },
     "freestream": {
@@ -43,13 +44,13 @@
         "gamma"
       ],
       "properties": {
-        "density": { "type": "number", "exclusiveMinimum": 0.0 },
-        "pressure": { "type": "number", "exclusiveMinimum": 0.0 },
-        "speed": { "type": "number", "exclusiveMinimum": 0.0 },
-        "sound_speed": { "type": "number", "exclusiveMinimum": 0.0 },
-        "angle_of_attack_deg": { "type": "number" },
-        "dynamic_viscosity": { "type": "number", "exclusiveMinimum": 0.0 },
-        "gamma": { "type": "number", "exclusiveMinimum": 1.0 }
+        "density": { "description": "Freestream density.", "type": "number", "exclusiveMinimum": 0.0 },
+        "pressure": { "description": "Freestream static pressure. Not used by the incompressible solver.", "type": "number", "exclusiveMinimum": 0.0 },
+        "speed": { "description": "Freestream speed.", "type": "number", "exclusiveMinimum": 0.0 },
+        "sound_speed": { "description": "Freestream speed of sound. Not used by the incompressible solver.", "type": "number", "exclusiveMinimum": 0.0 },
+        "angle_of_attack_deg": { "description": "Incidence in degrees. Positive gives positive lift.", "type": "number" },
+        "dynamic_viscosity": { "description": "Dynamic viscosity. Sets the Reynolds number of the boundary layers.", "type": "number", "exclusiveMinimum": 0.0 },
+        "gamma": { "description": "Ratio of specific heats. Not used by the incompressible solver.", "type": "number", "exclusiveMinimum": 1.0 }
       }
     },
     "reference": {
@@ -57,10 +58,10 @@
       "additionalProperties": false,
       "required": ["length", "area", "moment_origin", "force_per_unit_span"],
       "properties": {
-        "length": { "type": "number", "exclusiveMinimum": 0.0 },
-        "area": { "type": "number", "exclusiveMinimum": 0.0 },
-        "moment_origin": { "$ref": "#/$defs/vector2" },
-        "force_per_unit_span": { "const": true }
+        "length": { "description": "Chord, used for moments and for every length given as a fraction of chord.", "type": "number", "exclusiveMinimum": 0.0 },
+        "area": { "description": "Area per unit span for force coefficients, normally the chord.", "type": "number", "exclusiveMinimum": 0.0 },
+        "moment_origin": { "description": "Point about which the moment is taken.", "$ref": "#/$defs/vector2" },
+        "force_per_unit_span": { "description": "Forces are always per unit span.", "const": true }
       }
     },
     "geometry": {
@@ -71,11 +72,11 @@
           "required": ["kind", "center", "map_scale", "circle_offset", "panels", "wall_tag"],
           "properties": {
             "kind": {"const": "symmetric_joukowski"},
-            "center": {"$ref": "#/$defs/vector2"},
-            "map_scale": {"type": "number", "exclusiveMinimum": 0},
-            "circle_offset": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.3},
-            "panels": {"type": "integer", "minimum": 32, "maximum": 16384, "multipleOf": 2},
-            "wall_tag": {"type": "string", "minLength": 1}
+            "center": {"description": "Body position before the grid translation is applied.", "$ref": "#/$defs/vector2"},
+            "map_scale": {"description": "Scale b of the map z = b(ζ + 1/ζ). The trailing edge is at x = 2b.", "type": "number", "exclusiveMinimum": 0},
+            "circle_offset": {"description": "Circle offset d, which sets the thickness. 0.1 gives about 12%.", "type": "number", "exclusiveMinimum": 0, "maximum": 0.3},
+            "panels": {"description": "Number of straight wall panels. Must be even.", "type": "integer", "minimum": 32, "maximum": 16384, "multipleOf": 2},
+            "wall_tag": {"description": "Label for the wall.", "type": "string", "minLength": 1}
           }
         }
       ]
@@ -88,11 +89,11 @@
       "type": "object", "additionalProperties": false,
       "required": ["method"],
       "properties": {
-        "method": {"enum": ["one_way_thwaites","one_way_fixed_trip"]},
-        "turbulent_model": {"enum": ["head","energy_shear_lag"]},
-        "trip_s_over_c": {"type": "number", "exclusiveMinimum": 0},
-        "transition_length_over_c": {"type": "number", "minimum": 0},
-        "station_stride": {"type": "integer", "minimum": 1}
+        "method": {"description": "`one_way_thwaites` is laminar only. `one_way_fixed_trip` adds transition at a given position.", "enum": ["one_way_thwaites","one_way_fixed_trip"]},
+        "turbulent_model": {"description": "Turbulent equations after the trip. The default is `head`.", "enum": ["head","energy_shear_lag"]},
+        "trip_s_over_c": {"description": "Surface distance from stagnation to the trip, in chords.", "type": "number", "exclusiveMinimum": 0},
+        "transition_length_over_c": {"description": "Distance from 25% to 75% intermittency, in chords. Zero gives an abrupt trip.", "type": "number", "minimum": 0},
+        "station_stride": {"description": "Use every Nth surface station. The default is 1.", "type": "integer", "minimum": 1}
       },
       "if": {"properties": {"method": {"const": "one_way_fixed_trip"}}},
       "then": {"required": ["trip_s_over_c"]},
@@ -104,7 +105,7 @@
       "additionalProperties": false,
       "required": ["angle_deg"],
       "properties": {
-        "angle_deg": {"type": "number", "minimum": -60, "maximum": 60},
+        "angle_deg": {"description": "Direction of the circulation cut behind the trailing edge. Results should not depend on it.", "type": "number", "minimum": -60, "maximum": 60},
         "displacement": {
           "type": "object", "additionalProperties": false,
           "required": ["length_over_c","normal_speed"],
@@ -112,10 +113,10 @@
           "then": {"not": {"required": ["decay_length_over_c"]}},
           "else": {"required": ["decay_length_over_c"], "not": {"required": ["shear_initialization"]}},
           "properties": {
-            "method": {"enum": ["prescribed_shape_decay","energy_shear_lag"]},
-            "shear_initialization": {"enum": ["surface_match","joined_equilibrium"]},
-            "length_over_c": {"type": "number", "exclusiveMinimum": 0},
-            "decay_length_over_c": {"type": "number", "exclusiveMinimum": 0},
+            "method": {"description": "How the viscous wake develops. The default is `prescribed_shape_decay`.", "enum": ["prescribed_shape_decay","energy_shear_lag"]},
+            "shear_initialization": {"description": "Starting shear stress of a transported wake.", "enum": ["surface_match","joined_equilibrium"]},
+            "length_over_c": {"description": "Length of the viscous wake in chords.", "type": "number", "exclusiveMinimum": 0},
+            "decay_length_over_c": {"description": "Decay length of the wake shape factor, in chords.", "type": "number", "exclusiveMinimum": 0},
               "y_over_c": {
                 "description": "Height relative to the trailing edge at each equal-arc interval end, in chords. The initial zero is implicit.",
                 "type": "array", "minItems": 1, "items": {"type": "number"}
@@ -133,9 +134,9 @@
       "additionalProperties": false,
       "required": ["lower", "upper", "farfield"],
       "properties": {
-        "lower": { "$ref": "#/$defs/vector2" },
-        "upper": { "$ref": "#/$defs/vector2" },
-        "farfield": { "enum": ["analytic", "uniform_dirichlet", "uniform_plus_circulation"] }
+        "lower": { "description": "Lower left corner of the grid.", "$ref": "#/$defs/vector2" },
+        "upper": { "description": "Upper right corner of the grid.", "$ref": "#/$defs/vector2" },
+        "farfield": { "description": "Potential on the outer boundary. `analytic` uses the exact flow. `uniform_plus_circulation` adds a vortex to the freestream. `uniform_dirichlet` is for the cylinder.", "enum": ["analytic", "uniform_dirichlet", "uniform_plus_circulation"] }
       }
     },
     "grid": {
@@ -144,6 +145,7 @@
       "required": ["cells", "translation_fraction"],
       "properties": {
         "cells": {
+          "description": "Number of cells in x and y.",
           "type": "array",
           "prefixItems": [
             { "type": "integer", "minimum": 8 },
@@ -152,7 +154,7 @@
           "minItems": 2,
           "maxItems": 2
         },
-        "translation_fraction": { "$ref": "#/$defs/vector2" }
+        "translation_fraction": { "description": "Shift of the body relative to the grid, in cells. Use it to test sensitivity to grid placement.", "$ref": "#/$defs/vector2" }
       }
     },
     "solver": {
@@ -160,10 +162,10 @@
       "additionalProperties": false,
       "required": ["nonlinear_tolerance", "mass_balance_tolerance", "max_iterations"],
       "properties": {
-        "nonlinear_tolerance": { "type": "number", "exclusiveMinimum": 0.0 },
-        "mass_balance_tolerance": { "type": "number", "exclusiveMinimum": 0.0 },
-        "max_iterations": { "type": "integer", "minimum": 1 },
-        "wall_velocity_fit": {"enum": ["original", "tapered", "tapered_shared_nose", "cubic_nose", "constrained_cubic_nose"]}
+        "nonlinear_tolerance": { "description": "Largest allowed mass residual in any cell.", "type": "number", "exclusiveMinimum": 0.0 },
+        "mass_balance_tolerance": { "description": "Largest allowed net mass imbalance.", "type": "number", "exclusiveMinimum": 0.0 },
+        "max_iterations": { "description": "Iteration limit for each linear solve.", "type": "integer", "minimum": 1 },
+        "wall_velocity_fit": {"description": "How wall speed is recovered from cell potentials. `focal_nose` is the most accurate near the leading edge. The default is `original`.", "enum": ["original", "tapered", "tapered_shared_nose", "cubic_nose", "constrained_cubic_nose", "focal_nose"]}
       }
     }
   },
@@ -226,9 +228,9 @@
       "required": ["kind", "center", "radius", "wall_tag"],
       "properties": {
         "kind": {"const": "analytic_cylinder"},
-        "center": {"$ref": "#/$defs/vector2"},
-        "radius": {"type": "number", "exclusiveMinimum": 0},
-        "wall_tag": {"type": "string", "minLength": 1}
+        "center": {"description": "Body position before the grid translation is applied.", "$ref": "#/$defs/vector2"},
+        "radius": {"description": "Cylinder radius.", "type": "number", "exclusiveMinimum": 0},
+        "wall_tag": {"description": "Label for the wall.", "type": "string", "minLength": 1}
       }
     },
     "vector2": {

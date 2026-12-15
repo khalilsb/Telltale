@@ -58,6 +58,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/laminar.py" $<TARGET_FILE:aero-solve>)
     add_test(NAME joukowski-wall-reconstruction COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/reconstruction.py" $<TARGET_FILE:aero-solve>)
+    add_test(NAME joukowski-focal-nose COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/focal_nose.py" --solve $<TARGET_FILE:aero-solve>)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
     add_test(NAME cylinder-refinement COMMAND "${Python3_EXECUTABLE}"

@@ -98,7 +98,7 @@ def test_fixed_trip_requires_positive_distance_and_one_way_flow() -> None:
 def test_joukowski_wall_fit_options() -> None:
     validator = jsonschema.Draft202012Validator(load_json("schemas/case.schema.json"))
     airfoil = load_json("verification/joukowski/case.json")
-    for fit in ("original", "tapered", "tapered_shared_nose", "cubic_nose", "constrained_cubic_nose"):
+    for fit in ("original", "tapered", "tapered_shared_nose", "cubic_nose", "constrained_cubic_nose", "focal_nose"):
         airfoil["solver"]["wall_velocity_fit"] = fit
         validator.validate(airfoil)
     airfoil["solver"]["wall_velocity_fit"] = "unknown"

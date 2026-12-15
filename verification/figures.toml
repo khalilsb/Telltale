@@ -17,6 +17,8 @@ layer = "Boundary layer"
 coupling = "Two-way coupling"
 wake = "Viscous wake"
 field = "Mesh and field"
+theory = "Theory diagrams"
+guide = "User guide"
 
 [[figure]]
 name = "cylinder"
@@ -56,6 +58,29 @@ args = ["{build}/nose-study", "--csv", "{figures}/tables/nose-conditioning.csv",
 saved = ["nose-study"]
 makes = ["nose-conditioning.png"]
 tables = { "nose-conditioning.csv" = "verification/joukowski/nose-conditioning.csv" }
+
+[[figure]]
+name = "focal-nose"
+topic = "outer"
+script = "joukowski/focal_nose.py"
+args = ["--study", "{build}/focal-study", "--csv", "{figures}/tables/focal-nose.csv", "--incidence-csv", "{figures}/tables/focal-incidence.csv", "--plot", "{figures}/focal-nose.png"]
+saved = ["focal-study"]
+makes = ["focal-nose.png"]
+tables = { "focal-nose.csv" = "verification/joukowski/focal-nose.csv", "focal-incidence.csv" = "verification/joukowski/focal-incidence.csv" }
+
+[[figure]]
+name = "focal-theory"
+topic = "outer"
+script = "joukowski/focal_nose.py"
+args = ["--theory-plot", "{figures}/focal-theory.png"]
+makes = ["focal-theory.png"]
+
+[[figure]]
+name = "theory"
+topic = "theory"
+script = "joukowski/theory_figures.py"
+args = ["{figures}/theory"]
+makes = ["theory/density.png", "theory/cut-cells.png", "theory/circulation.png", "theory/wall-fit.png", "theory/closures.png", "theory/displacement.png"]
 
 [[figure]]
 name = "prescribed-flux"
@@ -133,6 +158,15 @@ copy = "tripped-airfoil"
 args = ["{solve}", "{verify}", "--out", "{copy}", "--reuse", "--plot", "{figures}/tripped-airfoil.png", "--wake-plot", "{figures}/viscous-wake.png"]
 saved = ["tripped-airfoil"]
 makes = ["tripped-airfoil.png", "viscous-wake.png"]
+
+[[figure]]
+name = "drag-budget"
+topic = "coupling"
+script = "joukowski/drag_budget.py"
+args = ["{build}", "--csv", "{figures}/tables/drag-budget.csv", "--plot", "{figures}/drag-budget.png"]
+saved = ["wake-surface320", "wake-constrained320-extended", "wake-focal320"]
+makes = ["drag-budget.png"]
+tables = { "drag-budget.csv" = "verification/joukowski/drag-budget.csv" }
 
 [[figure]]
 name = "attached-feedback"
@@ -225,3 +259,10 @@ copy = "aligned-field320"
 args = ["--campaign", "{build}/wake-aligned320", "--out", "{copy}", "--plots", "{figures}/aligned"]
 saved = ["wake-aligned320", "aligned-field320"]
 makes = ["aligned/airfoil-mesh.png", "aligned/airfoil-flow.png", "aligned/airfoil-feedback.png", "aligned/airfoil-wake.png", "aligned/airfoil-explorer.html"]
+
+[[figure]]
+name = "first-airfoil"
+topic = "guide"
+script = "../examples/plot_airfoil.py"
+args = ["{out}", "--solve", "{solve}", "--plot", "{figures}/guide/first-airfoil.png"]
+makes = ["guide/first-airfoil.png"]
