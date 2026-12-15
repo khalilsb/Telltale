@@ -171,11 +171,11 @@ These are centered grids. The shifted ones are in
   equations near the wall.
 - **Grid placement still matters.** The spread across placements, 0.00015, is slightly
   larger than with the constrained cubic (0.00012). The fit removed the bias, not the scatter.
-- **Only one airfoil has been tested.** The method needs only the nose radius and
-  direction, but other sections still have to be checked.
 - **The nose must be smooth and finely paneled.** The focus estimate uses three
-  neighboring vertices, so measured coordinates would need smoothing first. A sharp nose
-  has no focus.
+  neighboring vertices. Imported sections take those from a spline, and the result is then
+  insensitive to the paneling: on NACA 0012 and 4412 at 4° and 320², going from 256 to 2048
+  panels changes peak pressure by less than 0.001, and moving the grid changes it by up to
+  0.004. A sharp nose has no focus.
 
 ## Code and checks
 

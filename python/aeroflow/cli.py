@@ -1,9 +1,9 @@
-"""Command line: `aero figures`, `aero verify`, `aero report` and `aero docs`."""
+"""Command line: `aero airfoil`, `aero figures`, `aero verify`, `aero report` and `aero docs`."""
 import argparse
 import json
 from pathlib import Path
 
-from . import docs, figures, report, verify
+from . import coordinates, docs, figures, report, verify
 from .plotting import ROOT, revision
 
 
@@ -23,7 +23,23 @@ def main():
     rep = commands.add_parser("report", help="write docs/verification.md from a summary")
     rep.add_argument("summary", nargs="?", type=Path, help="default: the summary of this revision")
     commands.add_parser("docs", help="write docs/guide/case-file.md from the case schema")
+    foil = commands.add_parser("airfoil", help="write a case for a NACA four-digit section or a coordinate file")
+    foil.add_argument("source", help="a name such as naca0012, or a coordinate file")
+    foil.add_argument("--out", type=Path, required=True, help="case file to write")
+    foil.add_argument("--alpha", type=float, default=0., help="incidence in degrees (default: 0)")
+    foil.add_argument("--cells", type=int, default=320, help="grid cells per side (default: 320)")
+    foil.add_argument("--box", type=float, default=2.5, help="box width in chords (default: 2.5)")
+    foil.add_argument("--panels", type=int, default=1024, help="wall panels, an even number (default: 1024)")
+    foil.add_argument("--close", action="store_true", help="close an open trailing edge")
     args = parser.parse_args()
+    if args.command == "airfoil":
+        try:
+            lines = coordinates.write(args.source, args.out, close=args.close, alpha=args.alpha,
+                                      cells=args.cells, box=args.box, panels=args.panels)
+        except coordinates.CoordinateError as error:
+            raise SystemExit(f"aero airfoil: {error}") from None
+        print("\n".join([*lines, f"Case in {args.out}"]))
+        return
     if args.command == "docs":
         docs.write()
         return

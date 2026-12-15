@@ -47,6 +47,38 @@ Three things that the Joukowski map supplies are then missing. Each needs a repl
 | A cusp at the trailing edge | [Kutta condition at a finite angle](#kutta-condition-at-a-finite-angle) |
 | Exact pressure to compare with | [Kármán–Trefftz sections](#check-against-exact-sections) |
 
+### From a coordinate file to a wall
+
+A file gives tens of points, and the solver needs about a thousand. `aero airfoil` joins the
+points with a cubic spline in the distance $s$ along the chords between them:
+
+$$
+x(s),\ y(s)\ \text{cubic on each interval, with continuous}\ x'',\ y'' .
+$$
+
+At the two ends of the loop the third derivative is made continuous at the neighbouring point, so
+no slope has to be assumed at the tail. The nose is the point where the curve crosses $y=0$. On a
+side of length $\ell$ the panel ends sit at
+
+$$
+s_j=\frac{\ell}{2}\left(1-\cos\frac{\pi j}{n}\right),\qquad j=0,\dots,n ,
+$$
+
+which places them closest together at the nose and the tail.
+
+The NACA four-digit thickness, for a thickness ratio $t$, is
+
+$$
+\frac{y_t}{c}=5t\left(0.2969\sqrt{\xi}-0.1260\,\xi-0.3516\,\xi^2+0.2843\,\xi^3-0.1036\,\xi^4\right),
+\qquad \xi=\frac xc .
+$$
+
+The coefficients add up to zero, so the trailing edge is closed. The nose radius follows from the
+first term: $r/c=\tfrac12(5t\cdot0.2969)^2$, or 0.0159 at 12% thickness. The spline reproduces it to
+0.2%.
+
+[Your own airfoil](../guide/own-airfoil.md) shows how the error depends on the points in the file.
+
 ## Jump across the cut
 
 Upper minus lower potential equals $\Gamma$ along the whole cut. Velocity is
@@ -247,4 +279,5 @@ shifted grid.
 | Polygon checks, finite-angle Kutta fit | `src/airfoil.cpp` (`point_section`, `edge_singularity`) |
 | Free-air boundary | `src/airfoil.cpp` (`Multipoles`, `measure` in `solve_airfoil`) |
 | Kármán–Trefftz sections, outer boundary | `verification/airfoil/karman_trefftz.py` |
+| Coordinate files, spline, NACA sections | `python/aeroflow/coordinates.py`, `verification/airfoil/coordinate_import.py` |
 | Refinement, cut rotation, symmetry, domain size | `verification/joukowski/sweep.py` |

@@ -20,7 +20,7 @@ plotting are in Python.
 | Capability | State |
 |---|---|
 | Compressible potential flow | Manufactured solution on a square, Mach 0 and 0.4, second order |
-| Flow around a body | Incompressible cylinder, Joukowski airfoil and [airfoils given by points](docs/guide/own-airfoil.md) on cut cells |
+| Flow around a body | Incompressible cylinder, Joukowski airfoil and [airfoils from a NACA number or coordinate file](docs/guide/own-airfoil.md) on cut cells |
 | Lift | Wake jump with a discrete Kutta condition, for cusped and finite-angle trailing edges |
 | Outer boundary | Free air in a small box, within 4 × 10⁻⁵ of the exact boundary |
 | Boundary layer | Laminar, then turbulent from a fixed trip, on both surfaces |
