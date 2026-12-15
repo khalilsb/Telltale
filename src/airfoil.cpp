@@ -606,18 +606,24 @@ Airfoil refined_case(const Airfoil& c,detail::NestedLayout& layout) {
     patch.wake_angle=0; // the carrier flow holds the jump, so no cut has to be placed
     return patch;
 }
-// A unit point vortex on the chord line inside the body. Its cut runs downstream
-// along the chord and wake, with the same trace as `potential_basis`. The flow
-// must be smooth at the trailing edge: the Kutta condition divides two edge
-// strengths, and the grid's relative error in both cancels only if the grid
-// computes both. Where the vortex sits along the chord hardly matters.
+// Unit circulation spread over the chord line from the nose focus to the
+// trailing edge, with strength (1-q^2)^(5/2) for q from -1 to 1. Its jump grows
+// to one along the chord and continues along the wake, with the same trace as
+// `potential_basis`. With q=(w+1/w)/2 the potential is a short series in 1/w^2.
+// The strength has to vanish smoothly at the trailing edge: the Kutta condition
+// divides two edge strengths, and the grid's relative error in both cancels only
+// if the grid computes both. A point vortex is smooth there too, but it sits so
+// close to the wall of a thin airfoil that it spoils the pressure beside it.
 struct Carrier {
-    double x;
-    double potential(Z z) const {
-        const double angle=std::arg(z-x);
-        return .5-(angle<0 ? angle+tau : angle)/tau;
+    double middle,half;
+    Z log_map(Z z) const {
+        const Z q=(z-middle)/half,w=q+std::sqrt(q-1.)*std::sqrt(q+1.),v=1./(w*w);
+        double angle=std::arg(w);
+        if(angle<0) angle+=tau;
+        return Z(std::log(std::abs(w)),angle)+v*(.75+v*(-.15+v/60.));
     }
-    double stream(Z z) const { return std::log(std::abs(z-x))/tau; }
+    double potential(Z z) const { return .5-log_map(z).imag()/tau; }
+    double stream(Z z) const { return log_map(z).real()/tau; }
 };
 }
 
@@ -751,7 +757,8 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
     if(nested) {
         // The carrier flow holds the whole jump. The grids only see the rest,
         // which is continuous where the wake leaves the refined region.
-        const Carrier carrier{(le+te)/2};
+        const double front=nose_focus(section).point.real();
+        const Carrier carrier{(te+front)/2,(te-front)/2};
         vortex=balance(nest->solve([&](double x,double y) {
             return potential_basis({x,y},c,c.analytic_farfield,far_centre)[1]-carrier.potential({x,y});
         },[&](double x,double y) { return carrier.stream({x,y}); },

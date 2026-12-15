@@ -250,8 +250,8 @@ if AMReX is rejected.
 ## What came next
 
 [The refined grid](https://github.com/khalilsb/Telltale/issues/15) now runs in 2D with this
-library. It needed neither the fade nor our own solver step. A point vortex inside the airfoil
-carries the whole jump and is known exactly, so AMReX solves only a continuous remainder.
+library. It needed neither the fade nor our own solver step. A smooth vortex sheet inside
+the airfoil carries the whole jump and is known exactly, so AMReX solves only a continuous remainder.
 [Chapter 3](../theory/03-lift.md#refined-region) derives it and compares lift with uniform grids.
 
 A wing needs the same idea in 3D: a known flow whose vortex sheet has the circulation of each

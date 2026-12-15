@@ -249,20 +249,27 @@ $10^{-5}$, so the check does detect a leak.
 
 The [AMReX trial](../decisions/refined-grid.md) showed that a jump in potential must not reach
 the edge of the region: the error there never shrinks. The wake has to cross it, so the jump
-is taken out of the problem. Split the unit-jump solution into a point vortex and a remainder:
+is taken out of the problem. Split the unit-jump solution into a vortex sheet and a remainder:
 
 $$
-\phi_1=\phi_v+r,\qquad
-\phi_v=\frac12-\frac{\arg(z-x_v)}{2\pi},\qquad
-\psi_v=\frac{1}{2\pi}\ln|z-x_v| .
+\phi_1=\phi_v+r .
 $$
 
-The vortex sits inside the airfoil at mid-chord, $x_v$. It carries the whole jump and is known
-everywhere, so only $r$ is solved on the grids. $r$ is continuous across the wake.
+The sheet lies on the chord line inside the airfoil, from just behind the nose ($q=-1$) to the
+trailing edge ($q=1$). Its strength is proportional to $(1-q^2)^{5/2}$ and its total circulation
+is one. With $z$ scaled to $q$ and $q=\tfrac12(w+1/w)$, $|w|\ge1$, its flow is a short series:
 
-![Unit circulation split into a point vortex and a continuous remainder](../figures/theory/refined-split.png)
+$$
+L(w)=\ln w+\frac{3}{4w^2}-\frac{3}{20w^4}+\frac{1}{60w^6},\qquad
+\phi_v=\frac12-\frac{\mathrm{Im}\,L}{2\pi},\qquad \psi_v=\frac{\mathrm{Re}\,L}{2\pi} .
+$$
 
-The vortex alone blows through the wall, and $r$ must cancel that:
+The sheet carries the whole jump and is known everywhere, so only $r$ is solved on the grids.
+$r$ is continuous across the wake.
+
+![Unit circulation split into a vortex sheet and a continuous remainder](../figures/theory/refined-split.png)
+
+The sheet alone blows through the wall, and $r$ must cancel that:
 
 $$
 \nabla^2r=0,\qquad \frac{\partial r}{\partial n}=-\frac{\partial\phi_v}{\partial n}\ \text{on the wall},
@@ -270,7 +277,7 @@ $$
 $$
 
 The stream function gives the wall flux without an integral along the wall. The flow of the
-vortex through any piece of a face is the difference of $\psi_v$ between its two ends. What
+sheet through any piece of a face is the difference of $\psi_v$ between its two ends. What
 leaves a cut cell through its open faces must have come in through its wall, so
 
 $$
@@ -279,50 +286,65 @@ $$
 
 The base solution $\phi_0$ has no jump and needs no split.
 
-### Why the vortex must be smooth at the trailing edge
+### Why the sheet has this strength
 
-The Kutta condition divides the edge strength of $\phi_0$ by that of $\phi_1$. The grid gets both
-wrong near the edge by nearly the same factor, and the factor cancels. It cancels only if the
-grid computes both edge singularities. The first version put part of the singularity into
-the known flow:
+Two requirements pull in opposite directions.
 
-| Known flow | Behavior at the trailing edge | Circulation error, 160² | 320² |
-|---|---|---:|---:|
-| Vortex sheet along the whole chord | $s^{-1/2}$ speed | about +30% | about +30% |
-| Elliptic sheet | finite speed, $s^{1/2}$ term | +0.30% | +0.15% |
-| Point vortex at mid-chord | smooth | −0.10% | −0.05% |
+- **Smooth at the trailing edge.** The Kutta condition divides the edge strength of $\phi_0$ by that
+  of $\phi_1$. The grid gets both wrong near the edge by nearly the same factor, and the factor
+  cancels. It cancels only if the grid computes both edge singularities, so the known flow must
+  not contain one.
+- **Not concentrated near a wall.** A thin airfoil leaves little room. A point vortex is
+  perfectly smooth at the edge, but the remainder then varies quickly at the wall beside it.
+
+Four versions were tried. The circulation errors are for the Joukowski airfoil at one position,
+the wall errors for a 4% thick section at another:
+
+| Known flow | Circulation error, 160² | 320² | $C_p$ error at mid-chord, thin section, 320² |
+|---|---:|---:|---:|
+| Constant potential on the chord, speed $\sim s^{-1/2}$ at the edge | about +30% | about +30% | not measured |
+| Strength $(1-q^2)^{1/2}$ | +0.30% | +0.15% | not measured |
+| Point vortex at mid-chord | −0.10% | −0.05% | 0.0081 |
+| **Strength $(1-q^2)^{5/2}$** | −0.09% | −0.05% | 0.0001 |
 
 $s$ is the distance from the edge, and each size counts the small cells along the box. The
-first error does not shrink with the grid. Moving the point vortex by 20% of the chord either
-way changes circulation by less than 0.03%.
+uniform grid has a $C_p$ error of 0.0003 in the last column. The power $3/2$ gives the same
+pressure as $5/2$, and circulation within 0.03%.
+
+Lift alone did not reveal the fault of the point vortex. A picture of the flow did, so the
+checks now include wall pressure and a thin section.
 
 ### Result
 
 The reference is a uniform grid that is fine everywhere. Both grids place the airfoil alike on
 their small cells, at three positions. The limit is the uniform grid's own error, taken as the
-change when the airfoil moves across a cell.
+change when the airfoil moves across a cell. Wall pressure is compared with the exact flow.
 
 ![Circulation error, effect of the edge the wake crosses, and run time](../figures/refined-grid.png)
 
-| Airfoil, 5° | Small cells along the box | Largest difference in circulation | Limit | Largest difference in lift | Limit |
-|---|---:|---:|---:|---:|---:|
-| Joukowski | 160 | 0.051% | 0.117% | 0.091% | 0.120% |
-| Joukowski | 320 | 0.022% | 0.046% | 0.055% | 0.102% |
-| Joukowski | 640 | 0.012% | 0.025% | 0.023% | 0.038% |
-| 16° edge, symmetric | 160 | 0.014% | 0.025% | 0.047% | 0.096% |
-| 16° edge, symmetric | 320 | 0.005% | 0.009% | 0.018% | 0.029% |
-| 16° edge, cambered | 160 | 0.017% | 0.036% | 0.025% | 0.033% |
-| 16° edge, cambered | 320 | 0.007% | 0.021% | 0.005% | 0.029% |
+| Airfoil, 5° | Small cells along the box | Circulation, largest difference | Limit | Lift, largest difference | Limit | Largest $C_p$ error, 20–80% chord, refined | Uniform |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Joukowski | 160 | 0.040% | 0.117% | 0.078% | 0.120% | 0.0041 | 0.0047 |
+| Joukowski | 320 | 0.020% | 0.046% | 0.053% | 0.102% | 0.0010 | 0.0012 |
+| Joukowski | 640 | 0.012% | 0.025% | 0.023% | 0.038% | 0.0002 | 0.0004 |
+| 16° edge, symmetric | 160 | 0.019% | 0.025% | 0.040% | 0.096% | 0.0038 | 0.0037 |
+| 16° edge, symmetric | 320 | 0.006% | 0.009% | 0.017% | 0.029% | 0.0010 | 0.0013 |
+| 16° edge, cambered | 160 | 0.019% | 0.036% | 0.025% | 0.033% | 0.0037 | 0.0040 |
+| 16° edge, cambered | 320 | 0.008% | 0.021% | 0.007% | 0.029% | 0.0013 | 0.0017 |
+| 4° edge, 4% thick | 160 | 0.080% | 0.186% | 0.061% | 0.097% | 0.0013 | 0.0023 |
+| 4° edge, 4% thick | 320 | 0.037% | 0.072% | 0.032% | 0.053% | 0.0003 | 0.0008 |
 
 Moving the downstream edge of the region from $x=2.6$ to $x=4.5$, with the trailing edge at
-$x=2$, changes circulation by less than 0.00003%. The wake crossing the edge has no visible
+$x=2$, changes circulation by less than 0.0001%. The wake crossing the edge has no visible
 effect on lift. The difference from the uniform grid is the same when the region
 covers nearly the whole box, so the edge of the region does not cause it. Most likely it comes
 from the cut cells, which AMReX treats differently. AMReX may also drop part of the last cell at a
 sharp trailing edge.
 
 At 640 small cells per side the refined case takes about 5 s and the uniform one about 25 s. At 160
-the refined Joukowski case is slower: 0.5 to 0.6 s against 0.3 to 0.4 s. Each time is the best of three runs on one laptop and
+the refined Joukowski case is slower: 0.38 to 0.46 s against 0.29 to 0.34 s. The
+Kármán–Trefftz sections are faster refined even there, because conjugate gradients need about 1,100
+iterations for them at 160 and multigrid about 110. Each time is the best of three runs on one laptop and
 varies between runs. The gain comes from 2.6 times fewer cells and from a different solver: multigrid
 needs about 30 iterations on every grid, conjugate gradients 1,470 at 640.
 

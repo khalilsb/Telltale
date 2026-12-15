@@ -51,7 +51,7 @@ python -m pytest
 ## Optional: refined grids
 
 `grid.refined_region` needs [AMReX](https://amrex-codes.github.io/) 26.12 and a second build
-of Telltale. Everything else works without it. Build AMReX once. It takes 4 to 7 minutes.
+of Telltale. Everything else works without it. Build AMReX once. It took 4 to 13 minutes here.
 
 ```powershell
 git clone --depth 1 --branch 26.12 https://github.com/AMReX-Codes/amrex.git build/amrex/src
@@ -66,6 +66,8 @@ cmake -S . -B build/refined -G "Visual Studio 17 2022" -A x64 `
 cmake --build build/refined --config Release
 ctest --test-dir build/refined -C Release -R refined-region
 ```
+
+Add `-DNLOHMANN_INCLUDE_DIR=...` to the second `cmake -S` line if the normal build needed it.
 
 `AMReX_LINEAR_SOLVERS_INCFLO=OFF` and `AMReX_LINEAR_SOLVERS_EM=OFF` leave out solvers that
 Telltale does not use and that compile very slowly on Windows. This build has been tested on

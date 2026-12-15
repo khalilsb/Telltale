@@ -287,8 +287,8 @@ makes = ["theory/trailing-edge.png", "theory/outer-boundary.png"]
 name = "refined-grid"
 topic = "outer"
 script = "airfoil/refined_grid.py"
-args = ["--rows", "verification/airfoil/refined-grid.csv", "--csv", "{figures}/tables/refined-grid.csv", "--plot", "{figures}/refined-grid.png", "--theory", "{figures}/theory/refined-split.png"]
-makes = ["refined-grid.png", "theory/refined-split.png"]
+args = ["--rows", "verification/airfoil/refined-grid.csv", "--csv", "{figures}/tables/refined-grid.csv", "--plot", "{figures}/refined-grid.png", "--theory", "{figures}/theory/refined-split.png", "--flow", "{figures}/refined-flow.png"]
+makes = ["refined-grid.png", "refined-flow.png", "theory/refined-split.png"]
 tables = { "refined-grid.csv" = "verification/airfoil/refined-grid.csv" }
 
 [[figure]]
