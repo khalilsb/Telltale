@@ -7,6 +7,8 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
+import _aeroflow  # noqa: F401
+from aeroflow.checks import check
 from channel import U, NU, TRIP, solve
 
 
@@ -77,7 +79,7 @@ def benchmark(exe):
             expected = reference(x[x>=TRIP],slope,length)
             error = np.max(abs(actual/expected-1),axis=0)
             print("slope",slope,"length",length,"peak relative errors",error)
-            np.testing.assert_allclose(actual,expected,rtol=1.e-5,atol=0)
+            check(f"Slope {slope:+g}, ramp {length:g}: peak error against the reference ODE, relative", np.max(error), below=1.e-5)
             if slope==0 and length:
                 m = x>=TRIP
                 drag = 2*actual[0,0]+np.trapezoid(branch["cf"][m],x[m])

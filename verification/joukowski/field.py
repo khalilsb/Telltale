@@ -14,6 +14,7 @@ from scipy.integrate import cumulative_trapezoid
 
 import _aeroflow  # noqa: F401
 from aeroflow.airfoil import baseline
+from aeroflow.checks import check
 from transition_feedback import check_convergence
 
 
@@ -66,7 +67,8 @@ def check_inviscid(f):
     error = abs((f.u[mask]-1j*f.v[mask])/f.speed-exact)
     rms = np.sqrt(np.mean(error**2))
     print(f.path.name,"exterior velocity RMS / U",rms,"max",error.max())
-    assert rms<.0003 and error.max()<.01
+    check(f"{f.path.name}: exterior velocity RMS error / U", rms, below=.0003)
+    check(f"{f.path.name}: exterior velocity peak error / U", error.max(), below=.01)
     return rms
 
 

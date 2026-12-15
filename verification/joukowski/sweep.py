@@ -9,6 +9,9 @@ import subprocess
 import sys
 import tempfile
 
+import _aeroflow  # noqa: F401
+from aeroflow.checks import check, order
+
 
 def sweep(exe, root):
     def run(name, n, alpha=5, shift=(0, 0), wake=0, extent=5, farfield="analytic", panels=512):
@@ -52,25 +55,33 @@ def sweep(exe, root):
                 coeff["lift"], diag["circulation"])
 
     coarse, mid, fine = (run(f"grid-{n}", n) for n in (80, 160, 320))
-    assert fine[0] < mid[0] < coarse[0] and fine[0] < 0.12
-    assert fine[1] < coarse[1] and fine[1] < 0.025
-    assert abs(fine[4]-4*math.pi*1.1*math.sin(math.radians(5))) < 0.003
-    assert abs(fine[2]) < abs(coarse[2])
+    assert fine[0] < mid[0] < coarse[0] and fine[1] < coarse[1] and abs(fine[2]) < abs(coarse[2])
+    exact = 4*math.pi*1.1*math.sin(math.radians(5))
+    check("5°: surface Cp RMS error at 320²", fine[0], below=0.12)
+    check("5°: lift from pressure at 320²", fine[3], reference=2*exact/(4+1/30), below=0.025)
+    check("5°: circulation at 320²", fine[4], reference=exact, below=0.003)
+    check("5°: inviscid pressure drag at 320², exact 0", fine[2])
+    sizes, runs = (80, 160, 320), (coarse, mid, fine)
+    order("5°: surface Cp RMS error", sizes, [r[0] for r in runs])
+    order("5°: pressure drag error", sizes, [r[2] for r in runs])
     assert abs(fine[3]-2*fine[4]/(4+1/30)) < 0.025
     symmetric = run("zero-incidence", 160, alpha=0)
     negative = run("negative", 160, alpha=-5)
-    assert abs(symmetric[3])+abs(symmetric[4]) < 1e-7
-    assert abs(negative[3]+mid[3])+abs(negative[4]+mid[4])+abs(negative[2]-mid[2]) < 1e-7
+    check("0°: lift plus circulation", abs(symmetric[3])+abs(symmetric[4]), below=1e-7)
+    check("±5°: mirror error in loads", abs(negative[3]+mid[3])+abs(negative[4]+mid[4])+abs(negative[2]-mid[2]),
+          below=1e-7)
     shifted = run("shifted", 160, shift=(0.37, -0.23))
-    assert abs(shifted[3]-mid[3]) < 0.05
+    check("5°: lift change from moving the grid, 160²", shifted[3]-mid[3], below=0.05)
     for angle in (-20, 20):
         rotated = run(f"cut-{angle}", 160, shift=(0.37,-0.23), wake=angle)
-        assert max(abs(a-b) for a,b in zip(shifted, rotated)) < 1e-6
+        check(f"5°: load change with the cut at {angle}°", max(abs(a-b) for a,b in zip(shifted, rotated)), below=1e-6)
     finer_surface = run("tessellation", 160, panels=1024)
-    assert abs(finer_surface[3]-mid[3]) < 0.01
+    check("5°: lift change from 1,024 panels, 160²", finer_surface[3]-mid[3], below=0.01)
     small = run("truncated-box", 160, farfield="uniform_plus_circulation")
     large = run("larger-box", 240, extent=7.5, farfield="uniform_plus_circulation")
     assert abs(large[4]-mid[4]) < abs(small[4]-mid[4])
+    check("5°: relative circulation loss, half-width 5, simple farfield", small[4]/exact-1)
+    check("5°: relative circulation loss, half-width 7.5, simple farfield", large[4]/exact-1)
 
 
 if __name__ == "__main__":

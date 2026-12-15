@@ -1,10 +1,10 @@
-from aeroflow import figures
+from aeroflow import figures, report
 
 
 def test_every_published_figure_is_registered():
     home = figures.ROOT/"docs/figures"
     published = {p.relative_to(home).as_posix() for p in home.rglob("*") if p.is_file()}
-    published = {name for name in published if not name.startswith("archive/")}
+    published = {name for name in published if not name.startswith("archive/")}-{report.CONVERGENCE}
     _, entries = figures.load()
     registered = [name for f in entries for name in f.files]
     assert len(registered) == len(set(registered))

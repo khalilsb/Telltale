@@ -10,6 +10,7 @@ from scipy.integrate import solve_ivp
 import _aeroflow  # noqa: F401
 from aeroflow import plotting
 from aeroflow.boundary_layer import blasius_flat_plate
+from aeroflow.checks import check, order
 
 U, NU, RHO, TRIP, HEIGHT = 40., 1e-5, 1.2, 0.2, 0.15
 
@@ -107,7 +108,7 @@ def campaign(exe):
             target = ref if slope==0 else reference(x,slope)
             for key in target:
                 error = max(error,float(max(abs(solution[key][1:]/target[key][1:]-1))))
-        assert error<2e-5, error
+        check(f"{n} intervals: peak error against the reference ODE, relative", error, below=2e-5)
         # Integrate the singular laminar contribution analytically. The
         # downstream shear integral must recover the increase in 2 theta.
         turbulent = x>=TRIP
@@ -117,7 +118,7 @@ def campaign(exe):
         height = HEIGHT+ref["delta_star"]
         recovered,history = solve(exe,x,U*HEIGHT/height,height)
         uniform_error = float(max(abs(recovered["speed"]/U-1)))
-        assert uniform_error<2.e-7, uniform_error
+        check(f"{n} intervals: recovered uniform speed, relative", uniform_error, below=2.e-7)
         straight,steps = solve(exe,x,speed,np.full_like(x,HEIGHT))
         assert straight["speed"][-1]>U
         summary.append(dict(intervals=n, reference_error=error, uniform_error=uniform_error, drag_error=drag_error,
@@ -125,7 +126,8 @@ def campaign(exe):
                             straight_exit=float(straight["speed"][-1]),
                             wall=float(steps[-1,0]),continuity=float(steps[-1,1])))
     assert np.ptp([r["straight_exit"] for r in summary])<1e-5
-    assert summary[-1]["drag_error"]<3.e-4
+    check("320 intervals: shear integral against 2 theta, relative", summary[-1]["drag_error"], below=3.e-4)
+    order("Shear integral against 2 theta", [r["intervals"] for r in summary], [r["drag_error"] for r in summary])
     print(json.dumps(summary,indent=2))
     return x, flat, straight, ref, history, steps
 

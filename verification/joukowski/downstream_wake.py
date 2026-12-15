@@ -10,9 +10,9 @@ import numpy as np
 
 import _aeroflow  # noqa: F401
 from aeroflow import plotting
-from aeroflow.airfoil import polygon, run
+from aeroflow.airfoil import baseline, polygon, run
+from aeroflow.checks import check
 from transition_feedback import check_convergence
-from aeroflow.airfoil import baseline
 
 
 def surface_inlet(directory,case,report):
@@ -157,7 +157,7 @@ def check_solver(exe,root):
             err = check_path(case,report,tag=="free")
             if tag=="free":
                 print(label,"maximum unforced speed error",err)
-                assert err<.001
+                check(f"{label}: unforced wake speed error / U", err, below=.001)
             runs[tag] = flow["lift"],np.array([p["edge_speed"] for p in report["downstream"]["stations"]])
         changes.append(runs["source"][0]-runs["free"][0])
         assert max(abs(runs["source"][1]-runs["free"][1]))>.001
@@ -184,7 +184,7 @@ def check_solver(exe,root):
         assert proc.returncode==2 and reason in proc.stderr,proc.stderr
     del wake["y_over_c"]
     print("Lift response to identical forcing",changes)
-    assert abs(changes[1]-changes[0])<.001
+    check("Lift response to wake forcing, grid placement spread", changes[1]-changes[0], below=.001)
     case["wake"]["displacement"] = dict(length_over_c=.5,method="energy_shear_lag",normal_speed=velocities)
     run(exe,root,case,vertices,"transport",None)
     check_path(case,json.loads((root/"transport"/"viscous_wake.json").read_text()))

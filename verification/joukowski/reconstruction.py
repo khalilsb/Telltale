@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 import _aeroflow  # noqa: F401
 from aeroflow import plotting
 from aeroflow.airfoil import records
+from aeroflow.checks import check
 
 
 def experiment(exe, root, plots):
@@ -105,6 +106,8 @@ def check_cubic_nose(exe,root):
             for a,b in zip(surface,changed,strict=True):
                 if (float(a["x"])-trial["center"][0]-le)/case["reference"]["length"]>=.1:
                     assert a["cp"]==b["cp"]
+        for (diag,loads,_),fit in zip(runs,("tapered","cubic","constrained cubic")):
+            check(f"1° {side}, {fit} nose fit: inviscid pressure drag, exact 0", loads["drag_pressure"])
         assert runs[2][0]["cp_rms"] < runs[1][0]["cp_rms"]
         assert abs(runs[2][1]["drag_pressure"]) < abs(runs[1][1]["drag_pressure"])
 

@@ -2,6 +2,7 @@
 import argparse
 import _aeroflow  # noqa: F401
 from aeroflow import plotting
+from aeroflow.checks import check, order
 from bisect import bisect_right
 import csv
 import json
@@ -106,7 +107,9 @@ def run(exe):
         proc = subprocess.run([exe,"--endpoint-flux"],input=json.dumps([item | invalid]),
                               text=True,capture_output=True)
         assert proc.returncode!=0 and not proc.stdout
-    assert max(r["max_mass_error"] for r in summary)<1e-13
+    order("Moving endpoint: peak mean flux error", [r["panels"] for r in summary],
+          [r["max_mean_flux_error"] for r in summary])
+    check("Endpoint transfer: worst mass error", max(r["max_mass_error"] for r in summary), below=1e-13)
     for coarse,fine in zip(summary,summary[1:]):
         assert fine["max_mean_flux_error"] < 0.65*coarse["max_mean_flux_error"]
     assert summary[-1]["max_motion_error"] < 0.2*summary[0]["max_motion_error"]

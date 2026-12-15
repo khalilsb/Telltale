@@ -11,6 +11,7 @@ import numpy as np
 import _aeroflow  # noqa: F401
 from aeroflow import plotting
 from aeroflow.airfoil import baseline
+from aeroflow.checks import check
 from wake_check import check_wakes, plot_wakes
 
 SIDES = ("upper","lower")
@@ -133,6 +134,10 @@ def campaign(solve,verify,root,quick,reuse):
             change = end/full[side][-1]-1
             sampling = sampled[side,k][-1]/exact-1
             assert max(abs(sampling[2:]))<.001
+            if k==1:
+                tag = f"{n}² {p}, {side}"
+                check(f"{tag}: trailing-edge arc, relative", error[0], below=.003)
+                check(f"{tag}: trailing-edge theta, relative", error[2], below=.08)
             assert abs(error[0])<.003 and abs(error[2])<.08
             assert max(abs(change[2:]))<.001
             records.append(dict(grid=n,placement=p,stride=k,side=side,end_s_over_c=end[0],

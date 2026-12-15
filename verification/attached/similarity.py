@@ -9,6 +9,7 @@ from scipy.integrate import simpson, solve_bvp
 
 import _aeroflow  # noqa: F401
 from aeroflow import plotting
+from aeroflow.checks import check
 
 
 def similarity(m, limit):
@@ -74,12 +75,14 @@ def campaign(exe):
         lam = m*theta**2
         shape = 2.088+.0731/(lam+.14) if m<0 else 2.61-3.75*lam+5.24*lam**2
         limit = [theta,theta*shape,shape,(1+3*m)*theta+2*m*theta*shape]
-        np.testing.assert_allclose(values[-1,0],theta,rtol=1e-6)
-        np.testing.assert_allclose(values[-1],limit,rtol=1.e-3,atol=0)
+        check(f"m={m:+.2f}: theta against the continuous march, relative", values[-1,0]/theta-1, below=1e-6)
+        check(f"m={m:+.2f}: worst closure value, relative", np.max(abs(values[-1]/limit-1)), below=1.e-3)
         if m not in (0.,1.):
             assert np.all(np.diff(abs(values[:,0]-theta))<0)
         err = 100*(values[-1]/ref-1)
         print(f"m={m:+.2f}   similarity {ref.round(6)}   signed error (%) {err.round(4)}",flush=True)
+        for label,e in zip(("theta","delta*","H","cf"),err):
+            check(f"m={m:+.2f}: {label} model error against Falkner–Skan (%)", e)
         rows.append(err)
     return np.array(rows)
 
