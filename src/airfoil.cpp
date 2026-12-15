@@ -17,6 +17,7 @@ struct Section {
     std::vector<Segment> panels;
     std::size_t nose;
     double le,te;
+    double trailing_angle=0.; // between the two sides at the trailing edge
 };
 
 // Symmetric generating circle passes through zeta=1. Insert the cusp and
@@ -35,6 +36,56 @@ Section joukowski_section(const Airfoil& c) {
     }
     return s;
 }
+// `theta` runs from 0 to pi over the upper side and to 2 pi over the lower
+// side, in proportion to arc length.
+Section point_section(const std::vector<Point>& points) {
+    const std::size_t n=points.size();
+    auto at=[&](std::size_t k) { return Z(points[k%n][0],points[k%n][1]); };
+    Section s{};
+    for(const auto& p:points) if(!std::isfinite(p[0]) || !std::isfinite(p[1]))
+        throw std::invalid_argument("nonfinite airfoil point");
+    if(points[0][1]!=0.) throw std::invalid_argument("airfoil trailing edge must lie on y=0");
+    for(std::size_t k=1;k<n;++k) {
+        const double y=points[k][1];
+        if(y==0. && s.nose==0) { s.nose=k; continue; }
+        if(!(s.nose==0 ? y>0. : y<0.)) throw std::invalid_argument(
+            "airfoil points must run over the upper side, one nose point on y=0, then the lower side");
+    }
+    if(s.nose<8 || n-s.nose<8) throw std::invalid_argument("expected at least eight panels per side");
+    s.le=at(s.nose).real(); s.te=at(0).real();
+    if(!(s.te>s.le)) throw std::invalid_argument("airfoil nose must lie upstream of the trailing edge");
+    double length[2]{};
+    for(std::size_t k=0;k<n;++k) {
+        const double ds=std::abs(at(k+1)-at(k));
+        if(!(ds>0)) throw std::invalid_argument("repeated airfoil point");
+        length[k>=s.nose]+=ds;
+    }
+    double arc=0;
+    for(std::size_t k=0;k<n;++k) {
+        const bool lower=k>=s.nose;
+        if(k==s.nose) arc=0;
+        const double ds=std::abs(at(k+1)-at(k));
+        s.panels.push_back({at(k),at(k+1),pi*(lower+(arc+ds/2)/length[lower])});
+        arc+=ds;
+    }
+    s.trailing_angle=std::arg(-(s.panels.back().b-s.panels.back().a)/(s.panels.front().b-s.panels.front().a));
+    if(!(s.trailing_angle>=0. && s.trailing_angle<pi/3))
+        throw std::invalid_argument("expected a trailing-edge angle from 0 to 60 degrees");
+    return s;
+}
+
+// Decaying far-field terms Re(c_n (L/z)^n) and the net source q ln|z/L|/(2 pi).
+struct Multipoles {
+    static constexpr int order=6;
+    double length=1.,source=0.;
+    std::array<Z,order> c{};
+    double operator()(Z z) const {
+        const Z r=length/z;
+        Z sum=0.;
+        for(int n=order;n-->0;) sum=(sum+c[n])*r;
+        return sum.real()-source*std::log(std::abs(r))/tau;
+    }
+};
 struct SolidInterval { double lo{},hi{}; };
 double open_length(SolidInterval solid,double a,double b) {
     if(solid.hi>solid.lo && a<solid.lo && solid.hi<b)
@@ -280,6 +331,35 @@ double focal_velocity(const std::vector<Segment>& panels,std::size_t index,const
     return mat[1][terms]/g.h;
 }
 
+// Size of the singular flow around a wedge-shaped trailing edge, which the
+// Kutta condition sets to zero. Between two walls that meet at angle t, the
+// potential is a sum of r^(m k) cos(m k a) with k=pi/(2 pi-t), where `a` is
+// measured from the upper wall. Only m=1 has infinite speed at the edge. Fit a
+// constant and the first modes to the cells in reach. `sheet` is the potential
+// jump across the cut, upper minus lower.
+double edge_singularity(const Section& section,const Grid& g,const std::vector<double>& phi,
+                        const std::vector<SolidInterval>& columns,double sheet) {
+    constexpr int modes=6,terms=modes+1;
+    constexpr double reach=5.5;
+    const double k=pi/(tau-section.trailing_angle);
+    const double wall=std::arg(section.panels.front().b-section.panels.front().a);
+    double mat[terms][terms+1]{};
+    for(int j=0;j<g.ny;++j) for(int i=0;i<g.nx;++i) {
+        const Z z=(g.centre(i,j)-section.te)/g.h;
+        const double r=std::abs(z);
+        if(r>=reach || (g.centre(i,j).imag()>columns[i].lo && g.centre(i,j).imag()<columns[i].hi)) continue;
+        double basis[terms]{1.};
+        for(int m=1;m<=modes;++m) basis[m]=std::pow(r,m*k)*std::cos(m*k*(wall-std::arg(z)));
+        const double weight=smoothstep(reach-r)/(1.+r*r),value=phi[j*g.nx+i]+(z.imag()<0 ? sheet : 0.);
+        for(int a=0;a<terms;++a) {
+            for(int b=0;b<terms;++b) mat[a][b]+=weight*basis[a]*basis[b];
+            mat[a][terms]+=weight*basis[a]*value;
+        }
+    }
+    eliminate(mat,terms);
+    return mat[1][terms]/g.h;
+}
+
 // Interpolate tangential velocity to the horizontal seam. Use the transpose
 // weights to distribute a line source to the two adjacent volume rows.
 double upper_weight(const Grid& g) {
@@ -498,13 +578,18 @@ void apply_wall_flux(const Airfoil& c,const Grid& g,const std::vector<Segment>& 
 
 LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilField* field) {
     if(c.nx<16 || c.ny<16 || 1LL*c.nx*(c.ny+1LL)>2000000 ||
-       !(c.scale>0 && c.offset>0 && c.offset<=0.3 && c.speed>0 && c.density>0 &&
+       !((!c.points.empty() || (c.scale>0 && c.offset>0 && c.offset<=0.3)) && c.speed>0 && c.density>0 &&
          c.area>0 && c.length>0 && c.residual_tol>0 && c.balance_tol>0) ||
-       c.panels<32 || c.panels>16384 || c.panels%2 || std::abs(c.wake_angle)>pi/3 ||
+       c.panels<32 || c.panels>16384 || (c.points.empty() ? c.panels%2!=0 : c.points.size()!=std::size_t(c.panels)) || std::abs(c.wake_angle)>pi/3 ||
        c.max_iterations<1) throw std::invalid_argument("unsupported Joukowski case parameters");
     Grid g=grid(c);
     const int nx=g.nx,ny=g.ny,size=nx*ny;
-    const Section section=joukowski_section(c);
+    const bool mapped=c.points.empty();
+    if(!mapped && (c.analytic_farfield || check_reconstruction))
+        throw std::invalid_argument("an airfoil given by points has no exact flow");
+    if(!mapped && !(c.wall_normal_speed.empty() && c.wake_normal_speed.empty()))
+        throw std::invalid_argument("displacement needs a Joukowski airfoil for now");
+    const Section section=mapped ? joukowski_section(c) : point_section(c.points);
     const auto& panels=section.panels;
     const double te=section.te,le=section.le;
     for(const auto& panel:panels) {
@@ -521,6 +606,8 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
     std::vector<double> bc0(size),bc1(size),jump(size),phi(size),unit(size);
     std::vector<int> gauge(size);
     std::vector<std::array<int,2>> link_jumps(size); // west -> cell, south -> cell
+    struct OuterFace { int cell; double weight; Z point; };
+    std::vector<OuterFace> outer;
     for(int j=0;j<ny;++j) for(int i=0;i<nx;++i) {
         int k=j*nx+i;
         Z z=g.centre(i,j);
@@ -540,6 +627,7 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
         };
         auto bc=[&](Z face,double weight){
             auto value=potential_basis(face,c,c.analytic_farfield);
+            if(c.free_air) outer.push_back({k,weight,face});
             rows[k].boundary+=weight; rows[k].diag+=weight;
             bc0[k]+=weight*value[0];
             // Continue boundary data to the adjacent cell's local trace.
@@ -563,18 +651,39 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
     const bool aligned=!c.wake_y.empty();
     if(aligned) path.deposit(c,te,g,rows,out);
     else out.viscous_wake_flux=apply_wake_flux(c,te,g,rows,normal_jump);
-    auto base=detail::solve_graph(rows,nx,phi,bc0,c.density,out.wall_flux+out.viscous_wake_flux,
-                                  c.residual_tol/4,c.balance_tol/4,c.max_iterations);
+    Multipoles far;
+    far.length=te-le;
+    auto set_far=[&](const Multipoles& next) {
+        for(const auto& f:outer) {
+            const double change=f.weight*(next(f.point)-far(f.point));
+            bc0[f.cell]+=change; rows[f.cell].rhs+=change;
+        }
+        far=next;
+    };
+    if(c.free_air) {
+        Multipoles start=far;
+        start.source=-(out.wall_flux+out.viscous_wake_flux)/c.density;
+        // The outer faces already hold the uniform flow. A zero source adds nothing.
+        set_far(start);
+    }
+    auto solve_base=[&](std::vector<double>& field) {
+        return detail::solve_graph(rows,nx,field,bc0,c.density,out.wall_flux+out.viscous_wake_flux,
+                                   c.residual_tol/4,c.balance_tol/4,c.max_iterations);
+    };
+    auto base=solve_base(phi);
+    const auto base_rows=c.free_air ? rows : std::vector<detail::Row>{};
     for(int k=0;k<size;++k) rows[k].rhs=bc1[k]+jump[k];
     double circulation_scale=c.speed*(te-le);
     auto vortex=detail::solve_graph(rows,nx,unit,bc1,c.density,0,c.residual_tol/(4*circulation_scale),
                                     c.balance_tol/(4*circulation_scale),c.max_iterations);
     for(int k=0;k<size;++k) unit[k]-=gauge[k]; // horizontal trace for sampling
 
-    // For a cusped symmetric section, a non-Kutta solution has v ~ A/sqrt(s)
-    // just downstream. Extrapolate sqrt(s)*v to s=0, eliminating its linear term.
+    // Behind a symmetric cusp a non-Kutta solution has v ~ A/sqrt(s). Extrapolate
+    // sqrt(s)*v to s=0, eliminating its linear term.
+    out.trailing_angle=section.trailing_angle;
     int i=int(std::upper_bound(g.x.begin(),g.x.end(),te)-g.x.begin());
     auto kutta=[&](const std::vector<double>& field,double sheet,bool forced) {
+        if(!mapped) return edge_singularity(section,g,field,columns,sheet);
         auto sample=[&](int col) {
             int north=g.seam*nx+col;
             const double slope=(field[north]-field[north-nx]-sheet)/
@@ -591,6 +700,61 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
     const double response=kutta(unit,1,false);
     if(std::abs(response)<1e-12) throw std::domain_error("singular Kutta response");
     out.circulation=-kutta(phi,0,true)/response;
+    if(c.free_air) {
+        // Green's identity with the harmonic function (z/L)^n picks the decaying
+        // term c_n on any contour around the body and wake. Update the outer
+        // boundary with it until both agree.
+        auto measure=[&] {
+            constexpr int margin=2;
+            Multipoles next=far;
+            next.c.fill(0.);
+            auto trace=[&](int col,int j) {
+                const int k=j*nx+col;
+                const Z z=g.centre(col,j);
+                const auto free=potential_basis(z,c,false);
+                return phi[k]+out.circulation*unit[k]-free[0]-out.circulation*free[1];
+            };
+            auto link=[&](int ic,int jc,int io,int jo,double weight) {
+                const double in=trace(ic,jc),ex=trace(io,jo);
+                const Z zi=g.centre(ic,jc)/far.length,zo=g.centre(io,jo)/far.length;
+                Z pi_n=1.,po_n=1.;
+                for(int n=1;n<=Multipoles::order;++n) {
+                    pi_n*=zi; po_n*=zo;
+                    next.c[n-1]+=weight*(in*po_n-ex*pi_n)/(tau*n);
+                }
+            };
+            for(int j=margin;j<ny-margin;++j) {
+                const double dy=g.y[j+1]-g.y[j],dx=g.x[1]-g.x[0];
+                link(margin,j,margin-1,j,dy/dx);
+                link(nx-1-margin,j,nx-margin,j,dy/dx);
+            }
+            for(int col=margin;col<nx-margin;++col) {
+                const double dx=g.x[col+1]-g.x[col];
+                link(col,margin,col,margin-1,dx/(g.centre(col,margin).imag()-g.centre(col,margin-1).imag()));
+                link(col,ny-1-margin,col,ny-margin,
+                     dx/(g.centre(col,ny-margin).imag()-g.centre(col,ny-1-margin).imag()));
+            }
+            return next;
+        };
+        rows=base_rows;
+        // Each update shrinks the change about tenfold, down to the noise left by
+        // the linear solver's tolerance. Stop there, or once it is negligible.
+        double previous=INFINITY;
+        for(bool settled=false;!settled;) {
+            if(++out.farfield_updates>40) throw std::domain_error("far field did not settle");
+            const Multipoles next=measure();
+            double change=0;
+            for(const auto& f:outer) change=std::max(change,std::abs(next(f.point)-far(f.point)));
+            settled=change<=1e-8*circulation_scale || (change<=1e-6*circulation_scale && change>.5*previous);
+            previous=change;
+            out.farfield_change=change;
+            set_far(next);
+            const auto step=solve_base(phi);
+            const int before=base.iterations;
+            base=step; base.iterations+=before;
+            out.circulation=-kutta(phi,0,true)/response;
+        }
+    }
     for(int k=0;k<size;++k) phi[k]+=out.circulation*unit[k];
     if(aligned) path.sample(c,g,phi,out);
     else sample_wake(c,te,g,phi,normal_jump,out);
@@ -608,9 +772,9 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
         field->cells.assign(size,FieldCell{});
         // Recover gradients from the same open links and branch jumps as
         // the circulation integral. A covered face contributes no sample.
-        auto far=[&](Z face) {
+        auto outside=[&](Z face) {
             auto basis=potential_basis(face,c,c.analytic_farfield);
-            return basis[0]+out.circulation*basis[1];
+            return basis[0]+out.circulation*basis[1]+(c.free_air ? far(face) : 0.);
         };
         const double w=upper_weight(g);
         for(int j=0;j<ny;++j) for(int col=0;col<nx;++col) {
@@ -629,12 +793,12 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
             if(!cell.active) continue;
             cell.potential=phi[k];
             if(!cell.fluid_center || west+east==0 || south+north==0) continue;
-            const double uw=col ? increment(k,0)/dx : (phi[k]-far({g.x[0],z.imag()}))/(.5*dx);
-            const double ue=col+1<nx ? increment(k+1,0)/dx : (far({g.x[nx],z.imag()})-phi[k])/(.5*dx);
+            const double uw=col ? increment(k,0)/dx : (phi[k]-outside({g.x[0],z.imag()}))/(.5*dx);
+            const double ue=col+1<nx ? increment(k+1,0)/dx : (outside({g.x[nx],z.imag()})-phi[k])/(.5*dx);
             double vs=j ? increment(k,1)/(z.imag()-g.centre(col,j-1).imag())
-                        : (phi[k]-far({z.real(),g.y[0]}))/(.5*dy);
+                        : (phi[k]-outside({z.real(),g.y[0]}))/(.5*dy);
             double vn=j+1<ny ? increment(k+nx,1)/(g.centre(col,j+1).imag()-z.imag())
-                             : (far({z.real(),g.y[ny]})-phi[k])/(.5*dy);
+                             : (outside({z.real(),g.y[ny]})-phi[k])/(.5*dy);
             // The seam secant straddles the wake source. Recover its two
             // one-sided normal velocities before averaging to each center.
             if(j==g.seam) vs+=w*normal_jump[col];
@@ -664,7 +828,7 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
                   out.residual<=c.residual_tol &&
                   out.kutta_residual<=1e-10*c.speed*std::sqrt(te-le) &&
                   out.wake_jump_residual<=1e-10*circulation_scale;
-    out.exact_circulation=2*tau*c.speed*c.scale*(1+c.offset)*std::sin(c.alpha);
+    out.exact_circulation=mapped ? 2*tau*c.speed*c.scale*(1+c.offset)*std::sin(c.alpha) : std::nan("");
     std::vector<double> exact_phi;
     if(check_reconstruction) {
         exact_phi.resize(size);
@@ -712,10 +876,13 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
             out.reconstruction.push_back({fit_cp(phi,0.,c.wall_normal_speed),fit_cp(exact_phi,0.,{}),
                                           fit_cp(exact_phi,curvature,{})});
         }
-        Z w=std::polar(1+c.offset,panel.theta), zeta=w-c.offset;
-        Z derivative=c.speed*(std::polar(1.,-c.alpha)-std::polar(1.,c.alpha)*
-                     std::pow(1+c.offset,2)/(w*w))+Z(0,out.exact_circulation)/(tau*c.scale*w);
-        double exact_cp=1-std::norm(derivative/(1.-1./(zeta*zeta)))/(c.speed*c.speed);
+        double exact_cp=std::nan("");
+        if(mapped) {
+            Z w=std::polar(1+c.offset,panel.theta), zeta=w-c.offset;
+            Z derivative=c.speed*(std::polar(1.,-c.alpha)-std::polar(1.,c.alpha)*
+                         std::pow(1+c.offset,2)/(w*w))+Z(0,out.exact_circulation)/(tau*c.scale*w);
+            exact_cp=1-std::norm(derivative/(1.-1./(zeta*zeta)))/(c.speed*c.speed);
+        }
         double dfx=-cp*edge.imag()/c.area,dfy=cp*edge.real()/c.area;
         fx+=dfx; fy+=dfy;
         double x=mid.real()+c.center[0],y=mid.imag()+c.center[1];

@@ -27,7 +27,9 @@ RULES = """
 ## Rules between fields
 
 - An airfoil case needs `wake`. A cylinder case must not have one.
-- `solver.wall_velocity_fit`, `boundary_layer` and `wall_normal_speed` apply to the airfoil only.
+- `solver.wall_velocity_fit` and `boundary_layer` apply to airfoils only.
+- `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil for now.
+- An airfoil given by points has no exact flow, so `domain.farfield` cannot be `analytic`.
 - `boundary_layer.trip_s_over_c` is required for `one_way_fixed_trip` and not allowed for
   `one_way_thwaites`. The same goes for the optional turbulent settings.
 - `wake.displacement` needs a `one_way_fixed_trip` boundary layer.
@@ -37,7 +39,8 @@ RULES = """
   `surface_match` also needs it on the surface.
 """
 TITLES = {"": "Top level", "geometry:analytic_cylinder": "geometry, cylinder",
-          "geometry:symmetric_joukowski": "geometry, Joukowski airfoil"}
+          "geometry:symmetric_joukowski": "geometry, Joukowski airfoil",
+          "geometry:airfoil_points": "geometry, airfoil from points"}
 
 
 def resolve(node, schema):
@@ -50,17 +53,19 @@ def resolve(node, schema):
     return {**target, **{k: v for k, v in node.items() if k != "$ref"}}
 
 
-def describe_type(node):
+def describe_type(node, schema):
     """The kind of value and its limits, in words."""
+    node = resolve(node, schema)
     if "const" in node:
         return f"`{json.dumps(node['const'])}`"
     if "enum" in node:
         return ", ".join(f"`{json.dumps(v)}`" for v in node["enum"])
     if node["type"] == "array":
         if "prefixItems" in node:
-            inner = describe_type(node["prefixItems"][0])
+            inner = describe_type(node["prefixItems"][0], schema)
             return f"{len(node['prefixItems'])} values, each {inner}"
-        text = f"list of {describe_type(node['items'])}s"
+        items = resolve(node["items"], schema)
+        text = "list of (x, y) pairs" if "prefixItems" in items else f"list of {describe_type(items, schema)}s"
         low, high = node.get("minItems"), node.get("maxItems")
         return text+(f", {low} to {high} long" if high else f", at least {low}" if low else "")
     limits = [f"{word} {node[key]:g}" for key, word in
@@ -88,7 +93,7 @@ def sections(node, schema, path=""):
             text = child.get("description", "Selects the shape." if name == "kind" else None)
             if text is None:
                 raise ValueError(f"{place} has no description in {SCHEMA.name}")
-            rows.append((f"`{name}`{optional}", describe_type(child), text))
+            rows.append((f"`{name}`{optional}", describe_type(child, schema), text))
     yield TITLES.get(path, f"`{path}`"), rows
     for child, place in nested:
         yield from sections(child, schema, place)

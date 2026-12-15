@@ -5,7 +5,7 @@
 namespace aero {
 enum class WallFit { original, tapered, tapered_shared_nose, cubic_nose, constrained_cubic_nose, focal_nose };
 struct Airfoil : EmbeddedCase {
-    double scale, offset;
+    double scale, offset; // symmetric Joukowski map, unused when `points` is given
     int panels;
     double wake_angle;
     WallFit wall_fit{WallFit::focal_nose};
@@ -13,6 +13,11 @@ struct Airfoil : EmbeddedCase {
     double viscous_wake_length{};
     std::vector<double> wake_normal_speed; // sum over both sides per uniform interval
     std::vector<double> wake_y; // optional endpoint heights relative to the cusp
+    // Optional wall vertices relative to `center`, from the trailing edge over
+    // the upper side to the nose and back below. The trailing edge is not
+    // repeated. Only it and the nose lie on y=0. No exact reference exists.
+    std::vector<Point> points;
+    bool free_air{}; // fit the far-field multipoles to the solution
 };
 struct AirfoilStation {
     Point position;
@@ -53,6 +58,9 @@ struct LiftingResult {
     double lift{}, drag{}, moment{}, cp_rms{};
     double contour_circulation{}, wake_jump_residual{};
     double wall_flux{}, farfield_flux{}, viscous_wake_flux{};
+    int farfield_updates{};
+    double farfield_change{}; // last change of the free-air boundary potential
+    double trailing_angle{};
     std::vector<double> wake_edge_speed;
     std::vector<WakeStation> wake_stations;
     std::vector<WakeDeposit> wake_deposits;
