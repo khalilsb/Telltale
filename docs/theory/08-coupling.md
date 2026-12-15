@@ -190,8 +190,8 @@ difference between surface and wake drag, so these settings do not explain it.
 
 The runs above are all at 1°. Here, the same coupled model runs from 0° to 5° in 1° steps, on
 both grid positions at 320². It uses the square-root nose fit, transported shear on the body and
-in the wake, and a wake that follows the local flow. At 5° a straight wake would sit 0.04 chords
-from the real one.
+in the wake, and a wake that follows the local flow. At 5° that wake rises 0.018 chords over its
+0.5 chords of length, about two cells at 320².
 
 With the trip 5% of the chord from stagnation, every run converges:
 

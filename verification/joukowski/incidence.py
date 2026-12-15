@@ -2,7 +2,7 @@
 
 Every run uses the published coupling settings (focal nose fit, transported
 surface and wake shear, 32 wake intervals) and lets the wake follow the local
-flow, because at 5° a straight wake would sit 0.04 chords off the real one.
+flow. At 5° that wake rises 0.018 chords over its 0.5 chords of length.
 Each run either meets the raw stopping criteria or stops with a message that
 names the reason and, for a boundary-layer failure, the side and the place.
 """
