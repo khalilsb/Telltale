@@ -4,7 +4,7 @@
 
 namespace aero {
 enum class WallFit { original, tapered, tapered_shared_nose, cubic_nose, constrained_cubic_nose, focal_nose };
-struct Joukowski : EmbeddedCase {
+struct Airfoil : EmbeddedCase {
     double scale, offset;
     int panels;
     double wake_angle;
@@ -62,6 +62,6 @@ struct LiftingResult {
     std::array<std::vector<NoseSample>,2> nose_samples; // upper, lower
     std::vector<std::vector<NoseSample>> leading_samples; // panel-indexed, diagnostic only
 };
-LiftingResult solve_joukowski(const Joukowski& c, bool check_reconstruction=false,
+LiftingResult solve_airfoil(const Airfoil& c, bool check_reconstruction=false,
                               AirfoilField* field=nullptr);
 }

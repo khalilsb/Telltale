@@ -1,5 +1,5 @@
 #include "aero/cylinder.hpp"
-#include "aero/joukowski.hpp"
+#include "aero/airfoil.hpp"
 #include "aero/laminar.hpp"
 #include "aero/fixed_trip.hpp"
 #include "wake_io.hpp"
@@ -132,7 +132,7 @@ void write_field(const fs::path& out,const aero::AirfoilField& field,const aero:
 }
 int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out,bool check,bool export_field) {
     const auto& g=j.at("geometry");
-    aero::Joukowski c{base,g.at("map_scale"),g.at("circle_offset"),g.at("panels"),
+    aero::Airfoil c{base,g.at("map_scale"),g.at("circle_offset"),g.at("panels"),
         j.at("wake").at("angle_deg").get<double>()*std::numbers::pi/180};
     const auto fit_name=j.at("solver").value("wall_velocity_fit",std::string("focal_nose"));
     const std::map<std::string,aero::WallFit> fits{
@@ -211,7 +211,7 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
         }
     }
     aero::AirfoilField field;
-    auto res=aero::solve_joukowski(c,check,export_field ? &field : nullptr);
+    auto res=aero::solve_airfoil(c,check,export_field ? &field : nullptr);
     if(!fs::create_directories(out)) throw std::runtime_error("output directory already exists");
     std::ofstream surface(out/"surface.csv");
     surface.exceptions(std::ios::badbit|std::ios::failbit);

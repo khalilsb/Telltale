@@ -104,6 +104,6 @@ jump. The two must agree to $10^{-10}$ of the reference circulation $U_\infty c$
 
 | Part | Location |
 |---|---|
-| Exact flow | `src/joukowski.cpp` (`potential_basis`), `verification/joukowski/focal_nose.py` (`Airfoil`) |
-| Jump bookkeeping and Kutta condition | `src/joukowski.cpp` (`branch_offset`, `solve_joukowski`) |
+| Exact flow | `src/airfoil.cpp` (`potential_basis`), `verification/joukowski/focal_nose.py` (`Airfoil`) |
+| Jump bookkeeping and Kutta condition | `src/airfoil.cpp` (`branch_offset`, `solve_airfoil`) |
 | Refinement, cut rotation, symmetry, domain size | `verification/joukowski/sweep.py` |

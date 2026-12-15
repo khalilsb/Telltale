@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(Telltale LANGUAGES CXX)
 add_library(aeroflow src/potential.cpp src/transpiration.cpp src/cut_graph.cpp
-  src/cylinder.cpp src/joukowski.cpp src/laminar.cpp src/fixed_trip.cpp src/viscous_wake.cpp
+  src/cylinder.cpp src/airfoil.cpp src/laminar.cpp src/fixed_trip.cpp src/viscous_wake.cpp
   src/wake_transport.cpp)
 target_compile_features(aeroflow PUBLIC cxx_std_20)
 target_include_directories(aeroflow PUBLIC include)

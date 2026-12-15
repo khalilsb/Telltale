@@ -1,4 +1,4 @@
-#include "aero/joukowski.hpp"
+#include "aero/airfoil.hpp"
 #include "cut_graph.hpp"
 #include <algorithm>
 #include <cmath>
@@ -11,12 +11,29 @@ namespace {
 using Z = std::complex<double>;
 constexpr double pi=std::numbers::pi, tau=2*pi;
 struct Segment { Z a,b; double theta; };
+// Closed wall polygon from the trailing edge over the upper side to the nose
+// and back below. The chord line is y=0. `nose` is the first lower panel.
+struct Section {
+    std::vector<Segment> panels;
+    std::size_t nose;
+    double le,te;
+};
 
 // Symmetric generating circle passes through zeta=1. Insert the cusp and
 // leading edge exactly so both sides share tagged endpoints.
-Z mapped_point(double theta, const Joukowski& c) {
+Z mapped_point(double theta, const Airfoil& c) {
     Z zeta=(1+c.offset)*std::polar(1.,theta)-c.offset;
     return c.scale*(zeta+1./zeta);
+}
+Section joukowski_section(const Airfoil& c) {
+    Section s{{},std::size_t(c.panels/2),mapped_point(pi,c).real(),2*c.scale};
+    Z a(s.te,0);
+    for(int k=1;k<=c.panels;++k) {
+        Z b=mapped_point(tau*k/c.panels,c);
+        if(k==c.panels || 2*k==c.panels) b.imag(0.);
+        s.panels.push_back({a,b,tau*(k-0.5)/c.panels}); a=b;
+    }
+    return s;
 }
 struct SolidInterval { double lo{},hi{}; };
 double open_length(SolidInterval solid,double a,double b) {
@@ -38,7 +55,7 @@ SolidInterval intersect_line(const std::vector<Segment>& panels,double line,bool
     return {std::min(crossings[0],crossings[1]),std::max(crossings[0],crossings[1])};
 }
 // Potential basis for the remote boundary and the optional exact-field replay.
-std::array<double,2> potential_basis(Z z,const Joukowski& c,bool analytic) {
+std::array<double,2> potential_basis(Z z,const Airfoil& c,bool analytic) {
     Z q=z/(2*c.scale), root=std::sqrt(q*q-1.);
     Z w1=q+root+c.offset,w2=q-root+c.offset;
     Z w=std::abs(w1)>std::abs(w2)?w1:w2;
@@ -65,7 +82,7 @@ struct Grid {
     double h;
     Z centre(int i,int j) const {return {(x[i]+x[i+1])/2,(y[j]+y[j+1])/2};}
 };
-Grid grid(const Joukowski& c) {
+Grid grid(const Airfoil& c) {
     Grid g{};
     for(int d=0;d<2;++d) {
         auto& faces=d?g.y:g.x;
@@ -198,8 +215,9 @@ double surface_velocity(const Segment& panel,const Grid& g,const std::vector<dou
 // Focus of the parabola that matches the nose vertex, tangent and curvature.
 // The flow continued into the body has a square-root branch point near here.
 struct NoseFocus { Z point,axis; };
-NoseFocus nose_focus(const std::vector<Segment>& panels) {
-    const auto half=panels.size()/2;
+NoseFocus nose_focus(const Section& section) {
+    const auto& panels=section.panels;
+    const auto half=section.nose;
     const Z nose=panels[half].a,a=panels[half-1].a-nose,b=panels[half].b-nose;
     // Centre of the circle through the nose vertex and its two neighbours.
     const Z centre=(std::norm(a)*b-std::norm(b)*a)/(std::conj(a)*b-a*std::conj(b));
@@ -269,10 +287,10 @@ double upper_weight(const Grid& g) {
     return -a/(b-a);
 }
 
-double apply_wake_flux(const Joukowski& c,const Grid& g,std::vector<detail::Row>& rows,
+double apply_wake_flux(const Airfoil& c,double te,const Grid& g,std::vector<detail::Row>& rows,
                        std::vector<double>& normal_jump) {
     if (c.wake_normal_speed.empty() && c.viscous_wake_length==0) return 0;
-    const double te=2*c.scale, w=upper_weight(g);
+    const double w=upper_weight(g);
     if (c.wake_normal_speed.empty() || !(c.viscous_wake_length>0 &&
         te+c.viscous_wake_length<=g.x[g.nx-1]))
         throw std::invalid_argument("viscous wake must end inside the sampling grid");
@@ -302,7 +320,7 @@ double apply_wake_flux(const Joukowski& c,const Grid& g,std::vector<detail::Row>
     return total;
 }
 
-void sample_wake(const Joukowski& c,const Grid& g,const std::vector<double>& phi,
+void sample_wake(const Airfoil& c,double te,const Grid& g,const std::vector<double>& phi,
                  const std::vector<double>& normal_jump,LiftingResult& out) {
     if (c.wake_normal_speed.empty()) return;
     const double ds=c.viscous_wake_length/c.wake_normal_speed.size(), w=upper_weight(g);
@@ -319,7 +337,7 @@ void sample_wake(const Joukowski& c,const Grid& g,const std::vector<double>& phi
                -shift*(normal_jump[i]-normal_jump[i-1])/(g.centre(i,0).real()-g.centre(i-1,0).real());
     };
     for (std::size_t k=1;k<=c.wake_normal_speed.size();++k) {
-        const double x=2*c.scale+std::min(k*ds,c.viscous_wake_length);
+        const double x=te+std::min(k*ds,c.viscous_wake_length);
         const int i=int(std::lower_bound(g.x.begin(),g.x.end(),x)-g.x.begin());
         out.wake_edge_speed.push_back(std::lerp(face(i-1),face(i),(x-g.x[i-1])/(g.x[i]-g.x[i-1])));
     }
@@ -340,8 +358,8 @@ struct WakeLine {
         return int(it-centers.begin());
     }
 
-    void deposit(const Joukowski& c,const Grid& g,std::vector<detail::Row>& rows,LiftingResult& out) {
-        const double te=2*c.scale, dx=g.x[1]-g.x[0];
+    void deposit(const Airfoil& c,double te,const Grid& g,std::vector<detail::Row>& rows,LiftingResult& out) {
+        const double dx=g.x[1]-g.x[0];
         if(c.wake_y.size()!=c.wake_normal_speed.size() || !(c.viscous_wake_length>0))
             throw std::invalid_argument("invalid wake path dimensions");
         const double ds=c.viscous_wake_length/c.wake_y.size();
@@ -397,7 +415,7 @@ struct WakeLine {
         return value;
     }
 
-    void sample(const Joukowski& c,const Grid& g,const std::vector<double>& phi,LiftingResult& out) const {
+    void sample(const Airfoil& c,const Grid& g,const std::vector<double>& phi,LiftingResult& out) const {
         const double ds=c.viscous_wake_length/c.wake_y.size(),dx=g.x[1]-g.x[0];
         // Remove the circulation step and the local piecewise-linear kink
         // J |y-y_source|/2 before interpolation. Its two normal slopes
@@ -443,12 +461,12 @@ struct WakeLine {
     }
 };
 
-void apply_wall_flux(const Joukowski& c,const Grid& g,const std::vector<Segment>& panels,
+void apply_wall_flux(const Airfoil& c,const Grid& g,const std::vector<Segment>& panels,
                      std::vector<detail::Row>& rows,LiftingResult& result) {
     if(c.wall_normal_speed.empty()) return;
     if(c.wall_normal_speed.size()!=panels.size())
         throw std::invalid_argument("one wall-normal speed per airfoil panel is required");
-    for(int p=0;p<c.panels;++p) {
+    for(int p=0;p<int(panels.size());++p) {
         double speed=c.wall_normal_speed[p];
         if(!std::isfinite(speed)) throw std::invalid_argument("nonfinite wall-normal speed");
         const auto& panel=panels[p];
@@ -478,7 +496,7 @@ void apply_wall_flux(const Joukowski& c,const Grid& g,const std::vector<Segment>
 }
 }
 
-LiftingResult solve_joukowski(const Joukowski& c,bool check_reconstruction,AirfoilField* field) {
+LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilField* field) {
     if(c.nx<16 || c.ny<16 || 1LL*c.nx*(c.ny+1LL)>2000000 ||
        !(c.scale>0 && c.offset>0 && c.offset<=0.3 && c.speed>0 && c.density>0 &&
          c.area>0 && c.length>0 && c.residual_tol>0 && c.balance_tol>0) ||
@@ -486,17 +504,14 @@ LiftingResult solve_joukowski(const Joukowski& c,bool check_reconstruction,Airfo
        c.max_iterations<1) throw std::invalid_argument("unsupported Joukowski case parameters");
     Grid g=grid(c);
     const int nx=g.nx,ny=g.ny,size=nx*ny;
-    const double te=2*c.scale;
-    const double le=mapped_point(pi,c).real();
-    std::vector<Segment> panels;
-    Z a(te,0);
-    for(int k=1;k<=c.panels;++k) {
-        Z b=mapped_point(tau*k/c.panels,c);
-        if(k==c.panels || 2*k==c.panels) b.imag(0.);
+    const Section section=joukowski_section(c);
+    const auto& panels=section.panels;
+    const double te=section.te,le=section.le;
+    for(const auto& panel:panels) {
+        const Z b=panel.b;
         if(b.real()-g.x.front()<5*g.h || g.x.back()-b.real()<5*g.h ||
            b.imag()-g.y.front()<5*g.h || g.y.back()-b.imag()<5*g.h)
             throw std::invalid_argument("insufficient clearance around airfoil");
-        panels.push_back({a,b,tau*(k-0.5)/c.panels}); a=b;
     }
     std::vector<SolidInterval> xs(nx+1),ys(ny+1),columns(nx);
     for(int i=0;i<=nx;++i) xs[i]=intersect_line(panels,g.x[i],true);
@@ -546,8 +561,8 @@ LiftingResult solve_joukowski(const Joukowski& c,bool check_reconstruction,Airfo
     std::vector<double> normal_jump(nx);
     WakeLine path;
     const bool aligned=!c.wake_y.empty();
-    if(aligned) path.deposit(c,g,rows,out);
-    else out.viscous_wake_flux=apply_wake_flux(c,g,rows,normal_jump);
+    if(aligned) path.deposit(c,te,g,rows,out);
+    else out.viscous_wake_flux=apply_wake_flux(c,te,g,rows,normal_jump);
     auto base=detail::solve_graph(rows,nx,phi,bc0,c.density,out.wall_flux+out.viscous_wake_flux,
                                   c.residual_tol/4,c.balance_tol/4,c.max_iterations);
     for(int k=0;k<size;++k) rows[k].rhs=bc1[k]+jump[k];
@@ -578,7 +593,7 @@ LiftingResult solve_joukowski(const Joukowski& c,bool check_reconstruction,Airfo
     out.circulation=-kutta(phi,0,true)/response;
     for(int k=0;k<size;++k) phi[k]+=out.circulation*unit[k];
     if(aligned) path.sample(c,g,phi,out);
-    else sample_wake(c,g,phi,normal_jump,out);
+    else sample_wake(c,te,g,phi,normal_jump,out);
     // Integrate the numerical velocity on a closed Cartesian contour. Recover
     // the oriented velocity increment from the actual jump on each stored link.
     auto increment=[&](int k,int axis) {
@@ -662,7 +677,7 @@ LiftingResult solve_joukowski(const Joukowski& c,bool check_reconstruction,Airfo
         }
     }
     const bool focal=c.wall_fit==WallFit::focal_nose;
-    const NoseFocus focus=focal ? nose_focus(panels) : NoseFocus{};
+    const NoseFocus focus=focal ? nose_focus(section) : NoseFocus{};
     // `speeds` is empty for the exact field, whose wall is impermeable.
     auto wall_speed=[&](std::size_t index,const std::vector<double>& field,double kappa,
                         const std::vector<double>& speeds,std::vector<NoseSample>* trace=nullptr) {
@@ -680,7 +695,7 @@ LiftingResult solve_joukowski(const Joukowski& c,bool check_reconstruction,Airfo
         Z mid=(panel.a+panel.b)/2., edge=panel.b-panel.a;
         double curvature=wall_curvature(panels,index);
         std::vector<NoseSample>* trace=nullptr;
-        const auto half=panels.size()/2;
+        const auto half=section.nose;
         if(check_reconstruction && (mid.real()-le<.1*(te-le) || index==half-1 || index==half))
             trace=&out.leading_samples[index];
         const double un=c.wall_normal_speed.empty()?0.:c.wall_normal_speed[index];
