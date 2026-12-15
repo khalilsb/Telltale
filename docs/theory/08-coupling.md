@@ -184,6 +184,46 @@ These are the larger of the two fits. With the square-root fit, every change mov
 less than $10^{-6}$, about 0.01% of its value. That is at least 250 times smaller than the remaining
 difference between surface and wake drag, so these settings do not explain it.
 
+## From 0° to 5°
+
+![Lift loss, drag and updates from 0° to 5°](../figures/incidence.png)
+
+The runs above are all at 1°. Here, the same coupled model runs from 0° to 5° in 1° steps, on
+both grid positions at 320². It uses the square-root nose fit, transported shear on the body and
+in the wake, and a wake that follows the local flow. At 5° that wake rises 0.018 chords over its
+0.5 chords of length, about two cells at 320².
+
+With the trip 5% of the chord from stagnation, every run converges:
+
+| Incidence | Lift lost to the layer | Wake drag at $0.25c$, × 10⁴ | Updates, centered / shifted |
+|---:|---:|---:|---:|
+| 0° | — | 82.5 | 8 / 18 |
+| 1° | 1.8% | 82.8 | 10 / 19 |
+| 2° | 1.9% | 83.8 | 11 / 19 |
+| 3° | 1.9% | 85.4 | 11 / 20 |
+| 4° | 2.0% | 87.7 | 11 / 21 |
+| 5° | 2.1% | 90.8 | 12 / 30 |
+
+The two grid positions agree on wake drag to within 0.004% at every angle. Their lift differs by
+at most $1.7\times10^{-4}$, at 0°. Most of that is already in the inviscid solution on the shifted
+grid, which gives $-2.8\times10^{-4}$ at 0°. The displacement of the layer takes about 2% off the
+inviscid lift. The loss grows slowly with incidence, as the upper layer thickens.
+
+With the trip at 10%, the runs from 0° to 4° converge, with drag about 5% lower than with the
+5% trip. At 5° the one-way solve already stops, with:
+
+```text
+upper side, 0.157 chords from stagnation: laminar separation during transition
+```
+
+The laminar layer between the trip and the end of transition cannot hold the pressure rise there.
+Coupling cannot help when the first solve has failed, so the run stops before any update and says
+where. Moving the trip forward is the fix, as the 5% runs show.
+
+At 1° and the 10% trip, these runs repeat the drag-balance runs above with the wake following the
+flow. Lift changes by $3\times10^{-5}$ and wake drag by $10^{-8}$, as the
+[aligned-wake study](../../verification/joukowski/README.md#streamline-aligned-viscous-wake) found.
+
 ## Code and checks
 
 | Part | Location |
@@ -191,7 +231,8 @@ difference between surface and wake drag, so these settings do not explain it.
 | Conservative transfer, smoothing | `src/transpiration.cpp`, `python/aeroflow/coupling.py` |
 | Splitting the wall by cell | `python/aeroflow/wall_transfer.py` |
 | Iteration and mixing | `verification/joukowski/attached_feedback.py` |
-| Drag balance | `verification/joukowski/drag_budget.py` |
+| Drag balance | `verification/joukowski/drag_budget.py`, `verification/joukowski/drag_gap.py` |
+| Incidence sweep | `verification/joukowski/incidence.py` |
 | One-dimensional channel with a known answer | `verification/attached/channel.py` |
 
 Source for the mixing method: [Walker and Ni, Anderson acceleration for fixed-point iterations](https://epubs.siam.org/doi/10.1137/10078356X).

@@ -52,7 +52,13 @@ flowchart TD
 ## Boundary layer
 
 These appear as `failure.message`. Lift and pressure drag in the same file are still valid
-for the outer flow.
+for the outer flow. With a fixed trip, the message starts with the side and the distance from
+stagnation where the layer left the model. `failure.side` and `failure.s_over_c` hold the same two
+values. For example:
+
+```text
+upper side, 0.0895 chords from stagnation: laminar separation before or at trip
+```
 
 | Message | Meaning | What to do |
 |---|---|---|
@@ -71,8 +77,11 @@ For example, at 5° a trip at 30% chord fails with laminar separation, and a tri
 |---|---|
 | Residual levels off near the trip | Set `--transition-length 0.01`. An abrupt trip moves between panels. |
 | Residual oscillates or grows | Use `--anderson-depth 16` and `--surface-transport` |
-| `iteration_limit` | Raise `--steps`. Continue the same run into a new folder with `--replay-from OLD_FOLDER`. |
-| `layer_failure` | A layer separated during the iteration. See the table above. |
+| `no convergence in N updates` | Raise `--steps`. Continue the same run into a new folder with `--replay-from OLD_FOLDER`. The message lists the last wall, wake and lift changes, so you can see which one is still too large. |
+| `stopped …, boundary layer: …` | A layer left the model during the iteration. The rest of the message names the side and the place. See the table above. |
+| `stopped …, outer solve: …` | The outer flow failed on a coupled update. See the outer-solver table. |
+
+Each run prints one line when it ends, and `history.json` keeps the same line as `message`.
 | Surface drag far from wake drag | Use `--wall-fit focal_nose` |
 
 ## Build and tools

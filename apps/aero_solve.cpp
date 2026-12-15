@@ -11,6 +11,7 @@
 #include <iostream>
 #include <map>
 #include <numbers>
+#include <sstream>
 #include <stdexcept>
 #include <string_view>
 
@@ -336,6 +337,14 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
                 write_layer(out,layer,nu,stride);
                 result["validity_flags"].push_back("one_way_laminar_diagnostic");
             }
+        } catch(const aero::LayerFailure& e) {
+            // Name the branch and the place, so a stopped case says where to look.
+            std::ostringstream where;
+            where << e.side << " side, " << std::setprecision(3) << e.s/c.length
+                  << " chords from stagnation: " << e.what();
+            result["status"]="failed";
+            result["failure"]={{"code","boundary_layer"},{"message",where.str()},
+                               {"side",e.side},{"s_over_c",e.s/c.length}};
         } catch(const std::logic_error& e) {
             result["status"]="failed";
             result["failure"]={{"code","boundary_layer"},{"message",e.what()}};

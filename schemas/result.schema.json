@@ -24,7 +24,9 @@
       "required": ["code", "message"],
       "properties": {
         "code": { "type": "string", "minLength": 1 },
-        "message": { "type": "string", "minLength": 1 }
+        "message": { "type": "string", "minLength": 1 },
+        "side": { "description": "Boundary-layer branch that left the model", "enum": ["upper", "lower"] },
+        "s_over_c": { "description": "Where it left the model: arc length from stagnation / chord", "type": "number", "minimum": 0 }
       }
     },
     "convergence": {

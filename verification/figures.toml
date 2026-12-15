@@ -303,3 +303,12 @@ args = ["{build}", "--csv", "{figures}/tables/drag-gap.csv", "--plot", "{figures
 saved = ["wake-focal240", "wake-focal320", "wake-focal400"]
 makes = ["drag-gap.png"]
 tables = { "drag-gap.csv" = "verification/joukowski/drag-gap.csv" }
+
+[[figure]]
+name = "incidence"
+topic = "coupling"
+script = "joukowski/incidence.py"
+args = ["{build}/incidence320", "--also", "{build}/incidence320-trip10", "--csv", "{figures}/tables/incidence.csv", "--plot", "{figures}/incidence.png"]
+saved = ["incidence320", "incidence320-trip10"]
+makes = ["incidence.png"]
+tables = { "incidence.csv" = "verification/joukowski/incidence.csv" }

@@ -95,3 +95,22 @@ def test_plain_and_repeated_wall_updates(monkeypatch):
         np.testing.assert_array_equal(trial,x+.5*residual)
         x = trial
     assert len(memory)==2
+
+
+def test_stop_messages_name_reason_and_place():
+    from attached_feedback import describe
+
+    history = [dict(step=0,raw_peak=.1,wake_peak=.2),
+               dict(step=1,raw_peak=3.e-3,wake_peak=4.e-4,delta_lift=2.e-3)]
+    base = dict(history=history,coupling_tolerance=1.e-4)
+    assert describe(dict(base,status="criteria_met"))=="converged after 1 updates"
+    stuck = describe(dict(base,status="iteration_limit"))
+    assert stuck.startswith("no convergence in 1 updates (limit 1e-04)")
+    assert "wall residual 3.0e-03" in stuck and "lift change 2.0e-03" in stuck
+    failure = dict(code="boundary_layer",message="upper side, 0.034 chords from stagnation: "
+                   "laminar separation before or at trip")
+    stopped = describe(dict(base,status="layer_failure",failed_step=0,failure=failure))
+    assert stopped=="stopped in the one-way solve, boundary layer: "+failure["message"]
+    outer = describe(dict(base,status="outer_failure",failed_step=3,
+                          failure=dict(code="outer_solve",message="basis or combined flow above tolerance")))
+    assert outer.startswith("stopped at update 3, outer solve:")

@@ -76,8 +76,13 @@ def configure_grid(case,n,placement,padding):
 
 def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,depth=0,
           wake_intervals=0,wake_length=.5,wake_decay=.05,surface_transport=False,equilibrium=False,
-          stride=1,padding=0,tolerance=1.e-4,wall_fit=None,replay_from=None,align_wake=False):
+          stride=1,padding=0,tolerance=1.e-4,wall_fit=None,replay_from=None,align_wake=False,
+          alpha=None,trip=None):
     case = baseline()
+    if alpha is not None:
+        case["freestream"]["angle_of_attack_deg"] = alpha
+    if trip is not None:
+        case["boundary_layer"]["trip_s_over_c"] = trip
     if wall_fit is not None:
         case["solver"]["wall_velocity_fit"] = wall_fit
     case["boundary_layer"]["station_stride"] = stride
@@ -101,6 +106,8 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
                   transition_length_over_c=transition_length,status="iteration_limit",history=history)
     report["turbulent_model"] = case["boundary_layer"].get("turbulent_model","head")
     report["wall_velocity_fit"] = case["solver"]["wall_velocity_fit"]
+    report["alpha_deg"] = case["freestream"]["angle_of_attack_deg"]
+    report["trip_s_over_c"] = case["boundary_layer"]["trip_s_over_c"]
     if wake_intervals:
         method = "energy_shear_lag" if wake_decay is None else "prescribed_shape_decay"
         cfg = case["wake"]["displacement"] = dict(length_over_c=wake_length,method=method)
@@ -132,10 +139,12 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
             flow,_ = run(solve,out,case,vertices,name,applied.tolist() if i else None,
                          replay=saved if i<saved_steps else None)
         except subprocess.CalledProcessError:
-            result = json.loads((out/name/"result.json").read_text())
-            if result.get("failure",{}).get("code")!="boundary_layer":
+            path = out/name/"result.json"
+            failure = json.loads(path.read_text()).get("failure") if path.exists() else None
+            if failure is None:
                 raise
-            report.update(status="layer_failure",failed_step=i,failure=result["failure"])
+            status = "layer_failure" if failure["code"]=="boundary_layer" else "outer_failure"
+            report.update(status=status,failed_step=i,failure=failure)
             break
         raw,target = wall_targets(verify,case,out/name,lengths,width)
         residual = (target-applied)/speed
@@ -201,8 +210,31 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
             applied,wake_applied = mixed[:len(lengths)],mixed[len(lengths):]
         else:
             applied = mix(applied,target-applied,report["weight"],memory,depth)
+    report["message"] = describe(report)
     (out/"history.json").write_text(json.dumps(report,indent=2,allow_nan=False))
     return report
+
+
+def describe(report):
+    """One line that says how a run ended and, if it failed, why and where."""
+    history = report["history"]
+    updates = len(history)-1
+    if report["status"]=="criteria_met":
+        return f"converged after {updates} updates"
+    if report["status"] in ("layer_failure","outer_failure"):
+        when = "in the one-way solve" if report["failed_step"]==0 else f"at update {report['failed_step']}"
+        where = "boundary layer" if report["status"]=="layer_failure" else "outer solve"
+        return f"stopped {when}, {where}: {report['failure']['message']}"
+    last = history[-1]
+    parts = [f"wall residual {last['raw_peak']:.1e}"]
+    if "wake_peak" in last:
+        parts.append(f"wake residual {last['wake_peak']:.1e}")
+    if "delta_lift" in last:
+        parts.append(f"lift change {last['delta_lift']:.1e}")
+    limit = report["coupling_tolerance"]
+    if report["status"]=="filtered_only":
+        return f"only the filtered residual met {limit:.0e} after {updates} updates: "+", ".join(parts)
+    return f"no convergence in {updates} updates (limit {limit:.0e}): "+", ".join(parts)
 
 
 def plot(root,path):
@@ -258,6 +290,8 @@ if __name__=="__main__":
     for arg in ("solve","verify","out"):
         parser.add_argument(arg,type=Path)
     parser.add_argument("--grid",type=int,default=320)
+    parser.add_argument("--alpha",type=float,help="incidence in degrees; the case file's 1° when omitted")
+    parser.add_argument("--trip",type=float,help="trip distance from stagnation / chord; the case file's 0.1 when omitted")
     parser.add_argument("--wall-fit",choices=("tapered_shared_nose","cubic_nose","constrained_cubic_nose","focal_nose"))
     parser.add_argument("--station-stride",type=int,default=1,help="sample every Nth boundary-layer station")
     parser.add_argument("--padding-cells",type=int,default=0,help="add cells on each side at fixed spacing")
@@ -294,6 +328,8 @@ if __name__=="__main__":
     if args.wake_intervals<0 or any(x is not None and (not np.isfinite(x) or x<=0)
                                     for x in (args.wake_length,args.wake_decay)):
         parser.error("expected nonnegative wake intervals and positive lengths")
+    if args.trip is not None and not 0<args.trip<1:
+        parser.error("expected a trip between 0 and 1 chord")
     if args.anderson_depth<0:
         parser.error("expected a nonnegative Anderson depth")
     if args.steps<1 or any(not np.isfinite(w) or w<0 for w in [*args.widths,args.transition_length]):
@@ -305,11 +341,11 @@ if __name__=="__main__":
                             args.grid,p,w,args.steps,args.transition_length,args.anderson_depth,
                             args.wake_intervals,args.wake_length,args.wake_decay,args.surface_transport,args.equilibrium_inlet,
                             args.station_stride,args.padding_cells,args.coupling_tolerance,args.wall_fit,args.replay_from,
-                            args.align_wake)
+                            args.align_wake,args.alpha,args.trip)
                 for w in args.widths for p in ("centered","shifted")]
         for job in jobs:
             result = job.result()
-            print(result["placement"],result["width_cells"],result["status"],flush=True)
+            print(result["placement"],result["width_cells"],result["message"],flush=True)
             if result["status"]!="criteria_met":
                 failures.append(result["placement"])
     if args.plot:
