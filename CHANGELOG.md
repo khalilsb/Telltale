@@ -5,6 +5,10 @@ a minor version may change case files or results.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.1.0 (2026-12-15)
+
 ### Added
 
 - Wall speed option `focal_nose`, which removes most of the false pressure drag at the
@@ -16,9 +20,11 @@ a minor version may change case files or results.
 - Example case `examples/airfoil.json` with a plotting script.
 - Automatic tests on Linux and Windows, documentation builds and draft releases.
 
-### Unchanged
+### Changed
 
-- The default wall speed fit is still `original`, so existing cases give the same results.
+- `focal_nose` is the default wall speed fit. **An airfoil case that does not set
+  `solver.wall_velocity_fit` now gives different surface pressure and loads.** Set it to
+  `original` to get the earlier results. The verification cases do this and are unchanged.
 
 ### Known limits
 

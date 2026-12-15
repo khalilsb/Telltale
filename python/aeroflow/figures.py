@@ -89,7 +89,8 @@ def regenerate(names, destination, build_dir, release, publish=False, jobs=4):
     (destination/"aligned").mkdir(exist_ok=True)
     failed = 0
     with ThreadPoolExecutor(jobs) as pool:
-        results = pool.map(lambda f: build(f, destination, build_dir, release), entries)
+        # Draw everything before publishing, so that no figure is stamped as uncommitted.
+        results = list(pool.map(lambda f: build(f, destination, build_dir, release), entries))
         for figure, (status, note) in zip(entries, results):
             if status == "ok":
                 changes = {k: table_difference(destination/"tables"/k, ROOT/v) for k, v in figure.tables.items()}

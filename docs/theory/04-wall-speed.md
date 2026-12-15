@@ -54,17 +54,17 @@ two, which is the subject of [chapter 5](05-leading-edge.md).
 
 ## Available fits
 
-Set `solver.wall_velocity_fit` in the case file. The shipped cases keep their original
-setting so that earlier results stay reproducible.
+Set `solver.wall_velocity_fit` in the case file, or leave it out for the default. The
+verification cases name an older fit so that earlier results stay reproducible.
 
 | Option | What it adds | Use it for |
 |---|---|---|
-| `original` (default) | Curved quadratic fit, plain weights | Reproducing early results |
+| `original` | Curved quadratic fit, plain weights | Reproducing early results |
 | `tapered` | Smooth weights | Comparison only |
 | `tapered_shared_nose` | Both nose sides share cells upstream of the nose | Reproducing the coupled studies |
 | `cubic_nose` | Cubic term in the first 10% of chord | Comparison only |
 | `constrained_cubic_nose` | Cubic term without the mixed term | Comparison only |
-| **`focal_nose`** | Square-root coordinate at the nose | **New work** |
+| **`focal_nose`** (default) | Square-root coordinate at the nose | **New work** |
 
 The last three use `tapered_shared_nose` behind 10% chord and blend over 5–10%.
 

@@ -9,5 +9,6 @@
   "wake": {"angle_deg": 0},
   "domain": {"lower": [-5,-5], "upper": [5,5], "farfield": "analytic"},
   "grid": {"cells": [160,160], "translation_fraction": [0,0]},
-  "solver": {"nonlinear_tolerance": 1e-9, "mass_balance_tolerance": 5e-9, "max_iterations": 1800}
+  "solver": {"nonlinear_tolerance": 1e-9, "mass_balance_tolerance": 5e-9, "max_iterations": 1800,
+             "wall_velocity_fit": "original"}
 }

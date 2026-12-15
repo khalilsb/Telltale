@@ -207,8 +207,8 @@ python verification/joukowski/wall_fit.py build/msvc/Release/aero-solve.exe --ou
 python verification/joukowski/wall_flux.py build/fit-run/tapered_shared_nose --out build/flux-run --plots
 ```
 
-The optional Joukowski setting `solver.wall_velocity_fit` accepts `original`
-(default), `tapered`, and `tapered_shared_nose`. Both tapered fits multiply
+The optional Joukowski setting `solver.wall_velocity_fit` accepts `original`,
+`tapered`, and `tapered_shared_nose`. Both tapered fits multiply
 the original least-squares weight by cubic smoothstep factors. The radial
 factor falls to zero over the last grid spacing of the 3.5-spacing stencil.
 The normal factor rises from zero to one over half a grid spacing from the

@@ -165,7 +165,7 @@
         "nonlinear_tolerance": { "description": "Largest allowed mass residual in any cell.", "type": "number", "exclusiveMinimum": 0.0 },
         "mass_balance_tolerance": { "description": "Largest allowed net mass imbalance.", "type": "number", "exclusiveMinimum": 0.0 },
         "max_iterations": { "description": "Iteration limit for each linear solve.", "type": "integer", "minimum": 1 },
-        "wall_velocity_fit": {"description": "How wall speed is recovered from cell potentials. `focal_nose` is the most accurate near the leading edge. The default is `original`.", "enum": ["original", "tapered", "tapered_shared_nose", "cubic_nose", "constrained_cubic_nose", "focal_nose"]}
+        "wall_velocity_fit": {"description": "How wall speed is recovered from cell potentials. The default, `focal_nose`, is the most accurate near the leading edge. The others reproduce earlier results.", "enum": ["original", "tapered", "tapered_shared_nose", "cubic_nose", "constrained_cubic_nose", "focal_nose"]}
       }
     }
   },
