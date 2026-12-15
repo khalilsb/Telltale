@@ -8,7 +8,7 @@ struct Joukowski : EmbeddedCase {
     double scale, offset;
     int panels;
     double wake_angle;
-    WallFit wall_fit{WallFit::original};
+    WallFit wall_fit{WallFit::focal_nose};
     std::vector<double> wall_normal_speed; // panel order, positive from body into fluid
     double viscous_wake_length{};
     std::vector<double> wake_normal_speed; // sum over both sides per uniform interval

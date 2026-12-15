@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <map>
 #include <numbers>
 #include <stdexcept>
 #include <string_view>
@@ -133,13 +134,14 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     const auto& g=j.at("geometry");
     aero::Joukowski c{base,g.at("map_scale"),g.at("circle_offset"),g.at("panels"),
         j.at("wake").at("angle_deg").get<double>()*std::numbers::pi/180};
-    const auto fit_name=j.at("solver").value("wall_velocity_fit",std::string("original"));
-    if(fit_name=="tapered") c.wall_fit=aero::WallFit::tapered;
-    else if(fit_name=="tapered_shared_nose") c.wall_fit=aero::WallFit::tapered_shared_nose;
-    else if(fit_name=="cubic_nose") c.wall_fit=aero::WallFit::cubic_nose;
-    else if(fit_name=="constrained_cubic_nose") c.wall_fit=aero::WallFit::constrained_cubic_nose;
-    else if(fit_name=="focal_nose") c.wall_fit=aero::WallFit::focal_nose;
-    else if(fit_name!="original") throw std::invalid_argument("unknown Joukowski wall_velocity_fit");
+    const auto fit_name=j.at("solver").value("wall_velocity_fit",std::string("focal_nose"));
+    const std::map<std::string,aero::WallFit> fits{
+        {"original",aero::WallFit::original},{"tapered",aero::WallFit::tapered},
+        {"tapered_shared_nose",aero::WallFit::tapered_shared_nose},{"cubic_nose",aero::WallFit::cubic_nose},
+        {"constrained_cubic_nose",aero::WallFit::constrained_cubic_nose},{"focal_nose",aero::WallFit::focal_nose}};
+    const auto fit=fits.find(fit_name);
+    if(fit==fits.end()) throw std::invalid_argument("unknown Joukowski wall_velocity_fit");
+    c.wall_fit=fit->second;
     if(j.contains("wall_normal_speed")) {
         c.wall_normal_speed=j.at("wall_normal_speed").get<std::vector<double>>();
         if(c.wall_normal_speed.empty() || c.wall_normal_speed.size()!=static_cast<std::size_t>(c.panels))

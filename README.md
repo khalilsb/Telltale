@@ -29,9 +29,8 @@ plotting are in Python.
 Current limits:
 
 - Flow around a body is incompressible, on a uniform grid, for analytic shapes only.
-- Inviscid pressure drag should be zero. At 320² and 1° the default wall fit gives about
-  0.005, against an estimated viscous drag of 0.008. **Set `wall_velocity_fit` to
-  `focal_nose` for new work.** It gives 0.0002 or less. See
+- Inviscid pressure drag should be zero. At 320² and 1° it is 0.0002 or less, against an
+  estimated viscous drag of 0.008. See
   [leading-edge reconstruction](docs/theory/05-leading-edge.md).
 - Results have not been compared with experiments.
 - Coupling through laminar separation at 5° did not converge. Those runs are

@@ -132,7 +132,7 @@ Every field below is required unless marked optional.
 | `nonlinear_tolerance` | number, above 0 | Largest allowed mass residual in any cell. |
 | `mass_balance_tolerance` | number, above 0 | Largest allowed net mass imbalance. |
 | `max_iterations` | integer, at least 1 | Iteration limit for each linear solve. |
-| `wall_velocity_fit` (optional) | `"original"`, `"tapered"`, `"tapered_shared_nose"`, `"cubic_nose"`, `"constrained_cubic_nose"`, `"focal_nose"` | How wall speed is recovered from cell potentials. `focal_nose` is the most accurate near the leading edge. The default is `original`. |
+| `wall_velocity_fit` (optional) | `"original"`, `"tapered"`, `"tapered_shared_nose"`, `"cubic_nose"`, `"constrained_cubic_nose"`, `"focal_nose"` | How wall speed is recovered from cell potentials. The default, `focal_nose`, is the most accurate near the leading edge. The others reproduce earlier results. |
 
 ## Rules between fields
 

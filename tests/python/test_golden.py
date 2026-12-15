@@ -5,6 +5,7 @@ are not accuracy references. Set AERO_GOLDEN_RTOL (for example 1e-6) when
 comparing a different compiler, which also ignores iteration counts. Set
 AERO_SOLVE to select the executable.
 """
+import json
 import os
 from pathlib import Path
 import re
@@ -53,6 +54,16 @@ def test_shipped_case_is_unchanged(name, tmp_path):
     for reference in references:
         compare((out/reference.name).read_text(encoding="utf-8"),
                 reference.read_text(encoding="utf-8"), rtol, f"{name}/{reference.name}")
+
+
+def test_airfoil_uses_the_focal_fit_unless_told_otherwise(tmp_path):
+    case = json.loads((ROOT/"verification/joukowski/case.json").read_text(encoding="utf-8"))
+    del case["solver"]["wall_velocity_fit"]
+    (tmp_path/"case.json").write_text(json.dumps(case), encoding="utf-8")
+    subprocess.run([executable(), "--case", tmp_path/"case.json", "--out", tmp_path/"out"],
+                   check=True, capture_output=True)
+    found = json.loads((tmp_path/"out/diagnostics.json").read_text(encoding="utf-8"))
+    assert found["wall_velocity_fit"] == "focal_nose"
 
 
 def test_comparison_detects_a_last_digit_change():
