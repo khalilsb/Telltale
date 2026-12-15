@@ -19,6 +19,7 @@ wake = "Viscous wake"
 field = "Mesh and field"
 theory = "Theory diagrams"
 guide = "User guide"
+validation = "Comparison with measurements"
 
 [[figure]]
 name = "cylinder"
@@ -312,3 +313,19 @@ args = ["{build}/incidence320", "--also", "{build}/incidence320-trip10", "--csv"
 saved = ["incidence320", "incidence320-trip10"]
 makes = ["incidence.png"]
 tables = { "incidence.csv" = "verification/joukowski/incidence.csv" }
+
+[[figure]]
+name = "ladson-development"
+topic = "validation"
+script = "airfoil/ladson.py"
+args = ["{solve}", "--csv", "{figures}/tables/ladson-development.csv", "--plot", "{figures}/ladson-development.png"]
+makes = ["ladson-development.png"]
+tables = { "ladson-development.csv" = "verification/airfoil/ladson-development.csv" }
+
+[[figure]]
+name = "ladson-held-back"
+topic = "validation"
+script = "airfoil/ladson.py"
+args = ["{solve}", "--held-back", "--csv", "{figures}/tables/ladson-held-back.csv", "--plot", "{figures}/ladson-held-back.png"]
+makes = ["ladson-held-back.png"]
+tables = { "ladson-held-back.csv" = "verification/airfoil/ladson-held-back.csv" }
