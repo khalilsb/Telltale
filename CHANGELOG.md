@@ -20,6 +20,12 @@ a minor version may change case files or results.
   with it at 4° and 8°.
 - Coupled runs from 0° to 5° with a trip at 5% chord. They converge on both grid positions
   ([chapter 8](docs/theory/08-coupling.md#from-0-to-5)).
+- `boundary_layer.trip_x_over_c`, which trips each side at a chordwise position, as a wind-tunnel
+  strip does.
+- The first comparison with measurements: NACA 0012 against Ladson's lift and drag and two
+  pressure data sets, with points held back until the settings were frozen
+  ([chapter 10](docs/theory/10-validation.md)). Drag is within 6%. Lift is inviscid, so it is
+  6–17% high. Runs at 6° and 8° stop with laminar separation before the trip.
 - A boundary-layer failure now names the side and the distance from stagnation, in its message
   and in `failure.side` and `failure.s_over_c`. Each coupled run ends with one line that says
   whether it converged and, if not, why.

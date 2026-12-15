@@ -28,6 +28,7 @@ flowchart LR
 | [7. Viscous wake and profile drag](07-viscous-wake.md) | What happens behind the trailing edge? |
 | [8. Viscous coupling](08-coupling.md) | How do the layers and the outer flow agree? |
 | [9. Verification](09-verification.md) | How do we know the code solves these equations? |
+| [10. Comparison with measurements](10-validation.md) | How close is the model to a real airfoil? |
 
 ## Symbols
 

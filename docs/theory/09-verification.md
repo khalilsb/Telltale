@@ -1,8 +1,9 @@
 # 9. Verification
 
 Verification asks whether the code solves its equations correctly. Validation asks
-whether those equations describe real flow. **Telltale has been verified in the cases
-below. It has not been validated against experiments.**
+whether those equations describe real flow. **This chapter covers verification.** The first
+comparison with experiments, NACA 0012 against wind-tunnel data, is in
+[chapter 10](10-validation.md).
 
 ```mermaid
 flowchart TB
