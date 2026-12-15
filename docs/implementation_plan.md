@@ -110,8 +110,8 @@ Exit: pressure-integrated lift agrees with `rho_inf*U_inf*Gamma`; Kutta and
 wake-jump residuals converge; inviscid pressure drag trends to zero; farfield,
 wake-angle, and mesh-placement sensitivities are published.
 
-This is the backend decision gate: compare the custom representation with the
-documented Kratos embedded-potential route before committing to AMR expansion.
+This was the backend decision gate. The [decision](decisions/refined-grid.md) is AMReX for the
+grids and the solver. The planned comparison with Kratos was dropped.
 
 ### M4 — independently verified integral boundary layer
 
@@ -238,10 +238,9 @@ plots alongside the scalar convergence history.
 3. In parallel with M3, specify the BL state vector and select the exact
    compressible laminar/turbulent closures—this choice must be made as a whole,
    not by mixing unrelated correlations.
-4. Run the independent lifting-backend comparison before choosing the aircraft backend.
+4. ~~Compare lifting backends before choosing one.~~ Dropped: [AMReX was chosen](decisions/refined-grid.md).
 5. Demonstrate a conservative coarse/fine interface crossing the wake.
 
-AMReX and PETSc are deliberately deferred until the numerical contracts work
-on a small CPU grid.  AMReX is introduced for block AMR/embedded metrics after
-the sharp trailing-edge topology experiment; PETSc becomes useful when the
+AMReX has been tried on a sphere, a wake jump and thin edges. The
+[decision page](decisions/refined-grid.md) adopts it for step 5 and for the finite wing. PETSc becomes useful when the
 coupled residual and block preconditioner exist.

@@ -20,6 +20,7 @@ field = "Mesh and field"
 theory = "Theory diagrams"
 guide = "User guide"
 validation = "Comparison with measurements"
+decision = "Design decisions"
 
 [[figure]]
 name = "cylinder"
@@ -329,3 +330,11 @@ script = "airfoil/ladson.py"
 args = ["{solve}", "--held-back", "--csv", "{figures}/tables/ladson-held-back.csv", "--plot", "{figures}/ladson-held-back.png"]
 makes = ["ladson-held-back.png"]
 tables = { "ladson-held-back.csv" = "verification/airfoil/ladson-held-back.csv" }
+
+[[figure]]
+name = "amrex-trial"
+topic = "decision"
+script = "../prototypes/amrex-sphere/plot.py"
+args = ["prototypes/amrex-sphere/results.json", "--csv", "{figures}/tables/amrex-trial.csv", "--plot", "{figures}/amrex-trial.png"]
+makes = ["amrex-trial.png"]
+tables = { "amrex-trial.csv" = "prototypes/amrex-sphere/amrex-trial.csv" }
