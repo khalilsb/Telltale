@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "case_id": "cylinder_incompressible_level_0",
+  "dimension": 2,
+  "physics": {
+    "flow_model": "incompressible_potential",
+    "viscous_interaction": false
+  },
+  "freestream": {
+    "density": 1.0,
+    "pressure": 1.0,
+    "speed": 1.0,
+    "angle_of_attack_deg": 0.0,
+    "dynamic_viscosity": 0.00001,
+    "gamma": 1.4
+  },
+  "reference": {
+    "length": 2.0,
+    "area": 2.0,
+    "moment_origin": [0.0, 0.0],
+    "force_per_unit_span": true
+  },
+  "geometry": {
+    "kind": "analytic_cylinder",
+    "center": [0.0, 0.0],
+    "radius": 1.0,
+    "wall_tag": "cylinder_wall"
+  },
+  "domain": {
+    "lower": [-10.0, -10.0],
+    "upper": [10.0, 10.0],
+    "farfield": "analytic"
+  },
+  "grid": {
+    "cells": [64, 64],
+    "translation_fraction": [0.0, 0.0]
+  },
+  "solver": {
+    "nonlinear_tolerance": 1e-10,
+    "mass_balance_tolerance": 1e-12,
+    "max_iterations": 100
+  }
+}

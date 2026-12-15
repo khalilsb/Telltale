@@ -1,0 +1,38 @@
+#pragma once
+#include "aero/joukowski.hpp"
+#include <optional>
+#include <span>
+#include <vector>
+
+namespace aero {
+struct EdgeSample { double s, speed; };
+struct LaminarState {
+    double s, speed, momentum, lambda;
+    std::optional<double> displacement;
+};
+struct LaminarBranch {
+    std::vector<LaminarState> states;
+    bool separated{};
+};
+// Attached incompressible layer with zero incoming momentum deficit.
+// Speed is piecewise linear over strictly increasing downstream arc length.
+LaminarBranch march_thwaites(std::span<const EdgeSample> edge, double nu);
+// Sample a downstream linear segment, including its right-hand gradient at x=0.
+LaminarState thwaites_segment(const LaminarState& from, EdgeSample end, double x, double nu);
+std::optional<double> thwaites_cf(const LaminarState& p, double nu);
+
+struct AirfoilEdges {
+    double stagnation_arc, perimeter;
+    Point stagnation;
+    std::vector<EdgeSample> upper, lower;
+};
+AirfoilEdges airfoil_edges(std::span<const AirfoilStation> stations, int stride);
+
+struct AirfoilLayer {
+    double stagnation_arc;
+    Point stagnation;
+    LaminarBranch upper, lower;
+};
+// Airfoil station order: upper TE around the nose to lower TE.
+AirfoilLayer airfoil_laminar(std::span<const AirfoilStation> stations, double nu, int stride);
+}

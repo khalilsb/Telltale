@@ -1,0 +1,31 @@
+#pragma once
+#include "aero/laminar.hpp"
+
+namespace aero {
+enum class TurbulentModel { head, energy_shear_lag };
+struct AttachedState {
+    double s, speed, momentum, displacement, shape;
+    std::optional<double> cf; // local edge dynamic pressure, undefined at the origin
+    bool turbulent;
+    double intermittency;
+    std::optional<double> energy_shape, shear_coefficient; // turbulent component, from onset
+};
+
+// Incompressible verification model. Insert the trip exactly, preserving theta
+// and delta*. Zero length gives the abrupt trip and downstream skin friction.
+// Otherwise prescribe the 25%-75% intermittency distance in arc-length units.
+// Reject incomplete branches instead of returning them as attached solutions.
+std::vector<AttachedState> march_fixed_trip(std::span<const EdgeSample> edge,
+                                           double nu, double trip, double transition_length=0,
+                                           TurbulentModel model=TurbulentModel::head);
+
+struct FixedTripLayer {
+    double stagnation_arc;
+    Point stagnation;
+    std::vector<AttachedState> upper, lower;
+};
+// Trip distance is measured on each branch from the interpolated stagnation point.
+FixedTripLayer airfoil_fixed_trip(std::span<const AirfoilStation> stations,double nu,
+                                 int stride,double trip,double transition_length=0,
+                                 TurbulentModel model=TurbulentModel::head);
+}

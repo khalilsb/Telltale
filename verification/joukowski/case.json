@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "case_id": "symmetric_joukowski_5deg",
+  "dimension": 2,
+  "physics": {"flow_model": "incompressible_potential", "viscous_interaction": false},
+  "freestream": {"density": 1, "pressure": 1, "speed": 1, "angle_of_attack_deg": 5, "dynamic_viscosity": 0.00001, "gamma": 1.4},
+  "reference": {"length": 4.033333333333333, "area": 4.033333333333333, "moment_origin": [0,0], "force_per_unit_span": true},
+  "geometry": {"kind": "symmetric_joukowski", "center": [0,0], "map_scale": 1, "circle_offset": 0.1, "panels": 512, "wall_tag": "airfoil"},
+  "wake": {"angle_deg": 0},
+  "domain": {"lower": [-5,-5], "upper": [5,5], "farfield": "analytic"},
+  "grid": {"cells": [160,160], "translation_fraction": [0,0]},
+  "solver": {"nonlinear_tolerance": 1e-9, "mass_balance_tolerance": 5e-9, "max_iterations": 1800}
+}

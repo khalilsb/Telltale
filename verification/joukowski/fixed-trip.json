@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "case_id": "symmetric_joukowski_fixed_trip",
+  "dimension": 2,
+  "physics": {"flow_model": "incompressible_potential", "viscous_interaction": false},
+  "freestream": {"density": 1, "pressure": 1, "speed": 1, "angle_of_attack_deg": 1,
+                 "dynamic_viscosity": 1.0083333333333333e-6, "gamma": 1.4},
+  "reference": {"length": 4.033333333333333, "area": 4.033333333333333, "moment_origin": [0,0], "force_per_unit_span": true},
+  "geometry": {"kind": "symmetric_joukowski", "center": [0,0], "map_scale": 1, "circle_offset": 0.1, "panels": 1024, "wall_tag": "airfoil"},
+  "wake": {"angle_deg": 0},
+  "domain": {"lower": [-5,-5], "upper": [5,5], "farfield": "analytic"},
+  "grid": {"cells": [320,320], "translation_fraction": [0,0]},
+  "solver": {"nonlinear_tolerance": 1e-9, "mass_balance_tolerance": 5e-9,
+             "max_iterations": 6000, "wall_velocity_fit": "tapered_shared_nose"},
+  "boundary_layer": {"method": "one_way_fixed_trip", "trip_s_over_c": 0.1, "station_stride": 1}
+}

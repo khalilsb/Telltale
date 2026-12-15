@@ -1,0 +1,62 @@
+cmake_minimum_required(VERSION 3.20)
+project(Telltale LANGUAGES CXX)
+add_library(aeroflow src/potential.cpp src/transpiration.cpp src/cut_graph.cpp
+  src/cylinder.cpp src/joukowski.cpp src/laminar.cpp src/fixed_trip.cpp src/viscous_wake.cpp
+  src/wake_transport.cpp)
+target_compile_features(aeroflow PUBLIC cxx_std_20)
+target_include_directories(aeroflow PUBLIC include)
+add_executable(aero-verify apps/verify.cpp)
+target_link_libraries(aero-verify PRIVATE aeroflow)
+find_path(NLOHMANN_INCLUDE_DIR nlohmann/json.hpp
+  HINTS "$ENV{CONDA_PREFIX}/Library/include" REQUIRED)
+target_include_directories(aero-verify PRIVATE "${NLOHMANN_INCLUDE_DIR}")
+add_executable(aero-solve apps/aero_solve.cpp)
+target_include_directories(aero-solve PRIVATE "${NLOHMANN_INCLUDE_DIR}")
+target_link_libraries(aero-solve PRIVATE aeroflow)
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(test-laminar tests/cpp/laminar.cpp)
+  target_link_libraries(test-laminar PRIVATE aeroflow)
+  add_test(NAME thwaites-reference COMMAND test-laminar)
+  add_executable(test-fixed-trip tests/cpp/fixed_trip.cpp)
+  target_link_libraries(test-fixed-trip PRIVATE aeroflow)
+  add_test(NAME fixed-trip-interface COMMAND test-fixed-trip)
+  add_executable(test-viscous-wake tests/cpp/viscous_wake.cpp)
+  target_link_libraries(test-viscous-wake PRIVATE aeroflow)
+  add_test(NAME viscous-wake-inlet COMMAND test-viscous-wake)
+  add_test(NAME manufactured-flow COMMAND aero-verify)
+  add_executable(test-transpiration tests/cpp/transpiration.cpp)
+  target_link_libraries(test-transpiration PRIVATE aeroflow)
+  add_test(NAME conservative-transpiration COMMAND test-transpiration)
+  find_package(Python3 QUIET COMPONENTS Interpreter)
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME surface-energy-transport COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/surface_transport.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME wake-energy-transport COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/wake_transport.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME downstream-wake COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/downstream_wake.py" $<TARGET_FILE:aero-solve>)
+    add_test(NAME joukowski-field COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/field.py" --solve $<TARGET_FILE:aero-solve>)
+    add_test(NAME transition-refinement COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/transition.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME attached-channel COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/channel.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME falkner-skan COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/similarity.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME joukowski-fixed-trip COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/tripped.py" $<TARGET_FILE:aero-solve> $<TARGET_FILE:aero-verify> --quick)
+    add_test(NAME moving-endpoint-flux COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/manufactured/endpoint_flux.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME joukowski-prescribed-flux COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/prescribed_flux.py" $<TARGET_FILE:aero-solve>)
+    add_test(NAME joukowski-one-way-laminar COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/laminar.py" $<TARGET_FILE:aero-solve>)
+    add_test(NAME joukowski-wall-reconstruction COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/reconstruction.py" $<TARGET_FILE:aero-solve>)
+    add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
+    add_test(NAME cylinder-refinement COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/cylinder/sweep.py" $<TARGET_FILE:aero-solve>)
+  endif()
+endif()

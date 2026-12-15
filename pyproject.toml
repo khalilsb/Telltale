@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "telltale-aeroflow"
+version = "0.1.0"
+description = "Reference kernels and workflows for a full-potential/IBL solver"
+requires-python = ">=3.11"
+dependencies = ["numpy>=2.0"]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.7"]
+coupling = ["scipy>=1.11"]
+test = ["jsonschema>=4.20", "pytest>=8", "scipy>=1.11"]
+
+[tool.setuptools]
+package-dir = {"" = "python"}
+
+[tool.setuptools.packages.find]
+where = ["python"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests/python"]
+pythonpath = ["python"]

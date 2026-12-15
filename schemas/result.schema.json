@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://telltale.local/schemas/result.schema.json",
+  "title": "Telltale single-point aerodynamic result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case_id",
+    "status",
+    "solver_revision",
+    "convergence",
+    "validity_flags",
+    "coefficients"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "case_id": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["converged", "not_converged", "invalid_input", "failed"] },
+    "solver_revision": { "type": "string", "minLength": 1 },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "convergence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["iterations", "outer_residual", "global_mass_imbalance"],
+      "properties": {
+        "iterations": { "type": "integer", "minimum": 0 },
+        "outer_residual": { "type": "number", "minimum": 0.0 },
+        "global_mass_imbalance": { "type": "number", "minimum": 0.0 },
+        "kutta_residual": { "type": "number", "minimum": 0.0 },
+        "wake_jump_residual": { "type": "number", "minimum": 0.0 },
+        "boundary_layer_residual": { "type": "number", "minimum": 0.0 },
+        "interaction_residual": { "type": "number", "minimum": 0.0 }
+      }
+    },
+    "validity_flags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "coefficients": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lift", "drag_pressure", "moment"],
+      "properties": {
+        "lift": { "type": "number" },
+        "drag_pressure": { "type": "number" },
+        "drag_skin_friction": { "type": "number" },
+        "drag_wake_momentum": { "type": "number" },
+        "moment": { "type": "number" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": { "enum": ["not_converged", "invalid_input", "failed"] }
+        },
+        "required": ["status"]
+      },
+      "then": { "required": ["failure"] }
+    }
+  ]
+}

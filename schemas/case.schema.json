@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://telltale.local/schemas/case.schema.json",
+  "title": "Telltale single-point aerodynamic case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case_id",
+    "dimension",
+    "physics",
+    "freestream",
+    "reference",
+    "geometry",
+    "domain",
+    "grid",
+    "solver"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "case_id": { "type": "string", "minLength": 1 },
+    "dimension": { "const": 2 },
+    "physics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flow_model", "viscous_interaction"],
+      "properties": {
+        "flow_model": {
+          "enum": ["incompressible_potential", "isentropic_full_potential"]
+        },
+        "viscous_interaction": { "type": "boolean" }
+      }
+    },
+    "freestream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "density",
+        "pressure",
+        "speed",
+        "angle_of_attack_deg",
+        "dynamic_viscosity",
+        "gamma"
+      ],
+      "properties": {
+        "density": { "type": "number", "exclusiveMinimum": 0.0 },
+        "pressure": { "type": "number", "exclusiveMinimum": 0.0 },
+        "speed": { "type": "number", "exclusiveMinimum": 0.0 },
+        "sound_speed": { "type": "number", "exclusiveMinimum": 0.0 },
+        "angle_of_attack_deg": { "type": "number" },
+        "dynamic_viscosity": { "type": "number", "exclusiveMinimum": 0.0 },
+        "gamma": { "type": "number", "exclusiveMinimum": 1.0 }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["length", "area", "moment_origin", "force_per_unit_span"],
+      "properties": {
+        "length": { "type": "number", "exclusiveMinimum": 0.0 },
+        "area": { "type": "number", "exclusiveMinimum": 0.0 },
+        "moment_origin": { "$ref": "#/$defs/vector2" },
+        "force_per_unit_span": { "const": true }
+      }
+    },
+    "geometry": {
+      "oneOf": [
+        { "$ref": "#/$defs/cylinder" },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "center", "map_scale", "circle_offset", "panels", "wall_tag"],
+          "properties": {
+            "kind": {"const": "symmetric_joukowski"},
+            "center": {"$ref": "#/$defs/vector2"},
+            "map_scale": {"type": "number", "exclusiveMinimum": 0},
+            "circle_offset": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.3},
+            "panels": {"type": "integer", "minimum": 32, "maximum": 16384, "multipleOf": 2},
+            "wall_tag": {"type": "string", "minLength": 1}
+          }
+        }
+      ]
+    },
+    "wall_normal_speed": {
+      "type": "array", "minItems": 32, "maxItems": 16384, "items": {"type": "number"},
+      "description": "One constant body-to-fluid normal speed per Joukowski panel in surface.csv order."
+    },
+    "boundary_layer": {
+      "type": "object", "additionalProperties": false,
+      "required": ["method"],
+      "properties": {
+        "method": {"enum": ["one_way_thwaites","one_way_fixed_trip"]},
+        "turbulent_model": {"enum": ["head","energy_shear_lag"]},
+        "trip_s_over_c": {"type": "number", "exclusiveMinimum": 0},
+        "transition_length_over_c": {"type": "number", "minimum": 0},
+        "station_stride": {"type": "integer", "minimum": 1}
+      },
+      "if": {"properties": {"method": {"const": "one_way_fixed_trip"}}},
+      "then": {"required": ["trip_s_over_c"]},
+      "else": {"not": {"anyOf": [{"required": ["trip_s_over_c"]},{"required": ["transition_length_over_c"]},
+                                  {"required": ["turbulent_model"]}]}}
+    },
+    "wake": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["angle_deg"],
+      "properties": {
+        "angle_deg": {"type": "number", "minimum": -60, "maximum": 60},
+        "displacement": {
+          "type": "object", "additionalProperties": false,
+          "required": ["length_over_c","normal_speed"],
+          "if": {"required": ["method"], "properties": {"method": {"const": "energy_shear_lag"}}},
+          "then": {"not": {"required": ["decay_length_over_c"]}},
+          "else": {"required": ["decay_length_over_c"], "not": {"required": ["shear_initialization"]}},
+          "properties": {
+            "method": {"enum": ["prescribed_shape_decay","energy_shear_lag"]},
+            "shear_initialization": {"enum": ["surface_match","joined_equilibrium"]},
+            "length_over_c": {"type": "number", "exclusiveMinimum": 0},
+            "decay_length_over_c": {"type": "number", "exclusiveMinimum": 0},
+              "y_over_c": {
+                "description": "Height relative to the trailing edge at each equal-arc interval end, in chords. The initial zero is implicit.",
+                "type": "array", "minItems": 1, "items": {"type": "number"}
+              },
+              "normal_speed": {
+                "description": "Sum of the two outward speeds per equal arc interval of the viscous wake.",
+              "type": "array", "minItems": 1, "items": {"type": "number"}
+            }
+          }
+        }
+      }
+    },
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lower", "upper", "farfield"],
+      "properties": {
+        "lower": { "$ref": "#/$defs/vector2" },
+        "upper": { "$ref": "#/$defs/vector2" },
+        "farfield": { "enum": ["analytic", "uniform_dirichlet", "uniform_plus_circulation"] }
+      }
+    },
+    "grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cells", "translation_fraction"],
+      "properties": {
+        "cells": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "integer", "minimum": 8 },
+            { "type": "integer", "minimum": 8 }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "translation_fraction": { "$ref": "#/$defs/vector2" }
+      }
+    },
+    "solver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nonlinear_tolerance", "mass_balance_tolerance", "max_iterations"],
+      "properties": {
+        "nonlinear_tolerance": { "type": "number", "exclusiveMinimum": 0.0 },
+        "mass_balance_tolerance": { "type": "number", "exclusiveMinimum": 0.0 },
+        "max_iterations": { "type": "integer", "minimum": 1 },
+        "wall_velocity_fit": {"enum": ["original", "tapered", "tapered_shared_nose", "cubic_nose", "constrained_cubic_nose"]}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"required": ["wake"], "properties": {"wake": {"required": ["displacement"], "properties": {
+        "displacement": {"required": ["shear_initialization"], "properties": {
+          "shear_initialization": {"const": "surface_match"}
+        }}
+      }}}},
+      "then": {"properties": {"boundary_layer": {"required": ["turbulent_model"],
+        "properties": {"turbulent_model": {"const": "energy_shear_lag"}}}}}
+    },
+    {
+      "if": {"required": ["wake"], "properties": {"wake": {"required": ["displacement"]}}},
+      "then": {"required": ["boundary_layer"], "properties": {
+        "boundary_layer": {"properties": {"method": {"const": "one_way_fixed_trip"}}}
+      }}
+    },
+    {
+      "if": {"anyOf": [{"required": ["boundary_layer"]}, {"required": ["wall_normal_speed"]}]},
+      "then": {"properties": {
+        "geometry": {"properties": {"kind": {"const": "symmetric_joukowski"}}},
+        "physics": {"properties": {"flow_model": {"const": "incompressible_potential"},
+                                   "viscous_interaction": {"const": false}}}
+      }}
+    },
+    {
+      "if": {"properties": {"geometry": {"properties": {"kind": {"const": "symmetric_joukowski"}}}}},
+      "then": {"required": ["wake"], "properties": {
+        "domain": {"properties": {"farfield": {"enum": ["analytic","uniform_plus_circulation"]}}}
+      }},
+      "else": {"not": {"required": ["wake"]}, "properties": {
+        "solver": {"not": {"required": ["wall_velocity_fit"]}},
+        "domain": {"properties": {"farfield": {"enum": ["analytic","uniform_dirichlet"]}}}
+      }}
+    },
+    {
+      "if": {
+        "properties": {
+          "physics": {
+            "properties": {
+              "flow_model": { "const": "isentropic_full_potential" }
+            },
+            "required": ["flow_model"]
+          }
+        },
+        "required": ["physics"]
+      },
+      "then": {
+        "properties": {
+          "freestream": { "required": ["sound_speed"] }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "cylinder": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "center", "radius", "wall_tag"],
+      "properties": {
+        "kind": {"const": "analytic_cylinder"},
+        "center": {"$ref": "#/$defs/vector2"},
+        "radius": {"type": "number", "exclusiveMinimum": 0},
+        "wall_tag": {"type": "string", "minLength": 1}
+      }
+    },
+    "vector2": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number" },
+        { "type": "number" }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    }
+  }
+}

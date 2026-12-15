@@ -1,0 +1,9 @@
+# Optional toolchain for Zig on PATH or in the directory named by ZIG_DIR.
+find_program(ZIG_DRIVER NAMES zig HINTS ENV ZIG_DIR REQUIRED)
+set(CMAKE_CXX_COMPILER "${ZIG_DRIVER}" CACHE FILEPATH "")
+set(CMAKE_CXX_COMPILER_ARG1 "c++")
+set(CMAKE_USER_MAKE_RULES_OVERRIDE_CXX "${CMAKE_CURRENT_LIST_DIR}/zig-archive.cmake")
+if(CMAKE_HOST_WIN32)
+  set(CMAKE_RC_COMPILER "${ZIG_DRIVER}" CACHE FILEPATH "")
+  set(CMAKE_RC_COMPILER_ARG1 "rc")
+endif()

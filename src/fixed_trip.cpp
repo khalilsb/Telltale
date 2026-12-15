@@ -1,0 +1,186 @@
+#include "aero/fixed_trip.hpp"
+#include "turbulent.hpp"
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+
+namespace aero {
+namespace {
+// Head entrainment closure, Cebeci-Bradshaw fits, Ludwieg-Tillmann friction.
+// https://elth.ucv.ro/fisiere/anale/2011/14.pdf equations 51-53.
+double entrainment_shape(double h) {
+    return 3.3 + (h <= 1.6 ? 0.8234*std::pow(h-1.1,-1.287)
+                            : 1.5501*std::pow(h-0.6778,-3.064));
+}
+
+double shape(double h1) {
+    if (!(std::isfinite(h1) && h1 > 3.3))
+        throw std::domain_error("Head entrainment shape outside attached model");
+    // The two fitted branches leave a small gap in H1 at H=1.6.
+    if (h1 >= entrainment_shape(1.6))
+        return 1.1 + std::pow(0.8234/(h1-3.3),1./1.287);
+    return std::max(1.6,0.6778 + std::pow(1.5501/(h1-3.3),1./3.064));
+}
+
+struct State {
+    double theta, auxiliary, log_shear{}; // auxiliary = U theta H1 (Head) or H* (energy)
+    State add(double step, State rate) const {
+        return {theta+step*rate.theta, auxiliary+step*rate.auxiliary,log_shear+step*rate.log_shear};
+    }
+};
+
+struct Closure { double h1, h, cf; };
+Closure closure(State y, double u, double nu) {
+    const double re = u*y.theta/nu;
+    if (!(re>0 && std::isfinite(re))) throw std::domain_error("invalid momentum Reynolds number");
+    const double h1 = y.auxiliary/(u*y.theta);
+    const double h = shape(h1);
+    const double cf = 0.246*std::pow(10.,-0.678*h)*std::pow(re,-0.268);
+    if (!(cf>0 && std::isfinite(cf))) throw std::domain_error("invalid turbulent friction");
+    return {h1,h,cf};
+}
+
+struct Transition {
+    double trip, length;
+    LaminarState laminar;
+    bool transport;
+
+    double gamma(double s) const {
+        // Dhawan-Narasimha. Truncate the laminar weight below 3.7e-7.
+        if (s>=trip+6*length || length==0) return 1.;
+        const double t=(s-trip)/length;
+        return -std::expm1(-0.412*t*t);
+    }
+
+    Closure blend(Closure c,const LaminarState& p,double g,double nu) const {
+        // One momentum equation, with Head's auxiliary entrainment flow
+        // based on the mean theta. Only the closures are interpolated.
+        c.h=std::lerp(*p.displacement/p.momentum,c.h,g);
+        c.cf=std::lerp(thwaites_cf(p,nu).value(),c.cf,g);
+        return c;
+    }
+};
+
+State advance(State y, EdgeSample a, EdgeSample b, double nu,const Transition& tr) {
+    const double span = b.s-a.s, gradient = (b.speed-a.speed)/span;
+    auto rate = [&](State z, double x) {
+        const double u = std::lerp(a.speed,b.speed,x/span);
+        const double g=tr.gamma(a.s+x);
+        if (tr.transport) {
+            const detail::TurbulentWall wall(z.theta,u*z.theta/nu,z.auxiliary);
+            const double ct=std::exp(z.log_shear);
+            // During transition the turbulent component evolves at the mean
+            // theta. Weight only H and Cf in the common momentum balance.
+            Closure mean{0,wall.h,wall.cf};
+            if (g<1) mean=tr.blend(mean,thwaites_segment(tr.laminar,b,std::min(x,span),nu),g,nu);
+            return State{mean.cf/2-(2+mean.h)*z.theta*gradient/u,
+                         wall.hs*((wall.h-1)*gradient/u+(wall.dissipation(ct)-wall.cf/2)/z.theta),
+                         wall.shear.log_rate(ct,gradient/u)};
+        }
+        auto c = closure(z,u,nu);
+        if (g<1) c=tr.blend(c,thwaites_segment(tr.laminar,b,std::min(x,span),nu),g,nu);
+        const auto [h1,h,cf] = c;
+        return State{cf/2-(2+h)*z.theta*gradient/u, u*0.0306*std::pow(h1-3.,-0.6169)};
+    };
+    // Resolve the fast entrainment transient downstream of the trip even
+    // when the supplied velocity stations are widely spaced.
+    double x = 0;
+    for (int count=0; x<span; ++count) {
+        double ds = std::min(span-x, y.theta);
+        if (tr.gamma(a.s+x)<1) ds=std::min(ds,tr.length/16);
+        if (tr.transport) {
+            ds=std::min(ds,.25*y.theta);
+            if (gradient!=0) ds=std::min(ds,.002*std::min(a.speed,b.speed)/std::abs(gradient));
+        }
+        if (count>=1000000 || !(x+ds>x)) throw std::domain_error("surface integration stalled");
+        const auto k1 = rate(y,x);
+        const auto k2 = rate(y.add(ds/2,k1),x+ds/2);
+        const auto k3 = rate(y.add(ds/2,k2),x+ds/2);
+        const auto k4 = rate(y.add(ds,k3),x+ds);
+        y = y.add(ds/6,k1).add(ds/3,k2).add(ds/3,k3).add(ds/6,k4);
+        x += ds;
+    }
+    return y;
+}
+}
+
+std::vector<AttachedState> march_fixed_trip(std::span<const EdgeSample> edge,
+                                           double nu, double trip,double length,TurbulentModel model) {
+    if (edge.size()<2 || edge.front().s!=0 || !(trip>0 && trip<edge.back().s))
+        throw std::invalid_argument("trip must lie inside a branch starting at zero");
+    if (!(length>=0 && std::isfinite(length) && trip+6*length<=edge.back().s))
+        throw std::invalid_argument("transition requires a nonnegative length and six lengths after trip");
+    for (std::size_t i=1; i<edge.size(); ++i)
+        if (!(std::isfinite(edge[i].s) && edge[i].s>edge[i-1].s &&
+              std::isfinite(edge[i].speed) && edge[i].speed>0))
+            throw std::invalid_argument("expected increasing stations and positive edge speeds");
+    const auto split = std::lower_bound(edge.begin(),edge.end(),trip,
+        [](EdgeSample p,double s){return p.s<s;});
+    std::vector<EdgeSample> upstream(edge.begin(),split);
+    const auto a = upstream.back();
+    upstream.push_back({trip,std::lerp(a.speed,split->speed,(trip-a.s)/(split->s-a.s))});
+    const auto laminar = march_thwaites(upstream,nu);
+    if (laminar.separated) throw std::domain_error("laminar separation before or at trip");
+    std::vector<AttachedState> result;
+    for (const auto& p:laminar.states) {
+        if (!p.displacement) throw std::domain_error("Thwaites displacement fit out of range");
+        const double h = p.momentum>0 ? *p.displacement/p.momentum : 2.61;
+        result.push_back({p.s,p.speed,p.momentum,*p.displacement,h,thwaites_cf(p,nu),false,0.});
+    }
+    auto& start = result.back();
+    Transition tr{trip,length,laminar.states.back(),model==TurbulentModel::energy_shear_lag};
+    State y{start.momentum,0};
+    if (tr.transport) {
+        const double re=start.speed*y.theta/nu;
+        y.auxiliary=detail::EnergyFit(re).energy(start.shape);
+        const detail::TurbulentWall wall(y.theta,re,y.auxiliary);
+        start.energy_shape=wall.hs;
+        start.shear_coefficient=wall.trip_shear();
+        y.log_shear=std::log(*start.shear_coefficient);
+        if (length==0) start.cf=wall.cf;
+    } else {
+        y.auxiliary=start.speed*y.theta*entrainment_shape(start.shape);
+        if (length==0) start.cf=closure(y,start.speed,nu).cf;
+    }
+    if (length==0) {
+        start.turbulent = true;
+        start.intermittency = 1;
+    }
+    EdgeSample last = upstream.back();
+    for (auto it=split; it!=edge.end(); ++it) {
+        if (it->s==trip) continue;
+        y = advance(y,last,*it,nu,tr);
+        Closure c{};
+        if (tr.transport) {
+            const detail::TurbulentWall wall(y.theta,it->speed*y.theta/nu,y.auxiliary);
+            c={0,wall.h,wall.cf};
+        } else c=closure(y,it->speed,nu);
+        const double g=tr.gamma(it->s);
+        if (g<1) {
+            tr.laminar=thwaites_segment(tr.laminar,*it,it->s-last.s,nu);
+            tr.laminar.s=it->s;
+            c=tr.blend(c,tr.laminar,g,nu);
+        }
+        result.push_back({it->s,it->speed,y.theta,c.h*y.theta,c.h,c.cf,g==1,g});
+        if (tr.transport) {
+            const double ct=std::exp(y.log_shear);
+            if (!(ct>0 && std::isfinite(ct))) throw std::domain_error("invalid surface shear");
+            result.back().energy_shape=y.auxiliary;
+            result.back().shear_coefficient=ct;
+        }
+        last = *it;
+    }
+    return result;
+}
+
+FixedTripLayer airfoil_fixed_trip(std::span<const AirfoilStation> stations,double nu,
+                                 int stride,double trip,double length,TurbulentModel model) {
+    auto edge=airfoil_edges(stations,stride);
+    // Both branches retain the cusp-adjacent midpoint at every stride.
+    // Hold its edge speed constant over the final half-panel.
+    edge.upper.push_back({edge.stagnation_arc,edge.upper.back().speed});
+    edge.lower.push_back({edge.perimeter-edge.stagnation_arc,edge.lower.back().speed});
+    return {edge.stagnation_arc,edge.stagnation,march_fixed_trip(edge.upper,nu,trip,length,model),
+            march_fixed_trip(edge.lower,nu,trip,length,model)};
+}
+}

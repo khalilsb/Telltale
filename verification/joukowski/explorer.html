@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telltale · Airfoil flow explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f7;color:#122f41;font:15px system-ui,sans-serif}
+main{max-width:1320px;margin:auto;padding:28px 4vw}h1{margin:3px 0 6px;font-size:clamp(23px,3.5vw,36px);letter-spacing:-.035em}
+header{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+small{font-weight:800;color:#00776f;letter-spacing:.14em}p{margin:4px 0;color:#496274;line-height:1.55}
+section{background:white;border:1px solid #d2dfe2;border-radius:12px;overflow:hidden;box-shadow:0 6px 25px #08263908}
+.row,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}nav{padding:14px 16px;justify-content:space-between}
+button,select{font:inherit;font-size:14px;font-weight:550;background:white;color:inherit;border:1px solid #d0dde2;border-radius:6px;padding:8px 12px;cursor:pointer}
+button:hover,select:hover{background:#e7f4f2}button[aria-pressed=true]{background:#103649;color:white;border-color:#103649}
+input{accent-color:#00776f}label{font-size:14px;display:flex;align-items:center;gap:4px}
+canvas{display:block;width:100%;height:clamp(320px,38vw,510px);cursor:crosshair;touch-action:none}
+#scale{display:flex;align-items:center;justify-content:center;gap:16px;padding:12px 14px;font-size:13px;color:#496274}
+#range{width:min(55%,520px)}#bar{height:9px;border-radius:3px}#marks{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+#read{display:grid;grid-template-columns:repeat(8,1fr);background:#112f41;color:white;padding:16px;gap:12px}
+#read span{display:block;color:#b4d7df;font-size:12px;margin-bottom:5px}b{font-variant-numeric:tabular-nums}
+footer{margin:13px 2px;font-size:14px}#hint{font-weight:600;color:#1d4156}
+@media(max-width:840px){#read{grid-template-columns:repeat(4,1fr)}main{padding:14px}button,select{padding:7px;font-size:13px}.row{gap:4px}#scale{font-size:11px}}
+</style>
+<main>
+<header><div><small>TELLTALE &nbsp; / &nbsp; 2D POTENTIAL FLOW</small><h1>Airfoil flow explorer</h1>
+<p id="meta"></p></div><p>Coupled solution &nbsp;·&nbsp; Centered mesh</p></header>
+<section>
+<nav>
+<div class="row" id="modes"><button>Speed</button><button>Pressure</button><button>Feedback ΔCₚ</button><button>Vertical velocity</button></div>
+<div class="row">
+<label><input type="checkbox" id="grid">Mesh</label>
+<label><input type="checkbox" id="lines" checked>Streamlines</label>
+<label><input type="checkbox" id="wake" checked>Wake</label>
+<select id="preset" aria-label="View"><option>Airfoil</option><option>Leading edge</option><option>Trailing edge</option><option>Full domain</option><option hidden>Custom</option></select>
+<button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset</button>
+</div></nav>
+<canvas aria-label="Flow field. Move the pointer to read a cell, drag to pan, and scroll to zoom."></canvas>
+<div id="scale"><b id="variable"></b><div id="range"><div id="bar"></div><div id="marks"></div></div></div>
+<div id="read" aria-live="off"></div>
+</section>
+<footer><p id="hint">Point to probe a cell, drag to pan, or scroll to zoom. Coordinates are in chords from the leading edge.</p>
+<p>Each pixel block represents one cell. Gray marks cells without a fluid-center velocity. The mesh highlights cut cells in orange.
+ΔCₚ compares coupled and zero-feedback pressure on the same grid. Colors saturate at the scale limits.</p>
+<p>White paths trace the outer velocity near the airfoil. The dashed line shows the viscous wake and dots mark its stations. The integral layer supplies displacement forcing. Its internal velocity profile is unresolved.</p></footer>
+</main>
+<script>
+"use strict";
+const d=/*FIELD_DATA*/;
+const by=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), floats=s=>new Float32Array(bytes(s).buffer);
+const u=floats(d.u),v=floats(d.v),cp=floats(d.cp),delta=floats(d.delta),cut=bytes(d.cut);
+const speed=u.map((a,k)=>Math.hypot(a,v[k]));
+const fields=[['Speed · |V| / U∞',speed,0,1,1.3],['Pressure · Cₚ',cp,-.7,0,1],
+              ['Feedback · ΔCₚ',delta,-.012,0,.012],['Velocity · v / U∞',v,-.32,0,.32]];
+const labels=['Cell i, j','x / c','y / c','u / U∞','v / U∞','|V| / U∞','Cₚ','ΔCₚ'];
+by('meta').textContent='Joukowski   ·   α = '+d.angle+'°   ·   Re = '+d.re.toLocaleString('en-US')+'   ·   '+d.nx+' × '+d.ny+' cells';
+by('read').innerHTML=labels.map(t=>'<div><span>'+t+'</span><b>—</b></div>').join('');
+const outputs=[...by('read').querySelectorAll('b')],buttons=[...by('modes').children];
+let mode=0,cx=.64,cy=0,span=1.72,W,H,S,drag=null,pointer=null;
+const X=x=>W/2+(x-cx)*S,Y=y=>H/2-(y-cy)*S,unX=x=>cx+(x-W/2)/S,unY=y=>cy-(y-H/2)/S;
+function setMode(m){
+  mode=m;buttons.forEach((b,i)=>b.setAttribute('aria-pressed',m===i));
+  const [name,,lo,mid,hi]=fields[m];
+  by('variable').textContent=name;
+  by('bar').style.background='linear-gradient(90deg,'+d.palettes[m?1:0].join(',')+')';
+  by('marks').innerHTML=[lo,mid,hi].map(x=>'<span>'+x+'</span>').join('');
+  draw();
+}
+function trace(points){
+  ctx.beginPath();for(const p of points) ctx.lineTo(X(p[0]),Y(p[1]));
+}
+function draw(){
+  const ratio=window.devicePixelRatio||1;
+  W=canvas.clientWidth;H=canvas.clientHeight;canvas.width=W*ratio;canvas.height=H*ratio;
+  ctx.scale(ratio,ratio);S=W/span;
+  const [,z,lo,mid,hi]=fields[mode],palette=d.palettes[mode?1:0];
+  const cellW=d.dx*S,cellH=d.dy*S;
+  ctx.fillStyle='#e2eaed';ctx.fillRect(0,0,W,H);
+  const a=Math.max(0,Math.floor((unX(0)-d.x)/d.dx)),b=Math.min(d.nx,Math.ceil((unX(W)-d.x)/d.dx));
+  const c=Math.max(0,Math.floor((unY(H)-d.y)/d.dy)),e=Math.min(d.ny,Math.ceil((unY(0)-d.y)/d.dy));
+  for(let j=c;j<e;j++)for(let i=a;i<b;i++){
+    const k=i+j*d.nx,t=z[k],f=.5+.5*(t-mid)/(t<mid?mid-lo:hi-mid);
+    const x=X(d.x+i*d.dx),y=Y(d.y+(j+1)*d.dy);
+    ctx.fillStyle=Number.isFinite(t)?palette[Math.max(0,Math.min(255,Math.round(f*255)))]:'#c6d2d9';
+    ctx.fillRect(x,y,cellW+.65,cellH+.65);
+    if(by('grid').checked && cut[k]){ctx.fillStyle='#ff9e36cc';ctx.fillRect(x,y,cellW,cellH)}
+  }
+  if(by('grid').checked){
+    ctx.beginPath();
+    for(let i=a;i<=b;i++){const x=X(d.x+i*d.dx);ctx.moveTo(x,Y(d.y+c*d.dy));ctx.lineTo(x,Y(d.y+e*d.dy))}
+    for(let j=c;j<=e;j++){const y=Y(d.y+j*d.dy);ctx.moveTo(X(d.x+a*d.dx),y);ctx.lineTo(X(d.x+b*d.dx),y)}
+    ctx.strokeStyle='#10364960';ctx.lineWidth=.65;ctx.stroke();
+  }
+  if(by('lines').checked)for(const line of d.lines){
+    trace(line);ctx.strokeStyle='#18364838';ctx.lineWidth=2;ctx.stroke();
+    ctx.strokeStyle='white';ctx.lineWidth=1.1;ctx.stroke()
+  }
+  if(by('wake').checked){
+    trace(d.wake);ctx.strokeStyle='#6f2346';ctx.lineWidth=1.6;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#6f2346';for(const [x,y] of d.wake){ctx.beginPath();ctx.arc(X(x),Y(y),2,0,Math.PI*2);ctx.fill()}
+  }
+  trace(d.body);ctx.closePath();ctx.fillStyle='#123246';ctx.fill();ctx.strokeStyle='#102c40';ctx.lineWidth=1.3;ctx.stroke();
+  if(by('grid').checked && cellW>14){
+    ctx.fillStyle='white';for(const [x,y] of d.body){ctx.beginPath();ctx.arc(X(x),Y(y),1.7,0,Math.PI*2);ctx.fill()}
+  }
+  const tick=10**Math.floor(Math.log10(span/5)),size=[1,2,5,10].map(n=>n*tick).find(n=>n*S>=W*.09);
+  ctx.fillStyle='#102e42dd';ctx.fillRect(13,H-43,size*S+26,34);ctx.fillStyle='white';
+  ctx.font='12px system-ui';ctx.fillText(+size.toPrecision(3)+' c',25,H-26);ctx.fillRect(25,H-20,size*S,2);
+  probe();
+}
+function probe(){
+  const [x,y]=pointer||[.5*W,.25*H],i=Math.floor((unX(x)-d.x)/d.dx),j=Math.floor((unY(y)-d.y)/d.dy);
+  const k=i+j*d.nx,inside=i>=0&&i<d.nx&&j>=0&&j<d.ny;
+  const values=[i+', '+j,d.x+(i+.5)*d.dx,d.y+(j+.5)*d.dy,u[k],v[k],speed[k],cp[k],delta[k]];
+  outputs.forEach((o,m)=>o.textContent=!inside?'—':m===0?values[m]:Number.isFinite(values[m])?values[m].toFixed(5):'—');
+}
+function view(index){
+  const full=Math.max(d.nx*d.dx,d.ny*d.dy*canvas.clientWidth/canvas.clientHeight)*1.04;
+  [cx,cy,span]=[[.64,0,1.72],[.045,0,.31],[.985,0,.29],[d.x+d.nx*d.dx/2,d.y+d.ny*d.dy/2,full]][index];
+  by('preset').selectedIndex=index;pointer=null;draw()
+}
+function zoom(f,x=W/2,y=H/2){
+  const next=Math.min(15,Math.max(.06,span*f));
+  cx+=(unX(x)-cx)*(1-next/span);cy+=(unY(y)-cy)*(1-next/span);span=next;custom();
+}
+function custom(){
+  cx=Math.max(d.x,Math.min(d.x+d.nx*d.dx,cx));cy=Math.max(d.y,Math.min(d.y+d.ny*d.dy,cy));
+  by('preset').selectedIndex=4;draw()
+}
+buttons.forEach((b,i)=>b.onclick=()=>setMode(i));
+by('lines').onchange=by('grid').onchange=by('wake').onchange=draw;
+by('preset').onchange=e=>view(e.target.selectedIndex);
+by('plus').onclick=()=>zoom(.7);by('minus').onclick=()=>zoom(1/.7);
+by('reset').onclick=()=>{by('grid').checked=false;by('wake').checked=true;by('lines').checked=true;view(0);setMode(0)};
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001),e.offsetX,e.offsetY)};
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.offsetX,e.offsetY,cx,cy];pointer=drag;probe()};
+canvas.onpointermove=e=>{pointer=[e.offsetX,e.offsetY];if(drag){cx=drag[2]+(drag[0]-e.offsetX)/S;cy=drag[3]+(e.offsetY-drag[1])/S;custom()}else probe()};
+canvas.onpointerup=canvas.onpointercancel=()=>{drag=null};
+window.onresize=()=>by('preset').selectedIndex===3?view(3):draw();
+setMode(0);
+</script></html>
