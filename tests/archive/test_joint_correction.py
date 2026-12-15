@@ -1,10 +1,8 @@
-from pathlib import Path
 
 import numpy as np
 
 
 def test_bounded_weighted_fit(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from joint_correction import box_fit
 
     # The unconstrained optimum is (2, 0). Fixing the first component at

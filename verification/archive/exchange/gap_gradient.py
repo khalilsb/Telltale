@@ -10,8 +10,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from endpoint_probe import lower_branch
-from prescribed_flux import polygon
-from reconstruction import records
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import polygon
+from aeroflow.airfoil import records
 
 
 def read(path):

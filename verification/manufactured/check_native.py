@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
+import _aeroflow  # noqa: F401
 from aeroflow.cartesian import integrated_residual_2d
 from aeroflow.potential import PerfectGasFlow
 

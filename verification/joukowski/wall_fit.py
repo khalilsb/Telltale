@@ -7,8 +7,10 @@ from pathlib import Path
 import numpy as np
 
 from gradient_refinement import CONFIGURATIONS, PLACEMENTS, analyze, run_cases
-from laminar import analytic_branch, mapped
-from reconstruction import records
+from laminar import analytic_branch
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import mapped
+from aeroflow.airfoil import records
 
 
 FITS = {"original": "Original", "tapered": "Tapered", "tapered_shared_nose": "Tapered, shared nose"}

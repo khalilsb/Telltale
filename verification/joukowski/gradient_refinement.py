@@ -7,8 +7,10 @@ import math
 from pathlib import Path
 import subprocess
 
-from laminar import analytic_branch, mapped, thickness
-from reconstruction import records
+from laminar import analytic_branch, thickness
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import mapped
+from aeroflow.airfoil import records
 
 
 CONFIGURATIONS = ((160, 512), (320, 512), (640, 512), (320, 256), (320, 1024), (640, 1024))

@@ -23,4 +23,5 @@ where = ["python"]
 [tool.pytest.ini_options]
 addopts = "-ra"
 testpaths = ["tests/python"]
-pythonpath = ["python"]
+# The archive runs on request: python -m pytest tests/archive
+pythonpath = ["python", "verification/joukowski", "verification/archive/exchange"]

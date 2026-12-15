@@ -4,7 +4,6 @@ import numpy as np
 
 
 def test_exchange_uses_integrated_flux_on_unequal_panels(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from panel_exchange import exchange
 
     lengths = np.array([1., 0.25, 0.5, 1.])
@@ -14,7 +13,6 @@ def test_exchange_uses_integrated_flux_on_unequal_panels(monkeypatch):
 
 
 def test_distributed_modes_conserve_each_patch_and_share_speed_cap(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from distributed_exchange import patch_modes
 
     lengths = np.linspace(0.5, 1.5, 48)
@@ -30,7 +28,6 @@ def test_distributed_modes_conserve_each_patch_and_share_speed_cap(monkeypatch):
 
 
 def test_matching_pair_budget_only_scales_down(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from distributed_exchange import match_budget
 
     lengths = np.array([1., 2., 4., 8.])
@@ -43,7 +40,6 @@ def test_matching_pair_budget_only_scales_down(monkeypatch):
 
 
 def test_branch_taper_preserves_signed_interior_integrals(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from branch_flux import branch_modes
 
     lengths = np.linspace(1., 2., 52)
@@ -57,7 +53,6 @@ def test_branch_taper_preserves_signed_interior_integrals(monkeypatch):
 
 
 def test_branch_update_rejects_new_peak_or_growing_absolute_mean(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from branch_flux import improves
 
     parent = dict(residual_max=1., residual_rms=0.5, mean_mismatch=-0.2)
@@ -70,7 +65,6 @@ def test_branch_update_rejects_new_peak_or_growing_absolute_mean(monkeypatch):
 
 
 def test_local_minimax_limits_both_signed_peaks_and_combined_speed(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from local_exchange import minimax
 
     # A remote negative peak limits the correction even though its wall speed is fixed.
@@ -90,7 +84,6 @@ def test_local_minimax_limits_both_signed_peaks_and_combined_speed(monkeypatch):
 
 
 def test_local_response_includes_wall_and_replayed_bl(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     import local_exchange as local
 
     monkeypatch.setattr(local, "replay", lambda verify, case, vertices, fields, layer: fields)
@@ -107,7 +100,6 @@ def test_local_response_includes_wall_and_replayed_bl(monkeypatch):
 
 
 def test_signed_panel_transfer_and_incomplete_input(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     from endpoint_response import target
 
     # The upper patch stops inside panel 0 and the lower crosses panel 2.
@@ -122,7 +114,6 @@ def test_signed_panel_transfer_and_incomplete_input(monkeypatch):
 
 def test_exchange_retries_discard_failed_native_prediction(monkeypatch):
     """A predicted improvement can still raise one measured residual."""
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     import paired_exchange as paired
 
     applied = {"parent": [0., 0.]}

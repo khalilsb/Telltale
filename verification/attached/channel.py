@@ -3,12 +3,11 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
-import sys
 
 import numpy as np
 from scipy.integrate import solve_ivp
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"python"))
+import _aeroflow  # noqa: F401
 from aeroflow.boundary_layer import blasius_flat_plate
 
 U, NU, RHO, TRIP, HEIGHT = 40., 1e-5, 1.2, 0.2, 0.15

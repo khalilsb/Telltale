@@ -1,17 +1,14 @@
 """Controlled wall-fit replay at fixed outer solution and at two grid placements."""
 import argparse
 import cmath
-import csv
 import json
 import math
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-
-def records(path):
-    with path.open(encoding="utf-8", newline="") as stream:
-        return list(csv.DictReader(stream))
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import records
 
 
 def experiment(exe, root, plots):

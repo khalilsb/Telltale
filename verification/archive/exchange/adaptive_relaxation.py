@@ -7,7 +7,8 @@ from pathlib import Path
 import numpy as np
 
 from filtered_relaxation import locate_residuals, read, update
-from prescribed_flux import polygon, run
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import polygon, run
 from relaxation import evaluate, measure_change
 
 
@@ -77,7 +78,7 @@ def chain(solve, verify, baseline, output, steps, acceptance="coverage"):
 
 def probe_final_state(solve, verify, baseline, directory):
     """Compare candidate step sizes independently at the final accepted state."""
-    from wall_flux import panel_normal_speeds
+    from aeroflow.wall_transfer import panel_normal_speeds
 
     report = read(directory/"history.json")
     parent = report["history"][-1]

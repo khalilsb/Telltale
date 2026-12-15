@@ -12,7 +12,8 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.integrate import cumulative_trapezoid
 
-from tripped import baseline
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import baseline
 from transition_feedback import check_convergence
 
 

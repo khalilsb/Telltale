@@ -7,8 +7,9 @@ import subprocess
 
 import numpy as np
 
-from prescribed_flux import polygon
-from reconstruction import records
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import polygon
+from aeroflow.airfoil import records
 from transition_feedback import check_convergence
 
 

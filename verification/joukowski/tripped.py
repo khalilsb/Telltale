@@ -8,15 +8,12 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 import numpy as np
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import baseline
 from wake_check import check_wakes, plot_wakes
 
 SIDES = ("upper","lower")
-CASE = Path(__file__).with_name("fixed-trip.json")
-TRIP = json.loads(CASE.read_text())["boundary_layer"]["trip_s_over_c"]
-
-
-def baseline():
-    return json.loads(CASE.read_text())
+TRIP = baseline()["boundary_layer"]["trip_s_over_c"]
 
 
 def mapped_layer(verify,case,side,n,stride=None):

@@ -6,7 +6,8 @@ from pathlib import Path
 import numpy as np
 
 from downstream_wake import audit
-from tripped import baseline
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import baseline
 
 
 def matched_drag(profile,distance):

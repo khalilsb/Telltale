@@ -8,11 +8,8 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-
-def mapped(angle, geometry):
-    offset = geometry["circle_offset"]
-    zeta = (1 + offset)*cmath.exp(1j*angle) - offset
-    return geometry["map_scale"]*(zeta + 1/zeta)
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import mapped
 
 
 def analytic_branch(case, end_angle, steps=16384):

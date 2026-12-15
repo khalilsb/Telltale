@@ -1,7 +1,6 @@
 """Check the C++ viscous wake join against surface integrals and mapped speeds."""
 import csv
 import json
-from pathlib import Path
 import subprocess
 
 import numpy as np

@@ -42,7 +42,7 @@ remains biased below zero, so it is opt-in.
 The Joukowski solver also accepts prescribed wall-normal speeds. Python
 verification campaigns use this boundary condition to iterate between the
 C++ flow and attached boundary-layer solves. They track the displacement-flux
-mismatch, lift and separation locations. The separate [laminar separation runs](verification/joukowski/README.md#local-exchanges-near-upper-separation)
+mismatch, lift and separation locations. The separate [laminar separation runs](verification/archive/exchange/README.md#local-exchanges-near-upper-separation)
 reduce the mismatch on two grid placements. Neither has reached convergence.
 
 ## Build and verify the C++ core
@@ -89,19 +89,19 @@ See the [three-grid comparison](docs/figures/wake-alignment.png) and
 [Wall fits and velocity across the nose](docs/figures/wall-fit-comparison.png) ·
 [Attached mass defect and wall-normal velocity](docs/figures/attached-wall-flux.png) ·
 [Pressure response to prescribed wall flux](docs/figures/prescribed-airfoil-flux.png) ·
-[Single boundary-layer feedback update](docs/figures/frozen-update.png) ·
-[Relaxation, separation and lift through 40 updates](docs/figures/relaxation.png) ·
+[Single boundary-layer feedback update](docs/figures/archive/frozen-update.png) ·
+[Relaxation, separation and lift through 40 updates](docs/figures/archive/relaxation.png) ·
 [Conservative flux at a moving attached endpoint](docs/figures/moving-endpoint-flux.png) ·
-[Velocity and displacement gradients at the first coupling gap](docs/figures/gap-gradient.png) ·
-[Filtered feedback, separation and lift](docs/figures/filtered-relaxation.png) ·
-[Adaptive feedback and accepted step sizes](docs/figures/adaptive-relaxation.png) ·
-[Residual response to the first coupling step](docs/figures/residual-acceptance.png) ·
-[Predicted and measured two-surface corrections](docs/figures/joint-correction.png) ·
-[Lower-endpoint flux and residual prediction](docs/figures/endpoint-response.png) ·
-[Paired wall-flux exchanges and residual history](docs/figures/paired-exchange.png) ·
-[Distributed upper-surface corrections at matched speed limits](docs/figures/distributed-exchange.png) ·
-[Branch flux, separation movement and lift history](docs/figures/branch-flux.png) ·
-[Local exchanges near separation and matched controls](docs/figures/local-exchange.png) ·
+[Velocity and displacement gradients at the first coupling gap](docs/figures/archive/gap-gradient.png) ·
+[Filtered feedback, separation and lift](docs/figures/archive/filtered-relaxation.png) ·
+[Adaptive feedback and accepted step sizes](docs/figures/archive/adaptive-relaxation.png) ·
+[Residual response to the first coupling step](docs/figures/archive/residual-acceptance.png) ·
+[Predicted and measured two-surface corrections](docs/figures/archive/joint-correction.png) ·
+[Lower-endpoint flux and residual prediction](docs/figures/archive/endpoint-response.png) ·
+[Paired wall-flux exchanges and residual history](docs/figures/archive/paired-exchange.png) ·
+[Distributed upper-surface corrections at matched speed limits](docs/figures/archive/distributed-exchange.png) ·
+[Branch flux, separation movement and lift history](docs/figures/archive/branch-flux.png) ·
+[Local exchanges near separation and matched controls](docs/figures/archive/local-exchange.png) ·
 [Exact-field reconstruction experiment](docs/figures/leading-edge-reconstruction.png) ·
 [Lift and drag under refinement](docs/figures/joukowski-loads.png) ·
 [Cylinder pressure and placement sensitivity](docs/figures/cylinder-pressure.png)

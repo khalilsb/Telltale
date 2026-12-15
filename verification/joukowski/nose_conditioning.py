@@ -8,7 +8,8 @@ import subprocess
 import numpy as np
 
 from pressure_budget import panel_forces, polygon
-from tripped import baseline
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import baseline
 
 
 def configurations():

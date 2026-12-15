@@ -7,9 +7,10 @@ import subprocess
 
 import numpy as np
 
-from prescribed_flux import polygon, run
-from tripped import baseline
-from wall_flux import transfer
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import polygon, run
+from aeroflow.airfoil import baseline
+from aeroflow.wall_transfer import transfer
 
 
 def wall_targets(verify,case,directory,lengths,width):

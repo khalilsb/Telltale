@@ -8,9 +8,10 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from prescribed_flux import polygon, run
+import _aeroflow  # noqa: F401
+from aeroflow.airfoil import polygon, run
 from transition_feedback import check_convergence
-from tripped import baseline
+from aeroflow.airfoil import baseline
 
 
 def surface_inlet(directory,case,report):

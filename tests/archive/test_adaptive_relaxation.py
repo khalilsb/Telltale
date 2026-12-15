@@ -20,7 +20,6 @@ def scratch():
     ("better_rms", "iteration_limit"),
 ])
 def test_retry_from_accepted_state(scratch, monkeypatch, case_type, expected):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/"verification"/"joukowski"))
     import adaptive_relaxation as adaptive
 
     baseline = scratch/"unforced"
