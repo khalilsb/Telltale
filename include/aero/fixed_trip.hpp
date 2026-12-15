@@ -1,8 +1,19 @@
 #pragma once
 #include "aero/laminar.hpp"
+#include <stdexcept>
+#include <string>
 
 namespace aero {
 enum class TurbulentModel { head, energy_shear_lag };
+// A branch that leaves the attached model. what() keeps the model's own reason;
+// side ("upper" or "lower", empty from march_fixed_trip) and arc length s from
+// stagnation say where it happened.
+struct LayerFailure : std::domain_error {
+    LayerFailure(const std::string& reason, std::string side_, double s_)
+        : std::domain_error(reason), side(std::move(side_)), s(s_) {}
+    std::string side;
+    double s;
+};
 struct AttachedState {
     double s, speed, momentum, displacement, shape;
     std::optional<double> cf; // local edge dynamic pressure, undefined at the origin

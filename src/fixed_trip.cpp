@@ -120,10 +120,11 @@ std::vector<AttachedState> march_fixed_trip(std::span<const EdgeSample> edge,
     const auto a = upstream.back();
     upstream.push_back({trip,std::lerp(a.speed,split->speed,(trip-a.s)/(split->s-a.s))});
     const auto laminar = march_thwaites(upstream,nu);
-    if (laminar.separated) throw std::domain_error("laminar separation before or at trip");
+    if (laminar.separated)
+        throw LayerFailure("laminar separation before or at trip",{},laminar.states.back().s);
     std::vector<AttachedState> result;
     for (const auto& p:laminar.states) {
-        if (!p.displacement) throw std::domain_error("Thwaites displacement fit out of range");
+        if (!p.displacement) throw LayerFailure("Thwaites displacement fit out of range",{},p.s);
         const double h = p.momentum>0 ? *p.displacement/p.momentum : 2.61;
         result.push_back({p.s,p.speed,p.momentum,*p.displacement,h,thwaites_cf(p,nu),false,0.});
     }
@@ -149,24 +150,28 @@ std::vector<AttachedState> march_fixed_trip(std::span<const EdgeSample> edge,
     EdgeSample last = upstream.back();
     for (auto it=split; it!=edge.end(); ++it) {
         if (it->s==trip) continue;
-        y = advance(y,last,*it,nu,tr);
-        Closure c{};
-        if (tr.transport) {
-            const detail::TurbulentWall wall(y.theta,it->speed*y.theta/nu,y.auxiliary);
-            c={0,wall.h,wall.cf};
-        } else c=closure(y,it->speed,nu);
-        const double g=tr.gamma(it->s);
-        if (g<1) {
-            tr.laminar=thwaites_segment(tr.laminar,*it,it->s-last.s,nu);
-            tr.laminar.s=it->s;
-            c=tr.blend(c,tr.laminar,g,nu);
-        }
-        result.push_back({it->s,it->speed,y.theta,c.h*y.theta,c.h,c.cf,g==1,g});
-        if (tr.transport) {
-            const double ct=std::exp(y.log_shear);
-            if (!(ct>0 && std::isfinite(ct))) throw std::domain_error("invalid surface shear");
-            result.back().energy_shape=y.auxiliary;
-            result.back().shear_coefficient=ct;
+        try {
+            y = advance(y,last,*it,nu,tr);
+            Closure c{};
+            if (tr.transport) {
+                const detail::TurbulentWall wall(y.theta,it->speed*y.theta/nu,y.auxiliary);
+                c={0,wall.h,wall.cf};
+            } else c=closure(y,it->speed,nu);
+            const double g=tr.gamma(it->s);
+            if (g<1) {
+                tr.laminar=thwaites_segment(tr.laminar,*it,it->s-last.s,nu);
+                tr.laminar.s=it->s;
+                c=tr.blend(c,tr.laminar,g,nu);
+            }
+            result.push_back({it->s,it->speed,y.theta,c.h*y.theta,c.h,c.cf,g==1,g});
+            if (tr.transport) {
+                const double ct=std::exp(y.log_shear);
+                if (!(ct>0 && std::isfinite(ct))) throw std::domain_error("invalid surface shear");
+                result.back().energy_shape=y.auxiliary;
+                result.back().shear_coefficient=ct;
+            }
+        } catch (const std::domain_error& e) {
+            throw LayerFailure(e.what(),{},it->s);
         }
         last = *it;
     }
@@ -180,7 +185,14 @@ FixedTripLayer airfoil_fixed_trip(std::span<const AirfoilStation> stations,doubl
     // Hold its edge speed constant over the final half-panel.
     edge.upper.push_back({edge.stagnation_arc,edge.upper.back().speed});
     edge.lower.push_back({edge.perimeter-edge.stagnation_arc,edge.lower.back().speed});
-    return {edge.stagnation_arc,edge.stagnation,march_fixed_trip(edge.upper,nu,trip,length,model),
-            march_fixed_trip(edge.lower,nu,trip,length,model)};
+    auto march=[&](const std::vector<EdgeSample>& branch,const char* side) {
+        try {
+            return march_fixed_trip(branch,nu,trip,length,model);
+        } catch (const LayerFailure& e) {
+            throw LayerFailure(e.what(),side,e.s);
+        }
+    };
+    auto upper=march(edge.upper,"upper");
+    return {edge.stagnation_arc,edge.stagnation,std::move(upper),march(edge.lower,"lower")};
 }
 }

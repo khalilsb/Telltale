@@ -48,5 +48,14 @@ int main() try {
     rejects<std::invalid_argument>([&]{aero::march_fixed_trip(invalid,nu,0.2);});
     const std::array<Sample,2> separated{{{0,1},{0.4,0.6}}};
     rejects<std::domain_error>([&]{aero::march_fixed_trip(separated,nu,0.3);});
+    // Failures say where the branch left the model: before the trip here,
+    // and inside the transition length for the adverse step above.
+    auto where=[&](auto f) {
+        try { f(); } catch (const aero::LayerFailure& e) { return e.s; }
+        throw std::runtime_error("expected a located failure");
+    };
+    const double early=where([&]{aero::march_fixed_trip(separated,nu,0.3);});
+    check(early>0 && early<=0.3);
+    check(where([&]{aero::march_fixed_trip(adverse,nu,0.2,0.01);})==0.21);
     return 0;
 } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
