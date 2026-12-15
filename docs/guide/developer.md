@@ -10,7 +10,7 @@ flowchart TB
     end
     subgraph "C++ library, src/"
         GRAPH["cut_graph<br/>matrix and solver"]
-        AIR["joukowski<br/>airfoil flow"]
+        AIR["airfoil<br/>airfoil flow"]
         CYL["cylinder"]
         LAM["laminar"]
         TRIP["fixed_trip, turbulent"]

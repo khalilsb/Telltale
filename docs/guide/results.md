@@ -44,10 +44,10 @@ One row per wall panel.
 |---|---|
 | `side` | `upper` or `lower` |
 | `x`, `y` | Panel midpoint |
-| `theta_rad` | Angle on the generating circle |
+| `theta_rad` | Angle on the generating circle. For an airfoil given by points, distance along each side scaled to 0–π (upper) and π–2π (lower). |
 | `tangential_speed` | Wall speed, positive counterclockwise |
 | `cp` | Pressure coefficient |
-| `analytic_cp` | Exact inviscid value, for comparison |
+| `analytic_cp` | Exact inviscid value, for comparison. Blank for an airfoil given by points. |
 
 ## boundary_layer.csv
 
@@ -68,11 +68,21 @@ One row per station, starting at stagnation on each side.
 A laminar-only case has fewer columns. `boundary_layer.json` gives the stagnation point and
 the state at the end of each side. Its `termination` says where the march stopped.
 
+## diagnostics.json
+
+| Field | Meaning |
+|---|---|
+| `circulation`, `contour_circulation` | Imposed jump, and the same value integrated around the body |
+| `cl_from_circulation` | Lift from circulation. Compare it with `coefficients.lift`. |
+| `wall_mass_flux`, `viscous_wake_mass_flux`, `farfield_mass_flux` | Mass entering through each boundary |
+| `analytic_circulation`, `cp_rms` | Exact circulation and pressure error. Joukowski airfoil only. |
+| `trailing_edge_angle_deg` | Angle between the last panels. Airfoil given by points only. |
+| `farfield_updates`, `farfield_change` | Passes of the `free_air` boundary, and the last change in its potential |
+
 ## Other files
 
 | File | Written when | Contents |
 |---|---|---|
-| `diagnostics.json` | Always | Circulation, flux totals and errors against the exact flow |
 | `viscous_wake.json` | Trip and both sides reach the trailing edge | Wake inlet state, stations and drag |
 | `field.csv`, `mesh.json` | `--field` | Potential, velocity and pressure in every cell, and the grid |
 | `reconstruction.csv`, `leading_stencils.csv`, `nose_stencil.csv` | `--check-reconstruction` | Wall speeds recovered from exact potentials, and the cells used |

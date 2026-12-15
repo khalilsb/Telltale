@@ -28,7 +28,24 @@ $$
 \Gamma=4\pi U_\infty b\,(1+d)\sin\alpha,\qquad C_L=\frac{2\Gamma}{U_\infty c} .
 $$
 
-This solution provides the far-field data and the reference for every airfoil test.
+This solution provides the far-field data and the reference for the Joukowski tests. A second
+exact family, with a finite trailing-edge angle and camber, checks airfoils given by points
+([below](#check-against-exact-sections)).
+
+## Airfoils given by points
+
+With `"kind": "airfoil_points"` the wall is a closed polygon. It starts at the trailing edge,
+runs over the upper side to the nose and returns along the lower side. The trailing edge and
+the nose lie on $y=0$, so that line divides the two sides inside the body and carries the cut
+behind it.
+
+Three things that the Joukowski map supplies are then missing. Each needs a replacement.
+
+| Missing | Replacement |
+|---|---|
+| Exact flow on the outer boundary | [Free-air boundary](#outer-boundary-for-free-air) |
+| A cusp at the trailing edge | [Kutta condition at a finite angle](#kutta-condition-at-a-finite-angle) |
+| Exact pressure to compare with | [Kármán–Trefftz sections](#check-against-exact-sections) |
 
 ## Jump across the cut
 
@@ -90,7 +107,90 @@ passes through zero.
 When the wake carries a displacement source, $v$ jumps across the cut. The condition
 then applies to the mean of the two sides ([chapter 7](07-viscous-wake.md)).
 
-## Results
+## Kutta condition at a finite angle
+
+Most airfoils have a trailing edge with a finite angle $\tau$. The fluid there fills a corner
+of angle $2\pi-\tau$. Let $r$ be the distance from the edge and $a$ the angle measured from
+the upper wall through the fluid. Potentials with no flow through either wall are
+
+$$
+\phi=\phi_e+\sum_{m=1}^{\infty}C_m\,r^{mk}\cos(mka),\qquad k=\frac{\pi}{2\pi-\tau} .
+$$
+
+The speed of mode $m$ behaves like $r^{mk-1}$. For $\tau<\pi$ only $m=1$ is infinite at the
+edge: it is the flow that turns around it. The Kutta condition is therefore $C_1=0$.
+
+![The first two flows at a trailing edge and their speed](../figures/theory/trailing-edge.png)
+
+The solver finds $C_1$ with a weighted least-squares fit of $\phi_e$ and the first six modes
+to the cells within $5.5h$ of the edge. Before the fit it adds the jump to the cells below
+the cut, so the potential is continuous through the fluid. The weight is
+
+$$
+w=\frac{S(5.5-r/h)}{1+(r/h)^2},
+$$
+
+where $S$ is a smooth step from 0 to 1. It removes cells gradually, so the result does not
+change suddenly when the grid moves. The fit is linear in $\phi$, so
+$\Gamma=-C_1(\phi_0)/C_1(\phi_1)$ as before.
+
+In a trial on the cambered 16° section below, the cusp rule gave a circulation 6 to 13% too low.
+
+At a finite angle the flow stops at the edge, so the exact pressure coefficient there is 1.
+Near it the speed falls only as $r^{2k-1}$, which is $r^{0.05}$ for 16°, so most of the fall
+happens inside the last cell. The computed pressure misses it
+([results](#check-against-exact-sections)).
+
+## Outer boundary for free air
+
+The grid ends a few chords from the airfoil. The potential on its edge must be that of an
+airfoil in open air. Far from the body, with $L$ the chord,
+
+$$
+\phi=U_\infty\,(x\cos\alpha+y\sin\alpha)+\Gamma\left(\frac12-\frac{\arg z}{2\pi}\right)
++\frac{q}{2\pi}\ln\frac{|z|}{L}
++\mathrm{Re}\sum_{n=1}^{6}c_n\left(\frac Lz\right)^n .
+$$
+
+$q$ is the net volume flux leaving the wall and wake. It is zero unless wall or wake speeds
+are prescribed. The option `uniform_plus_circulation` keeps only the first two terms. It
+leaves out the displacement of the body itself, which is the $n=1$ term.
+
+The coefficients come from the solution. Let $\varphi$ be the potential without the uniform
+flow and the vortex. Green's identity with the harmonic function $(z/L)^n$ on a closed contour
+around the body gives
+
+$$
+c_n=\frac{1}{2\pi n}\oint\left[\varphi\,\frac{\partial}{\partial\nu}\left(\frac zL\right)^{n}
+-\left(\frac zL\right)^{n}\frac{\partial\varphi}{\partial\nu}\right]ds ,
+$$
+
+with $\nu$ the outward normal. Terms that grow with distance do not contribute, so the
+measurement ignores most of the error of the current boundary values. The solver evaluates
+the integral on grid links two cells inside the boundary and repeats:
+
+```mermaid
+flowchart LR
+    A["Boundary: uniform flow,<br/>vortex, source"] --> B["Solve φ₀,<br/>then Γ from Kutta"]
+    B --> C["Measure c₁ … c₆<br/>on a contour"]
+    C --> D["Update the<br/>boundary"]
+    D --> E{"Change below<br/>the limit?"}
+    E -- no --> B
+    E -- yes --> F["Done"]
+```
+
+Each pass reduces the change about tenfold. The unit-jump solution $\phi_1$ does not depend
+on $c_n$ and is solved once. The loop stops when the largest change in boundary potential is
+below $10^{-8}U_\infty L$. It also stops below $10^{-6}U_\infty L$ if the change no longer
+halves, because the linear solver's own tolerance then sets the limit.
+
+![Circulation error against box size, and surface pressure in a small box](../figures/theory/outer-boundary.png)
+
+On the Joukowski airfoil at 5° the plain vortex loses 10% of the circulation in a box 2 chords
+wide, and still 0.6% at 9 chords. The free-air boundary stays within $4\times10^{-5}$ of the
+exact boundary in every box.
+
+## Results for the Joukowski airfoil
 
 At 5° and 320 × 320 cells, $\Gamma$ is 1.2041 against an exact 1.2048. The solver also
 integrates velocity around a closed contour and compares the result with the imposed
@@ -100,10 +200,50 @@ jump. The two must agree to $10^{-10}$ of the reference circulation $U_\infty c$
 
 ![Lift, circulation and drag under refinement](../figures/joukowski-loads.png)
 
+## Check against exact sections
+
+A Kármán–Trefftz map turns a circle into a section with a trailing-edge angle $\tau$:
+
+$$
+z=n\,\frac{(\zeta+1)^n+(\zeta-1)^n}{(\zeta+1)^n-(\zeta-1)^n},\qquad n=2-\frac\tau\pi .
+$$
+
+$n=2$ is the Joukowski map. Moving the circle's center off the axis adds camber. The flow is
+exact for both, with
+
+$$
+\Gamma=4\pi U_\infty R\,\sin(\alpha+\beta),
+$$
+
+where $R$ is the circle's radius in the scaled plane and $\beta$ the angle set by the camber.
+
+The solver receives 1024 points of each section and no other information. Both sections have
+$\tau=16°$, close to that of a 12% thick NACA section.
+
+![Section, surface pressure and lift under refinement](../figures/karman-trefftz.png)
+
+| At 5° | 160 × 160 | 320 × 320 |
+|---|---:|---:|
+| Circulation error, largest | 0.32% | 0.18% |
+| RMS error in $C_p$, 2 to 95% chord | 0.0040 | 0.0011 |
+| Chord at the trailing edge with $C_p$ error above 0.05 | 0.6% | 0.3% |
+| Pressure drag coefficient (exact value 0) | 0.0008 | 0.0003 |
+
+Each entry is the largest over both sections and two grid positions.
+
+Pressure converges at about second order. Circulation converges more slowly, at about first
+order, and its error depends on where the airfoil sits on the grid. In one of the six series
+in the figure it stops falling near $5\times10^{-4}$. A symmetric section on a centered grid
+looks better than it should, because the grid then shares the symmetry. Quote the error of a
+shifted grid.
+
 ## Code and checks
 
 | Part | Location |
 |---|---|
 | Exact flow | `src/airfoil.cpp` (`potential_basis`), `verification/joukowski/focal_nose.py` (`Airfoil`) |
 | Jump bookkeeping and Kutta condition | `src/airfoil.cpp` (`branch_offset`, `solve_airfoil`) |
+| Polygon checks, finite-angle Kutta fit | `src/airfoil.cpp` (`point_section`, `edge_singularity`) |
+| Free-air boundary | `src/airfoil.cpp` (`Multipoles`, `measure` in `solve_airfoil`) |
+| Kármán–Trefftz sections, outer boundary | `verification/airfoil/karman_trefftz.py` |
 | Refinement, cut rotation, symmetry, domain size | `verification/joukowski/sweep.py` |

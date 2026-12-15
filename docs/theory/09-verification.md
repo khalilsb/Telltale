@@ -6,7 +6,7 @@ below. It has not been validated against experiments.**
 
 ```mermaid
 flowchart TB
-    A["Exact solutions<br/>manufactured field, cylinder, Joukowski, Falkner–Skan"] --> V["Verification report"]
+    A["Exact solutions<br/>manufactured field, cylinder, Joukowski,<br/>Kármán–Trefftz, Falkner–Skan"] --> V["Verification report"]
     B["Independent reimplementation<br/>Python replays of C++ results"] --> V
     C["Conservation<br/>mass, circulation, momentum"] --> V
     D["Refinement and grid shift<br/>observed order, placement spread"] --> V
@@ -45,7 +45,10 @@ a single result can be trusted.
 
 - No comparison with wind-tunnel data or with another solver on the same airfoil.
 - Flow around a body is incompressible and uses a uniform grid.
-- One airfoil family. The shape is symmetric with a cusped trailing edge.
+- Airfoils given by points are checked inviscidly, at 5° and a 16° trailing edge. Standard
+  sections such as NACA 0012 have not been compared with another solver yet.
+- Pressure in the last cell before a trailing edge with a finite angle is not resolved.
+- Coupled runs use the Joukowski airfoil only.
 - Coupled runs cover 1° only. Coupling through laminar separation at 5° did not converge.
 
 ## Running the checks
