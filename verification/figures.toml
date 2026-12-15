@@ -266,3 +266,17 @@ topic = "guide"
 script = "../examples/plot_airfoil.py"
 args = ["{out}", "--solve", "{solve}", "--plot", "{figures}/guide/first-airfoil.png"]
 makes = ["guide/first-airfoil.png"]
+
+[[figure]]
+name = "karman-trefftz"
+topic = "outer"
+script = "airfoil/karman_trefftz.py"
+args = ["{solve}", "--plot", "{figures}/karman-trefftz.png"]
+makes = ["karman-trefftz.png"]
+
+[[figure]]
+name = "theory-lift"
+topic = "theory"
+script = "airfoil/theory_figures.py"
+args = ["{solve}", "{figures}/theory"]
+makes = ["theory/trailing-edge.png", "theory/outer-boundary.png"]
