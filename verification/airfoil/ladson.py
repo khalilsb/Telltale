@@ -184,10 +184,14 @@ def plot(rows, pressures, path):
     lift.plot(alpha, [r["lift"]/math.sqrt(1-LADSON_MACH**2) for r in ok], "--", color=plotting.BLUE, lw=1,
               label="Model, Prandtl–Glauert M = 0.15")
     drag.plot(alpha, [1e4*r["drag"] for r in ok], "o-", color=plotting.ORANGE, ms=4, lw=1.2, label="Model")
-    for r in rows:
-        if r["failure"]:
-            for ax in (lift, drag):
-                ax.axvline(r["alpha"], color=plotting.INK, lw=.8, ls=":")
+    stopped = [r for r in rows if r["failure"]]
+    for r in stopped:
+        for ax in (lift, drag):
+            ax.axvline(r["alpha"], color=plotting.INK, lw=.8, ls=":")
+    if stopped:
+        lift.text(min(r["alpha"] for r in stopped)-.15, lift.get_ylim()[0]+.1,
+                  f"{len(stopped)} runs stopped (dotted):\nlaminar separation\nbefore the trip",
+                  ha="right", va="bottom", fontsize=8, color=plotting.INK)
     lift.set(xlabel="Incidence (degrees)", ylabel="Lift coefficient", title="Lift")
     drag.set(xlabel="Incidence (degrees)", ylabel="Drag coefficient × 10⁴", title="Drag")
     lift.legend(frameon=False, fontsize=8)
