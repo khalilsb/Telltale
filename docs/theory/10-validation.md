@@ -113,7 +113,7 @@ model cannot reach these angles with this trip.
 
 - Lift with displacement feedback. Coupling an airfoil with a finite trailing-edge angle
   needs a Kutta condition that allows for sources at the edge. Today's only allows for them
-  at the Joukowski cusp.
+  at the Joukowski cusp ([issue #27](https://github.com/khalilsb/Telltale/issues/27)).
 - Compressibility beyond a correction factor. See [issue #9](https://github.com/khalilsb/Telltale/issues/9).
 - Anything above 4°, as explained above.
 
