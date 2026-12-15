@@ -1,10 +1,10 @@
 case,levels,cells_per_side,finest_cell_over_radius,iterations,speed_rms_error,speed_max_error,potential_max_error,largest_cell_imbalance,outer_net_flux
-sphere centred,1,32,0.25,7,2.727e-02,4.820e-02,5.356e-03,,-2.5e-13
-sphere centred,1,64,0.125,7,7.268e-03,1.753e-02,9.699e-04,,-1.7e-14
-sphere centred,1,128,0.0625,7,2.143e-03,8.282e-03,2.346e-04,,3.1e-13
-sphere centred,2,32,0.125,7,7.292e-03,1.757e-02,9.809e-04,8.0e-12,-2.6e-13
-sphere centred,2,64,0.0625,7,2.147e-03,8.290e-03,2.351e-04,8.7e-12,1.4e-13
-sphere centred,2,128,0.03125,7,7.268e-04,4.565e-03,7.377e-05,1.0e-11,3.8e-13
+sphere centered,1,32,0.25,7,2.727e-02,4.820e-02,5.356e-03,,-2.5e-13
+sphere centered,1,64,0.125,7,7.268e-03,1.753e-02,9.699e-04,,-1.7e-14
+sphere centered,1,128,0.0625,7,2.143e-03,8.282e-03,2.346e-04,,3.1e-13
+sphere centered,2,32,0.125,7,7.292e-03,1.757e-02,9.809e-04,8.0e-12,-2.6e-13
+sphere centered,2,64,0.0625,7,2.147e-03,8.290e-03,2.351e-04,8.7e-12,1.4e-13
+sphere centered,2,128,0.03125,7,7.268e-04,4.565e-03,7.377e-05,1.0e-11,3.8e-13
 sphere shifted,1,32,0.25,7,2.977e-02,7.122e-02,5.964e-03,,-4.5e-10
 sphere shifted,1,64,0.125,7,8.267e-03,2.945e-02,1.562e-03,,-1.3e-09
 sphere shifted,1,128,0.0625,7,2.318e-03,1.110e-02,3.691e-04,,-2.6e-09
@@ -17,6 +17,9 @@ wake jump,1,128,0.0625,8,,,1.234e-05,,-8.5e-09
 wake jump,2,32,0.125,8,,,1.611e-02,1.1e-12,-2.0e-10
 wake jump,2,64,0.0625,8,,,1.613e-02,9.3e-13,-1.7e-09
 wake jump,2,128,0.03125,8,,,1.613e-02,5.1e-13,-7.5e-09
+wake jump faded,1,32,0.25,7,,,4.113e-02,,-4.7e-09
+wake jump faded,1,64,0.125,8,,,1.160e-02,,-1.1e-09
+wake jump faded,1,128,0.0625,8,,,2.404e-03,,-5.3e-09
 wake jump faded,2,32,0.125,8,,,3.979e-02,1.1e-12,-1.3e-10
 wake jump faded,2,64,0.0625,8,,,1.120e-02,6.8e-13,-1.1e-09
 wake jump faded,2,128,0.03125,8,,,2.377e-03,5.3e-13,-4.6e-09
