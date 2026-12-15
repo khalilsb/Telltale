@@ -111,17 +111,77 @@ momentum deficit of chapter 7.
 With the square-root fit the two agree to about 3%. The older fits could not show this,
 because their pressure error was as large as the pressure drag itself.
 
-Two cautions apply. The surface and wake values share one boundary-layer solution, so the
-agreement tests the pressure recovery and the coupling, **not the turbulence model**. The
-remaining 3% has not been explained. The inviscid solution still has about 0.0001 of false
-pressure drag, and removing it would widen the gap to about 4.5%.
+The surface and wake values share one boundary-layer solution, so the agreement tests the
+pressure recovery and the coupling, **not the turbulence model**.
+
+### Where the last 3% goes
+
+The momentum integral equation links the two routes. Along each side,
+
+$$
+\frac{d}{ds}\left(U_e^2\theta\right)=\frac{C_f}{2}U_e^2-\delta^{\ast}U_e\frac{dU_e}{ds},
+$$
+
+and along the wake the same holds with $C_f=0$. Integrating from the stagnation point to the end
+of the wake and adding the Squire–Young step to infinity gives
+
+$$
+C_{D,\text{wake}}=\underbrace{\oint\frac{C_f}{2}U_e^2\,ds}_{\text{friction along the wall}}
++\underbrace{\left(-\oint\delta^{\ast}U_e\,dU_e-\int_{\text{wake}}\delta^{\ast}U_e\,dU_e+\Delta_{\text{SY}}\right)}_{\text{form drag felt by the layer}}
++\,R ,
+$$
+
+in units of $\tfrac12\rho U_\infty^2A_{\text{ref}}$, where $R$ is what the discrete marches leave over. The surface
+route has friction projected on the stream, $\cos\beta$ inside the integral, and the outer flow's
+pressure drag. Subtracting gives every part of the difference, each measured separately:
+
+| Grid | Placement | Difference | False inviscid pressure drag | Friction not along the stream | Outer pressure below form drag | Residuals |
+|---|---|---:|---:|---:|---:|---:|
+| 240² | centered | −2.2% | +1.75 | −1.56 | −1.96 | +0.04 |
+| 240² | shifted | +0.3% | +3.70 | −1.55 | −1.97 | +0.04 |
+| 320² | centered | −3.3% | +0.96 | −1.56 | −2.01 | +0.03 |
+| 320² | shifted | −2.4% | +1.54 | −1.55 | −1.92 | +0.04 |
+| 400² | centered | −3.7% | +0.48 | −1.56 | −1.86 | +0.04 |
+| 400² | shifted | −2.5% | +1.53 | −1.55 | −1.95 | +0.04 |
+
+Parts are drag coefficients × 10⁴, against a wake drag of 0.00785.
+
+![The difference in parts on three grids, and where the projection builds up](../figures/drag-gap.png)
+
+- **False inviscid pressure drag** is the only part that depends on the grid. It is the error of
+  [chapter 5](05-leading-edge.md), and it is why the total moves between +0.3% and −3.7%.
+- **Friction not along the stream** is a property of the boundary-layer equations. They carry all
+  friction along the wall into the momentum deficit, while drag counts only its part along the
+  stream. Two thirds of it builds up in the first 2% of chord, where the wall is steep and laminar
+  friction is high. In real flow a pressure force turns that deficit round the curved nose. That
+  force is a curvature term, left out of first-order thin-layer theory and therefore of the outer
+  flow. The part is the same on every grid: −1.56 × 10⁻⁴, 2.0% of the drag.
+- **Outer pressure below form drag**: the outer flow's pressure drag, without its false part, is
+  1.9 to 2.0 × 10⁻⁴ lower than the form drag the layer feels. This part does not change with the grid,
+  the grid position, the domain size or the station spacing, and halving the wake changes it by
+  7%. It is a modelling difference, not a numerical error, and its cause is still open.
+- **Residuals** of the boundary-layer and wake marches are below 4 × 10⁻⁶.
+
+Without the false pressure drag the two routes differ by a steady −3.5 × 10⁻⁴, or −4.4%. The
+wake route is the one that includes all friction, so it is the higher estimate of drag.
 
 ## Sensitivity
 
 ![Sensitivity of loads to numerical settings](../figures/coupling-sensitivity.png)
 
-With the quadratic fit, changing station spacing, domain size, wake length or tolerance
-moved wake drag by less than $10^{-6}$. This study has not been repeated with the new fit.
+Station spacing, domain size, wake length and the coupling tolerance were each changed on
+their own, on both grid positions and for both wall fits. The largest changes:
+
+| Change | Lift | Pressure drag | Wake drag at $0.25c$ |
+|---|---:|---:|---:|
+| Boundary-layer stations: every second one | $1.2\times10^{-6}$ | $5\times10^{-7}$ | $3\times10^{-7}$ |
+| Domain 25% wider | $3.4\times10^{-5}$ | $5\times10^{-7}$ | $7\times10^{-7}$ |
+| Coupling tolerance $10^{-4}\to10^{-6}$ | $2\times10^{-7}$ | $5\times10^{-8}$ | $6\times10^{-8}$ |
+| Wake $0.5c\to0.25c$ long | $5\times10^{-6}$ | $1.0\times10^{-5}$ | $1.2\times10^{-7}$ |
+
+These are the larger of the two fits. With the square-root fit, every change moves wake drag by
+less than $10^{-6}$, about 0.01% of its value. That is at least 250 times smaller than the remaining
+difference between surface and wake drag, so these settings do not explain it.
 
 ## Code and checks
 
