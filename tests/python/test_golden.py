@@ -1,8 +1,9 @@
 """Native outputs of the shipped cases must not change during refactoring.
 
 The stored files are regression references from the MSVC Release build. They
-are not accuracy references. Set AERO_GOLDEN_RTOL (for example 1e-9) when
-comparing a different compiler, and AERO_SOLVE to select the executable.
+are not accuracy references. Set AERO_GOLDEN_RTOL (for example 1e-6) when
+comparing a different compiler, which also ignores iteration counts. Set
+AERO_SOLVE to select the executable.
 """
 import os
 from pathlib import Path
@@ -17,6 +18,8 @@ CASES = {"cylinder": "cylinder/case.json", "joukowski": "joukowski/case.json",
 NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 # Build metadata, free to change without a change in the numerics.
 REVISION = re.compile(r'"solver_revision": "[^"]*"')
+# Rounding can change when a linear solve stops by an iteration or two.
+ITERATIONS = re.compile(r'"iterations": \d+')
 
 
 def executable():
@@ -33,6 +36,7 @@ def compare(actual, expected, rtol, name):
             assert a == b, f"{name}:{i}"
         assert actual == expected, name
         return
+    actual, expected = (ITERATIONS.sub("", s) for s in (actual, expected))
     assert NUMBER.sub("#", actual) == NUMBER.sub("#", expected), f"{name}: structure differs"
     for a, b in zip(NUMBER.findall(actual), NUMBER.findall(expected), strict=True):
         assert float(a) == pytest.approx(float(b), rel=rtol, abs=rtol), name
@@ -57,3 +61,9 @@ def test_comparison_detects_a_last_digit_change():
     compare('{"lift": 1.0}', '{"lift": 1.0000000001}', 1e-9, "probe")
     with pytest.raises(AssertionError):
         compare('{"lift": 1.0}', '{"lift": 1.001}', 1e-9, "probe")
+
+
+def test_iteration_count_is_ignored_only_with_a_tolerance():
+    compare('{"iterations": 372}', '{"iterations": 373}', 1e-6, "probe")
+    with pytest.raises(AssertionError):
+        compare('{"iterations": 372}', '{"iterations": 373}', 0, "probe")
