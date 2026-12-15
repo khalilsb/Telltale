@@ -1,9 +1,11 @@
 #pragma once
 #include "aero/embedded_case.hpp"
+#include <optional>
 #include <vector>
 
 namespace aero {
 enum class WallFit { original, tapered, tapered_shared_nose, cubic_nose, constrained_cubic_nose, focal_nose };
+struct RefinedRegion { Point lower, upper; }; // same axes as the box
 struct Airfoil : EmbeddedCase {
     double scale, offset; // symmetric Joukowski map, unused when `points` is given
     int panels;
@@ -18,6 +20,8 @@ struct Airfoil : EmbeddedCase {
     // repeated. Only it and the nose lie on y=0. No exact reference exists.
     std::vector<Point> points;
     bool free_air{}; // fit the far-field multipoles to the solution
+    // Halve the cells in this region. It must hold the whole body. Needs AMReX.
+    std::optional<RefinedRegion> refined;
 };
 struct AirfoilStation {
     Point position;
@@ -61,6 +65,8 @@ struct LiftingResult {
     int farfield_updates{};
     double farfield_change{}; // last change of the free-air boundary potential
     double trailing_angle{};
+    double interface_imbalance{}; // largest, over the coarse cells around a refined region
+    int refined_cells{};
     std::vector<double> wake_edge_speed;
     std::vector<WakeStation> wake_stations;
     std::vector<WakeDeposit> wake_deposits;

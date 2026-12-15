@@ -1,5 +1,6 @@
 #include "aero/airfoil.hpp"
 #include "cut_graph.hpp"
+#include "nested_grid.hpp"
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -578,7 +579,52 @@ void apply_wall_flux(const Airfoil& c,const Grid& g,const std::vector<Segment>& 
 }
 }
 
-LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilField* field) {
+namespace {
+// The refined cells as a case of their own, and the box around them.
+Airfoil refined_case(const Airfoil& c,detail::NestedLayout& layout) {
+    if(!(c.wall_normal_speed.empty() && c.wake_normal_speed.empty()))
+        throw std::invalid_argument("displacement needs a uniform grid for now");
+    Airfoil patch=c;
+    layout.cells={c.nx,c.ny};
+    for(int d=0;d<2;++d) {
+        const double h=(c.upper[d]-c.lower[d])/layout.cells[d];
+        if(!(h>0)) throw std::invalid_argument("invalid box");
+        const int lo=int(std::floor((c.refined->lower[d]-c.lower[d])/h+1e-9));
+        const int hi=int(std::ceil((c.refined->upper[d]-c.lower[d])/h-1e-9));
+        if(lo<2 || hi>layout.cells[d]-2 || hi-lo<8)
+            throw std::invalid_argument("the refined region needs eight coarse cells and a margin of two inside the box");
+        layout.lo[d]=lo; layout.hi[d]=hi;
+        layout.lower[d]=c.lower[d]-c.center[d];
+        layout.upper[d]=c.upper[d]-c.center[d];
+        patch.lower[d]=c.lower[d]+lo*h;
+        patch.upper[d]=c.lower[d]+hi*h;
+        (d?patch.ny:patch.nx)=2*(hi-lo);
+        const double row=-layout.lower[d]/h;
+        if(d==1 && std::abs(row-std::round(row))>1e-9)
+            throw std::invalid_argument("with a refined region the chord line must lie on a coarse grid line");
+    }
+    patch.wake_angle=0; // the carrier flow holds the jump, so no cut has to be placed
+    return patch;
+}
+// A unit point vortex on the chord line inside the body. Its cut runs downstream
+// along the chord and wake, with the same trace as `potential_basis`. The flow
+// must be smooth at the trailing edge: the Kutta condition divides two edge
+// strengths, and the grid's relative error in both cancels only if the grid
+// computes both. Where the vortex sits along the chord hardly matters.
+struct Carrier {
+    double x;
+    double potential(Z z) const {
+        const double angle=std::arg(z-x);
+        return .5-(angle<0 ? angle+tau : angle)/tau;
+    }
+    double stream(Z z) const { return std::log(std::abs(z-x))/tau; }
+};
+}
+
+LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,AirfoilField* field) {
+    detail::NestedLayout layout{};
+    const bool nested=whole.refined.has_value();
+    const Airfoil c=nested ? refined_case(whole,layout) : whole;
     if(c.nx<16 || c.ny<16 || 1LL*c.nx*(c.ny+1LL)>2000000 ||
        !((!c.points.empty() || (c.scale>0 && c.offset>0 && c.offset<=0.3)) && c.speed>0 && c.density>0 &&
          c.area>0 && c.length>0 && c.residual_tol>0 && c.balance_tol>0) ||
@@ -632,7 +678,7 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
         };
         auto bc=[&](Z face,double weight){
             auto value=potential_basis(face,c,c.analytic_farfield,far_centre);
-            if(c.free_air) outer.push_back({k,weight,face});
+            if(c.free_air && !nested) outer.push_back({k,weight,face});
             rows[k].boundary+=weight; rows[k].diag+=weight;
             bc0[k]+=weight*value[0];
             // Continue boundary data to the adjacent cell's local trace.
@@ -672,7 +718,26 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
         // The outer faces already hold the uniform flow. A zero source adds nothing.
         set_far(start);
     }
+    std::unique_ptr<detail::NestedGrid> nest;
+    if(nested) {
+        for(const auto& panel:panels) layout.body.push_back({panel.a.real(),panel.a.imag()});
+        nest=detail::make_nested_grid(layout);
+        out.refined_cells=size;
+    }
+    auto balance=[&](const detail::NestedSolve& s,double limit) {
+        detail::LinearBalance b;
+        b.iterations=s.iterations;
+        b.residual=s.residual*c.density;
+        b.farfield_flux=s.outflow*c.density;
+        b.imbalance=std::abs(b.farfield_flux);
+        b.converged=s.converged && b.imbalance<=limit;
+        out.interface_imbalance=std::max(out.interface_imbalance,s.mismatch*c.density);
+        return b;
+    };
     auto solve_base=[&](std::vector<double>& field) {
+        if(nested) return balance(nest->solve([&](double x,double y) {
+            return potential_basis({x,y},c,c.analytic_farfield,far_centre)[0]+(c.free_air ? far({x,y}) : 0.);
+        },{},c.residual_tol/(4*c.density),c.max_iterations,field),c.balance_tol/4);
         return detail::solve_graph(rows,nx,field,bc0,c.density,out.wall_flux+out.viscous_wake_flux,
                                    c.residual_tol/4,c.balance_tol/4,c.max_iterations);
     };
@@ -680,7 +745,17 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
     const auto base_rows=c.free_air ? rows : std::vector<detail::Row>{};
     for(int k=0;k<size;++k) rows[k].rhs=bc1[k]+jump[k];
     double circulation_scale=c.speed*(te-le);
-    auto vortex=detail::solve_graph(rows,nx,unit,bc1,c.density,0,c.residual_tol/(4*circulation_scale),
+    detail::LinearBalance vortex;
+    if(nested) {
+        // The carrier flow holds the whole jump. The grids only see the rest,
+        // which is continuous where the wake leaves the refined region.
+        const Carrier carrier{(le+te)/2};
+        vortex=balance(nest->solve([&](double x,double y) {
+            return potential_basis({x,y},c,c.analytic_farfield,far_centre)[1]-carrier.potential({x,y});
+        },[&](double x,double y) { return carrier.stream({x,y}); },
+            c.residual_tol/(4*circulation_scale*c.density),c.max_iterations,unit),c.balance_tol/(4*circulation_scale));
+        for(int j=0;j<ny;++j) for(int i=0;i<nx;++i) unit[j*nx+i]+=carrier.potential(g.centre(i,j));
+    } else vortex=detail::solve_graph(rows,nx,unit,bc1,c.density,0,c.residual_tol/(4*circulation_scale),
                                     c.balance_tol/(4*circulation_scale),c.max_iterations);
     for(int k=0;k<size;++k) unit[k]-=gauge[k]; // horizontal trace for sampling
 
@@ -743,6 +818,10 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
             return next;
         };
         rows=base_rows;
+        std::vector<Z> far_points;
+        for(const auto& f:outer) far_points.push_back(f.point);
+        if(nested) for(const double x:{layout.lower[0],0.,layout.upper[0]}) for(const double y:{layout.lower[1],0.,layout.upper[1]})
+            if(x!=0. || y!=0.) far_points.push_back({x,y});
         // Each update shrinks the change about tenfold, down to the noise left by
         // the linear solver's tolerance. Stop there, or once it is negligible.
         double previous=INFINITY;
@@ -750,7 +829,7 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
             if(++out.farfield_updates>40) throw std::domain_error("far field did not settle");
             const Multipoles next=measure();
             double change=0;
-            for(const auto& f:outer) change=std::max(change,std::abs(next(f.point)-far(f.point)));
+            for(const auto& z:far_points) change=std::max(change,std::abs(next(z)-far(z)));
             settled=change<=1e-8*circulation_scale || (change<=1e-6*circulation_scale && change>.5*previous);
             previous=change;
             out.farfield_change=change;
@@ -799,6 +878,8 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
             if(!cell.active) continue;
             cell.potential=phi[k];
             if(!cell.fluid_center || west+east==0 || south+north==0) continue;
+            // The cells beyond a refined region are coarse and not stored here.
+            if(nested && (col==0 || j==0 || col+1==nx || j+1==ny)) continue;
             const double uw=col ? increment(k,0)/dx : (phi[k]-outside({g.x[0],z.imag()}))/(.5*dx);
             const double ue=col+1<nx ? increment(k+1,0)/dx : (outside({g.x[nx],z.imag()})-phi[k])/(.5*dx);
             double vs=j ? increment(k,1)/(z.imag()-g.centre(col,j-1).imag())
