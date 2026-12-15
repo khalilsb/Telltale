@@ -9,7 +9,8 @@
     "momentum_defect": 0.00827543120756082,
     "momentum_thickness": 0.009793927932824404,
     "stations": 508,
-    "termination": "trailing_edge"
+    "termination": "trailing_edge",
+    "trip_s_over_c": 0.1
   },
   "method": "one_way_fixed_trip",
   "stagnation": [
@@ -29,6 +30,7 @@
     "momentum_defect": 0.009550288748159913,
     "momentum_thickness": 0.011273387032636948,
     "stations": 522,
-    "termination": "trailing_edge"
+    "termination": "trailing_edge",
+    "trip_s_over_c": 0.1
   }
 }
