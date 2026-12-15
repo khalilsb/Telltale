@@ -159,7 +159,8 @@ Parts are drag coefficients × 10⁴, against a wake drag of 0.00785.
 - **Outer pressure below form drag**: the outer flow's pressure drag, without its false part, is
   1.9 to 2.0 × 10⁻⁴ lower than the form drag the layer feels. This part does not change with the grid,
   the grid position, the domain size or the station spacing, and halving the wake changes it by
-  7%. It is a modelling difference, not a numerical error, and its cause is still open.
+  7%. It is a modelling difference, not a numerical error, and its cause is still open
+  ([issue #24](https://github.com/khalilsb/Telltale/issues/24)).
 - **Residuals** of the boundary-layer and wake marches are below 4 × 10⁻⁶.
 
 Without the false pressure drag the two routes differ by a steady −3.5 × 10⁻⁴, or −4.4%. The
