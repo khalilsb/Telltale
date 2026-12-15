@@ -280,3 +280,10 @@ topic = "theory"
 script = "airfoil/theory_figures.py"
 args = ["{solve}", "{figures}/theory"]
 makes = ["theory/trailing-edge.png", "theory/outer-boundary.png"]
+
+[[figure]]
+name = "coordinate-import"
+topic = "outer"
+script = "airfoil/coordinate_import.py"
+args = ["{solve}", "--plot", "{figures}/coordinate-import.png", "--plot-sections", "{figures}/guide/naca-sections.png"]
+makes = ["coordinate-import.png", "guide/naca-sections.png"]
