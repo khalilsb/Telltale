@@ -151,8 +151,8 @@ def plot(rows, build, path):
         bars.text(x, min(down, 1e4*r["gap"])-.45, f"{r['gap']/r['wake']:+.1%}", ha="center", fontsize=8.5)
     bars.axhline(0, color=plotting.MUTED, lw=.8)
     bars.set_xticks([.5+2.4*k for k in range(len(GRIDS))], [f"{n}²  (centered, shifted)" for n in GRIDS])
-    bars.set(ylabel="Drag coefficient × 10⁴", title="Surface drag minus wake drag, in parts", ylim=(-6.2, 5))
-    bars.legend(frameon=False, fontsize=8, loc="upper left", ncol=2)
+    bars.set(ylabel="Drag coefficient × 10⁴", title="Surface drag minus wake drag, in parts", ylim=(-7.8, 4.6))
+    bars.legend(frameon=False, fontsize=8, loc="lower left", ncol=2)
     bars.grid(axis="y")
     xs, losses = projection_profile(build/"wake-focal320"/"centered-320-w0")
     for (s, loss), name, color in zip(losses, ("Upper", "Lower"), (plotting.BLUE, plotting.ORANGE)):
