@@ -18,11 +18,11 @@ Two checks need nothing but the report. Figs. 6 to 8 plot the runs of Figs. 4 an
 again, so every value read twice must agree to 0.0005 in Cp. And no tap may appear twice
 in a run.
 
-Only angles from -4 to 12 degrees are kept. Fig. 4 at 14, 16 and 18 degrees repeats the
-curves of 12 degrees, as Figs. 6 and 7 show; Fig. 4 at 20 degrees is plotted nowhere else.
-The run at 12 degrees, 30 psf, suction on is only in Fig. 7 and is taken from there. Tap
-0.9962 of the upper surface at station 0.894 is left out of Fig. 5 but plotted, erratic, in
-Fig. 6; it stays left out.
+Only angles from -4 to 12 degrees are kept. Fig. 4 at 14, 16, 18 and 20 degrees repeats the
+curves of 12 degrees; Figs. 6 and 7 show the runs at 14 to 18 degrees, and 20 degrees is
+plotted nowhere else. The run at 12 degrees, 30 psf, suction on is only in Fig. 7 and is
+taken from there. Tap 0.9962 of the upper surface at station 0.894 is left out at 15 psf in
+Figs. 4 and 5 but plotted, erratic, in Fig. 6; it stays left out.
 
     python tm110148.py report.pdf [--csv tm110148_cruise.csv] [--check]
 

@@ -42,8 +42,9 @@ Current limits:
   N_crit first, the upper-surface onset is a median 0.035c downstream of the measured
   bracket, outside the 0.025c tolerance frozen before the run. Too few lower-surface points
   could be scored to judge. A rectangular NACA 0012 wing against Applin's pressures: at 60 psf
-  the vortex lattice carries a median 6% too much section load, outside the 5% tolerance
-  frozen before the run, and up to 15% too much at −4°.
+  the vortex lattice's section load has a median error of 6%, nearly always too high, outside
+  the 5% tolerance frozen before the run. The largest error in the scored runs is 15.5%. It is
+  larger at lower speed, for reasons not yet known.
 - Coupled runs converge from 0° to 5° with a trip at 5% chord. With the trip at 10%, the 5°
   run stops with laminar separation in transition. Predicted transition
   (`one_way_transition`) works one way only: coupled runs still need a trip, and a layer that

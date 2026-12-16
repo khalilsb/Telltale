@@ -216,6 +216,44 @@ def without_tap(runs, key, eta, x):
     return load(runs[key][eta])-load(runs[(*key[:2], 0)][eta])
 
 
+def sensitivity(model, runs, rows):
+    """Diagnostics added after the held-back run, without limits: the scored points with the
+    variants, with the zero load taken from a line fit instead of the 0 degree run, and the
+    pressures at 0 degrees at each speed against those at 60 psf."""
+    label = "semispan wing, held back, 60 psf, suction on, 4 to 8 degrees"
+    scored = [r for r in rows if r["scored"]]
+    for key, name in (("free_air", "without tunnel walls"), ("compressible", "with Prandtl-Glauert")):
+        error = np.array([r[key]/r["measured"]-1 for r in scored])
+        check(f"{label}, {name}: median |error| in section load", np.median(np.abs(error)))
+        check(f"{label}, {name}: largest |error| in section load", np.abs(error).max())
+    eta = np.array(sorted(runs[(*SCORED, 0)]))
+    inner = eta < OUTERMOST
+    angles = [a for s, q, a in sorted(runs) if (s, q) == SCORED and abs(a) <= ATTACHED]
+    load = {a: np.array([section_load(runs[(*SCORED, a)][e]) for e in eta]) for a in angles}
+    for name, used in (("a line fit", angles), ("a line fit without the 0 degree run", [a for a in angles if a])):
+        zero = np.polyfit(used, np.array([load[a] for a in used]), 1)[1]
+        error, bending = [], {}
+        for a in (-4, 4, 6, 8):
+            lattice = model.load(a, eta)
+            error.append((lattice/(load[a]-zero)-1)[inner])
+            bending[a] = root_bending(eta, lattice)/root_bending(eta, load[a]-zero)-1
+        check(f"{label}, zero load from {name}: median |error| in section load", np.median(np.abs(error)))
+        check(f"{label}, zero load from {name}: largest |error| in section load", np.abs(error).max())
+        for a, v in bending.items():
+            check(f"semispan wing, held back, 60 psf, suction on, {a} degrees, zero load from {name}: error in root bending", v)
+
+    def pressures(suction, q, alpha):
+        return {(e, side, x): cp for e, s in runs[suction, q, alpha].items() if e < OUTERMOST
+                for side in ("upper", "lower") for x, cp in s[side]}
+    for alpha in (0, 4):
+        for suction in ("on", "off"):
+            best = pressures(suction, 60, alpha)
+            mine = pressures(suction, 15, alpha)
+            common = [k for k in mine if k in best]
+            scale = np.polyfit([best[k] for k in common], [mine[k] for k in common], 1)[0]
+            check(f"semispan wing, suction {suction}, {alpha} degrees: slope of Cp at 15 psf against Cp at 60 psf", scale)
+
+
 def summary(rows, wings, held_back):
     label = "semispan wing, held back" if held_back else "semispan wing, development"
     failures = []
@@ -404,10 +442,14 @@ def main():
         inner = eta < OUTERMOST
         check(f"{label}, {q} psf, suction {suction}: mean error in the slope of section load", walls[inner].mean())
         check(f"{label}, {q} psf, suction {suction}: the same without tunnel walls", free[inner].mean())
+        check(f"{label}, {q} psf, suction {suction}: the same without tunnel walls, highest station", free[inner].max())
+        check(f"{label}, {q} psf, suction {suction}: the same without tunnel walls, lowest station", free[inner].min())
     key = (*(SCORED if args.held_back else DEVELOPMENT), 4)
     row = next(r for r in rows if (r["suction"], r["q_psf"], r["alpha"], r["eta"]) == (*key, .894))
     check(f"{label}, station 0.894 at 4 degrees, without the faulty tap x/c = 0.6716: error in section load",
           row["walls"]/without_tap(runs, key, .894, .6716)-1)
+    if args.held_back:
+        sensitivity(model, runs, rows)
     summary(rows, wings, args.held_back)
 
 

@@ -18,8 +18,8 @@ a minor version may change case files or results.
 - A comparison of the vortex lattice with the NACA 0012 semispan wing of NASA TM-110148
   ([chapter 10](docs/theory/10-validation.md#the-naca-0012-semispan-wing)). Its 30,000
   cruise-wing pressures are read from the report's vector plots. On the scored held-back runs
-  the lattice carries a median 6.0% too much section load (limit 5%) and at most 15.5%
-  (limit 10%), so the tolerance frozen before the run is not met.
+  the lattice's section load has a median error of 6.0% (limit 5%) and at most 15.5%
+  (limit 10%), nearly always too high, so the tolerance frozen before the run is not met.
 - `aeroflow.tunnel`: the incidence a closed rectangular wind tunnel adds to a wing, by images.
 - Predicted transition, `boundary_layer.method: one_way_transition`. The envelope $e^N$
   method (XFOIL's `DAMPL`) runs on the Thwaites march, with $H$ from exact Falkner–Skan

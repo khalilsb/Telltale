@@ -354,11 +354,27 @@ the semispan.
 | Error in root bending at −4° | 8.2% | 7% | no |
 
 **The tolerance is not met.** The lattice carries more load than the wing at almost every
-station. All 27 points at 4°, 6° and 8° are within 10%. The five points beyond 10% are at −4°,
-where subtracting the negative load measured at 0° makes the measured change smaller.
+station. All 27 points at 4°, 6° and 8° are within 10%, and the five points beyond 10% are at
+−4°. Part of that contrast comes from the run at 0°. Its load lies below the line through the
+other angles, by 0.009 on average, and subtracting it lowers the error at positive angles and
+raises it at −4°. Taking the zero load from a straight line instead shows how much:
 
-The other runs do worse at lower speed. The slope of load against incidence, fitted over
-every angle from −8° to 8° that was run, does not lean on the single run at 0°:
+| Zero load taken from | Median error | Largest error | Root bending at −4°, 4°, 6°, 8° |
+|---|---:|---:|---|
+| The 0° run (the protocol) | 6.0% | 15.5% | 8.2%, 3.6%, 3.9%, 3.3% |
+| A line fitted from −4° to 8° | 7.3% | 10.6% | 5.8%, 6.0%, 5.5%, 4.4% |
+| The same line without the 0° run | 7.7% | 9.6% | 5.2%, 6.5%, 5.9%, 4.7% |
+
+So the larger errors at −4° are mostly the zero, and the typical error at positive angles is
+nearer 7% than 6%. The median limit is missed by more in this reading. The table was added
+after the held-back run. The scores of the protocol stand.
+
+A Prandtl–Glauert correction makes the agreement worse: a median of 7.5% and at most
+17.4% over the same points.
+
+Over all held-back runs from 4° to 8° either way, the largest error inboard of the tip
+station is 30%, at 15 psf. The slope of load against incidence, fitted over every angle from
+−4° to 8°, does not lean on the single run at 0°:
 
 | Dynamic pressure, suction | Mean slope error | Without tunnel walls |
 |---|---:|---:|
@@ -369,27 +385,42 @@ every angle from −8° to 8° that was run, does not lean on the single run at 
 | 15 psf, on | +14.8% | +8.2% |
 | 15 psf, off | +10.0% | +3.8% |
 
-The slope fit was added after the first development run, and has no limit.
+The slope fit was added after the first development run, and has no limit. Fitted from −4° to
+8° like the others, the 30 psf run with suction gives +9.7%, and +3.4% without walls.
 
 ![Pressure jump along the chord](../figures/semispan-chordwise.png)
 
 **Where the load is missing.** The measured pressure jump falls to zero by about 95% of the
 chord, and the lattice's does not. Over the last third of the chord the lattice carries more.
 That is what a boundary layer does: it thickens towards the trailing edge and takes lift off
-there, as in [chapter 8](08-coupling.md). The lattice has no boundary layer. To explain 5.7%
-of wing load, the section slope would have to be about 8% below the thin-wing value of $2\pi$.
-Boundary-layer strips ([issue #41](https://github.com/khalilsb/Telltale/issues/41)) would
-test that. It has not been tested.
+there, as in [chapter 8](08-coupling.md). Thickness explains part of it as well.
 
-**What cannot be told apart.** Without the walls the 60 psf runs agree within about 1%. That
-does not show the walls are wrong. They are there, and leaving them out cancels the missing
-boundary layer. If the report had corrected its angles for the walls without saying so, the
-same numbers would follow. The fall of the error with speed fits a thinner boundary layer at
-higher Reynolds number. It also fits a fixed error in the pressure transducers, which counts for
-more at 15 psf (±0.048 in $C_p$) than at 60 psf (±0.012).
+**The boundary layer alone is not expected to explain the gap.** To account for 5.7% of wing
+load, the section slope would have to be 7% below the thin-wing value of $2\pi$, about 0.102 per
+degree. Ladson's tripped NACA 0012, above, has 0.108 to 0.109, which is only 0.4% to 1.5% below
+$2\pi$, because thickness raises the slope nearly as much as the layer lowers it. Those tests
+were at a Reynolds number of 6 million, and these runs are at 2.4 to 4.7 million. The slope
+would have to fall much faster with Reynolds number than a turbulent layer suggests.
+
+**The walls.** Without them the mean slope at 60 psf agrees within about 1%. That is an average
+over the span: the stations run from +2.5% inboard to −11% near the tip with suction, and from
++6.6% to −13% without. On the scored points free air has a median error of 1.6% and a largest
+of 15.0%, so it misses the 10% limit too. The walls are there, so leaving them out is not a
+better model. But if the report had corrected its angles for them without saying so, numbers
+like these would follow. The report cannot settle that.
+
+**The trend with speed is unexplained.** The lattice's error grows from 5.7% at 60 psf to 14.8%
+at 15 psf with suction, and from 4.7% to 10.0% without. Halving the Reynolds number thickens a
+turbulent layer by roughly 15%, which is far too little. A fixed error in a pressure transducer
+drops out when the 0° run is subtracted, and out of a slope. Suction makes the error 3 to 5
+points larger at 15 and 30 psf, which should not depend on the wing's own layer. An error in the
+measured dynamic pressure would scale every $C_p$. At 0° the pressures at 15 psf are 7%
+smaller than at 60 psf with suction and 3% without, which would fit. At 4° it is the other way
+round, 3% and 6%, which does not. So the cause is open.
 
 **The tip.** At 98.8% of the semispan the lattice has 33% to 51% too little load in the scored runs. The
-measured pressures there show extra suction over the front 40% of the chord. The station is
+measured pressures there show extra suction over the front 40% of the chord at 4°, and at 8°
+also near the trailing edge. The station is
 0.035 chords from the tip, under the vortex that rolls up around it. The lattice's wake is
 flat. This station was left out of the tolerance beforehand.
 

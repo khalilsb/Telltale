@@ -38,11 +38,14 @@ them. It needs `pymupdf` and that file, which is too large to keep here.
 - Every symbol falls within 0.0005 of a tap of Table 1 in x/c.
 - The report plots most runs twice, in Figs. 4 and 5 and again in Figs. 6 to 8. The 27,886
   values read twice agree to better than 0.00001 in Cp.
-- **Fig. 4 is wrong above 12°.** At 14°, 16° and 18° it repeats the curves of 12°. Figs. 6
-  and 7 show the runs themselves. Angles above 12° are left out.
-- Six taps are missing in some or all runs: x/c = 0.3638 and 0.5611 on the upper surface at
+- **Fig. 4 is wrong above 12°.** At 14°, 16°, 18° and 20° it repeats the curves of 12°. Figs. 6
+  and 7 show the runs at 14° to 18° themselves. Angles above 12° are left out.
+- Seven taps are missing in some or all runs: x/c = 0.3638 and 0.5611 on the upper surface at
   station 0.332, 0.0680 (upper) and 0.7860 (both) at 0.601, 0.9004 (upper) at 0.716, and
-  0.9962 (upper) at 0.894 in the runs of Fig. 5.
+  0.9962 (upper) at 0.894 in the 18 runs at 15 psf.
+
+(Corrected after the comparison: this list first said six taps, named the runs of Fig. 5 for
+the last one, and left 20° out of the line above. The data did not change.)
 
 ## Which runs are held back
 

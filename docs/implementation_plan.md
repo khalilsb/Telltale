@@ -221,9 +221,10 @@ tolerances pass on holdouts.
   work.  Flag tips, roots, junctions, reversed flow, and regions outside strip
   model validity.
   *Status:* compared (issue #42), and not validated. At 60 psf the lattice, with the tunnel
-  walls, carries a median 6.0% too much section load against a frozen 5%, at most 15.5%
-  against 10%, and root bending is within 7% at 4°, 6° and 8° but 8.2% at −4°. The next step
-  is the boundary layer it lacks (#41).
+  walls, has a median error of 6.0% in section load, nearly always too high, against a frozen
+  5%, at most 15.5% against 10%, and root bending is within 7% at 4°, 6° and 8° but 8.2% at
+  −4°. The error grows as the speed falls, which is unexplained. A boundary layer alone is not
+  expected to close the gap, because Ladson's section slope is within 1.5% of the lattice's.
 
 Exit: measured section pressures/span loading and a paired tip increment pass;
 near/far-field drag and load integration are consistent.  Only then proceed to

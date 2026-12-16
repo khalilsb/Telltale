@@ -344,7 +344,7 @@ already corrects for. `aero-wing` itself always computes free air.
   independent implementation reproduces it. The roadmap's reference for small aspect ratio
   is VortexLattice.jl.
 - Agreement with measurements within the tolerance set for it. On the NACA 0012 semispan wing
-  of NASA TM-110148 the lattice carries a median 6% too much section load, against a limit
+  of NASA TM-110148 the lattice's section load has a median error of 6%, nearly always too high, against a limit
   of 5% ([chapter 10](10-validation.md#the-naca-0012-semispan-wing)).
 - Thickness, compressibility, profile drag and stall. The boundary-layer strips of
   chapter 6 are not attached to the wing yet
