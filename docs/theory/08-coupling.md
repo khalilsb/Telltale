@@ -265,7 +265,7 @@ Each row changes one setting of the 2° run at 160². The base run loses 6.3%.
 
 | Change | Lift lost | Comment |
 |---|---:|---|
-| 768 panels instead of 512 | @P768@ | |
+| 768 panels instead of 512 | 6.3% | |
 | Wake of 0.25 or 0.7 chords instead of 0.5 | 6.3% | |
 | Box of 5 chords instead of 2.5 | 6.3% | |
 | 8 starting solves instead of 4 | 6.3% | |
@@ -275,10 +275,18 @@ Each row changes one setting of the 2° run at 160². The base run loses 6.3%.
 **The length of the panels at the edge is the one setting that matters.** A run with short panels can be
 started from a finished run with longer ones (`--start-from`). Then it converges:
 
-@TAILS@
+| Panels at the edge / length of a side | 0.006 | 0.004 | 0.003 | 0.002 | 0.0015 | 0.001 |
+|---|---:|---:|---:|---:|---:|---:|
+| Lift lost, 160², centered | 5.9% | 6.4% | 6.6% | 6.9% | 7.1% | 7.4% |
+| Lift lost, 320², centered | 5.9% | 6.3% | 6.5% | 6.8% | 6.9% | 7.1% |
 
-The loss keeps growing as the panels shrink, by about one point over a factor of @FACTOR@, and it has not settled.
-Read the 6.3% as 6 to 8%. Drag does not have this problem. It moves by less than 0.1%.
+The loss keeps growing as the panels shrink, by about one point from 0.004 to 0.001, and it has not settled. Drag
+does not have this problem. It moves by less than 0.1%.
+
+A likely cause is the layer's last station. It takes the speed of the last panel's midpoint, although the
+speed still falls from there to the edge, so the last panel gets too little blowing. In a trial build that extrapolates the speed,
+the loss goes from 7.2% at 0.006 to 8.1% at 0.001. Both versions seem to head for about 8%, so read the 6.3% as 6 to 8%.
+[Issue #49](https://github.com/khalilsb/Telltale/issues/49) has the numbers.
 
 The layers explain the length that matters. At the edge their displacement thickness is 0.006 chords on the upper
 side and 0.004 on the lower, so panels of 0.004 are as long as the layers are thick. Much shorter

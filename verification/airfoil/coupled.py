@@ -9,6 +9,7 @@ Four groups of runs, all with displacement feedback on the wall and along the wa
   and from fewer points with the wall fit for sharp edges.
 
     python coupled.py aero-solve [--quick] [--csv table.csv] [--plot fig.png]
+    python coupled.py --plot-saved table.csv fig.png
 
 `--quick` keeps the 160-cell runs of the first and last groups, for CTest.
 """
@@ -171,7 +172,7 @@ def plot(rows, path):
             up = alpha > 0
             lost.plot(alpha[up], 100*(1-lift/inviscid)[up], label=f"{cells}², {placement}", **style)
             drag.plot(alpha, [1e4*r["drag"] for r in some], **style)
-    lost.set(xlabel="Incidence (degrees)", ylabel="Part of the inviscid lift lost (%)", title="Lift lost to the layer", ylim=(0, 8))
+    lost.set(xlabel="Incidence (degrees)", ylabel="Part of the inviscid lift lost (%)", title="Lift lost to the layer", ylim=(0, 8), xticks=range(1, 6))
     drag.set(xlabel="Incidence (degrees)", ylabel="Wake drag coefficient × 10⁴", title="Drag")
     lost.legend(frameon=False, fontsize=8, loc="lower right")
     names = list(CHANGES)
@@ -191,17 +192,27 @@ def plot(rows, path):
         tails.semilogx([float(r["name"]) for r in some], [100*(1-r["lift"]/r["inviscid_lift"]) for r in some],
                        "o-", ms=5, lw=1.2, color=color, label=f"{cells}², centered")
     tails.axvline(NACA["tail"], color=plotting.MUTED, lw=1, ls="--")
-    tails.text(NACA["tail"]*1.03, .4, "used above", fontsize=8, color=plotting.MUTED)
+    tails.text(NACA["tail"]*1.03, .4, "other panels", fontsize=8, color=plotting.MUTED)
     tails.set(xlabel="Length of the panels at the trailing edge / length of a side", ylabel="Part of the inviscid lift lost (%)",
               title="2°: shorter panels at the edge", ylim=(0, 8), xticks=TAILS, xticklabels=[f"{t:g}" for t in TAILS])
     tails.minorticks_off()
-    tails.legend(frameon=False, fontsize=8, loc="lower right")
+    tails.legend(frameon=False, fontsize=8, loc="lower left")
     for ax in (lost, drag, changes, tails):
         ax.grid(True)
     plotting.save(fig, path)
 
 
+def saved(path):
+    """The rows of a table written with --csv."""
+    with path.open(encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    words = ("group", "name", "placement", "status")
+    return [{k: v if k in words else int(v) if k in ("cells", "updates") else float(v) for k, v in r.items()} for r in rows]
+
+
 def main():
+    if sys.argv[1:2] == ["--plot-saved"]:
+        return plot(saved(Path(sys.argv[2])), Path(sys.argv[3]))
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("solve", type=Path, help="aero-solve")
     parser.add_argument("out", type=Path, nargs="?", help="new folder for the runs; a temporary one when omitted")
