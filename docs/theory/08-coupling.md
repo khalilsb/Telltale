@@ -224,6 +224,80 @@ At 1° and the 10% trip, these runs repeat the drag-balance runs above with the 
 flow. Lift changes by $3\times10^{-5}$ and wake drag by $10^{-8}$, as the
 [aligned-wake study](../../verification/joukowski/README.md#streamline-aligned-viscous-wake) found.
 
+## A trailing edge of finite angle
+
+The airfoil above ends in a cusp. Most airfoils end at an angle, 16° on NACA 0012, and that changes
+the problem. In inviscid flow the speed falls to zero at such an edge, more and more steeply. A layer marched
+through the fall thickens very fast or separates.
+
+Real layers smooth the fall. The displacement grows along the last part of the wall and shrinks along the
+wake, so the outer flow sees a body without a corner. The model has to find this balance by iteration,
+and three things are needed for that:
+
+1. **The Kutta condition must know about the sources.** Wall blowing and wake sources both end at the edge, and their flow
+   there has its own singular part ([chapter 3](03-lift.md#sources-at-the-edge)).
+2. **The wall speed must be right at the edge.** The fit `focal_edges` does this
+   ([chapter 4](04-wall-speed.md#at-a-trailing-edge-of-finite-angle)).
+3. **The first solves need a gentler speed.** Without displacement, the correct speed can make the layer separate.
+   The first four solves use `focal_nose`, which smooths the fall. They do not count towards convergence.
+
+![Lift loss and drag of NACA 0012, and their sensitivity](../figures/coupled-sharp-edge.png)
+
+NACA 0012 at a Reynolds number of 6 million, trip at $x/c=0.05$, 320², mean of two grid positions:
+
+| Incidence | Inviscid lift | Coupled lift | Lift lost | Wake drag × 10⁴ | Updates |
+|---:|---:|---:|---:|---:|---:|
+| 0° | −0.0004 | −0.0002 | — | 78.7 | 12 / 14 |
+| 1° | 0.1205 | 0.1132 | 6.1% | 78.9 | 14 / 14 |
+| 2° | 0.2414 | 0.2264 | 6.2% | 79.4 | 14 / 14 |
+| 3° | 0.3621 | 0.3394 | 6.3% | 80.4 | 15 / 14 |
+| 4° | 0.4828 | 0.4522 | 6.3% | 81.7 | 15 / 14 |
+| 5° | 0.6033 | 0.5646 | 6.4% | 83.5 | 17 / 15 |
+
+- **The lift does not depend on the grid.** It moves by at most 0.0003 between positions, and by at most 0.0008 between 160² and
+  320². At 160² the run at 5° does not converge.
+- **The loss is three times that of the cusped airfoil.** The layers thicken more ahead of the 16° edge, and the
+  upper one thickens more than the lower.
+
+### What the lift loss depends on
+
+Each row changes one setting of the 2° run at 160². The base run loses 6.3%.
+
+| Change | Lift lost | Comment |
+|---|---:|---|
+| 768 panels instead of 512 | @P768@ | |
+| Wake of 0.25 or 0.7 chords instead of 0.5 | 6.3% | |
+| Box of 5 chords instead of 2.5 | 6.3% | |
+| 8 starting solves instead of 4 | 6.3% | |
+| Wall fit `focal_nose` throughout | 3.8% / 5.1% | The two grid positions disagree |
+| Panels of 0.002 at the edge | stops | No attached solution right after the starting solves |
+
+**The length of the panels at the edge is the one setting that matters.** A run with short panels can be
+started from a finished run with longer ones (`--start-from`). Then it converges:
+
+@TAILS@
+
+The loss keeps growing as the panels shrink, by about one point over a factor of @FACTOR@, and it has not settled.
+Read the 6.3% as 6 to 8%. Drag does not have this problem. It moves by less than 0.1%.
+
+The layers explain the length that matters. At the edge their displacement thickness is 0.006 chords on the upper
+side and 0.004 on the lower, so panels of 0.004 are as long as the layers are thick. Much shorter
+panels resolve lengths at which a thin-layer model no longer holds, because the pressure then
+changes across the layer.
+
+### The Joukowski airfoil from points
+
+The same driver must give the results above when the Joukowski airfoil is given as points. At 1° and 320²:
+
+| Wall | Lift, centered / shifted | Wake drag × 10⁴ | Updates |
+|---|---:|---:|---:|
+| Map, `focal_nose` | 0.1175 / 0.1174 | 78.99 / 78.98 | 14 / 18 |
+| Same points, `focal_nose` | 0.1174 / 0.1181 | 78.99 / 78.98 | 14 / 18 |
+| 0.004 panels at the cusp, `focal_edges` | 0.1172 / 0.1175 | 79.02 / 79.02 | 8 / 8 |
+
+Lift agrees to 0.6% and drag to 0.05%. Most of the lift difference is already in the inviscid solution, because points and
+map use different fits for the Kutta condition.
+
 ## Code and checks
 
 | Part | Location |
@@ -233,6 +307,7 @@ flow. Lift changes by $3\times10^{-5}$ and wake drag by $10^{-8}$, as the
 | Iteration and mixing | `verification/joukowski/attached_feedback.py` |
 | Drag balance | `verification/joukowski/drag_budget.py`, `verification/joukowski/drag_gap.py` |
 | Incidence sweep | `verification/joukowski/incidence.py` |
+| Sharp trailing edge, sensitivity, Joukowski from points | `verification/airfoil/coupled.py`, table `coupled.csv` |
 | One-dimensional channel with a known answer | `verification/attached/channel.py` |
 
 Source for the mixing method: [Walker and Ni, Anderson acceleration for fixed-point iterations](https://epubs.siam.org/doi/10.1137/10078356X).

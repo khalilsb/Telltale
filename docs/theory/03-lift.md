@@ -214,10 +214,12 @@ through the last part of the wall, and draws fluid in along the wake, as a coupl
 |---|---:|---:|
 | Without sources | 0.27% | 0.15% |
 | Sources on the wall, with or without the wake, corrected as above | 0.22% | 0.12% |
-| The same without the correction | 3.2% | 2.5% |
+| The same without the correction, in a build with it switched off | 3.2% | 2.5% |
+| Tilted wake alone, corrected | 0.39% | 0.24% |
 
 The sections have edges of 16°, with and without camber, and of 1°. The sources change the
-circulation by far more than these errors.
+circulation by far more than these errors. A straight wake hardly changes it, so the last row uses a wake that
+rises by a fifth of its length, with sources of a tenth of the free-stream speed.
 
 ![Wall speed and circulation with sources at the trailing edge](../figures/edge-sources.png)
 

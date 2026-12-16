@@ -32,6 +32,7 @@ WAKE, INTERVALS = .5, 20      # wake length over chord, and its intervals
 GAUSS, WEIGHTS = np.polynomial.legendre.leggauss(8)
 SECTIONS = {"16° edge": (16., .1, 0.), "16° edge, cambered": (16., .1, .05), "1° edge": (1., .1, 0.)}
 FITS = ("focal_nose", "focal_edges")
+KINDS = ("none", "wall", "wall and wake", "tilted wake")
 
 
 def graded(a, b, ends):
@@ -68,8 +69,10 @@ class Displaced:
         middle = (middle[1:]+middle[:-1])/2
         self.distance = np.where(self.upper, middle, self.length.sum()-middle)/CHORD
 
-    def sources(self, wall, wake):
-        """Places in the circle plane and strengths. Wake sources carry a second place, their image."""
+    def sources(self, wall, wake, height):
+        """Places in the circle plane and strengths. Wake sources carry a second place, their image.
+
+        `height` is the wake's y / chord at the end of each interval."""
         sec, places, images, strengths = self.section, [], [], []
         for p in np.flatnonzero(wall):
             t, w = graded(self.t[p], self.t[p+1], "both")
@@ -79,26 +82,31 @@ class Displaced:
             images.append(places[-1])
             strengths.append(m*wall[p]*self.length[p]/m.sum())
         ds = WAKE*CHORD/max(len(wake), 1)
-        for i, v in enumerate(wake):
-            x, w = graded(i*ds, (i+1)*ds, "start")
-            q = np.array([self.inverse(self.edge+d) for d in x])-sec.c
+        start = complex(self.edge)
+        for v, y in zip(wake, height):
+            rise = CHORD*y-start.imag
+            end = start+complex(math.sqrt(ds**2-rise**2), rise)
+            x, w = graded(0, ds, "start")
+            q = self.inverse(start+(end-start)*x/ds)-sec.c
+            start = end
             places.append(q)
             images.append(sec.radius**2/np.conj(q))
             strengths.append(v*w)
         return (np.concatenate(places), np.concatenate(images), np.concatenate(strengths)) if places else (np.zeros(0),)*3
 
-    def inverse(self, x):
-        """The point of the circle plane that maps to x on the axis behind the edge."""
-        lo, hi = 1., 100.
-        for _ in range(80):
-            mid = (lo+hi)/2
-            lo, hi = (mid, hi) if self.section.k*(self.section.raw(mid+0j).real+self.section.shift) < x else (lo, mid)
-        return (lo+hi)/2
+    def inverse(self, z):
+        """The points of the circle plane that map to z outside the section."""
+        sec = self.section
+        raw = z/sec.k-sec.shift
+        s = ((raw-sec.n)/(raw+sec.n))**(1/sec.n)
+        q = (1+s)/(1-s)
+        assert np.allclose(sec.k*(sec.raw(q)+sec.shift), z)
+        return q
 
-    def flow(self, wall, wake):
+    def flow(self, wall, wake, height):
         """Circulation, and the mean speed along each panel in contour order."""
         sec = self.section
-        q, image, m = self.sources(wall, wake)
+        q, image, m = self.sources(wall, wake, height)
         radius, edge = sec.radius, 1-sec.c
         # Everything in units of the section: the circle is magnified by k.
         rate = sec.k*(np.exp(-1j*ALPHA)-radius**2*np.exp(1j*ALPHA)/edge**2)
@@ -113,14 +121,18 @@ class Displaced:
 
 
 def layers(body):
-    """Blowing like that of a coupled airfoil: it peaks at the edge, and the wake takes some back."""
+    """Blowing like that of a coupled airfoil: it peaks at the edge, and the wake takes some back.
+
+    A straight wake hardly changes the lift. The tilted one, with sources of one strength, does."""
     d = body.distance
     wall = np.where(body.upper, .055, .022)*np.exp(-d/.05)
     x = (np.arange(INTERVALS)+.5)*WAKE/INTERVALS
-    return {"none": (0*wall, []), "wall": (wall, []), "wall and wake": (wall, list(-.045*np.exp(-x/.05)))}
+    flat = [0.]*INTERVALS
+    return {"none": (0*wall, [], []), "wall": (wall, [], []), "wall and wake": (wall, list(-.045*np.exp(-x/.05)), flat),
+            "tilted wake": (0*wall, [.1]*INTERVALS, list(.2*(np.arange(INTERVALS)+1)*WAKE/INTERVALS))}
 
 
-def run(exe, root, body, label, cells, placement, wall, wake, fit):
+def run(exe, root, body, label, cells, placement, wall, wake, height, fit):
     case = base_case(cells, SHIFTS[placement], math.degrees(ALPHA))
     case["reference"].update(length=CHORD, area=CHORD)
     case["geometry"] = dict(kind="airfoil_points", center=[0, 0], wall_tag="wall",
@@ -129,7 +141,7 @@ def run(exe, root, body, label, cells, placement, wall, wake, fit):
     if np.any(wall):
         case["wall_normal_speed"] = wall.tolist()
     if wake:
-        case["wake"]["displacement"] = dict(length_over_c=WAKE, decay_length_over_c=.05, normal_speed=wake)
+        case["wake"]["displacement"] = dict(length_over_c=WAKE, decay_length_over_c=.05, normal_speed=wake, y_over_c=height)
         case["boundary_layer"] = dict(method="one_way_fixed_trip", trip_x_over_c=.05)
     config, out = root/f"{label}.json", root/label
     config.write_text(json.dumps(dict(case, case_id=label)), encoding="utf-8")
@@ -146,21 +158,21 @@ def compare(exe, root, grids=(160, 320)):
     jobs = []
     for name, parameters in SECTIONS.items():
         body = Displaced(Section(*parameters))
-        for kind, (wall, wake) in layers(body).items():
-            exact = body.flow(wall, wake)
+        for kind, (wall, wake, height) in layers(body).items():
+            exact = body.flow(wall, wake, height)
             for cells in grids:
                 for placement in SHIFTS:
                     for fit in FITS:
-                        jobs.append((name, body, kind, wall, wake, exact, cells, placement, fit))
+                        jobs.append((name, body, kind, wall, wake, height, exact, cells, placement, fit))
 
     def one(job):
-        name, body, kind, wall, wake, _, cells, placement, fit = job
+        name, body, kind, wall, wake, height, _, cells, placement, fit = job
         label = f"{list(SECTIONS).index(name)}-{kind.replace(' ', '-')}-{cells}-{placement}-{fit}"
-        return run(exe, root, body, label, cells, placement, wall, wake, fit)
+        return run(exe, root, body, label, cells, placement, wall, wake, height, fit)
 
     with ThreadPoolExecutor(4) as pool:
         results = list(pool.map(one, jobs))
-    for (name, body, kind, _, _, (circulation, speed), cells, placement, fit), (found, wall_speed) in zip(jobs, results):
+    for (name, body, kind, _, _, _, (circulation, speed), cells, placement, fit), (found, wall_speed) in zip(jobs, results):
         error = abs(wall_speed-speed)
         near, last = body.distance < .05, body.distance < TAIL
         rows.append(dict(section=name, sources=kind, cells=cells, placement=placement, fit=fit,
@@ -173,7 +185,7 @@ def compare(exe, root, grids=(160, 320)):
 
 def record(rows):
     for name in SECTIONS:
-        for kind in ("none", "wall", "wall and wake"):
+        for kind in KINDS:
             for cells in sorted({r["cells"] for r in rows}):
                 some = [r for r in rows if (r["section"], r["sources"], r["cells"]) == (name, kind, cells)]
                 label = f"Sources at the trailing edge, {name}, {kind}, {cells} cells"
@@ -203,16 +215,15 @@ def plot(rows, curves, path):
              title="Upper side, blowing on the wall and wake, 320²")
     middle.set(xlabel="Distance from the trailing edge (% chord)", ylabel="Error in wall speed (% of free stream)",
                title="The error on two grids")
-    kinds = ("none", "wall", "wall and wake")
     for k, name in enumerate(SECTIONS):
-        for j, sources in enumerate(kinds):
+        for j, sources in enumerate(KINDS):
             for cells, filled in ((160, False), (320, True)):
                 some = [100*abs(r["relative_error"]) for r in rows if r["fit"] == "focal_edges"
                         and (r["section"], r["sources"], r["cells"]) == (name, sources, cells)]
                 color = plotting.SERIES[k]
                 right.plot([j+.2*(k-1)+(.05 if filled else -.05)]*len(some), some, "o", ms=5, color=color,
                            mfc=color if filled else "white", label=name if filled and j == 0 else None)
-    right.set(xticks=range(3), xticklabels=("No sources", "Wall", "Wall and wake"), ylabel="Error in circulation (%)",
+    right.set(xticks=range(4), xticklabels=("No sources", "Wall", "Wall and wake", "Tilted wake"), ylabel="Error in circulation (%)",
               title="Circulation: open 160², filled 320²", ylim=(0, None))
     for ax in (left, middle, right):
         ax.grid(True)

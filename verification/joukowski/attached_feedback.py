@@ -383,6 +383,9 @@ if __name__=="__main__":
         parser.error("expected at least one starting solve")
     case = json.loads(args.case.read_text(encoding="utf-8")) if args.case else baseline()
     case.setdefault("boundary_layer",dict(method="one_way_fixed_trip",trip_s_over_c=.1))
+    case["solver"].setdefault("wall_velocity_fit","focal_nose")
+    if case["boundary_layer"]["method"]!="one_way_fixed_trip":
+        parser.error("coupled runs need the method one_way_fixed_trip in the case file")
     if args.trip is not None or args.trip_x is not None:
         for key in ("trip_s_over_c","trip_x_over_c"):
             case["boundary_layer"].pop(key,None)

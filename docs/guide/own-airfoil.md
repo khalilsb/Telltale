@@ -139,7 +139,7 @@ approximate.
 ## Couple the layer and the outer flow
 
 A one-way run has the inviscid lift. A coupled run includes what the boundary layer takes off it, about
-6% for NACA 0012 at 6 million. Write the case with longer panels at the tail, then start the driver:
+7% for NACA 0012 at 4° and 4 million. Write the case with longer panels at the tail, then start the driver:
 
 ```powershell
 aero airfoil naca0012 --alpha 4 --panels 512 --tail-panel 0.004 --out naca0012.json
@@ -171,4 +171,4 @@ can too.
 - The lower side must stay below the line from nose to tail. Strongly cambered sections such as
   NACA 6412 are refused with a message that says where they cross it.
 - Only four-digit NACA sections are built in. Use a file for others.
-- NACA sections have been compared with a panel method, not with experiments.
+- NACA 0012 is the only section here compared with lift measurements ([chapter 10](../theory/10-validation.md)).

@@ -102,9 +102,10 @@ three grid positions and two sections. The remaining 0.010 is on the panel at th
 value there is the mean over the panel, and the speed in the middle of that panel is about 1% higher.
 
 `focal_edges` is not the default, because it changes what a one-way run does. The correct speed falls
-so steeply at the edge that a one-way turbulent layer on NACA 0012 separates there at 4°. With
-`focal_nose` the same run reaches the trailing edge, because the fit smooths the fall away. The
-published one-way results all use `focal_nose`, and the flow at the last 2% of chord in them is
+so steeply at the edge that a one-way turbulent layer on NACA 0012 separates there. With panels of
+0.004 at the edge that happens from 4°, and with the default panels, which are much shorter there, already at 0°. With
+`focal_nose` the same runs reach the trailing edge, because the fit smooths the fall away. The
+one-way results for NACA 0012 in these chapters use `focal_nose`, and the flow at the last 2% of chord in them is
 that of the fit. [Coupling](08-coupling.md#a-trailing-edge-of-finite-angle) removes the steep fall.
 
 ## Pressure and loads

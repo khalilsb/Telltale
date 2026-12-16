@@ -133,14 +133,16 @@ compared with a measured one, and did not change afterwards.
 | Lift slope per degree, with Prandtl–Glauert | 0.122 | 0.114 | 0.109 |
 | Drag error, 17 points, mean | −2.1% | −2.5% | |
 
-- **Coupling closes 58% of the gap in lift slope.** The coupled slope is still 5% above the measured
+- **Coupling closes 58% of the gap in lift slope, with panels of 0.004 at the edge.** The coupled slope is still 5% above the measured
   one. Lift errors range from −0.020 to +0.030. Part of that is an offset: the measured lift is zero at
   about +0.07°.
 - **Drag barely changes.** Each point moves by less than 1%, and the model stays about 2.5% low.
 - **The six points at 6° and 8° still stop** in the one-way start, with laminar separation ahead of the trip.
 
 What makes up the remaining 5% is not known. Candidates are the turbulent closures near the trailing edge, the
-wake, which here runs straight for half a chord, and the tunnel. The table of every point is
+wake, which here runs straight for half a chord, and the tunnel. Resolution at the edge accounts for at least one
+point of it: the panels there were fixed at 0.004 before the comparison, and at 2° shorter ones take
+another 1% off the lift, which would close about two thirds of the gap ([chapter 8](08-coupling.md#what-the-lift-loss-depends-on)). The table of every point is
 `verification/airfoil/ladson-coupled.csv`.
 
 ## NACA 0012 with predicted transition
@@ -530,9 +532,9 @@ flat. This station was left out of the tolerance beforehand.
 
 ## What this does not show
 
-- Coupled lift above 4°. The laminar layer separates ahead of the trip there, before the first update.
+- Coupled lift at 6° and above. The laminar layer separates ahead of the trip there, before the first update.
 - Compressibility beyond a correction factor. See [issue #9](https://github.com/khalilsb/Telltale/issues/9).
-- NACA 0012 above 4° with a fixed trip, and above 6° with predicted transition, as explained above.
+- NACA 0012 from 6° with a fixed trip, and above 6° with predicted transition, as explained above.
 - Predicted transition on the solver's own wall speeds for a real section. The NLF(1)-0416
   speeds come from the panel method, because the cut-cell solver cannot take that section
   yet ([issue #33](https://github.com/khalilsb/Telltale/issues/33)).
@@ -552,6 +554,7 @@ flat. This station was left out of the tolerance beforehand.
 |---|---|
 | Data and the held-back splits | `verification/airfoil/experiment/`, `verification/wing/experiment/` |
 | NACA 0012 comparison | `verification/airfoil/ladson.py` |
+| NACA 0012 with displacement feedback | `verification/airfoil/ladson.py --coupled`, table `ladson-coupled.csv` |
 | NACA 0012 beside XFOIL | `verification/airfoil/naca0012_xfoil.py` |
 | Trips at a chordwise position | `aero::trip_arcs_at_x` in `src/fixed_trip.cpp` |
 | Brackets read from TP-1861 Fig. 9 | `verification/airfoil/tp1861_fig9.py` |
