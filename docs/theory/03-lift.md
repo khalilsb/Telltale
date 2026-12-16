@@ -350,12 +350,12 @@ covers nearly the whole box, so the edge of the region does not cause it. Most l
 from the cut cells, which AMReX treats differently. AMReX may also drop part of the last cell at a
 sharp trailing edge.
 
-At 640 small cells per side the refined case takes about 5 s and the uniform one about 25 s. At 160
-the refined Joukowski case is slower: 0.38 to 0.46 s against 0.29 to 0.34 s. The
-Kármán–Trefftz sections are faster refined even there, because conjugate gradients need about 1,100
-iterations for them at 160 and multigrid about 110. Each time is the best of three runs on one laptop and
-varies between runs. The gain comes from 2.6 times fewer cells and from a different solver: multigrid
-needs about 30 iterations on every grid, conjugate gradients 1,470 at 640.
+At 640 small cells per side the refined case takes about 1.1 s and the uniform one about 25 s.
+It is also faster at 160: 0.15 s against 0.4 s. Each time is the best of three runs on one laptop
+and varies between runs. The gain comes from 2.6 times fewer cells and from a different solver:
+multigrid needs about 30 iterations on every grid, conjugate gradients 1,470 at 640. Building the
+cut cells once took most of the time, until the distance to the wall was computed only near the
+body.
 
 Limits for now:
 
