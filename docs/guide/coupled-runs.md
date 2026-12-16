@@ -48,13 +48,12 @@ The lift of such a run depends on the tail panel. On NACA 0012 it falls by anoth
 0.001 ([chapter 8](../theory/08-coupling.md#what-the-lift-loss-depends-on)). Tails of 0.002 and shorter need
 a finished run to start from:
 
-```powershell
-python verification/joukowski/attached_feedback.py … build/my-finer-run `
-    … --wall-fit focal_edges --start-from build/my-coupled-run
+```text
+attached_feedback.py … build/my-finer-run … --wall-fit focal_edges --start-from build/my-coupled-run
 ```
 
 NACA 0012 at 6 million converges from 0° to 4° in 12 to 19 updates with a trip at $x/c=0.05$. At 320² that takes
-about 4 minutes per run.
+2 to 4 minutes per run.
 
 ## Options
 
