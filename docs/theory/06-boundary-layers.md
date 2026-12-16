@@ -277,8 +277,11 @@ so the onset is set by amplification with a wide margin.
 ![Predicted transition on the Joukowski airfoil](../figures/free-transition.png)
 
 The case's results are stored in `tests/golden/free-transition/` and must not change when
-the code is refactored. The edge speeds come from the coarse grid. How the grid moves the
-onset is the subject of a separate study.
+the code is refactored. The edge speeds come from the coarse grid. How far the grid moves
+$N$ and the onset is measured in [chapter 9](09-verification.md#predicted-transition-on-cut-cell-wall-speeds).
+At 130 cells per chord, $N$ at the exact onset can be off by up to 0.14. From about 190 cells
+per chord, it is within 0.1 at every grid placement tried. That is an onset shift of about
+0.15% of chord.
 
 ## Turbulent: Head's method
 

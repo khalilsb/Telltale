@@ -77,7 +77,7 @@ STUDY = {
 }
 QUICK = {"joukowski": dict(grids=(240,), strides=(1,)), "kt-symmetric": dict(grids=(240,), strides=(1,))}
 
-# The frozen run (40413bc) did not meet these limits. They stay as frozen; the script
+# The frozen run did not meet these limits. They stay as frozen; the script
 # fails only if the set of unmet limits changes.
 KNOWN_UNMET = {
     "Joukowski, lower, stride 1, 320² shifted: |N - N_crit| at the reference onset",

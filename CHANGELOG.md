@@ -13,6 +13,10 @@ a minor version may change case files or results.
   separation. By default a case whose layer separates first stops with an error;
   `at_laminar_separation: transition` switches there instead. New output `transition.json` and columns `amplification` and
   `amplification_shape_factor` ([chapter 6](docs/theory/06-boundary-layers.md#predicted-transition)).
+- A grid and placement study of predicted transition on exact Joukowski and Kármán–Trefftz
+  wall speeds ([chapter 9](docs/theory/09-verification.md#predicted-transition-on-cut-cell-wall-speeds)).
+  Three of its frozen limits are not met at the planned fine grids. About 190 cells per chord
+  keep $N$ within 0.1 at every placement tried.
 - `aero airfoil`, which writes a case from a NACA four-digit number or a coordinate file. It
   closes an open trailing edge on request.
 - Geometry `airfoil_points`: an airfoil given as a closed list of wall points, with camber and

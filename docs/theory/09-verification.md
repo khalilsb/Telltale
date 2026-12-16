@@ -81,6 +81,119 @@ Its pressure error falls at second order, and at 1024 panels it is about 60 time
 the cut cells' on a 320 × 320 grid. That makes it a sound reference for
 [NACA 0012](../guide/own-airfoil.md#naca-0012-against-the-panel-method).
 
+## Predicted transition on cut-cell wall speeds
+
+The envelope method of [chapter 6](06-boundary-layers.md#predicted-transition) integrates a
+growth rate that depends on $H$ and $Re_\theta$. Both come from the Thwaites march on the edge
+speed the solver puts at each station. `verification/joukowski/transition_prediction.py` measures how
+far the cut-cell wall-speed error moves $N$ and the onset, on sections whose flow is exact:
+
+- the Joukowski airfoil of `free-transition.json`;
+- the symmetric and the cambered Kármán–Trefftz sections, with a 16° trailing edge
+  ([chapter 3](03-lift.md#check-against-exact-sections)).
+
+All three are at 1° and $Re=4\times10^6$, with $N_{\text{crit}}=9$.
+
+**How each run is compared.**
+
+- **Reference:** $N(s)$ from the exact edge speed on 20,000 stations, through
+  `aero-verify --envelope`.
+- **Each run:** its own stations and edge speeds are replayed the same way. That gives $N$ at
+  the exact onset $s_N$ even when the run's onset comes earlier. The replay reproduces the
+  run's own onset to $10^{-12}$.
+- **Arc length:** $s$ runs from each run's own stagnation point. The stagnation point moves by
+  $1.2\times10^{-4}c$ or less.
+
+**Sampling floor.** On the exact edge speed at the solver's own stations, at strides 1 and 2,
+$|N-N_{\text{crit}}|$ at $s_N$ is below $10^{-3}$. The panel layout and the station stride are
+not the limit.
+
+**Margin.** On the reference, $N$ at laminar separation exceeds $N_{\text{crit}}$ by 5.6 to 11.9
+on every side, so the race between amplification and separation is never close. No run
+reversed it. No station before the onset had $\lambda>0.1$, or $\lambda$ outside the
+Falkner–Skan table.
+
+### Limits and results
+
+The limits were committed with the script, before the first study run:
+
+- $|N-N_{\text{crit}}|$ at $s_N$ below 0.1 on the fine grid, at both placements, on each side.
+  The fine grid is 320² for Joukowski and 480² for Kármán–Trefftz.
+- On the fine grid, the spread in $N$ between the two placements no larger than the change from
+  240² to the fine grid, or 0.01 when that change is smaller.
+
+At the exact onset, $dN/d(s/c)$ is 59 to 80, so an error of 0.1 in $N$ moves the onset by about
+0.15% of chord.
+
+**Three limits are not met:**
+
+| Section, side, fine grid | Measured | Limit |
+|---|---:|---:|
+| Joukowski, lower, 320² shifted, stride 1: $N-N_{\text{crit}}$ | −0.130 | 0.1 |
+| Joukowski, lower, 320² shifted, stride 2: $N-N_{\text{crit}}$ | −0.132 | 0.1 |
+| Kármán–Trefftz cambered, upper, 480²: spread between placements | 0.052 | 0.01 (grid change 0.007) |
+
+The other 21 of the 24 limits are met. The script lists the three unmet ones and fails if that list
+changes.
+
+![N error along the surface](../figures/transition-prediction.png)
+
+**Why they fail.** The error depends on where the body sits on the grid more than on the grid
+size:
+
+- On the Joukowski lower side at 320², the centred grid is off by −0.03 and the shifted grid by
+  −0.13.
+- On the cambered upper side at 480², the two placements differ by 0.05, while each changed by
+  less than 0.01 from 240².
+
+Comparing the spread with the grid change assumes the error falls steadily with refinement,
+and here it does not.
+
+### Resolution needed
+
+After that run, `--extended` added a third placement on every grid, and grids up to 640², to
+see how the error falls. These runs have no limits. The figure shows the largest error over the
+placements at each grid.
+
+![Largest N error over placements against resolution](../figures/transition-resolution.png)
+
+| Section | Side | ~130 cells per chord | ~190 | ~255 |
+|---|---|---:|---:|---:|
+| Joukowski | upper | 0.031 | 0.014 | 0.018 |
+| Joukowski | lower | 0.130 | 0.074 | 0.038 |
+| Kármán–Trefftz, symmetric | upper | 0.058 | 0.024 | 0.015 |
+| Kármán–Trefftz, symmetric | lower | 0.057 | 0.046 | 0.040 |
+| Kármán–Trefftz, cambered | upper | 0.082 | 0.050 | 0.022 |
+| Kármán–Trefftz, cambered | lower | 0.142 | 0.063 | 0.056 |
+
+At about 130 cells per chord (320²), two sides exceed 0.1. At about 190 cells per chord or
+more, every side is within 0.1 at all three placements tried. That is a measurement on three
+placements, not a bound.
+
+### How wall-speed error reaches the onset
+
+The figure above shows the mechanism. $N$ is exactly zero until $Re_\theta$ passes the
+critical $Re_{\theta0}(H)$. Most of the error then appears as a step where amplification
+starts, and $N$ carries it to the onset.
+
+Take the Joukowski lower side at 240², centred:
+
+1. Near $s/c=0.12$ to $0.14$, the interval gradient from the cut-cell speeds makes $\lambda$ up
+   to 0.004 too large.
+2. The default shape then gives $H$ about 0.02 too small.
+3. Near $H=2.54$, $d\log_{10}Re_{\theta0}/dH\approx-4.6$, so $Re_{\theta0}$ rises by about 24%.
+   That is 0.09 in $\log_{10}$, more than half the 0.16 width of the ramp that switches the
+   rate on.
+4. Amplification starts at $s/c=0.130$ instead of 0.120.
+5. $N$ trails by 0.17 from there to the onset.
+
+Noise later in the run moves $N$ much less, because the rate there is no longer switching on.
+
+So the onset is most sensitive to the edge speed where $Re_\theta$ crosses $Re_{\theta0}$, well
+upstream of the onset itself. For a comparison with experiments, $N_{\text{crit}}$ is uncertain
+by about ±2 (7.2 to 11), which is far more than 0.1. The 0.1 limit asks whether the code
+reproduces the model, not whether the model is right.
+
 ## Known gaps
 
 - No comparison with wind-tunnel data or with another solver on the same airfoil.
@@ -91,6 +204,9 @@ the cut cells' on a 320 × 320 grid. That makes it a sound reference for
 - Pressure in the last cell before a trailing edge with a finite angle is not resolved.
 - Coupled runs use the Joukowski airfoil only.
 - Coupled runs cover 1° only. Coupling through laminar separation at 5° did not converge.
+- Predicted transition needs about 190 cells per chord to keep $N$ within 0.1 of the exact
+  edge speed's. Three limits of its study are not met at the planned fine grids
+  ([above](#limits-and-results)).
 
 ## Running the checks
 

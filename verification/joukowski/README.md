@@ -1283,3 +1283,23 @@ aero figures incidence --publish
 
 The second command ends with the 5° stop message, because its checks require every run to
 converge.
+
+### Predicted transition on cut-cell wall speeds
+
+`transition_prediction.py` compares $N$ on the solver's edge speeds with $N$ on the exact edge
+speed, for this airfoil and two Kármán–Trefftz sections, at 1° and $Re=4\times10^6$. The
+limits were frozen before the first run. Three are not met at the planned fine grids, and the
+script lists them in `KNOWN_UNMET`.
+[Chapter 9](../../docs/theory/09-verification.md#predicted-transition-on-cut-cell-wall-speeds)
+has the limits, the results and the mechanism.
+[transition-prediction.csv](transition-prediction.csv) holds every run.
+
+![N error along the surface](../../docs/figures/transition-prediction.png)
+
+```powershell
+$solve = "build/msvc/Release/aero-solve.exe"
+$verify = "build/msvc/Release/aero-verify.exe"
+python verification/joukowski/transition_prediction.py $solve $verify            # frozen runs, about 3 minutes
+python verification/joukowski/transition_prediction.py $solve $verify --quick    # 240² only
+aero figures transition-prediction --publish                                      # adds --extended, about 11 minutes
+```
