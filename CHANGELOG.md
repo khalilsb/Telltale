@@ -15,6 +15,12 @@ a minor version may change case files or results.
   and on a cranked, swept wing within 2%. In general the chordwise and
   spanwise panels must be refined together for the two to converge. An independent
   ring-vortex lattice in `aeroflow.wing` reproduces the circulation to 2e-15.
+- A comparison of the vortex lattice with the NACA 0012 semispan wing of NASA TM-110148
+  ([chapter 10](docs/theory/10-validation.md#the-naca-0012-semispan-wing)). Its 30,000
+  cruise-wing pressures are read from the report's vector plots. On the scored held-back runs
+  the lattice's section load has a median error of 6.0% (limit 5%) and at most 15.5%
+  (limit 10%), nearly always too high, so the tolerance frozen before the run is not met.
+- `aeroflow.tunnel`: the incidence a closed rectangular wind tunnel adds to a wing, by images.
 - Predicted transition, `boundary_layer.method: one_way_transition`. The envelope $e^N$
   method (XFOIL's `DAMPL`) runs on the Thwaites march, with $H$ from exact Falkner–Skan
   profiles. Transition starts at the first of $N = N_{\text{crit}}$, the trip and laminar
