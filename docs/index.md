@@ -26,12 +26,12 @@ flowchart LR
         B["Laminar and turbulent<br/>boundary layers"]
         C["Two-way coupling<br/>at 1°"]
         D["Compressible flow<br/>without a body"]
+        H["Predicted transition<br/>one way"]
     end
     subgraph Planned
         E["Compressible flow<br/>around a body"]
         F["Comparison with<br/>experiments"]
         G["Adaptive grid"]
-        H["Predicted transition"]
         I["Finite wings"]
     end
     A --> E --> F

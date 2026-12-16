@@ -65,6 +65,7 @@ struct SideOnset {
 struct PredictedBranch {
     std::vector<AttachedState> rows;
     std::vector<std::optional<double>> amplification; // N up to and including the onset row
+    std::vector<std::optional<double>> rate_shape;    // H fed to the rate, on the same rows
     SideOnset onset;
 };
 
@@ -87,4 +88,21 @@ PredictedBranch continue_onset(std::span<const EdgeSample> edge, double nu, cons
 PredictedBranch march_transition(std::span<const EdgeSample> edge, double nu, std::optional<double> trip,
                                  const EnvelopeSettings& settings, AtLaminarSeparation at_separation,
                                  double length = 0, TurbulentModel model = TurbulentModel::head);
+
+// Both sides of an airfoil, on the fixed-trip branches. Plan both onsets
+// first, so they can be reported even when a turbulent march fails.
+struct AirfoilTransitionPlan {
+    AirfoilEdges edges;
+    OnsetPlan upper, lower;
+};
+AirfoilTransitionPlan plan_airfoil_transition(std::span<const AirfoilStation> stations, double nu, int stride,
+                                              std::optional<TripArcs> trip, const EnvelopeSettings& settings);
+struct AirfoilTransition {
+    double stagnation_arc;
+    Point stagnation;
+    PredictedBranch upper, lower;
+};
+// Throws LayerFailure with the side named.
+AirfoilTransition continue_airfoil_transition(const AirfoilTransitionPlan& plan, double nu,
+                                              AtLaminarSeparation at_separation, double length, TurbulentModel model);
 }

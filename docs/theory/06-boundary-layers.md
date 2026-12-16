@@ -80,7 +80,7 @@ equation. This blend is a modeling choice and has not been compared with measure
 
 ![Effect of transition length](../figures/transition-response.png)
 
-## Predicted transition: the envelope $e^N$ method
+## Predicted transition
 
 Small disturbances in a laminar layer grow or decay as they travel downstream. Linear
 stability theory gives their growth rate, and the $e^N$ method says transition begins
@@ -114,7 +114,7 @@ switches the growth on smoothly over $\pm0.08$ in $\log_{10}Re_\theta$. The rate
 negative for $2.05\le H_k\le4.03$, so $N(s)=\int_0^s (dN/ds)\,ds'$ only rises. The
 incompressible kinematic shape factor $H_k$ is just $H$.
 
-### Which $H$ feeds the rate
+### The shape factor fed to the rate
 
 The correlations are fits to Falkner–Skan profiles, so they expect a Falkner–Skan $H$.
 Thwaites' method supplies $\lambda$ and a shape fit that is not exactly Falkner–Skan:
@@ -260,6 +260,22 @@ On Howarth's edge at $\nu=10^{-6}$ the layer separates before any $N$ reaches 9:
 separation is 3.09 with Thwaites' fit, 4.70 with the default shape and 5.23 with the
 same-$\lambda$ shape. The default holds $H$ at its separation value for the last 12% of the
 run, from $s=0.108$ to $0.123$ (shaded). That band is where the choices differ most.
+
+### On an airfoil
+
+`verification/joukowski/free-transition.json` is the Joukowski airfoil at 1° and
+$Re=4\times10^6$, on a coarse 160² grid. The upper side reaches $N=9$ at $x/c=0.27$, ahead
+of the point where Thwaites would separate ($x/c=0.38$). The lower side reaches it at
+$x/c=0.39$. A trip at $x/c=0.33$ lies between the two. It changes nothing on the upper
+side, where free transition comes first, and moves the lower side's onset forward to the
+trip. Both sides would otherwise separate laminar well downstream, with $N$ above 18 there,
+so the onset is set by amplification with a wide margin.
+
+![Predicted transition on the Joukowski airfoil](../figures/free-transition.png)
+
+The case's results are stored in `tests/golden/free-transition/` and must not change when
+the code is refactored. The edge speeds come from the coarse grid. How the grid moves the
+onset is the subject of a separate study.
 
 ## Turbulent: Head's method
 

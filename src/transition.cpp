@@ -257,7 +257,7 @@ PredictedBranch continue_onset(std::span<const EdgeSample> edge,double nu,const 
                                AtLaminarSeparation at_separation,double length,TurbulentModel model) {
     if (!(length>=0 && std::isfinite(length))) throw std::invalid_argument("transition length must be nonnegative");
     const auto& on=plan.onset;
-    PredictedBranch out{{},{},on};
+    PredictedBranch out{{},{},{},on};
     if (on.cause==TransitionCause::laminar_separation && at_separation==AtLaminarSeparation::fail) {
         char text[160];
         std::snprintf(text,sizeof text,"laminar separation before predicted transition (N = %.2f, N_crit = %g)",
@@ -280,8 +280,15 @@ PredictedBranch continue_onset(std::span<const EdgeSample> edge,double nu,const 
     out.onset.blend_cut=branch.blend_cut;
     out.onset.intermittency_at_end=out.rows.back().intermittency;
     const double last=plan.envelope.laminar.states.back().s;
-    for (const auto& row:out.rows)
-        out.amplification.push_back(row.s<=on.s && row.s<=last ? std::optional(plan.envelope.amplification(row.s)) : std::nullopt);
+    const auto shape=plan.envelope.settings.shape;
+    for (std::size_t i=0;i<out.rows.size();++i) {
+        const auto& row=out.rows[i];
+        const bool before=row.s<=on.s && row.s<=last;
+        out.amplification.push_back(before ? std::optional(plan.envelope.amplification(row.s)) : std::nullopt);
+        // The first rows are the laminar states, in order.
+        out.rate_shape.push_back(before && i<plan.laminar.size()
+            ? std::optional(amplification_shape(plan.laminar[i].lambda,shape).shape) : std::nullopt);
+    }
     return out;
 }
 
@@ -289,5 +296,30 @@ PredictedBranch march_transition(std::span<const EdgeSample> edge,double nu,std:
                                  const EnvelopeSettings& settings,AtLaminarSeparation at_separation,
                                  double length,TurbulentModel model) {
     return continue_onset(edge,nu,plan_onset(edge,nu,trip,settings),at_separation,length,model);
+}
+
+AirfoilTransitionPlan plan_airfoil_transition(std::span<const AirfoilStation> stations,double nu,int stride,
+                                              std::optional<TripArcs> trip,const EnvelopeSettings& settings) {
+    auto edges=airfoil_trip_edges(stations,stride);
+    auto side=[&](const std::vector<EdgeSample>& branch,std::optional<double> s) {
+        return plan_onset(branch,nu,s,settings);
+    };
+    auto upper=side(edges.upper,trip ? std::optional(trip->upper) : std::nullopt);
+    auto lower=side(edges.lower,trip ? std::optional(trip->lower) : std::nullopt);
+    return {std::move(edges),std::move(upper),std::move(lower)};
+}
+
+AirfoilTransition continue_airfoil_transition(const AirfoilTransitionPlan& plan,double nu,
+                                              AtLaminarSeparation at_separation,double length,TurbulentModel model) {
+    auto march=[&](const std::vector<EdgeSample>& branch,const OnsetPlan& onset,const char* side) {
+        try {
+            return continue_onset(branch,nu,onset,at_separation,length,model);
+        } catch (const LayerFailure& e) {
+            throw LayerFailure(e.what(),side,e.s);
+        }
+    };
+    auto upper=march(plan.edges.upper,plan.upper,"upper");
+    auto lower=march(plan.edges.lower,plan.lower,"lower");
+    return {plan.edges.stagnation_arc,plan.edges.stagnation,std::move(upper),std::move(lower)};
 }
 }

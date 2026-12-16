@@ -32,9 +32,10 @@ RULES = """
   without `refined_region`.
 - An airfoil given by points has no exact flow, so `domain.farfield` cannot be `analytic`.
 - `one_way_fixed_trip` needs exactly one of `boundary_layer.trip_s_over_c` and
-  `boundary_layer.trip_x_over_c`. Neither is allowed for `one_way_thwaites`, and the same goes
-  for the optional turbulent settings.
-- `wake.displacement` needs a `one_way_fixed_trip` boundary layer.
+  `boundary_layer.trip_x_over_c`. `one_way_transition` takes at most one of them. Neither is
+  allowed for `one_way_thwaites`, and the same goes for the optional turbulent settings.
+- `boundary_layer.transition` is only for `one_way_transition`.
+- `wake.displacement` needs a `one_way_fixed_trip` or `one_way_transition` boundary layer.
 - `wake.displacement.decay_length_over_c` is required for `prescribed_shape_decay` and
   not allowed for `energy_shear_lag`.
 - `wake.displacement.shear_initialization` needs `energy_shear_lag` in the wake. The value

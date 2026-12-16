@@ -248,13 +248,35 @@ TripArcs trip_arcs_at_x(std::span<const AirfoilStation> stations,int stride,doub
     return {crossing(first-1,-1),crossing(first,1)};
 }
 
-FixedTripLayer airfoil_fixed_trip(std::span<const AirfoilStation> stations,double nu,
-                                 int stride,TripArcs trip,double length,TurbulentModel model) {
+AirfoilEdges airfoil_trip_edges(std::span<const AirfoilStation> stations,int stride) {
     auto edge=airfoil_edges(stations,stride);
     // Both branches retain the cusp-adjacent midpoint at every stride.
     // Hold its edge speed constant over the final half-panel.
     edge.upper.push_back({edge.stagnation_arc,edge.upper.back().speed});
     edge.lower.push_back({edge.perimeter-edge.stagnation_arc,edge.lower.back().speed});
+    return edge;
+}
+
+double arc_to_x_over_c(std::span<const AirfoilStation> stations,int stride,bool upper,double s) {
+    const auto edge=airfoil_edges(stations,stride);
+    std::vector<double> arc{0},x;
+    for (const auto& p:stations) {
+        x.push_back(p.panel_start[0]);
+        arc.push_back(arc.back()+2*std::hypot(p.position[0]-p.panel_start[0],p.position[1]-p.panel_start[1]));
+    }
+    x.push_back(x.front());
+    const auto [lo,hi]=std::minmax_element(x.begin(),x.end());
+    const double target=edge.stagnation_arc+(upper ? -s : s);
+    if (!(s>=0 && target>=0 && target<=arc.back())) throw std::domain_error("arc length outside the contour");
+    auto k=std::upper_bound(arc.begin(),arc.end(),target)-arc.begin();
+    if (k>=static_cast<std::ptrdiff_t>(arc.size())) k=arc.size()-1;
+    const double at=std::lerp(x[k-1],x[k],(target-arc[k-1])/(arc[k]-arc[k-1]));
+    return (at-*lo)/(*hi-*lo);
+}
+
+FixedTripLayer airfoil_fixed_trip(std::span<const AirfoilStation> stations,double nu,
+                                 int stride,TripArcs trip,double length,TurbulentModel model) {
+    const auto edge=airfoil_trip_edges(stations,stride);
     auto march=[&](const std::vector<EdgeSample>& branch,const char* side) {
         try {
             return march_fixed_trip(branch,nu,side[0]=='u'?trip.upper:trip.lower,length,model);

@@ -88,5 +88,13 @@ int main() try {
     const auto moved=aero::trip_arcs_at_x(stations(perimeter/2+0.01),1,0.05);
     check(std::abs(moved.upper-even.upper-0.01)<1e-6 && std::abs(even.lower-moved.lower-0.01)<1e-6);
     rejects<std::invalid_argument>([&]{aero::trip_arcs_at_x(stations(perimeter/2),1,1.);});
+    // arc_to_x_over_c inverts trip_arcs_at_x on both sides, away from the nose
+    // where x is not monotone along a side.
+    for (double stag:{perimeter/2+1e-9,perimeter/2+0.01})
+        for (double x=0.05;x<0.91;x+=0.05) {
+            const auto arcs=aero::trip_arcs_at_x(stations(stag),1,x);
+            check(std::abs(aero::arc_to_x_over_c(stations(stag),1,true,arcs.upper)-x)<1e-12);
+            check(std::abs(aero::arc_to_x_over_c(stations(stag),1,false,arcs.lower)-x)<1e-12);
+        }
     return 0;
 } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

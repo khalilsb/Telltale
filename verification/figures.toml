@@ -113,6 +113,13 @@ args = ["{verify}", "--plot", "{figures}"]
 makes = ["envelope-model.png", "envelope-plate.png", "envelope-checks.png"]
 
 [[figure]]
+name = "free-transition"
+topic = "layer"
+script = "joukowski/free_transition.py"
+args = ["{solve}", "--plot", "{figures}/free-transition.png"]
+makes = ["free-transition.png"]
+
+[[figure]]
 name = "attached-channel"
 topic = "layer"
 script = "attached/channel.py"

@@ -193,6 +193,8 @@ converged two-way results side by side.
 - Add one conservative coarse/fine interface, then solution-driven adaptation
   with hysteresis.
 - Add a documented amplification-envelope transition model plus trip override.
+  *Status:* the envelope method, the onset rule and `one_way_transition` are in (issue #16);
+  the grid study and the NLF(1)-0416 comparison follow.
 - Run Ladson NACA 0012 fixed/free transition and Somers NLF(1)-0416, with
   development and holdout conditions frozen before model calibration.
 

@@ -79,5 +79,6 @@ drag to a few percent. A large gap points to the pressure recovery at the nose.
 ## Known limits
 
 - Incidence is 1° in all published runs. The 5° case, which has laminar separation, did not converge.
-- The trip position is an input. Transition is not predicted.
+- The trip position is an input. Predicted transition (`one_way_transition`) is one way only:
+  the coupled driver does not move the onset yet.
 - Results have not been compared with experiments.

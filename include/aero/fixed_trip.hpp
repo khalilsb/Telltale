@@ -48,4 +48,11 @@ FixedTripLayer airfoil_fixed_trip(std::span<const AirfoilStation> stations,doubl
 // Distance from stagnation, along each side, to where the wall first reaches
 // x = x_nose + fraction*(x_te - x_nose). Wind-tunnel trips are placed this way.
 TripArcs trip_arcs_at_x(std::span<const AirfoilStation> stations,int stride,double fraction);
+// The inverse: x/c, measured as in trip_arcs_at_x from the smallest to the
+// largest corner x, of the wall point at arc length s from stagnation on one
+// side. Not unique where x is not monotone along the side near the nose.
+double arc_to_x_over_c(std::span<const AirfoilStation> stations,int stride,bool upper,double s);
+// The branches the fixed-trip and transition marches use: airfoil_edges with
+// the edge speed held over the final half-panel to the trailing edge.
+AirfoilEdges airfoil_trip_edges(std::span<const AirfoilStation> stations,int stride);
 }

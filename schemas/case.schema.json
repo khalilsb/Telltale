@@ -99,17 +99,32 @@
       "type": "object", "additionalProperties": false,
       "required": ["method"],
       "properties": {
-        "method": {"description": "`one_way_thwaites` is laminar only. `one_way_fixed_trip` adds transition at a given position.", "enum": ["one_way_thwaites","one_way_fixed_trip"]},
+        "method": {"description": "`one_way_thwaites` is laminar only. `one_way_fixed_trip` adds transition at a given position. `one_way_transition` predicts transition with the envelope e^N method; an optional trip moves it upstream, never downstream.", "enum": ["one_way_thwaites","one_way_fixed_trip","one_way_transition"]},
         "turbulent_model": {"description": "Turbulent equations after the trip. The default is `head`.", "enum": ["head","energy_shear_lag"]},
         "trip_s_over_c": {"description": "Surface distance from stagnation to the trip, in chords, the same on both sides.", "type": "number", "exclusiveMinimum": 0},
         "trip_x_over_c": {"description": "Chordwise trip position from the nose, as in a wind tunnel. Each side is tripped where its wall first reaches this x/c.", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
         "transition_length_over_c": {"description": "Distance from 25% to 75% intermittency, in chords. Zero gives an abrupt trip.", "type": "number", "minimum": 0},
-        "station_stride": {"description": "Use every Nth surface station. The default is 1.", "type": "integer", "minimum": 1}
+        "station_stride": {"description": "Use every Nth surface station. The default is 1.", "type": "integer", "minimum": 1},
+        "transition": {
+          "description": "Settings of the predicted transition. Only with `one_way_transition`.",
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "n_critical": {"description": "Amplification N at which transition starts. The default is 9, XFOIL's value for an average wind tunnel; 10 to 12 suits a clean one.", "type": "number", "exclusiveMinimum": 0},
+            "amplification_shape": {"description": "Shape factor fed to the growth rate. `falkner_skan_wedge` (default) is the Falkner–Skan H of the wedge with the same Thwaites lambda; `falkner_skan_lambda` is the Falkner–Skan H at the same lambda; `thwaites_fit` is the march's own fit.", "enum": ["falkner_skan_wedge","falkner_skan_lambda","thwaites_fit"]},
+            "at_laminar_separation": {"description": "What to do when the layer separates before N reaches `n_critical`. `fail` (default) stops the case; `transition` switches to turbulent flow there.", "enum": ["fail","transition"]}
+          }
+        }
       },
-      "if": {"properties": {"method": {"const": "one_way_fixed_trip"}}},
-      "then": {"oneOf": [{"required": ["trip_s_over_c"]},{"required": ["trip_x_over_c"]}]},
-      "else": {"not": {"anyOf": [{"required": ["trip_s_over_c"]},{"required": ["trip_x_over_c"]},{"required": ["transition_length_over_c"]},
-                                  {"required": ["turbulent_model"]}]}}
+      "allOf": [
+        {"if": {"properties": {"method": {"const": "one_way_fixed_trip"}}},
+         "then": {"oneOf": [{"required": ["trip_s_over_c"]},{"required": ["trip_x_over_c"]}]}},
+        {"if": {"properties": {"method": {"const": "one_way_transition"}}},
+         "then": {"not": {"required": ["trip_s_over_c","trip_x_over_c"]}},
+         "else": {"not": {"required": ["transition"]}}},
+        {"if": {"properties": {"method": {"const": "one_way_thwaites"}}},
+         "then": {"not": {"anyOf": [{"required": ["trip_s_over_c"]},{"required": ["trip_x_over_c"]},{"required": ["transition_length_over_c"]},
+                                     {"required": ["turbulent_model"]}]}}}
+      ]
     },
     "wake": {
       "type": "object",
@@ -203,7 +218,7 @@
     {
       "if": {"required": ["wake"], "properties": {"wake": {"required": ["displacement"]}}},
       "then": {"required": ["boundary_layer"], "properties": {
-        "boundary_layer": {"properties": {"method": {"const": "one_way_fixed_trip"}}}
+        "boundary_layer": {"properties": {"method": {"enum": ["one_way_fixed_trip", "one_way_transition"]}}}
       }}
     },
     {
