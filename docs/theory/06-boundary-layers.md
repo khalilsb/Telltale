@@ -284,6 +284,9 @@ At 130 cells per chord, $N$ at the exact onset can be off by up to 0.14. From ab
 per chord, it is within 0.1 at every grid placement tried. That is an onset shift of about
 0.15% of chord.
 
+How well the onset matches a real airfoil is measured in
+[chapter 10](10-validation.md#nlf1-0416-transition), against the NLF(1)-0416.
+
 ## Turbulent: Head's method
 
 Turbulent layers grow by entraining outer fluid. Let $Q=U_e\theta H_1$ be the volume

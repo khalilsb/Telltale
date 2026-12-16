@@ -362,6 +362,29 @@ makes = ["ladson-held-back.png"]
 tables = { "ladson-held-back.csv" = "verification/airfoil/ladson-held-back.csv" }
 
 [[figure]]
+name = "nlf0416-brackets"
+topic = "validation"
+script = "airfoil/tp1861_fig9.py"
+args = ["--plot", "{figures}/nlf0416-brackets.png"]
+makes = ["nlf0416-brackets.png"]
+
+[[figure]]
+name = "nlf0416-development"
+topic = "validation"
+script = "airfoil/nlf0416.py"
+args = ["{verify}", "--csv", "{figures}/tables/nlf0416-development.csv", "--plot", "{figures}/nlf0416-development.png"]
+makes = ["nlf0416-development.png"]
+tables = { "nlf0416-development.csv" = "verification/airfoil/nlf0416-development.csv" }
+
+[[figure]]
+name = "nlf0416-held-back"
+topic = "validation"
+script = "airfoil/nlf0416.py"
+args = ["{verify}", "--held-back", "--csv", "{figures}/tables/nlf0416-held-back.csv", "--plot", "{figures}/nlf0416-held-back.png"]
+makes = ["nlf0416-held-back.png"]
+tables = { "nlf0416-held-back.csv" = "verification/airfoil/nlf0416-held-back.csv" }
+
+[[figure]]
 name = "amrex-trial"
 topic = "decision"
 script = "../prototypes/amrex-sphere/plot.py"

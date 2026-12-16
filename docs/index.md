@@ -27,23 +27,24 @@ flowchart LR
         C["Two-way coupling<br/>at 1°"]
         D["Compressible flow<br/>without a body"]
         H["Predicted transition<br/>one way"]
+        F["Comparison with<br/>experiments"]
     end
     subgraph Planned
         E["Compressible flow<br/>around a body"]
-        F["Comparison with<br/>experiments"]
         G["Adaptive grid"]
         I["Finite wings"]
     end
-    A --> E --> F
-    C --> F
+    A --> E
+    B --> H --> F
     A --> G
-    B --> H
     G --> I
 ```
 
-**Telltale has been compared with only one experiment.** For NACA 0012 its drag is within 6%
-of Ladson's measurements up to 4°. Its lift is still inviscid there, and runs at 6° and above
-stop ([chapter 10](theory/10-validation.md)). It handles incompressible, attached flow, and
+**Telltale has been compared with two experiments** ([chapter 10](theory/10-validation.md)).
+For NACA 0012 its drag is within 6% of Ladson's measurements up to 4°. Its lift is still
+inviscid there, and runs at 6° and above stop. On the NLF(1)-0416, with edge speeds from a
+panel method, predicted transition on the upper surface is a median 0.035c downstream of
+the measured bracket on the 11 scored held-back points, outside the 0.025c set beforehand. It handles incompressible, attached flow, and
 coupled runs cover one airfoil family. Do not use it for design decisions yet.
 
 ## Explore a solved flow
