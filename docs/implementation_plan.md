@@ -215,12 +215,15 @@ tolerances pass on holdouts.
   section loads, root bending and independent Trefftz-plane induced drag. Elliptic wings have
   $e$ within 0.2% of the lifting line. At 160 × 8 panels near- and far-field drag agree within
   1.3% on the elliptic wing of aspect ratio 8 and within 2% on a cranked, swept wing. Still
-  open: the 3D field (issue #40), boundary-layer strips (#41), the semispan comparison (#42)
-  and wake alignment. Started before the M6 comparisons passed: the NLF(1)-0416 upper-surface
+  open: the 3D field (issue #40), boundary-layer strips (#41) and wake alignment. Started before the M6 comparisons passed: the NLF(1)-0416 upper-surface
   tolerance is not met.
 - Validate the NACA 0012 semispan wing before wingtip or wing–body production
   work.  Flag tips, roots, junctions, reversed flow, and regions outside strip
   model validity.
+  *Status:* compared (issue #42), and not validated. At 60 psf the lattice, with the tunnel
+  walls, carries a median 6.0% too much section load against a frozen 5%, at most 15.5%
+  against 10%, and root bending is within 7% at 4°, 6° and 8° but 8.2% at −4°. The next step
+  is the boundary layer it lacks (#41).
 
 Exit: measured section pressures/span loading and a paired tip increment pass;
 near/far-field drag and load integration are consistent.  Only then proceed to

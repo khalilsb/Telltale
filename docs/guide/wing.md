@@ -114,4 +114,9 @@ Rounded, and cut to the third incidence and the first strip:
 
 - No thickness, viscosity or compressibility. The drag is induced drag only.
 - The wake is straight along the free stream. It does not roll up.
-- The results have not been compared with measurements yet.
+- Against one measured wing, a rectangular NACA 0012 of aspect ratio 5.9, the section load is
+  a median 6% too high at 60 psf, and up to 15% too high. The error is larger at lower
+  speed. At 99% of the semispan the load is a third to a half too low
+  ([chapter 10](../theory/10-validation.md#the-naca-0012-semispan-wing)).
+- Wind-tunnel walls are not part of `aero-wing`. For a closed rectangular tunnel,
+  `aeroflow.tunnel` in Python gives the incidence they add.

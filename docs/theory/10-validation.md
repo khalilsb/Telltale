@@ -1,15 +1,17 @@
 # 10. Comparison with measurements
 
 Chapters 1 to 9 check that the code solves its equations. This chapter checks whether
-those equations describe a real airfoil. It makes two comparisons:
+those equations describe a real airfoil and a real wing. It makes three comparisons:
 
 - NACA 0012 lift, drag and pressure against wind-tunnel data at the same Reynolds number
   and trip position.
 - Where the laminar layer of the NLF(1)-0416 becomes turbulent, against the transition
   positions measured on it with no trip.
+- The load along the span of a rectangular NACA 0012 wing, against pressures measured on a
+  wing standing on a tunnel floor.
 
 Every error is model minus measurement, and the points where the model stops are counted,
-not dropped. In both, some measurements were held back until the settings were frozen.
+not dropped. In all three, some measurements were held back until the settings were frozen.
 
 ## NACA 0012 lift and drag
 
@@ -292,6 +294,105 @@ not been measured, because the code cannot yet
 couple this section ([issue #33](https://github.com/khalilsb/Telltale/issues/33), then
 [issue #34](https://github.com/khalilsb/Telltale/issues/34)).
 
+## The NACA 0012 semispan wing
+
+The first two comparisons are two-dimensional. This one tests the vortex lattice of
+[chapter 11](11-finite-wings.md) on a wing with a tip.
+
+### The test
+
+Applin measured the pressures on a rectangular, untwisted NACA 0012 wing in Langley's
+14- by 22-foot tunnel (NASA TM-110148, 1995). The wing stood on the floor, which acts as its
+plane of symmetry, so it stands for a full wing of aspect ratio 5.89. It had ten rows of
+about 60 taps, from 3% to 99% of the semispan, and grit strips at 5% chord. It was run at 15, 30 and
+60 psf (M = 0.10 to 0.20, Re = 2.4 to 4.7 million), with the floor's boundary layer
+sucked off and not.
+
+The report prints the pressures only as plots. In its 1995 electronic copy the plots are
+drawings, so `verification/wing/tm110148.py` reads the coordinates of every symbol. Most
+runs are plotted twice, and the two readings agree exactly. That check also showed that the
+report's Fig. 4 repeats its 12° curves at 14°, 16° and 18°, so nothing above 12° is used.
+
+### What is compared
+
+The **section load** is the integral of the pressure jump along the chord,
+
+$$
+C_n(\eta)=\int_0^1\bigl(C_{p,\text{lower}}-C_{p,\text{upper}}\bigr)\,d(x/c),\qquad \eta=\frac{2y}{b},
+$$
+
+by the trapezoid rule over the taps. On an exact NACA 0012 pressure that rule is at most 1.4%
+low. A symmetric wing carries no load at 0°, but the measured one carries up to −0.058, from a
+tilted stream or faulty taps. So both sides are compared as $\Delta C_n=C_n(\alpha)-C_n(0°)$. The **root
+bending** of a rectangular wing follows from the same loads,
+
+$$
+C_b=\frac14\int_0^1\Delta C_n\,\eta\,d\eta .
+$$
+
+The lattice runs as a thin flat wing, 80 strips by 8 panels, with no thickness, no boundary
+layer and no compressibility. The **tunnel walls** are included, by images of the wing
+([chapter 11](11-finite-wings.md#tunnel-walls)). They raise the load by about 6%. The report
+lists its corrections, and none of them is for this effect.
+
+The held-back runs, the settings and the tolerance were committed before any measured load
+was computed (`verification/wing/experiment/README.md`). The developer set the tolerance, and
+the owner has not reviewed it.
+
+### Results
+
+![Section load along the span, held-back runs](../figures/semispan-held-back.png)
+
+Scored runs: 60 psf, suction on, at −4°, 4°, 6° and 8°, over the nine stations out to 95% of
+the semispan.
+
+| Quantity | Result | Limit | Met |
+|---|---:|---:|---|
+| Median error in section load, 36 points | 6.0% | 5% | no |
+| Largest error in section load | 15.5% | 10% | no |
+| Error in root bending at 4°, 6° and 8° | 3.6%, 3.9%, 3.3% | 7% | yes |
+| Error in root bending at −4° | 8.2% | 7% | no |
+
+**The tolerance is not met.** The lattice carries more load than the wing at almost every
+station. All 27 points at 4°, 6° and 8° are within 10%. The five points beyond 10% are at −4°,
+where subtracting the negative load measured at 0° makes the measured change smaller.
+
+The other runs do worse at lower speed. The slope of load against incidence, fitted over
+every angle from −8° to 8° that was run, does not lean on the single run at 0°:
+
+| Dynamic pressure, suction | Mean slope error | Without tunnel walls |
+|---|---:|---:|
+| 60 psf, on | +5.7% | −0.3% |
+| 60 psf, off | +4.7% | −1.2% |
+| 30 psf, on (development, −4° to 4°) | +11.4% | +5.0% |
+| 30 psf, off | +6.8% | +0.8% |
+| 15 psf, on | +14.8% | +8.2% |
+| 15 psf, off | +10.0% | +3.8% |
+
+The slope fit was added after the first development run, and has no limit.
+
+![Pressure jump along the chord](../figures/semispan-chordwise.png)
+
+**Where the load is missing.** The measured pressure jump falls to zero by about 95% of the
+chord, and the lattice's does not. Over the last third of the chord the lattice carries more.
+That is what a boundary layer does: it thickens towards the trailing edge and takes lift off
+there, as in [chapter 8](08-coupling.md). The lattice has no boundary layer. To explain 5.7%
+of wing load, the section slope would have to be about 8% below the thin-wing value of $2\pi$.
+Boundary-layer strips ([issue #41](https://github.com/khalilsb/Telltale/issues/41)) would
+test that. It has not been tested.
+
+**What cannot be told apart.** Without the walls the 60 psf runs agree within about 1%. That
+does not show the walls are wrong. They are there, and leaving them out cancels the missing
+boundary layer. If the report had corrected its angles for the walls without saying so, the
+same numbers would follow. The fall of the error with speed fits a thinner boundary layer at
+higher Reynolds number. It also fits a fixed error in the pressure transducers, which counts for
+more at 15 psf (±0.048 in $C_p$) than at 60 psf (±0.012).
+
+**The tip.** At 98.8% of the semispan the lattice has 33% to 51% too little load in the scored runs. The
+measured pressures there show extra suction over the front 40% of the chord. The station is
+0.035 chords from the tip, under the vortex that rolls up around it. The lattice's wake is
+flat. This station was left out of the tolerance beforehand.
+
 ## What this does not show
 
 - Lift with displacement feedback. Coupling an airfoil with a finite trailing-edge angle
@@ -306,6 +407,8 @@ couple this section ([issue #33](https://github.com/khalilsb/Telltale/issues/33)
   speeds ([issue #34](https://github.com/khalilsb/Telltale/issues/34)).
 - Laminar bubbles. The model switches to turbulent at laminar separation, so where the real
   layer reattaches downstream the onset is early.
+- A wing whose boundary layer is modelled ([issue #41](https://github.com/khalilsb/Telltale/issues/41)),
+  a swept or tapered wing, and drag. The semispan test measured pressures only.
 - Free transition on NACA 0012, and a check of the same onsets against XFOIL
   ([issue #38](https://github.com/khalilsb/Telltale/issues/38)).
 
@@ -313,12 +416,15 @@ couple this section ([issue #33](https://github.com/khalilsb/Telltale/issues/33)
 
 | Part | Location |
 |---|---|
-| Data and the held-back splits | `verification/airfoil/experiment/` |
+| Data and the held-back splits | `verification/airfoil/experiment/`, `verification/wing/experiment/` |
 | NACA 0012 comparison | `verification/airfoil/ladson.py` |
 | Trips at a chordwise position | `aero::trip_arcs_at_x` in `src/fixed_trip.cpp` |
 | Brackets read from TP-1861 Fig. 9 | `verification/airfoil/tp1861_fig9.py` |
 | NLF(1)-0416 comparison | `verification/airfoil/nlf0416.py` |
 | Transition on given edge speeds | `aero-verify --transition`, in `apps/verify.cpp` |
+| Pressures read from TM-110148 | `verification/wing/tm110148.py` |
+| Semispan wing comparison | `verification/wing/semispan.py` |
+| Tunnel walls | `python/aeroflow/tunnel.py` |
 
 The CTests `naca0012-ladson` and `naca0012-ladson-held-back` run both NACA 0012 sets. They
 record every signed error in the [verification report](../verification.md), with no pass
@@ -329,3 +435,6 @@ changed. `nlf0416-transition` and `nlf0416-transition-held-back` run the two NLF
 sets. The held-back limits were frozen before the run, so the upper-surface median appears
 in the report as "not met, known". If a later change meets that limit, or moves the median
 by more than 0.002c, the test fails, so that the record is updated on purpose.
+
+`semispan-wing` and `semispan-wing-held-back` run the two sets of the semispan wing in the
+same way. Its three unmet limits are recorded as "not met, known".

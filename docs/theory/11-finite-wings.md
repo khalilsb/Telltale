@@ -300,14 +300,52 @@ if the chord is refined with the span. The issue also asked for the boundary-lay
 comparisons of milestone M6 to pass first. They have not all passed: chapter 10 records the
 open ones.
 
+## Tunnel walls
+
+A wing tested in a closed tunnel is not in free air. The walls stop the stream from
+spreading around it, and that raises the incidence the wing feels. To compare the lattice
+with a tunnel test, `aeroflow.tunnel` adds the walls by the **method of images**.
+
+![The images that stand for the tunnel walls](../figures/semispan-walls.png)
+
+Copies of the wing are placed outside the tunnel so that no flow crosses a wall. A wall at the
+end of the span (floor or ceiling) mirrors the wing with the same lift. A wall above or
+below the lifting surface mirrors it with the lift reversed. For a wing standing on the floor of a tunnel of
+height $H$ along the span and width $W$ along the lift, the images of the full wing sit at
+
+$$
+y\to y+2nH,\qquad z\to z+mW,\qquad \text{with circulation } (-1)^m\,\Gamma,\qquad (n,m)\ne(0,0).
+$$
+
+Each strip is replaced by one horseshoe vortex with its bound part on the quarter-chord
+line. The images' upwash $w$ is summed at the three-quarter-chord line and added to the wing as a
+twist $\Delta\alpha(y)=w/U_\infty$. That changes the circulation, so the two are iterated until
+the twist moves by less than $10^{-6}$ degrees, in about five passes.
+
+For a wing much smaller than the tunnel, the classical result is
+
+$$
+\Delta\alpha=\delta\,\frac{S}{C}\,C_L ,
+$$
+
+with $C$ the tunnel's cross-section. The sum gives $\delta=0.1368$ for a square tunnel, the
+classical 0.137. It also gives the same $\delta$ for tunnels of height-to-width ratio $r$ and
+$2/r$, as theory requires. `tests/python/test_tunnel.py` checks both.
+
+The walls matter for the wing of [chapter 10](10-validation.md#the-naca-0012-semispan-wing),
+which spans 67% of its tunnel's height. They add 0.23° at the root and 0.28° at the tip to an
+incidence of 4°, and 6% to the load. The model leaves out the wing's blockage, which the test
+already corrects for. `aero-wing` itself always computes free air.
+
 ## What this does not show
 
 - Accuracy at small aspect ratio against an exact lifting-surface solution or another
   vortex-lattice code. At large aspect ratio the lattice tends to the lifting line, and an
   independent implementation reproduces it. The roadmap's reference for small aspect ratio
   is VortexLattice.jl.
-- Comparison with measurements. The NACA 0012 semispan wing of NASA TM-110148 is next
-  ([issue #42](https://github.com/khalilsb/Telltale/issues/42)).
+- Agreement with measurements within the tolerance set for it. On the NACA 0012 semispan wing
+  of NASA TM-110148 the lattice carries a median 6% too much section load, against a limit
+  of 5% ([chapter 10](10-validation.md#the-naca-0012-semispan-wing)).
 - Thickness, compressibility, profile drag and stall. The boundary-layer strips of
   chapter 6 are not attached to the wing yet
   ([issue #41](https://github.com/khalilsb/Telltale/issues/41)).
@@ -327,7 +365,8 @@ open ones.
 | Command and case file | `apps/aero_wing.cpp`, `schemas/wing.schema.json`, [Finite wings](../guide/wing.md) |
 | Independent references | `python/aeroflow/wing.py` |
 | Checks and figures | `verification/wing/lifting_line.py` |
+| Tunnel walls | `python/aeroflow/tunnel.py` |
 
 The CTest `vortex-lattice` checks Biot–Savart against closed forms, the Trefftz plane on an
-elliptic load, symmetry, sideslip, that the strip loads sum to the wing's, and bad input. `wing-lifting-line` runs the script above,
-and its numbers are in the [verification report](../verification.md).
+elliptic load, symmetry, sideslip, that the strip loads sum to the wing's, and bad input.
+`wing-lifting-line` runs the script above, and its numbers are in the [verification report](../verification.md).

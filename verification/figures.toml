@@ -393,6 +393,22 @@ args = ["{wing}", "--plot", "{figures}"]
 makes = ["wing-lattice.png", "wing-elliptic.png", "wing-lift-slope.png"]
 
 [[figure]]
+name = "semispan-development"
+topic = "validation"
+script = "wing/semispan.py"
+args = ["{wing}", "--csv", "{figures}/tables/semispan-development.csv", "--plot", "{figures}/semispan-development.png", "--walls", "{figures}/semispan-walls.png"]
+makes = ["semispan-development.png", "semispan-walls.png"]
+tables = { "semispan-development.csv" = "verification/wing/semispan-development.csv" }
+
+[[figure]]
+name = "semispan-held-back"
+topic = "validation"
+script = "wing/semispan.py"
+args = ["{wing}", "--held-back", "--csv", "{figures}/tables/semispan-held-back.csv", "--plot", "{figures}/semispan-held-back.png", "--chordwise", "{figures}/semispan-chordwise.png"]
+makes = ["semispan-held-back.png", "semispan-chordwise.png"]
+tables = { "semispan-held-back.csv" = "verification/wing/semispan-held-back.csv" }
+
+[[figure]]
 name = "amrex-trial"
 topic = "decision"
 script = "../prototypes/amrex-sphere/plot.py"

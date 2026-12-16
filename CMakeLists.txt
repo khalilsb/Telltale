@@ -106,6 +106,10 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416.py" $<TARGET_FILE:aero-verify> --held-back)
     add_test(NAME wing-lifting-line COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/lifting_line.py" $<TARGET_FILE:aero-wing>)
+    add_test(NAME semispan-wing COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/semispan.py" $<TARGET_FILE:aero-wing>)
+    add_test(NAME semispan-wing-held-back COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/semispan.py" $<TARGET_FILE:aero-wing> --held-back)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
     if(TELLTALE_AMREX)

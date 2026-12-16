@@ -4,7 +4,7 @@ The data, the held-back runs, the metric, the tolerance and every setting used h
 experiment/README.md, committed before any measured load was computed. The development set
 may be run as often as needed; the held-back set is run once, with --held-back.
 
-    python semispan.py aero-wing [--held-back] [--csv table.csv] [--plot fig.png] [--chordwise fig.png]
+    python semispan.py aero-wing [--held-back] [--csv table.csv] [--plot fig.png] [--chordwise fig.png] [--walls fig.png]
 """
 import argparse
 from collections import defaultdict
@@ -32,7 +32,13 @@ ATTACHED = 8                                      # degrees; above it, published
 OUTERMOST = .96                                   # stations beyond it have no limit
 MACH = {q: math.sqrt(2*q/.002377)/1116.5 for q in (15, 30, 60)}      # sea-level density and sound speed
 MEDIAN_LIMIT, MAX_LIMIT, BENDING_LIMIT = .05, .10, .07
-KNOWN_UNMET = {}
+# Limits the one held-back run (of c05318b) did not meet, with their values; a change of
+# more than KNOWN_DRIFT, or a change in which limits are unmet, fails the test.
+KNOWN_UNMET = {
+    "semispan wing, held back, 60 psf, suction on, 4 to 8 degrees: median |error| in section load": .0600214,
+    "semispan wing, held back, 60 psf, suction on, 4 to 8 degrees: largest |error| in section load": .154798,
+    "semispan wing, held back, 60 psf, suction on, -4 degrees: error in root bending": .0824399,
+}
 KNOWN_DRIFT = .002
 
 
@@ -322,6 +328,41 @@ def plot_chord(path, exe, runs, held_back):
     plotting.save(fig, path)
 
 
+def plot_walls(path, exe):
+    """The images that stand for the tunnel walls, and the incidence they add."""
+    from matplotlib.patches import Rectangle
+    plt = plotting.pyplot()
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.6), width_ratios=(1.1, 1))
+    ax = axes[0]
+    height, width = TUNNEL.height, TUNNEL.width
+    for n in (-1, 0, 1):
+        for m in (-1, 0, 1):
+            y, z, up = 2*n*height, m*width, m % 2 == 0
+            color = plotting.INK if (n, m) == (0, 0) else plotting.BLUE if up else plotting.ORANGE
+            ax.plot([z, z], [y-SEMISPAN, y+SEMISPAN], color=color, lw=3)
+            ax.annotate("", (z+(1.3 if up else -1.3), y), (z, y),
+                        arrowprops={"arrowstyle": "-|>", "color": color, "lw": 1.4})
+    ax.add_patch(Rectangle((-width/2, 0), width, height, fc=plotting.MUTED, alpha=.18, lw=0))
+    ax.add_patch(Rectangle((-width/2, 0), width, height, fill=False, ec=plotting.INK, lw=1.2))
+    ax.set(xlabel="Along the lift, z / c", ylabel="Along the span, y / c", xlim=(-1.6*width, 1.6*width),
+           ylim=(-2*height-SEMISPAN-.6, 2*height+SEMISPAN+.6),
+           title="The tunnel (shaded), the wing, and its nearest images")
+    ax.set_aspect("equal")
+    ax = axes[1]
+    eta = np.linspace(0, 1, 17)
+    for alpha, color in zip((2, 4, 8), plotting.SERIES):
+        _, _, twist = solve(exe, alpha)
+        ax.plot(eta, twist, color=color, label=f"{alpha}°")
+    ax.set(xlabel="Station 2y / b", ylabel="Added incidence, degrees", xlim=(0, 1), ylim=(0, None),
+           title="Incidence the walls add to the test wing")
+    ax.legend(frameon=False, title="Incidence", loc="center", bbox_to_anchor=(.85, .64))
+    ax.grid(True)
+    fig.text(.02, .01, "Arrows: direction of the lift. The floor and ceiling copy it; the side walls reverse it.",
+             fontsize=8, color=plotting.MUTED)
+    fig.tight_layout(rect=(0, .03, 1, 1))
+    plotting.save(fig, path)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("executable", type=Path, help="aero-wing")
@@ -329,6 +370,7 @@ def main():
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--plot", type=Path)
     parser.add_argument("--chordwise", type=Path)
+    parser.add_argument("--walls", type=Path)
     args = parser.parse_args()
     exe = args.executable.resolve()
     runs, model = measurements(), Model(exe)
@@ -347,6 +389,8 @@ def main():
         plot_span(args.plot, model, rows, args.held_back)
     if args.chordwise:
         plot_chord(args.chordwise, exe, runs, args.held_back)
+    if args.walls:
+        plot_walls(args.walls, exe)
     if not args.held_back:
         eta = np.array(sorted(next(iter(runs.values()))))
         fine = np.linspace(0, 1-1e-9, 4001)
