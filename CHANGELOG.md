@@ -18,6 +18,16 @@ a minor version may change case files or results.
   Three of its frozen limits are not met at the planned fine grids. About 190 cells per chord
   keep $N$ within 0.1 at every placement tried. On the cambered section the runs at 320² and
   finer stop in the turbulent march near the trailing edge, after both onsets.
+- A comparison of predicted transition with Somers' measurements on the NLF(1)-0416
+  (NASA TP-1861), with brackets read from the report's plots and checked against the scans,
+  on panel-method edge speeds ([chapter 10](docs/theory/10-validation.md#nlf1-0416-transition)).
+  On the held-back points, the upper-surface onset is a median 0.035c downstream of the
+  measured bracket, against a limit of 0.025c set before the run, so it is not met. The largest
+  error, 0.068c, is within its 0.10c limit. Too few lower-surface points could be scored to
+  judge, because the model's lower layer separates at 0.56–0.60c, ahead of the measured
+  transition.
+- `aero-verify --transition`, which runs the laminar march and the envelope method on given
+  edge speeds and reports the onset and its cause.
 - The verification report marks limits that a study froze and did not meet as "not met,
   known", instead of a failure. `checks.check` takes `known_unmet`.
 - `aero airfoil`, which writes a case from a NACA four-digit number or a coordinate file. It

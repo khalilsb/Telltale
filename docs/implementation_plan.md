@@ -195,7 +195,10 @@ converged two-way results side by side.
 - Add a documented amplification-envelope transition model plus trip override.
   *Status:* the envelope method, the onset rule and `one_way_transition` are in (issue #16).
   The grid study is done: three of its frozen limits are not met at the planned fine grids,
-  and about 190 cells per chord are needed for 0.1 in $N$. The NLF(1)-0416 comparison follows.
+  and about 190 cells per chord are needed for 0.1 in $N$. The NLF(1)-0416 comparison is
+  done, on panel-method speeds: on the held-back brackets the upper-surface median error is
+  0.035c against a frozen 0.025c, so it is not met, and the lower surface has too few
+  amplification onsets to judge. The NACA 0012 free-transition record is issue #38.
 - Run Ladson NACA 0012 fixed/free transition and Somers NLF(1)-0416, with
   development and holdout conditions frozen before model calibration.
 

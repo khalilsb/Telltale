@@ -1,11 +1,19 @@
 # 10. Comparison with measurements
 
 Chapters 1 to 9 check that the code solves its equations. This chapter checks whether
-those equations describe a real airfoil. It compares NACA 0012 with wind-tunnel data at
-the same Reynolds number and trip position. Every error is model minus measurement, and
-the points where the model stops are counted, not dropped.
+those equations describe a real airfoil. It makes two comparisons:
 
-## Data
+- NACA 0012 lift, drag and pressure against wind-tunnel data at the same Reynolds number
+  and trip position.
+- Where the laminar layer of the NLF(1)-0416 becomes turbulent, against the transition
+  positions measured on it with no trip.
+
+Every error is model minus measurement, and the points where the model stops are counted,
+not dropped. In both, some measurements were held back until the settings were frozen.
+
+## NACA 0012 lift and drag
+
+### Data
 
 | Source | What | Conditions |
 |---|---|---|
@@ -19,7 +27,7 @@ into `verification/airfoil/experiment/`. Ladson repeated each condition with thr
 sizes. The spread between them is the measurement scatter, and no agreement can be claimed
 below it. In drag it is 1% at 0° and up to 8% at 4°.
 
-## Held-back points
+### Held-back points
 
 Points can be tuned without meaning to: a setting gets chosen because it matched. To guard
 against that, the data were split before any Telltale result was compared with them. The
@@ -31,7 +39,7 @@ split was committed first, and it is in `verification/airfoil/experiment/README.
   and 8°, every No. 120 and No. 180 grit point up to 8.3°, and Ladson's pressure at
   9 million.
 
-## Model and frozen settings
+### Model and frozen settings
 
 The model is the one-way boundary layer of [chapter 6](06-boundary-layers.md). It solves
 the inviscid outer flow, marches each layer from stagnation, and takes drag from the
@@ -56,7 +64,7 @@ lower side.
 On the development set, going from 240² to 480² changes drag by at most 0.5% and lift by
 0.1%, so the grid is not what limits the comparison.
 
-## Results
+### Results
 
 ![Development set](../figures/ladson-development.png)
 
@@ -105,9 +113,176 @@ upper side, 0.0765 chords from stagnation: laminar separation before or at trip
 
 The upper-side pressure rise behind the suction peak separates the laminar layer before it
 reaches the strip at x/c = 0.05. In the tunnel, the layer at 6 million most likely becomes
-turbulent on its own before that point, and the model has no natural transition. Predicting
-transition is [issue #16](https://github.com/khalilsb/Telltale/issues/16). Until then the
-model cannot reach these angles with this trip.
+turbulent on its own before that point, and these runs have no natural transition.
+Predicted transition has since been added ([chapter 6](06-boundary-layers.md#predicted-transition)),
+and the next section tests it. These runs are unchanged. Running Ladson's points with it is
+[issue #38](https://github.com/khalilsb/Telltale/issues/38).
+
+## NLF(1)-0416 transition
+
+The NLF(1)-0416 is a natural-laminar-flow section for general aviation. Somers tested it with no trip and
+recorded where the layer became turbulent, at four Reynolds numbers and over the whole
+lift range. This tests predicted transition: the envelope $e^N$ method of
+[chapter 6](06-boundary-layers.md#predicted-transition) on a real section.
+
+### Measurements
+
+| Source | What | Conditions |
+|---|---|---|
+| Somers, NASA TP-1861, 1981 | Section coordinates, pressure orifices, and transition position against lift (Fig. 9) | Langley Low-Turbulence Pressure Tunnel, M = 0.10, R = 1, 2, 3 and 4 million, no trip |
+
+A microphone was connected to one orifice at a time, moving aft from the leading edge, and
+turbulent flow was heard as a rise in noise. So the test only places transition between two
+adjacent orifices. Each measurement is a **bracket**: at a measured lift coefficient, the
+last laminar orifice and the first turbulent one. On the aft part of the section the
+orifices are 0.05c apart.
+
+![The brackets read from TP-1861 Fig. 9](../figures/nlf0416-brackets.png)
+
+The report gives Fig. 9 only as plots, so the 140 brackets were read from the scans.
+Two readers, working apart, listed every symbol by eye: 278 in all, with its surface, fill
+and orifice. They agreed on 274. The script `verification/airfoil/tp1861_fig9.py` then
+fits each scan's axes to its grid lines and checks every reading against the scan: each
+symbol lies within 0.003c of its orifice, each fill matches, and a search down every
+orifice column finds no solid symbol that was missed. It pairs the symbols into brackets.
+The six brackets that rest on a symbol only one reader saw, or on one hidden under another
+symbol, are marked uncertain and are not scored. The figure above draws the brackets over
+the scans; the details are in `verification/airfoil/experiment/README.md`.
+
+### Development and held-back brackets
+
+The split was chosen and committed before any Telltale result was compared with a bracket.
+
+- **Development set**, run freely: every bracket at R = 2 and 4 million (Fig. 9b and d),
+  78 brackets.
+- **Held-back set**, run once after the settings, the measure of agreement and its limits
+  were committed: every bracket at R = 1 and 3 million (Fig. 9a and c), 62 brackets.
+  1 million is an extrapolation with more laminar separation, and 3 million lies between
+  the development Reynolds numbers.
+
+The held-back figures had been seen while the comparison was planned, as the README
+records. No result of the committed code had been compared with them.
+
+### Frozen settings
+
+The comparison is one way. The inviscid flow sets the edge speed, and the laminar layer and
+the envelope method then place the onset. There is no displacement feedback and no model
+of a laminar bubble.
+
+| Setting | Value |
+|---|---|
+| Edge speed | The panel method `aeroflow.panel`, 1,600 panels, not the cut-cell solver. The cut-cell solver cannot take this section yet, because its lower surface rises above the chord line aft of x/c = 0.79 ([issue #33](https://github.com/khalilsb/Telltale/issues/33)) |
+| Lift | Each bracket runs at the angle where the inviscid lift equals its measured $c_l$ |
+| Layer | Each side, from stagnation to the trailing edge, replayed through `aero-verify --transition` |
+| Envelope | $N_{\text{crit}} = 9$, shape `falkner_skan_wedge`, `at_laminar_separation: transition`, no trip |
+| Bands, not scored | $N_{\text{crit}}$ = 7.2 and 11, and the shapes `falkner_skan_lambda` and `thwaites_fit` |
+
+Lift is matched rather than angle because the section's inviscid zero-lift angle is
+−4.53° and the measured one is about −3.8°. $N_{\text{crit}} = 9$ is XFOIL's value for an
+average wind tunnel. It was not tuned, because the test does not give the tunnel's
+turbulence level. From 1,600 to 3,200 panels the onset moves by at most 0.0007c. The
+coordinates have five digits, and rounding them differently moves the onset by up to
+0.0055c.
+
+Each prediction carries its cause. `amplification` means $N$ reached $N_{\text{crit}}$.
+`laminar_separation` means the layer separated first, and the run switched to turbulent
+there. An amplification onset is **clamp-driven** when more than half of $N_{\text{crit}}$
+grew while the shape factor was held at the end of the Falkner–Skan table. Such an onset is
+set by the clamp, not by the correlations.
+
+### How agreement is measured
+
+The error $d$ is the distance in x/c from the predicted onset to the nearer end of the
+bracket. It is 0 inside the bracket, positive downstream of it and negative upstream.
+
+A held-back bracket is **scored** when its reading is firm and its onset comes from
+amplification without the clamp. The limits, approved before the held-back run, apply to
+the scored brackets of each surface:
+
+$$
+\operatorname{median}|d| \le 0.025\,c, \qquad \max|d| \le 0.10\,c .
+$$
+
+A surface with fewer than five scored brackets is **not judged**. The limits allow for the
+0.05c orifice spacing, a reading error of 0.02 to 0.03 in $c_l$, and how far $N_{\text{crit}}$
+moves the onset.
+
+Points where the layer separates first are not scored against the limits. They are compared
+with the same brackets as a bubble of zero length, and a negative $d$ is expected there. The
+code switches at separation, while the microphone hears turbulent flow only near
+reattachment, downstream.
+
+On the lower surface, transition jumps from near the nose to about 0.6c within a small
+range of $c_l$. Near the jump, a small lift error moves the onset by half a chord, so the
+jump is compared in $c_l$ instead. The measured jump lies between the highest $c_l$ with
+transition ahead of x/c = 0.3 and the lowest with it behind. The predicted jump is the $c_l$
+at which the predicted onset crosses 0.3. Brackets within 0.1 in $c_l$ of a measured jump
+are left out of $d$.
+
+### Results
+
+![Development set](../figures/nlf0416-development.png)
+
+![Held-back set](../figures/nlf0416-held-back.png)
+
+In both figures a filled circle is a scored onset, an open circle one that was set aside,
+and a cross an onset at laminar separation. The thin line through each circle spans
+$N_{\text{crit}}$ = 7.2 to 11.
+
+| Set | Surface | Brackets | Amplification first | Separation first | Scored | Median $\lvert d\rvert$ | Max $\lvert d\rvert$ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Development | Upper | 41 | 21 | 20 | 19 | 0.046 | 0.229 |
+| Development | Lower | 37 | 5 | 32 | 3 | 0 | 0.046 |
+| Held back | Upper | 29 | 12 | 17 | 11 | **0.035, not met** | 0.068, met |
+| Held back | Lower | 33 | 4 | 29 | 1 | not judged | not judged |
+
+| Set | Surface | Separation first, compared | Median $d$ |
+|---|---|---:|---:|
+| Development | Upper | 20 | 0.000 |
+| Development | Lower | 30 | −0.031 |
+| Held back | Upper | 15 | −0.012 |
+| Held back | Lower | 28 | −0.062 |
+
+Set aside from scoring in the held-back set: three uncertain brackets, one clamp-driven
+onset, and three lower-surface brackets near the jump. No run failed. Every point is in
+`verification/airfoil/nlf0416-development.csv` and `nlf0416-held-back.csv`.
+
+| Reynolds number | Set | Measured jump, $c_l$ | Predicted jump, $c_l$ | Error |
+|---|---|---|---:|---:|
+| 1 million | Held back | −0.15 to 0.08 | 0.054 | 0 |
+| 2 million | Development | 0.08 to 0.21 | 0.130 | 0 |
+| 3 million | Held back | below 0.319 | 0.176 | 0 |
+| 4 million | Development | below 0.445 | 0.211 | 0 |
+
+At 3 and 4 million the figure shows no bracket with transition near the nose, so only the
+upper bound of the jump is known.
+
+**Upper surface.** The held-back median of 0.035c is above its 0.025c limit, so the
+comparison does not meet its tolerance there. The largest error, 0.068c, is within its
+limit. The error is one-sided: no scored onset is upstream of its bracket by more than
+0.001c, and eight of the eleven are downstream by more than 0.01c. The largest errors are
+at high lift, where transition is near the leading edge. With $N_{\text{crit}} = 7.2$ the
+onsets move 0.015c to 0.045c upstream, and the median would be 0.020c. That is not a
+result: $N_{\text{crit}}$ was frozen at 9 before the run, and choosing it now, after seeing
+the held-back error, would make the held-back set a development set. Where the upper layer
+separates first, the switch lands within 0.012c of the bracket at the median.
+
+**Lower surface.** From $c_l \approx 0.3$ up, the model's lower layer separates at 0.56c to
+0.60c at every Reynolds number, before $N$ reaches 9. The brackets lie between 0.60c and
+0.70c, except at the lowest lift of each figure where the bracket contains the separation
+point. With no bubble model the switch is upstream by up to 0.08c, which a laminar bubble
+from separation to reattachment would explain. Only one held-back bracket is scored, so the
+lower surface is not judged. The jump in $c_l$ is
+predicted inside, or consistent with, the measured range at all four Reynolds numbers.
+
+**Why the onsets are downstream.** The model's lift and pressure are inviscid. The real
+boundary layer decambers the section, so the real section needs a higher angle for the same
+lift: at zero lift the inviscid angle is about 0.7° lower than the measured one. At the
+lower angle the pressure peak near the upper leading edge is weaker, the layer is more
+stable, and $N$ grows more slowly. This is the likely cause of the downstream bias. It has
+not been measured, because the code cannot yet
+couple this section ([issue #33](https://github.com/khalilsb/Telltale/issues/33), then
+[issue #34](https://github.com/khalilsb/Telltale/issues/34)).
 
 ## What this does not show
 
@@ -115,16 +290,34 @@ model cannot reach these angles with this trip.
   needs a Kutta condition that allows for sources at the edge. Today's only allows for them
   at the Joukowski cusp ([issue #27](https://github.com/khalilsb/Telltale/issues/27)).
 - Compressibility beyond a correction factor. See [issue #9](https://github.com/khalilsb/Telltale/issues/9).
-- Anything above 4°, as explained above.
+- NACA 0012 above 4°, as explained above.
+- Predicted transition on the solver's own wall speeds for a real section. The NLF(1)-0416
+  speeds come from the panel method, because the cut-cell solver cannot take that section
+  yet ([issue #33](https://github.com/khalilsb/Telltale/issues/33)).
+- Transition that moves with the coupled solution. The onset here is one way, on inviscid
+  speeds ([issue #34](https://github.com/khalilsb/Telltale/issues/34)).
+- Laminar bubbles. The model switches to turbulent at laminar separation, so where the real
+  layer reattaches downstream the onset is early.
+- Free transition on NACA 0012, and a check of the same onsets against XFOIL
+  ([issue #38](https://github.com/khalilsb/Telltale/issues/38)).
 
 ## Code and checks
 
 | Part | Location |
 |---|---|
-| Data and the held-back split | `verification/airfoil/experiment/` |
-| Comparison | `verification/airfoil/ladson.py` |
+| Data and the held-back splits | `verification/airfoil/experiment/` |
+| NACA 0012 comparison | `verification/airfoil/ladson.py` |
 | Trips at a chordwise position | `aero::trip_arcs_at_x` in `src/fixed_trip.cpp` |
+| Brackets read from TP-1861 Fig. 9 | `verification/airfoil/tp1861_fig9.py` |
+| NLF(1)-0416 comparison | `verification/airfoil/nlf0416.py` |
+| Transition on given edge speeds | `aero-verify --transition`, in `apps/verify.cpp` |
 
-The CTests `naca0012-ladson` and `naca0012-ladson-held-back` run both sets. They record
-every signed error in the [verification report](../verification.md), with no pass limit,
-because they are measurements of the model, not tests of the code.
+The CTests `naca0012-ladson` and `naca0012-ladson-held-back` run both NACA 0012 sets. They
+record every signed error in the [verification report](../verification.md), with no pass
+limit, because they are measurements of the model, not tests of the code.
+
+The CTest `nlf0416-brackets` reads the scans again and checks that the bracket table has not
+changed. `nlf0416-transition` and `nlf0416-transition-held-back` run the two NLF(1)-0416
+sets. The held-back limits were frozen before the run, so the upper-surface median appears
+in the report as "not met, known". If a later change meets that limit, or moves the median
+by more than 0.002c, the test fails, so that the record is updated on purpose.

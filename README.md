@@ -33,8 +33,11 @@ Current limits:
 - Inviscid pressure drag should be zero. At 320² and 1° it is 0.0002 or less, against an
   estimated viscous drag of 0.008. See
   [leading-edge reconstruction](docs/theory/05-leading-edge.md).
-- Only one comparison with experiments so far: NACA 0012 against Ladson's data. Drag is within
-  6% up to 4°, and lift is inviscid (see theory chapter 10).
+- Two comparisons with experiments so far (see theory chapter 10). NACA 0012 against Ladson's
+  data: drag is within 6% up to 4°, and lift is inviscid. NLF(1)-0416 transition against
+  Somers' data, on panel-method speeds: on held-back points the upper-surface onset is a
+  median 0.035c downstream, outside the 0.025c tolerance frozen before the run, and too few
+  lower-surface points could be scored to judge.
 - Coupled runs converge from 0° to 5° with a trip at 5% chord. With the trip at 10%, the 5°
   run stops with laminar separation in transition. Predicted transition
   (`one_way_transition`) works one way only: coupled runs still need a trip, and a layer that
