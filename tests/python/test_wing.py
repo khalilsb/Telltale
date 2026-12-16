@@ -149,7 +149,7 @@ def test_layers_leave_the_inviscid_loads_alone():
 
 def test_flags_mark_tip_root_kink_and_sweep():
     unswept = strips(PLAIN, alpha=0.)[1]["strips"]
-    assert {f for s in unswept for f in s["flags"]} <= {"tip"}
+    assert [s["flags"] for s in unswept] == [["tip"]]+[[]]*6+[["tip"]]   # the end strips, however wide
     cranked = {"sections": [{"y": 0, "chord": 1}, {"y": 2, "chord": 1, "x_leading": 2}, {"y": 4, "chord": 1, "x_leading": 2}],
                "lattice": {"chordwise": 2, "spanwise": 24}}
     layer = strips(cranked, alpha=0.)[1]
@@ -162,6 +162,37 @@ def test_flags_mark_tip_root_kink_and_sweep():
     flagged = sum(s["area_fraction"] for s in layer["strips"] if set(s["flags"]) & {"tip", "root", "kink", "sweep", "spanwise_flow"})
     total = sum(s["area_fraction"] for s in layer["strips"])
     assert layer["doubtful_area_fraction"] == pytest.approx(flagged/total, rel=1e-12)
+
+
+@pytest.mark.parametrize("spanwise", [24, 26, 40, 42, 80])
+@pytest.mark.parametrize("turn,expected", [(4., False), (6., True), (9.5, True)])
+def test_a_kink_is_found_wherever_the_strip_edges_fall(spanwise, turn, expected):
+    case = {"sections": [{"y": 0, "chord": 1}, {"y": 1.5, "chord": 1},
+                         {"y": 3, "chord": 1, "x_leading": 1.5*math.tan(math.radians(turn))}],
+            "lattice": {"chordwise": 1, "spanwise": spanwise}}
+    flagged = [s["y"] for s in strips(case, alpha=0.)[1]["strips"] if "kink" in s["flags"]]
+    assert bool(flagged) == expected
+    assert all(abs(abs(y)-1.5) < .6 for y in flagged)
+
+
+def test_trip_ahead_of_stagnation_keeps_both_sides():
+    case = {"sections": [{"y": k, "chord": 1} for k in range(3)], "lattice": {"chordwise": 1, "spacing": "sections"},
+            "circulation": [.85, -.85, .85, .85]}
+    s = strips(case, dict(LAYER, trip_x_over_c=.005), alpha=0.)[1]["strips"]
+    down, up = s[1], s[2]
+    # Lift down: the upper side stagnates behind the trip, and the lower side is still marched.
+    assert down["failure"]["side"] == "upper" and "ahead of this side's stagnation point" in down["failure"]["reason"]
+    assert down["lower"]["transition_cause"] is not None
+    # Lift up: the upper side separates first, and the lower side's trip does not hide it.
+    assert up["failure"]["side"] == "upper" and 0 < up["failure"]["x_over_c"] < 1
+
+
+def test_pointed_tip_names_the_low_reynolds_number():
+    case = {"sections": [{"y": 0, "chord": 1.5}, {"y": 3, "chord": 0}], "lattice": {"chordwise": 2, "spanwise": 40}}
+    layer = strips(case)[1]
+    failed = [s for s in layer["strips"] if s["failure"]]
+    assert failed and all("low_reynolds" in s["flags"] and s["reynolds"] < 1e5 for s in failed)
+    assert layer["profile_drag"] is None and layer["marched"]["area_fraction"] > .999
 
 
 def test_spanwise_flow_is_half_the_shed_vorticity():
@@ -196,7 +227,8 @@ def test_lift_beyond_the_section_is_a_failure_not_a_crash():
     ({"beta": 3}, {}, "beta"), ({}, {"reynolds": 0}, "Reynolds"), ({}, {"section_thickness": 0}, "thickness"),
     ({}, {"trip_x_over_c": .99}, "trip"), ({}, {"section_panels": 401}, "even"), ({}, {"section_panels": 2**32+400}, "even"),
     ({}, {"drag_station_x_over_c": 1}, "station"), ({}, {"turbulent_model": "other"}, "turbulent_model"),
-    ({}, {"transition_length_over_c": -1}, "length"), ({}, {"transition": {"n_critical": 0}}, "amplification")])
+    ({}, {"transition_length_over_c": -1}, "length"), ({}, {"transition": {"n_critical": 0}}, "amplification"),
+    ({}, {"trip": .05}, "no field"), ({}, {"transition": {"ncrit": 9}}, "no field"), ({}, {"reynolds": 1e12}, "Reynolds")])
 def test_aero_wing_rejects_bad_layers(case, layer, message):
     with pytest.raises(RuntimeError, match=message):
         wing.run(aero_wing(), {**PLAIN, "alpha": 2., **case, "boundary_layer": {**LAYER, **layer}})

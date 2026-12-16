@@ -4,7 +4,8 @@ Checks, in order: each strip's edge speeds against the independent panel method 
 `aeroflow.panel`; each strip's drag against the same layers replayed through
 `aero-verify --transition` from those speeds, with the Squire-Young sum written again
 here; wings whose profile drag is known from one section; what is reported when strips
-fail; and how the drag moves with the panels, the strips and the station it is taken at.
+fail, and how that depends on the station the drag is taken at; and how the drag moves with
+the panels, the strips and that station.
 The section drag is then set beside Ladson's NACA 0012 measurements.
 
     python strips.py aero-wing aero-verify [--plot folder]
@@ -41,7 +42,7 @@ STATION = .98                 # the default drag station
 STATIONS = (.95, .97, .98, .99)
 PANELS = (100, 200, 400, 800)
 STRIPS = (20, 40, 80, 160)
-DOUBTFUL = {"tip", "root", "kink", "sweep", "spanwise_flow"}
+DOUBTFUL = {"tip", "root", "kink", "sweep", "spanwise_flow", "low_reynolds"}
 FAILING = 16.                 # degrees, where the rectangular wing's inner strips separate
 
 
@@ -70,12 +71,13 @@ class Section:
         self.arc = np.r_[0., np.cumsum(abs(np.diff(z)))]
 
     def sides(self, alpha, station):
-        """(s, speed) from stagnation to x/c = station, upper then lower; and the lift."""
+        """(s, speed) from stagnation to x/c = station, upper then lower; the arc length to
+        the trip on each; and the lift."""
         gamma, circulation = self.panels.solve(alpha)
         k = int(np.flatnonzero((gamma[:-1] > 0) & (gamma[1:] <= 0))[0])
         f = gamma[k]/(gamma[k]-gamma[k+1])
         s0 = self.arc[k]+f*(self.arc[k+1]-self.arc[k])
-        out = []
+        out, trips = [], []
         for index in (np.arange(k, -1, -1), np.arange(k+1, len(gamma))):
             s, u, x = abs(self.arc[index]-s0), abs(gamma[index]), self.x[index]
             nose = int(np.argmin(x))
@@ -83,17 +85,18 @@ class Section:
             g = (station-x[end-1])/(x[end]-x[end-1])
             out.append((np.r_[0., s[:end], s[end-1]+g*(s[end]-s[end-1])],
                         np.r_[0., u[:end], u[end-1]+g*(u[end]-u[end-1])]))
-        return out, 2*circulation
+            trips.append(float(np.interp(TRIPPED["trip_x_over_c"], x[nose:], s[nose:])))
+        return out, trips, 2*circulation
 
 
-def replay(verify, sides, reynolds):
+def replay(verify, sides, reynolds, trips=(None, None)):
     """Squire-Young drag of two layers marched by `aero-verify --transition`."""
     ends = []
-    for s, u in sides:
+    for (s, u), trip in zip(sides, trips):
         keep = np.r_[True, np.diff(s) > 1e-9]
         payload = dict(stations=s[keep].tolist(), speed=u[keep].tolist(), kinematic_viscosity=1/reynolds,
                        n_critical=9., amplification_shape="falkner_skan_wedge", at_laminar_separation="transition",
-                       trip=None)
+                       trip=trip)
         done = subprocess.run([str(verify), "--transition"], input=json.dumps(payload), capture_output=True,
                               text=True, check=True)
         ends.append(json.loads(done.stdout)["states"][-1])
@@ -107,17 +110,20 @@ def replay(verify, sides, reynolds):
 def sections(exe, verify):
     point = points(exe, GENERAL, dict(LAYER, stations=True), 4.)[0]
     result = point["boundary_layer"]
+    tripped = points(exe, GENERAL, TRIPPED, 4.)[0]["boundary_layer"]["strips"]
     mine = Section(CODE, 400)
-    speed = lift = drag = 0.
-    for strip, load in zip(result["strips"], point["strips"]):
-        sides, cl = mine.sides(strip["section_alpha"], STATION)
+    speed = lift = drag = with_trip = 0.
+    for strip, load, other in zip(result["strips"], point["strips"], tripped):
+        sides, trips, cl = mine.sides(strip["section_alpha"], STATION)
         lift = max(lift, abs(cl-2*load["circulation"]/load["chord"]))
         for side, (s, u) in zip((strip["upper"], strip["lower"]), sides):
             speed = max(speed, float(np.abs(np.interp(side["edge"]["s"], s, u)-side["edge"]["speed"]).max()))
         drag = max(drag, abs(replay(verify, sides, strip["reynolds"])/strip["profile_drag"]-1))
+        with_trip = max(with_trip, abs(replay(verify, sides, strip["reynolds"], trips)/other["profile_drag"]-1))
     check("general wing: largest edge-speed difference from the independent panel method", speed, below=1e-9)
     check("general wing: largest difference between a strip's lift and its section's", lift, below=1e-9)
     check("general wing: largest relative difference of a strip's drag from its replayed layers", drag, below=1e-7)
+    check("general wing, tripped at 0.05c: the same with the trip placed here", with_trip, below=1e-7)
     total = sum(s["profile_drag"]*s["area_fraction"] for s in result["strips"])
     check("general wing: strip drags summed / profile drag - 1", total/result["profile_drag"]-1, below=1e-12)
     return point
@@ -159,6 +165,38 @@ def failure(exe):
           point["marched"]["profile_drag"]-sum(s["profile_drag"]*s["area_fraction"] for s in good), below=1e-15)
     check("rectangular wing: lowest lift coefficient of a strip that failed", min(s["lift_coefficient"] for s in failed))
     check("rectangular wing: highest lift coefficient of a strip that marched", max(s["lift_coefficient"] for s in good))
+    for x in STATIONS:
+        area = points(exe, RECTANGLE, dict(TRIPPED, drag_station_x_over_c=x), FAILING)[0]["boundary_layer"]["marched"]["area_fraction"]
+        check(f"rectangular wing at {FAILING:g} degrees, drag taken at x/c = {x}: share of the area that marched", area)
+
+
+def first_failure(exe):
+    """The lowest lift coefficient at which a NACA 0012 strip fails. It depends on where the
+    march ends, so it is a limit of the method and not a prediction of stall."""
+    lifts = np.arange(0, 1.6005, .01)
+    for model in ("head", "energy_shear_lag"):
+        for x in STATIONS:
+            strips = polar(exe, lifts, dict(section_thickness=.12, reynolds=LADSON_RE, trip_x_over_c=TRIP,
+                                            turbulent_model=model, drag_station_x_over_c=x))
+            failed = [(c, s["failure"]) for c, s in zip(lifts, strips) if s["failure"]]
+            name = f"NACA 0012 at 6 million, {model}, drag taken at x/c = {x}"
+            if not failed:
+                check(f"{name}: no strip fails up to a lift coefficient of", lifts[-1])
+                continue
+            check(f"{name}: lowest lift coefficient that fails ({failed[0][1]['side']} side)", failed[0][0])
+            check(f"{name}: x/c of that failure", failed[0][1]["x_over_c"])
+
+
+def pointed_tip(exe):
+    """A wing tapered to a point: its last strips have almost no chord, and so no Reynolds number."""
+    for n in STRIPS:
+        case = {"sections": [{"y": 0, "chord": 1.5}, {"y": 3, "chord": 0}], "lattice": {"chordwise": 4, "spanwise": n}}
+        layer = points(exe, case, TRIPPED, 4.)[0]["boundary_layer"]
+        failed = [s for s in layer["strips"] if s["failure"]]
+        if not all("low_reynolds" in s["flags"] for s in failed):
+            raise AssertionError("a strip failed at a pointed tip without the low_reynolds flag")
+        check(f"pointed wing, {n} strips: strips that failed", len(failed))
+        check(f"pointed wing, {n} strips: share of the area that marched", layer["marched"]["area_fraction"], above=.999)
 
 
 def convergence(exe):
@@ -184,13 +222,16 @@ def convergence(exe):
 def mean_line_break(exe):
     """With free transition, strips whose upper layer separates where the mean line's
     curvature jumps: the gradient there is singular, so refining the section adds strips."""
-    drag = []
+    drag, upper = [], []
     for n in (100, 400, 1600):
         layer = points(exe, dict(GENERAL, lattice={"chordwise": 4, "spanwise": 40}), dict(LAYER, section_panels=n), 4.)[0]["boundary_layer"]
         count = sum(s["upper"]["transition_cause"] == "laminar_separation" for s in layer["strips"][20:])
         check(f"general wing, free transition, {n} section panels: strips per side separating on the upper surface", count)
         drag.append(layer["profile_drag"])
+        upper.append(np.array([s["profile_drag"] for s in layer["strips"]]))
     check("general wing, free transition: profile drag, 100 section panels / 1600 - 1", drag[0]/drag[-1]-1)
+    check("general wing, free transition: largest change of a strip's drag, 100 section panels / 1600 - 1",
+          float(np.abs(upper[0]/upper[-1]-1).max()))
 
 
 def ladson(exe):
@@ -198,17 +239,19 @@ def ladson(exe):
     compared with the two-dimensional solver in chapter 10: this is not a blind test."""
     layer = dict(section_thickness=.12, reynolds=LADSON_RE, trip_x_over_c=TRIP, transition_length_over_c=TRANSITION,
                  turbulent_model="energy_shear_lag")
-    rows = []
-    for grit, table in zones(DATA/"CLCD_Ladson_expdata.dat").items():
-        table = table[np.abs(table[:, 0]) <= 8.3]
-        for (alpha, cl, cd), strip in zip(table, polar(exe, table[:, 1], layer)):
-            rows.append((grit, cl, cd, strip["profile_drag"]))
-    error = np.array([d/cd-1 for _, _, cd, d in rows if d is not None])
-    check("NACA 0012 at 6 million, Ladson's points up to 8.3 degrees: points compared", len(rows))
-    check("NACA 0012 at 6 million: points where a layer failed", sum(d is None for *_, d in rows))
-    check("NACA 0012 at 6 million: section drag / measured - 1, mean", error.mean())
-    check("NACA 0012 at 6 million: section drag / measured - 1, lowest", error.min())
-    check("NACA 0012 at 6 million: section drag / measured - 1, highest", error.max())
+    default = dict(section_thickness=.12, reynolds=LADSON_RE, trip_x_over_c=TRIP)
+    for name, settings in (("default settings", default), ("the settings of chapter 10", layer)):
+        rows = []
+        for grit, table in zones(DATA/"CLCD_Ladson_expdata.dat").items():
+            table = table[np.abs(table[:, 0]) <= 8.3]
+            for (alpha, cl, cd), strip in zip(table, polar(exe, table[:, 1], settings)):
+                rows.append((grit, cl, cd, strip["profile_drag"]))
+        error = np.array([d/cd-1 for _, _, cd, d in rows if d is not None])
+        check(f"NACA 0012 at 6 million, {name}, Ladson's points up to 8.3 degrees: points compared", len(rows))
+        check(f"NACA 0012 at 6 million, {name}: points where a layer failed", sum(d is None for *_, d in rows))
+        check(f"NACA 0012 at 6 million, {name}: section drag / measured - 1, mean", error.mean())
+        check(f"NACA 0012 at 6 million, {name}: section drag / measured - 1, lowest", error.min())
+        check(f"NACA 0012 at 6 million, {name}: section drag / measured - 1, highest", error.max())
     lifts = np.linspace(-.6, 1.1, 35)
     curve = [s["profile_drag"] for s in polar(exe, lifts, layer)]
     return rows, lifts, curve
@@ -322,6 +365,8 @@ def main():
     sections(exe, verify)
     known(exe)
     failure(exe)
+    first_failure(exe)
+    pointed_tip(exe)
     convergence(exe)
     mean_line_break(exe)
     rows, lifts, curve = ladson(exe)

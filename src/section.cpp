@@ -48,10 +48,10 @@ std::vector<Point> naca_section(double camber, double p, double thickness, int p
 
 double SectionSide::arc_at(double target) const {
     std::size_t k = std::min_element(x.begin(), x.end())-x.begin();
-    if (!(target > x[k])) throw std::domain_error("x position lies ahead of the section's nose");
+    if (!(target > x[k])) throw std::domain_error("the trip lies ahead of this side's stagnation point");
     for (++k; k < x.size(); ++k)
         if (x[k] >= target) return std::lerp(edge[k-1].s, edge[k].s, (target-x[k-1])/(x[k]-x[k-1]));
-    throw std::domain_error("x position lies beyond the end of the layer");
+    throw std::domain_error("the trip lies beyond the end of the layer");
 }
 
 double SectionSide::x_at(double s) const {

@@ -3,8 +3,10 @@
 #include "aero/wing.hpp"
 #include "aero/wing_layer.hpp"
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <initializer_list>
 #include <iostream>
 #include <stdexcept>
 #include <string_view>
@@ -44,7 +46,17 @@ aero::LatticeSettings read_lattice(const json& j) {
     return settings;
 }
 
+// A misspelled optional key would otherwise run a different case without a word.
+void only_keys(const json& j, const std::string& where, std::initializer_list<std::string_view> known) {
+    if (!j.is_object()) throw std::invalid_argument(where + " must be an object");
+    for (const auto& item : j.items())
+        if (std::find(known.begin(), known.end(), item.key()) == known.end())
+            throw std::invalid_argument(where + " has no field \"" + item.key() + "\"");
+}
+
 aero::StripLayerSettings read_layer(const json& b) {
+    only_keys(b, "boundary_layer", {"section_thickness", "reynolds", "trip_x_over_c", "transition_length_over_c",
+        "turbulent_model", "transition", "drag_station_x_over_c", "section_panels", "stations"});
     aero::StripLayerSettings s;
     s.thickness = b.at("section_thickness").get<double>();
     s.reynolds = b.at("reynolds").get<double>();
@@ -62,6 +74,7 @@ aero::StripLayerSettings read_layer(const json& b) {
     else if (model != "head") throw std::invalid_argument("boundary_layer.turbulent_model must be head or energy_shear_lag");
     if (!b.contains("transition")) return s;
     const auto& t = b["transition"];
+    only_keys(t, "boundary_layer.transition", {"n_critical", "amplification_shape", "at_laminar_separation"});
     s.envelope.n_critical = t.value("n_critical", s.envelope.n_critical);
     const std::string shape = t.value("amplification_shape", std::string("falkner_skan_wedge"));
     if (shape == "falkner_skan_lambda") s.envelope.shape = aero::AmplificationShape::falkner_skan_lambda;
@@ -181,7 +194,7 @@ json run(const json& j) {
             }
             point["panels"] = panels;
         }
-        if (layer) point["boundary_layer"] = layers_json(aero::march_strips(lattice, s, *section, *layer), cd, with_stations);
+        if (layer) point["boundary_layer"] = layers_json(aero::march_strips(wing, lattice, s, *section, *layer), cd, with_stations);
         points.push_back(point);
     }
     return {{"schema_version", "1.0"},

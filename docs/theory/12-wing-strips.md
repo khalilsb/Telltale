@@ -74,8 +74,9 @@ default here, because an untripped wing at moderate Reynolds number meets it on 
 It is flagged, since the code has no model of the bubble.
 
 The march stops at $x/c=0.98$. The trailing edge has a finite angle, so the inviscid speed
-falls to zero there, and every turbulent layer tried here but one separated within the last 0.5%
-of the chord. A real layer smooths that fall away. The two layers are joined at the stopping point, and the
+falls to zero there, and the turbulent layer separates just ahead of it. A real layer smooths that
+fall away. How near the edge the march can go depends on the lift, as shown
+[below](#where-a-strip-fails). The two layers are joined at the stopping point, and the
 Squire–Young formula of chapter 7 carries them to the far wake:
 
 $$
@@ -96,9 +97,10 @@ Squire–Young already contains the pressure drag and the friction, so nothing e
 
 The wing is the cranked wing of chapter 11 with a NACA 3412 section, at 4° and a Reynolds
 number of 3 million on the mean chord. On the left, the left half shows the lower side and
-the right half the upper side. Towards the tip the washout and the downwash take lift off the
-strips. The suction peak on the upper side fades, so the onset there moves back, while on the
-lower side it moves forward. Tripping both sides at 0.05c raises the section drag by 40% to 60%.
+the right half the upper side. Two things change along the span. The washout and the downwash
+take lift off the strips towards the tip, and the falling chord lowers their Reynolds number to a
+third. On the upper side both delay transition, and the onset moves back. On the lower side they
+oppose each other: the onset first moves back and then, near the tip, forward. Tripping both sides at 0.05c raises the section drag by 40% to 60%.
 
 ![Edge speed and momentum thickness of one strip, and the drag polar](../figures/wing-profile-drag.png)
 
@@ -112,7 +114,7 @@ it gets past, and the onset jumps back to 0.5c.
 
 More panels do not settle this. They resolve a steeper gradient, so more strips separate there:
 none of the 20 on each side with 100 section panels, 8 with 400 and 10 with 1,600. A strip that
-changes sides moves by up to 11% in drag, and the wing by 0.8% over that range. A real layer has
+changes sides moves by up to 12% in drag, and the wing by 0.8% over that range. A real layer has
 a thickness and does not feel a gradient that short. A trip ahead of the point, or a section
 without camber, avoids the question.
 
@@ -123,15 +125,16 @@ doubt. The limits are judgements, not derived values.
 
 | Flag | Condition | Why |
 |---|---|---|
-| `tip` | Within 0.1 mean chords of the tip | The flow goes around the tip. In chapter 10 the lattice's load there is a third to a half too low |
+| `tip` | The strip reaches within 0.1 mean chords of the tip. The two end strips always do | The flow goes around the tip. At the one station measured this close to a tip in chapter 10, 0.035 chords from it, the lattice's load is a third to a half too low |
 | `spanwise_flow` | Half the shed vorticity, $\tfrac12\lvert d\Gamma/dy\rvert$, above $0.1\,U_\infty$ | The trailing sheet drives the two sides in opposite spanwise directions at this speed, so the wall flow turns by 6° or more |
 | `sweep` | Quarter-chord line swept more than 20° | Crossflow instability and the spanwise layer of a swept wing are not modelled |
-| `root`, `kink` | Within half a local chord of a place where the quarter-chord line turns by more than 5°, at $y=0$ or elsewhere | The isobars do not follow the sections there |
+| `root`, `kink` | Within half a local chord of a place where the quarter-chord line turns by more than 5°, at $y=0$ or at another section of the wing | The isobars do not follow the sections there |
+| `low_reynolds` | Reynolds number on the strip's chord below $10^5$ | The turbulent closures have not been compared with any data that low here |
 | `laminar_separation` | The layer separated before it was amplified enough, on either side | Transition is placed at separation, without a bubble |
 | `laminar_to_drag_station` | No transition before $x/c=0.98$ on either side | The wake formula then starts from a layer that has only just been switched to turbulent |
 
-The first five mark the geometry and the load (`tip`, `root`, `kink`, `sweep`,
-`spanwise_flow`), and `doubtful_area_fraction` is the share of the area they cover. A flagged
+The first six mark the geometry, the load and the scale (`tip`, `root`, `kink`, `sweep`,
+`spanwise_flow`, `low_reynolds`), and `doubtful_area_fraction` is the share of the area they cover. A flagged
 strip still counts in the total.
 
 **Reversed flow** is different: a layer that separates cannot be marched past the point of
@@ -139,6 +142,37 @@ separation. That strip has no drag. It reports the side, the x/c and the reason 
 When any strip fails, `profile_drag` and `total_drag` are `null`. The sum over the strips that
 did march is given separately, with the share of the area it covers, so that a partial sum
 cannot be mistaken for a total.
+
+### Where a strip fails
+
+The inviscid speed falls ever more steeply towards the trailing edge, so a march that is asked to
+go nearer to it fails at a lower lift. A failed strip is therefore a limit of this method at this
+drag station. **It is not a prediction of stall.** For a NACA 0012 at a Reynolds number of 6 million,
+tripped at 0.05c, the lowest lift coefficient that fails is:
+
+| Drag taken at $x/c$ | 0.95 | 0.97 | 0.98 | 0.99 |
+|---|---:|---:|---:|---:|
+| `head` (default) | none up to 1.60 | 1.48 | 1.34 | 1.11 |
+| `energy_shear_lag` | 1.17 | 1.17 | 1.17 | 1.14 |
+
+Ladson measured a maximum lift coefficient of 1.61 to 1.63 on this section. With `energy_shear_lag` the limit
+is of another kind for the first three stations: the lower layer, just behind its trip, leaves the range of that
+model's shape relation at $x/c=0.055$. If a total is missing only because of strips that fail
+next to the drag station, taking the drag further forward gives one, at the cost in the table
+under [Resolution](#resolution).
+
+Two other failures have nothing to do with lift near the trailing edge:
+
+- **A trip ahead of the stagnation point.** At high lift the flow stagnates behind the nose on
+  the lower side. A trip at 0.005c can then lie ahead of the point where that side's layer begins,
+  and the strip fails and says so. Place the trip further back.
+- **A pointed tip.** On a wing tapered to a point, the last strips have almost no chord. Their
+  Reynolds number is too low for the turbulent model. With a root chord of 1.5,
+  a semispan of 3, 4° and a Reynolds number of 3 million, no strip fails out of 20, 4 fail out of 40 and 18 out of
+  160, always with less than 0.04% of the area. They carry the flag `low_reynolds`. The total is
+  still withheld, and `marched` then holds practically the whole wing. Cutting the tip off at a chord
+  with a Reynolds number of 80,000 or more let every strip march at 4°. It did not at 8°,
+  where strong taper puts the highest section lift near the tip.
 
 ## Checks
 
@@ -148,16 +182,18 @@ cannot be mistaken for a total.
 |---|---|---|
 | Edge speed of every strip against the independent panel method in `aeroflow.panel`, cranked wing | $3\times10^{-10}$ | $10^{-9}$ |
 | Strip lift against the section's own circulation | $3\times10^{-11}$ | $10^{-9}$ |
-| Strip drag against the same layers replayed from the independent edge speeds, with the Squire–Young sum written again in Python | $3\times10^{-10}$ relative | $10^{-7}$ |
+| Strip drag against the same layers replayed from the independent edge speeds, with the Squire–Young sum written again in Python; free transition, and tripped at 0.05c with the trip's position worked out again | $3\times10^{-10}$ relative | $10^{-7}$ |
 | Rectangular wing without lift against one section | $4\times10^{-16}$ | $10^{-12}$ |
 | Elliptic wing of aspect ratio 20 at 4°, against the section drag at the wing's $C_L$ and local Reynolds number, integrated over the ellipse | $-6\times10^{-5}$ | $2\times10^{-3}$ |
 
 The replay uses the same march as `aero-wing`, so it checks how the strips are put together
-and not the layer equations. Those have their own checks in chapter 6.
+and not the layer equations. Those have their own checks in chapter 6. The rectangular and the
+elliptic wing compare `aero-wing` with itself, so they check the sum over the span and the
+local Reynolds number, not the drag of a section.
 
 The rectangular wing at 16° shows a failure. Inboard strips with $c_l\ge1.25$ separate on the
 upper side near $x/c=0.97$. The strips up to $c_l=1.17$ march, and they cover 39% of the area.
-No total is given.
+No total is given. With the drag taken at $x/c=0.95$ every strip of the same wing marches.
 
 ### Resolution
 
@@ -172,19 +208,27 @@ Change in the profile drag of the cranked wing at 4°:
 
 With free transition the change with panels does not shrink steadily, because of the
 [break in the mean line](#the-break-at-the-top-of-the-mean-line). Otherwise the lattice and the
-panels are not what limits the answer. The drag station is worth about 1%
-either way near the trailing edge, and the physics left out is worth more.
+panels matter far less than the drag station, which is worth about 1% between 0.97 and 0.99.
+These are changes for a wing on which every strip marches. At higher lift the station also
+decides [whether there is a total](#where-a-strip-fails).
 
 ### Section drag against measurements
 
 ![Section drag of a strip against Ladson's measurements](../figures/strip-section-drag.png)
 
 This is one strip's section, a NACA 0012 at a Reynolds number of 6 million tripped at 0.05c,
-at the lift Ladson measured. Over his 23 points up to 8.3° the drag is 3.0% low on average, with
-errors from −8.0% to +1.5%. The same points were compared with the cut-cell solver in
-[chapter 10](10-validation.md), so this is not a blind test. That comparison was at the
-measured *angle*, where the inviscid lift is 6% to 17% too high, and six of its points stopped.
-Here the lift is matched, as it is on a wing, and no point stops.
+at the lift Ladson measured, over his 23 points up to 8.3°:
+
+| Settings | Mean error | Range |
+|---|---:|---:|
+| Defaults: `head`, abrupt transition | −1.8% | −6.8% to +3.2% |
+| Those of chapter 10: `energy_shear_lag`, transition length 0.01c (the figure) | −3.0% | −8.0% to +1.5% |
+
+The same points were compared with the cut-cell solver in [chapter 10](10-validation.md), so this
+is not a blind test. Six points stopped there and none does here. The reason is that chapter 10
+stops where the laminar layer separates ahead of the trip, while a strip switches to turbulent
+there. The lift differs too: chapter 10 uses the measured *angle*, where the inviscid lift is 6% to 17% too
+high, and a strip uses the measured lift.
 
 ## What this does not show
 
@@ -195,8 +239,8 @@ Here the lift is matched, as it is on a wing, and no point stops.
 - Crossflow, so nothing about transition on swept wings.
 - Sideslip. `aero-wing` refuses a boundary layer with `beta` other than zero.
 - Transition near 0.4c on a cambered four-digit section, as explained above.
-- Stall. A failed strip says where the attached model ends. It does not give the lift or drag
-  beyond it.
+- Stall. A failed strip says where this march ends, which depends on the
+  [drag station](#where-a-strip-fails). It says nothing about the maximum lift.
 - Sections other than the NACA four-digit family, or a thickness that varies along the span.
 
 ## Code and checks

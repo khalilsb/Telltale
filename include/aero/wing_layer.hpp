@@ -12,11 +12,12 @@
 namespace aero {
 // What makes a strip doubtful. The limits are judgements, and chapter 12 gives the reasons.
 struct StripLimits {
-    static constexpr double tip = 0.1;          // distance from the tip / mean chord
+    static constexpr double tip = 0.1;          // distance of the strip's outer edge from the tip / mean chord
     static constexpr double kink = 0.5;         // distance from a kink / local chord
-    static constexpr double kink_angle = 5;     // degrees between neighbouring quarter-chord lines
+    static constexpr double kink_angle = 5;     // degrees the quarter-chord line turns at a wing section
     static constexpr double sweep = 20;         // degrees, quarter-chord line
     static constexpr double spanwise = 0.1;     // spanwise wall speed from the shed vorticity / free stream
+    static constexpr double reynolds = 1e5;     // local chord: below it the turbulent closures have no data here
 };
 struct StripLayerSettings {
     double thickness{};             // section thickness / chord
@@ -56,8 +57,9 @@ struct WingLayers {
     // Profile drag / (q S). Empty if any strip failed; the marched strips alone are in `marched_drag`.
     std::optional<double> drag;
     double marched_drag{}, marched_area{};  // area as a fraction of the strips' total
-    double doubtful_area{};                 // strips flagged tip, root, kink, sweep or spanwise_flow
+    double doubtful_area{};                 // strips flagged tip, root, kink, sweep, spanwise_flow or low_reynolds
 };
-WingLayers march_strips(const Lattice& lattice, const WingSolution& solution,
+// `lattice` and `solution` must come from `wing`.
+WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolution& solution,
                         const SectionFlow& section, const StripLayerSettings& settings);
 }  // namespace aero

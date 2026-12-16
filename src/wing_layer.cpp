@@ -42,6 +42,8 @@ void march_strip(StripLayer& strip, const SectionFlow& section, const StripLayer
                 march_side(*side, nu, settings);
             } catch (const LayerFailure& e) {
                 if (!strip.failure) strip.failure = StripFailure{at, e.what(), side->flow.x_at(e.s)};
+            } catch (const std::domain_error& e) {
+                if (!strip.failure) strip.failure = StripFailure{at, e.what(), std::nullopt};
             }
         }
         at.clear();
@@ -78,10 +80,10 @@ template <class Work> void in_parallel(int count, Work work) {
 }
 }  // namespace
 
-WingLayers march_strips(const Lattice& lattice, const WingSolution& solution,
+WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolution& solution,
                         const SectionFlow& section, const StripLayerSettings& settings) {
     if (solution.beta != 0) throw std::invalid_argument("boundary-layer strips need beta = 0");
-    if (!(settings.reynolds > 0 && std::isfinite(settings.reynolds))) throw std::invalid_argument("the Reynolds number must be positive");
+    if (!(settings.reynolds > 0 && settings.reynolds <= 1e9)) throw std::invalid_argument("the Reynolds number must be above 0 and at most 1e9");
     if (!(settings.drag_station >= 0.8 && settings.drag_station < 1)) throw std::invalid_argument("the drag station must be at least 0.8 and below 1");
     if (settings.trip && !(*settings.trip > 0 && *settings.trip < settings.drag_station))
         throw std::invalid_argument("the trip must lie between the nose and the drag station");
@@ -103,6 +105,20 @@ WingLayers march_strips(const Lattice& lattice, const WingSolution& solution,
         const double across = 0.5*((k > 0 ? width[k-1] : 0)+(k < n ? width[k] : 0));
         return std::abs(circulation(k)-circulation(k-1))/across;
     };
+    // Where the wing's quarter-chord line turns, from its sections and their mirror
+    // images: the lattice's own edges would split a turn that falls inside a strip.
+    std::vector<Vec3> corner;
+    for (const auto& s : wing.sections) {
+        const double twist = s.twist/degrees;
+        corner.push_back({s.x_leading+0.25*s.chord*std::cos(twist), s.y, s.z-0.25*s.chord*std::sin(twist)});
+    }
+    std::vector<double> kinks;   // y >= 0
+    for (std::size_t k = 0; k+1 < corner.size(); ++k) {
+        const Vec3 after = minus(corner[k+1], corner[k]);
+        const Vec3 before = k > 0 ? minus(corner[k], corner[k-1]) : Vec3{-after[0], after[1], -after[2]};
+        const double cosine = dot(before, after)/(norm(before)*norm(after));
+        if (std::acos(std::clamp(cosine, -1., 1.))*degrees > StripLimits::kink_angle) kinks.push_back(corner[k][1]);
+    }
 
     WingLayers out;
     double total_area = 0;
@@ -118,18 +134,19 @@ WingLayers march_strips(const Lattice& lattice, const WingSolution& solution,
         strip.spanwise_speed = 0.5*std::max(shed(j), shed(j+1));
 
         auto flag = [&](const char* name) { strip.flags.emplace_back(name); };
-        if (0.5*lattice.span-std::abs(strip.y) < StripLimits::tip*lattice.mean_chord) flag("tip");
+        // The strip's edges as distances from the centre plane, which is itself an edge.
+        const double inner = std::min(std::abs(quarter[j][1]), std::abs(quarter[j+1][1]));
+        const double outer = std::max(std::abs(quarter[j][1]), std::abs(quarter[j+1][1]));
+        if (0.5*lattice.span-outer < StripLimits::tip*lattice.mean_chord) flag("tip");
         bool root = false, kink = false;
-        for (int k = 1; k < n; ++k) {
-            const double cosine = dot(line[k-1], line[k])/(norm(line[k-1])*norm(line[k]));
-            if (std::acos(std::clamp(cosine, -1., 1.))*degrees <= StripLimits::kink_angle) continue;
-            if (std::abs(strip.y-quarter[k][1]) < StripLimits::kink*strip.chord || j == k-1 || j == k)
-                (2*k == n ? root : kink) = true;
-        }
+        for (double y : kinks)
+            if (std::abs(std::abs(strip.y)-y) < StripLimits::kink*strip.chord || (inner <= y && y <= outer))
+                (y == 0 ? root : kink) = true;
         if (root) flag("root");
         if (kink) flag("kink");
         if (strip.sweep > StripLimits::sweep) flag("sweep");
         if (strip.spanwise_speed > StripLimits::spanwise) flag("spanwise_flow");
+        if (strip.reynolds < StripLimits::reynolds) flag("low_reynolds");
         total_area += strip.area;
         if (!strip.flags.empty()) out.doubtful_area += strip.area;
 

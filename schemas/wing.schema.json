@@ -51,14 +51,14 @@
     "beta": { "description": "Sideslip in degrees, positive with the free stream towards -y (from the right tip to the left). Optional, default 0", "type": "number" },
     "moment_reference": { "description": "Point the moments are taken about. Optional, default [0, 0, 0]", "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
     "boundary_layer": {
-      "description": "Boundary-layer strips and profile drag. Optional. Needs beta = 0. The section is a NACA four-digit section with this case's camber",
+      "description": "Boundary-layer strips and profile drag. Optional. Needs beta = 0. The section is a NACA four-digit section with this case's camber, at most 0.2",
       "type": "object",
       "additionalProperties": false,
       "required": ["section_thickness", "reynolds"],
       "properties": {
         "section_thickness": { "description": "Maximum thickness / chord, the same on every section, such as 0.12", "type": "number", "exclusiveMinimum": 0, "maximum": 0.4 },
-        "reynolds": { "description": "Reynolds number on the free stream and the mean chord S/b", "type": "number", "exclusiveMinimum": 0 },
-        "trip_x_over_c": { "description": "Trip on both sides of every strip. Optional; transition is predicted ahead of it, or everywhere without it", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "reynolds": { "description": "Reynolds number on the free stream and the mean chord S/b", "type": "number", "exclusiveMinimum": 0, "maximum": 1e9 },
+        "trip_x_over_c": { "description": "Trip on both sides of every strip. Optional; transition is predicted ahead of it, or everywhere without it. Must lie ahead of drag_station_x_over_c, and a strip fails if it lies ahead of the stagnation point", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
         "transition_length_over_c": { "description": "Distance from 25% to 75% intermittency, in local chords. Optional, default 0, an abrupt switch", "type": "number", "minimum": 0 },
         "turbulent_model": { "description": "Turbulent equations. Optional, default head", "enum": ["head", "energy_shear_lag"] },
         "transition": {

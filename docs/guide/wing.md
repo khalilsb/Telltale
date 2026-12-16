@@ -113,16 +113,16 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
 
 | Field | Meaning |
 |---|---|
-| `section_thickness` | Maximum thickness / chord, the same everywhere. With `camber` it makes a NACA four-digit section, here a 2412 |
-| `reynolds` | Reynolds number on the free stream and the mean chord. Each strip uses its own chord |
-| `trip_x_over_c` | Trip on both sides of every strip. Transition is still predicted ahead of it. Default: no trip |
+| `section_thickness` | Maximum thickness / chord, the same everywhere, at most 0.4. With `camber`, at most 0.2 here, it makes a NACA four-digit section, in this example a 2412. Sections thinner than about 2% fail near the nose |
+| `reynolds` | Reynolds number on the free stream and the mean chord. Each strip uses its own chord. At most $10^9$ |
+| `trip_x_over_c` | Trip on both sides of every strip, ahead of the drag station. Transition is still predicted ahead of it. A strip fails if its flow stagnates behind the trip, so keep it at 0.02 or more at high lift. Default: no trip |
 | `transition_length_over_c` | Distance from 25% to 75% intermittency, in local chords. Default 0, an abrupt switch |
 | `turbulent_model` | `head` (default) or `energy_shear_lag` |
 | `transition` | Settings of the predicted transition, as in [aero-solve](case-file.md) |
 | `n_critical` | Amplification $N$ at which transition starts. Default 9 |
 | `amplification_shape` | Shape factor fed to the growth rate. Default `falkner_skan_wedge` |
 | `at_laminar_separation` | `transition` (default): switch there and flag the strip. `fail`: report the strip as failed. `aero-solve` fails by default |
-| `drag_station_x_over_c` | Where the layers end and the drag is taken. Default 0.98 |
+| `drag_station_x_over_c` | Where the layers end and the drag is taken. Further forward, strips march to a higher lift, and the drag is a few percent lower. Default 0.98 |
 | `section_panels` | Panels on the section. Default 400 |
 | `stations` | Also write the edge speed and the layer along every strip. Default false |
 
@@ -143,10 +143,13 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
 - `total_drag` is the profile drag plus the far-field induced drag.
 - **`profile_drag` and `total_drag` are `null` if any strip failed.** `marched` then holds the sum
   over the strips that did not fail, and the share of the area they cover. Each failed strip
-  says in `failure` on which `side`, at which `x_over_c` and for what `reason` it stopped. Near
-  the trailing edge of the upper side it usually means that the flow is about to stall.
+  says in `failure` on which `side`, at which `x_over_c` and for what `reason` it stopped. A
+  failure near the trailing edge is not a sign of stall: the lift at which it happens
+  [depends on the drag station](../theory/12-wing-strips.md#where-a-strip-fails).
+- On a wing tapered to a point, the last strips may fail for want of a Reynolds number
+  (`low_reynolds`). `marched` then still covers nearly all of the area.
 - `flags` marks strips where a two-dimensional section is a doubtful model: `tip`, `root`,
-  `kink`, `sweep` and `spanwise_flow`. `doubtful_area_fraction` is the share of the area with any
+  `kink`, `sweep`, `spanwise_flow` and `low_reynolds`. `doubtful_area_fraction` is the share of the area with any
   of them. `laminar_separation` and `laminar_to_drag_station` say something about transition on
   that strip. [Chapter 12](../theory/12-wing-strips.md#when-a-strip-cannot-be-trusted) gives
   the limits.
@@ -174,8 +177,9 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
 
 - The lift, the induced drag and the pressures have no thickness, viscosity or
   compressibility. The boundary layers of a `boundary_layer` block do not feed back on them.
-- Profile drag has not been compared with a measured wing. The section drag behind it is 3% low
-  on average against Ladson's NACA 0012 at 6 million.
+- Profile drag has not been compared with a measured wing. With the default settings the section
+  drag behind it is 1.8% low on average against Ladson's NACA 0012 at 6 million, tripped, with
+  errors from −6.8% to +3.2%.
 - The wing does not stall. Strips that separate are reported, not modelled.
 - The wake is straight along the free stream. It does not roll up.
 - Against one measured wing, a rectangular NACA 0012 of aspect ratio 5.9, the section load has
