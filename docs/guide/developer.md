@@ -14,6 +14,7 @@ flowchart TB
         CYL["cylinder"]
         LAM["laminar"]
         TRIP["fixed_trip, turbulent"]
+        TRANS["transition<br/>envelope e^N"]
         WAKE["viscous_wake,<br/>wake_transport"]
         POT["potential<br/>compressible square"]
         TR["transpiration"]
@@ -34,6 +35,8 @@ flowchart TB
     SOLVE --> CYL
     SOLVE --> LAM
     SOLVE --> TRIP
+    SOLVE --> TRANS
+    TRANS --> TRIP
     SOLVE --> WAKE
     VER --> POT
     VER --> TR

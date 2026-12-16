@@ -1,0 +1,24 @@
+{
+  "case_id": "symmetric_joukowski_free_transition",
+  "coefficients": {
+    "drag_pressure": 0.00034143293240397545,
+    "drag_wake_momentum": 0.006006074528591478,
+    "lift": 0.12021251922563442,
+    "moment": -0.030149721900189715
+  },
+  "convergence": {
+    "global_mass_imbalance": 8.605763947588792e-10,
+    "iterations": 369,
+    "kutta_residual": 3.023839859062072e-15,
+    "outer_residual": 1.1037149552546115e-10,
+    "wake_jump_residual": 0.0
+  },
+  "schema_version": "1.0",
+  "solver_revision": "joukowski-fv-3",
+  "status": "converged",
+  "validity_flags": [
+    "incompressible_symmetric_joukowski_verification",
+    "one_way_envelope_transition_diagnostic",
+    "one_way_squire_young_at_trailing_edge"
+  ]
+}

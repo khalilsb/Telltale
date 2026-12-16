@@ -7,6 +7,12 @@ a minor version may change case files or results.
 
 ### Added
 
+- Predicted transition, `boundary_layer.method: one_way_transition`. The envelope $e^N$
+  method (XFOIL's `DAMPL`) runs on the Thwaites march, with $H$ from exact Falkner–Skan
+  profiles. Transition starts at the first of $N = N_{\text{crit}}$, the trip and laminar
+  separation. By default a case whose layer separates first stops with an error;
+  `at_laminar_separation: transition` switches there instead. New output `transition.json` and columns `amplification` and
+  `amplification_shape_factor` ([chapter 6](docs/theory/06-boundary-layers.md#predicted-transition)).
 - `aero airfoil`, which writes a case from a NACA four-digit number or a coordinate file. It
   closes an open trailing edge on request.
 - Geometry `airfoil_points`: an airfoil given as a closed list of wall points, with camber and

@@ -4,7 +4,8 @@ This benchmark checks the boundary-layer march and wall-flux feedback
 without a moving separation endpoint. The one-metre plate has an imposed
 trip at 0.2 m. The inlet speed is 40 m/s, kinematic viscosity is 10⁻⁵ m²/s,
 density is 1.2 kg/m³ and length Reynolds number is four million. These are
-verification inputs. No transition location is inferred from the flow.
+verification inputs. No transition location is inferred from the flow here; predicted
+transition is checked in `envelope.py` (see [chapter 6](../../docs/theory/06-boundary-layers.md#predicted-transition)).
 
 ![Fixed-trip plate and channel](../../docs/figures/attached-channel.png)
 

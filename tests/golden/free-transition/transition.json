@@ -1,0 +1,32 @@
+{
+  "amplification_shape": "falkner_skan_wedge",
+  "at_laminar_separation": "fail",
+  "lower": {
+    "amplification_at_laminar_separation": 18.988657812181607,
+    "amplification_at_transition": 6.0332670179232615,
+    "amplification_clamped_at_transition": 0.0,
+    "laminar_separation_s_over_c": 0.5135817185657138,
+    "laminar_separation_x_over_c": 0.49837385031709047,
+    "predicted_transition_s_over_c": 0.4016859863479862,
+    "predicted_transition_x_over_c": 0.38681333703096515,
+    "transition_cause": "trip",
+    "transition_s_over_c": 0.3447973854949106,
+    "transition_x_over_c": 0.33,
+    "trip_s_over_c": 0.3447973854949106
+  },
+  "method": "one_way_transition",
+  "n_critical": 9.0,
+  "upper": {
+    "amplification_at_laminar_separation": 20.25351334189818,
+    "amplification_at_transition": 9.0,
+    "amplification_clamped_at_transition": 0.0,
+    "laminar_separation_s_over_c": 0.39962954181300125,
+    "laminar_separation_x_over_c": 0.3790757418452115,
+    "predicted_transition_s_over_c": 0.2879979096171664,
+    "predicted_transition_x_over_c": 0.2675274759774219,
+    "transition_cause": "amplification",
+    "transition_s_over_c": 0.2879979096171664,
+    "transition_x_over_c": 0.2675274759774219,
+    "trip_s_over_c": 0.350492523808004
+  }
+}

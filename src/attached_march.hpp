@@ -1,0 +1,29 @@
+#pragma once
+#include "aero/fixed_trip.hpp"
+#include <limits>
+#include <optional>
+#include <vector>
+
+namespace aero::detail {
+// How a laminar branch is continued past its trip. The default reproduces
+// march_fixed_trip exactly.
+struct TripOptions {
+    // Where the laminar continuation inside the blend reaches lambda = -0.09,
+    // end the blend (intermittency 1) instead of failing.
+    bool cut_blend_at_laminar_separation = false;
+};
+struct TripBranch {
+    std::vector<AttachedState> rows;
+    std::optional<double> blend_cut; // arc length where the blend was ended
+};
+// Continue a laminar branch whose last state is the trip. laminar holds the
+// Thwaites states from s = 0 to the trip; every one needs a displacement.
+// edge is the whole branch. The trip may be its last station, which gives an
+// abrupt switch with nothing after it. Unlike march_fixed_trip this does not
+// require six transition lengths before the end. Failures downstream of the
+// trip are LayerFailure with an empty side; a turbulent start the closures
+// reject is a plain std::domain_error.
+TripBranch continue_after_trip(std::span<const EdgeSample> edge, double nu,
+                               const std::vector<LaminarState>& laminar, double length,
+                               TurbulentModel model, TripOptions options = {});
+}

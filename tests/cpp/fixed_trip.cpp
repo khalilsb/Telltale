@@ -1,5 +1,7 @@
 #include "aero/fixed_trip.hpp"
 #include <array>
+#include <bit>
+#include <cstdint>
 #include <cmath>
 #include <numbers>
 #include <vector>
@@ -88,5 +90,39 @@ int main() try {
     const auto moved=aero::trip_arcs_at_x(stations(perimeter/2+0.01),1,0.05);
     check(std::abs(moved.upper-even.upper-0.01)<1e-6 && std::abs(even.lower-moved.lower-0.01)<1e-6);
     rejects<std::invalid_argument>([&]{aero::trip_arcs_at_x(stations(perimeter/2),1,1.);});
+    // arc_to_x_over_c inverts trip_arcs_at_x on both sides, away from the nose
+    // where x is not monotone along a side.
+    for (double stag:{perimeter/2+1e-9,perimeter/2+0.01})
+        for (double x=0.05;x<0.91;x+=0.05) {
+            const auto arcs=aero::trip_arcs_at_x(stations(stag),1,x);
+            check(std::abs(aero::arc_to_x_over_c(stations(stag),1,true,arcs.upper)-x)<1e-12);
+            check(std::abs(aero::arc_to_x_over_c(stations(stag),1,false,arcs.lower)-x)<1e-12);
+        }
+    // The lower-side trailing edge, s = perimeter - stagnation, maps to x/c = 1 for any
+    // stagnation point, even when stagnation + s rounds past the perimeter; s clearly
+    // past the end is still rejected. In round-to-nearest that overshoot needs a
+    // perimeter with an odd last bit, so the ellipse is scaled until it has one.
+    auto scaled=[&](double scale,double stag) {
+        auto at=stations(stag/scale);
+        for (auto& p:at) {
+            p.position={scale*p.position[0],scale*p.position[1]};
+            p.panel_start={scale*p.panel_start[0],scale*p.panel_start[1]};
+        }
+        return at;
+    };
+    double scale=0.83;
+    while (!(std::bit_cast<std::uint64_t>(aero::airfoil_edges(scaled(scale,scale*perimeter/3),1).perimeter)&1))
+        scale+=1e-3;
+    int overshoots=0;
+    for (int k=10;k<3990;++k) {
+        const auto at=scaled(scale,scale*perimeter*(k+0.37)/4000);
+        const auto edge=aero::airfoil_edges(at,1);
+        const double end=edge.perimeter-edge.stagnation_arc;
+        if (edge.stagnation_arc+end>edge.perimeter) ++overshoots;
+        check(std::abs(aero::arc_to_x_over_c(at,1,false,end)-1)<1e-12);
+        check(std::abs(aero::arc_to_x_over_c(at,1,true,edge.stagnation_arc)-1)<1e-12);
+        rejects<std::domain_error>([&]{aero::arc_to_x_over_c(at,1,false,end*(1+1e-9)+1e-9);});
+    }
+    check(overshoots>0);  // the rounding case is exercised
     return 0;
 } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

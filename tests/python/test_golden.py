@@ -15,7 +15,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = {"cylinder": "cylinder/case.json", "joukowski": "joukowski/case.json",
-         "fixed-trip": "joukowski/fixed-trip.json"}
+         "fixed-trip": "joukowski/fixed-trip.json", "free-transition": "joukowski/free-transition.json"}
 NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 # Build metadata, free to change without a change in the numerics.
 REVISION = re.compile(r'"solver_revision": "[^"]*"')

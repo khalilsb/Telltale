@@ -1,0 +1,21 @@
+{
+  "density": 1.0,
+  "drag_wake_momentum": 0.006006074528591478,
+  "freestream_speed": 1.0,
+  "inlet": {
+    "displacement_thickness": 0.02278887971651698,
+    "edge_speed": 0.9245073948977531,
+    "mass_defect": 0.021068487819355358,
+    "momentum_defect": 0.013340035968184014,
+    "momentum_thickness": 0.015607603439894483,
+    "shape_factor": 1.4601139633178075
+  },
+  "inlet_momentum_coefficient": 0.006614893868520999,
+  "lower_edge_speed": 0.9235551938077303,
+  "mass_defect_residual": 0.0,
+  "method": "squire_young_at_trailing_edge",
+  "momentum_defect_residual": 0.0,
+  "reference_area": 4.033333333333333,
+  "unit_span": true,
+  "upper_edge_speed": 0.9252827427194624
+}

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(Telltale LANGUAGES CXX)
 add_library(aeroflow src/potential.cpp src/transpiration.cpp src/cut_graph.cpp
-  src/cylinder.cpp src/airfoil.cpp src/laminar.cpp src/fixed_trip.cpp src/viscous_wake.cpp
+  src/cylinder.cpp src/airfoil.cpp src/laminar.cpp src/fixed_trip.cpp src/transition.cpp src/viscous_wake.cpp
   src/wake_transport.cpp)
 # Refined grids need a 2D AMReX with embedded boundaries and linear solvers.
 option(TELLTALE_AMREX "Build the refined grid on AMReX" OFF)
@@ -30,6 +30,9 @@ if(BUILD_TESTING)
   add_executable(test-fixed-trip tests/cpp/fixed_trip.cpp)
   target_link_libraries(test-fixed-trip PRIVATE aeroflow)
   add_test(NAME fixed-trip-interface COMMAND test-fixed-trip)
+  add_executable(test-transition tests/cpp/transition.cpp)
+  target_link_libraries(test-transition PRIVATE aeroflow)
+  add_test(NAME transition-onset COMMAND test-transition)
   add_executable(test-viscous-wake tests/cpp/viscous_wake.cpp)
   target_link_libraries(test-viscous-wake PRIVATE aeroflow)
   add_test(NAME viscous-wake-inlet COMMAND test-viscous-wake)
@@ -57,6 +60,13 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/channel.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME falkner-skan COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/similarity.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME envelope-amplification COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/envelope.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME joukowski-free-transition COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/free_transition.py" $<TARGET_FILE:aero-solve>)
+    add_test(NAME falkner-skan-table COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/falkner_skan_table.py"
+      --check "${CMAKE_CURRENT_SOURCE_DIR}/src/falkner_skan_table.hpp")
     add_test(NAME joukowski-fixed-trip COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/tripped.py" $<TARGET_FILE:aero-solve> $<TARGET_FILE:aero-verify> --quick)
     add_test(NAME moving-endpoint-flux COMMAND "${Python3_EXECUTABLE}"

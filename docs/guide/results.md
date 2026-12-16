@@ -64,9 +64,34 @@ One row per station, starting at stagnation on each side.
 | `regime` | `laminar`, `transition` or `turbulent` |
 | `intermittency` | Turbulent fraction, 0 to 1 |
 | `energy_shape`, `shear_coefficient` | $H^{\ast}$ and $c_\tau$, with the `energy_shear_lag` model only |
+| `amplification` | $N$, with `one_way_transition` only. Filled up to and including the onset row. |
+| `amplification_shape_factor` | The $H$ fed to the growth rate, on the same rows. It differs from `shape_factor`, which is Thwaites' fit ([chapter 6](../theory/06-boundary-layers.md#the-shape-factor-fed-to-the-rate)). |
 
 A laminar-only case has fewer columns. `boundary_layer.json` gives the stagnation point and
 the state at the end of each side. Its `termination` says where the march stopped.
+
+## transition.json
+
+With `one_way_transition` only. It is written before the turbulent march, so it is there even
+when the case later fails. `boundary_layer.json` repeats the same keys for each side, together
+with the trailing-edge state.
+
+| Field | Meaning |
+|---|---|
+| `transition_cause` | `amplification` ($N$ reached $N_{\text{crit}}$), `trip`, `laminar_separation` or `trailing_edge` (none of them before the end) |
+| `transition_s_over_c`, `transition_x_over_c` | Where the layer switches, as distance from stagnation and as chordwise position |
+| `predicted_transition_s_over_c`, `predicted_transition_x_over_c` | Where $N$ reaches $N_{\text{crit}}$. Null if it does not before separation or the trailing edge. |
+| `laminar_separation_s_over_c`, `laminar_separation_x_over_c` | Where $\lambda$ reaches $-0.09$. Null if it does not. |
+| `amplification_at_transition`, `amplification_at_laminar_separation` | $N$ at those points. The second shows how close the race between them was. |
+| `amplification_clamped_at_transition` | The part of $N$ gained where $H$ was held at a table end. A large value means the clamp, not the correlation, set the onset. |
+| `trip_s_over_c`, `trip_beyond_branch` | The trip on this side, if given; `true` if it lies past the trailing edge and was ignored |
+
+`boundary_layer.json` also has `intermittency_at_trailing_edge`, below 1 when the blend has not
+finished, and `blend_cut_s_over_c` when the blend was ended at laminar separation.
+
+With `one_way_transition`, `result.json` may carry these flags: `transition_at_laminar_separation`,
+`transition_forced_at_trailing_edge`, `transition_incomplete_at_trailing_edge` and
+`transition_blend_cut_at_laminar_separation`.
 
 ## diagnostics.json
 

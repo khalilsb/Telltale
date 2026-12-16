@@ -73,10 +73,17 @@ upper side, 0.0895 chords from stagnation: laminar separation before or at trip
 | `laminar separation during transition` | The same, inside the transition length | Move the trip forward or shorten `transition_length_over_c` |
 | `Head entrainment shape outside attached model` | The turbulent layer is separating | Reduce incidence. Separated flow is outside the model. |
 | `turbulent wall separation`, `outside the attached turbulent energy branch`, `no attached energy root` | The same, with the `energy_shear_lag` model | Reduce incidence |
-| `transition requires a nonnegative length and six lengths after trip` | Transition would run past the trailing edge | Shorten it or move the trip forward |
+| `transition requires a nonnegative length and six lengths after trip` | Transition would run past the trailing edge | Shorten it or move the trip forward, or use `one_way_transition`, which allows it |
+| `laminar separation before predicted transition (N = …, N_crit = …)` | With `one_way_transition`, the layer separates before $N$ reaches $N_{\text{crit}}$. `transition.json` gives both points. | Add a trip upstream, or set `transition.at_laminar_separation` to `transition`, which switches at the separation point |
+| `Thwaites displacement fit out of range` | With `one_way_transition`, a side stays laminar to the trailing edge and accelerates so strongly there that $\lambda>0.1$, beyond the displacement fit. `one_way_thwaites` reports a null displacement there instead. | Add a trip on that side, or run `one_way_thwaites` |
+| `… at the transition onset` | The turbulent closures reject the state at the onset, often $H$ near 3.55 after laminar separation with `energy_shear_lag` | Use `head`, or add a trip upstream |
 | `expected one interior negative-to-positive stagnation crossing` | Edge speed changes sign more than once at the nose | Refine, and use `focal_nose` |
 
 For example, at 5° a trip at 30% chord fails with laminar separation, and a trip at 10% runs.
+With `one_way_transition`, a case that stops in the boundary-layer march (laminar
+separation, or the turbulent closures at the onset) still writes `transition.json`, so you
+can see whether amplification or separation came first on each side. A case that fails
+while placing the trip, before the march, does not.
 
 ## Coupled runs
 

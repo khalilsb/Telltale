@@ -2,6 +2,7 @@
 #include "aero/airfoil.hpp"
 #include "aero/laminar.hpp"
 #include "aero/fixed_trip.hpp"
+#include "aero/transition.hpp"
 #include "wake_io.hpp"
 #include <nlohmann/json.hpp>
 #include <cmath>
@@ -116,6 +117,99 @@ void write_fixed_trip(const fs::path& out,const aero::FixedTripLayer& bl,double 
     csv.close();
     write_json(out/"boundary_layer.json",summary);
 }
+json nullable(std::optional<double> v) { return v ? json(*v) : json(nullptr); }
+
+// Predicted-transition settings, as given in the case.
+struct TransitionSettings {
+    aero::EnvelopeSettings envelope;
+    aero::AtLaminarSeparation at_separation=aero::AtLaminarSeparation::fail;
+    std::string shape_name="falkner_skan_wedge", separation_name="fail";
+};
+
+json onset_summary(const aero::SideOnset& on,const aero::AirfoilTransitionPlan& plan,
+                   std::span<const aero::AirfoilStation> stations,int stride,bool upper,double length) {
+    auto x_over_c=[&](double s){ return aero::arc_to_x_over_c(stations,stride,upper,s); };
+    json side={{"transition_cause",aero::cause_name(on.cause)},
+               {"transition_s_over_c",on.s/length},{"transition_x_over_c",x_over_c(on.s)},
+               {"predicted_transition_s_over_c",on.predicted ? json(*on.predicted/length) : json(nullptr)},
+               {"predicted_transition_x_over_c",on.predicted ? json(x_over_c(*on.predicted)) : json(nullptr)},
+               {"laminar_separation_s_over_c",on.separation ? json(*on.separation/length) : json(nullptr)},
+               {"laminar_separation_x_over_c",on.separation ? json(x_over_c(*on.separation)) : json(nullptr)},
+               {"amplification_at_transition",on.n_at_onset},
+               {"amplification_clamped_at_transition",on.n_clamped_at_onset},
+               {"amplification_at_laminar_separation",nullable(on.n_at_separation)}};
+    if (on.trip) side["trip_s_over_c"]=*on.trip/length;
+    if (on.trip_beyond_branch) side["trip_beyond_branch"]=true;
+    (void)plan;
+    return side;
+}
+
+json transition_header(const TransitionSettings& t) {
+    return {{"method","one_way_transition"},{"n_critical",t.envelope.n_critical},
+            {"amplification_shape",t.shape_name},{"at_laminar_separation",t.separation_name}};
+}
+
+// Written after the envelope march and before the turbulent one, so a case
+// that fails later still says where and why each side was to transition.
+void write_transition_plan(const fs::path& out,const aero::AirfoilTransitionPlan& plan,const TransitionSettings& t,
+                           std::span<const aero::AirfoilStation> stations,int stride,double length) {
+    json summary=transition_header(t);
+    summary["upper"]=onset_summary(plan.upper.onset,plan,stations,stride,true,length);
+    summary["lower"]=onset_summary(plan.lower.onset,plan,stations,stride,false,length);
+    write_json(out/"transition.json",summary);
+}
+
+void write_transition(const fs::path& out,const aero::AirfoilTransition& bl,const aero::AirfoilTransitionPlan& plan,
+                      const TransitionSettings& t,std::span<const aero::AirfoilStation> stations,double nu,int stride,
+                      double length,double density,double transition_length,aero::TurbulentModel model) {
+    std::ofstream csv(out/"boundary_layer.csv");
+    csv.exceptions(std::ios::badbit|std::ios::failbit);
+    csv << "branch,s,contour_arc,edge_speed,momentum_thickness,displacement_thickness,"
+           "shape_factor,cf,regime,intermittency,energy_shape,shear_coefficient,"
+           "amplification,amplification_shape_factor\n" << std::setprecision(17);
+    json summary=transition_header(t);
+    summary.update({{"kinematic_viscosity",nu},{"station_stride",stride},
+                    {"transition_length_over_c",transition_length},{"stagnation",bl.stagnation},
+                    {"stagnation_contour_arc",bl.stagnation_arc},{"end_speed","last_panel_midpoint"},
+                    {"turbulent_model",model==aero::TurbulentModel::energy_shear_lag?"energy_shear_lag":"head"}});
+    auto write=[&](const char* name,const aero::PredictedBranch& branch,double sign) {
+        for(std::size_t i=0;i<branch.rows.size();++i) {
+            const auto& p=branch.rows[i];
+            csv << name << ',' << p.s << ',' << bl.stagnation_arc+sign*p.s << ',' << p.speed << ','
+                << p.momentum << ',' << p.displacement << ',' << p.shape << ',';
+            if(p.cf) csv << *p.cf;
+            csv << ',' << (p.turbulent?"turbulent":p.intermittency>0?"transition":"laminar")
+                << ',' << p.intermittency << ',';
+            if (p.energy_shape) csv << *p.energy_shape;
+            csv << ',';
+            if (p.shear_coefficient) csv << *p.shear_coefficient;
+            csv << ',';
+            if (branch.amplification[i]) csv << *branch.amplification[i];
+            csv << ',';
+            if (branch.rate_shape[i]) csv << *branch.rate_shape[i];
+            csv << '\n';
+        }
+        const auto& te=branch.rows.back();
+        auto side=onset_summary(branch.onset,plan,stations,stride,sign<0,length);
+        side.update({{"termination","trailing_edge"},{"stations",branch.rows.size()},{"end_s",te.s},
+                     {"intermittency_at_trailing_edge",branch.onset.intermittency_at_end},
+                     {"edge_speed",te.speed},{"momentum_thickness",te.momentum},
+                     {"displacement_thickness",te.displacement},
+                     {"mass_defect",density*te.speed*te.displacement},
+                     {"momentum_defect",density*te.speed*te.speed*te.momentum}});
+        if (branch.onset.blend_cut) side["blend_cut_s_over_c"]=*branch.onset.blend_cut/length;
+        if (te.shear_coefficient) {
+            side["shear_coefficient"]=*te.shear_coefficient;
+            side["energy_shape"]=*te.energy_shape;
+        }
+        summary[name]=side;
+    };
+    write("upper",bl.upper,-1);
+    write("lower",bl.lower,1);
+    csv.close();
+    write_json(out/"boundary_layer.json",summary);
+}
+
 void write_field(const fs::path& out,const aero::AirfoilField& field,const aero::LiftingResult& res) {
     const auto& x=field.x_faces;
     const auto& y=field.y_faces;
@@ -166,27 +260,62 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     int stride=1;
     double nu=0,trip_fraction=0,trip_x=0,transition_length=0;
     auto turbulence=aero::TurbulentModel::head;
+    enum class LayerMethod { none, thwaites, fixed_trip, transition } layer_method=LayerMethod::none;
+    TransitionSettings transition;
     if(j.contains("boundary_layer")) {
         const auto& model=j.at("boundary_layer");
-        if(model.at("method")=="one_way_fixed_trip") {
+        const auto method=model.at("method").get<std::string>();
+        layer_method=method=="one_way_fixed_trip" ? LayerMethod::fixed_trip
+                   : method=="one_way_transition" ? LayerMethod::transition
+                   : method=="one_way_thwaites" ? LayerMethod::thwaites : LayerMethod::none;
+        if(layer_method==LayerMethod::none)
+            throw std::invalid_argument("expected one_way_thwaites, one_way_fixed_trip or one_way_transition");
+        if(layer_method!=LayerMethod::transition && model.contains("transition"))
+            throw std::invalid_argument("boundary_layer.transition needs one_way_transition");
+        if(layer_method==LayerMethod::fixed_trip || layer_method==LayerMethod::transition) {
             const auto name=model.value("turbulent_model",std::string("head"));
             if (name=="energy_shear_lag") turbulence=aero::TurbulentModel::energy_shear_lag;
             else if (name!="head") throw std::invalid_argument("unknown surface turbulence model");
-            if(model.contains("trip_s_over_c")==model.contains("trip_x_over_c"))
+            const bool given_trip=model.contains("trip_s_over_c") || model.contains("trip_x_over_c");
+            if(model.contains("trip_s_over_c") && model.contains("trip_x_over_c"))
                 throw std::invalid_argument("expected one of trip_s_over_c and trip_x_over_c");
-            const auto& given=model.contains("trip_x_over_c")?model.at("trip_x_over_c"):model.at("trip_s_over_c");
-            if(!given.is_number()) throw std::invalid_argument("expected a numeric trip position");
-            (model.contains("trip_x_over_c")?trip_x:trip_fraction)=given.get<double>();
-            if(!(trip_fraction>0 && std::isfinite(trip_fraction)) && !(trip_x>0 && trip_x<1))
-                throw std::invalid_argument("expected positive trip_s_over_c, or trip_x_over_c between 0 and 1");
+            if(layer_method==LayerMethod::fixed_trip && !given_trip)
+                throw std::invalid_argument("expected one of trip_s_over_c and trip_x_over_c");
+            if(given_trip) {
+                const auto& given=model.contains("trip_x_over_c")?model.at("trip_x_over_c"):model.at("trip_s_over_c");
+                if(!given.is_number()) throw std::invalid_argument("expected a numeric trip position");
+                (model.contains("trip_x_over_c")?trip_x:trip_fraction)=given.get<double>();
+                if(!(trip_fraction>0 && std::isfinite(trip_fraction)) && !(trip_x>0 && trip_x<1))
+                    throw std::invalid_argument("expected positive trip_s_over_c, or trip_x_over_c between 0 and 1");
+            }
             if(model.contains("transition_length_over_c") && !model.at("transition_length_over_c").is_number())
                 throw std::invalid_argument("expected numeric transition_length_over_c");
             transition_length=model.value("transition_length_over_c",0.);
             if(!(transition_length>=0 && std::isfinite(transition_length)))
                 throw std::invalid_argument("expected nonnegative transition_length_over_c");
-        } else if(model.at("method")!="one_way_thwaites" || model.contains("trip_s_over_c") || model.contains("trip_x_over_c") ||
+        } else if(model.contains("trip_s_over_c") || model.contains("trip_x_over_c") ||
                   model.contains("transition_length_over_c") || model.contains("turbulent_model"))
             throw std::invalid_argument("expected one_way_thwaites or one_way_fixed_trip with trip_s_over_c");
+        if(layer_method==LayerMethod::transition && model.contains("transition")) {
+            const auto& tr=model.at("transition");
+            if(tr.contains("n_critical") && !tr.at("n_critical").is_number())
+                throw std::invalid_argument("expected numeric transition.n_critical");
+            transition.envelope.n_critical=tr.value("n_critical",9.);
+            if(!(transition.envelope.n_critical>0 && std::isfinite(transition.envelope.n_critical)))
+                throw std::invalid_argument("expected positive transition.n_critical");
+            transition.shape_name=tr.value("amplification_shape",transition.shape_name);
+            const std::map<std::string,aero::AmplificationShape> shapes{
+                {"falkner_skan_wedge",aero::AmplificationShape::falkner_skan_wedge},
+                {"falkner_skan_lambda",aero::AmplificationShape::falkner_skan_lambda},
+                {"thwaites_fit",aero::AmplificationShape::thwaites_fit}};
+            const auto shape=shapes.find(transition.shape_name);
+            if(shape==shapes.end()) throw std::invalid_argument("unknown transition.amplification_shape");
+            transition.envelope.shape=shape->second;
+            transition.separation_name=tr.value("at_laminar_separation",transition.separation_name);
+            if(transition.separation_name=="transition") transition.at_separation=aero::AtLaminarSeparation::transition;
+            else if(transition.separation_name!="fail")
+                throw std::invalid_argument("expected transition.at_laminar_separation fail or transition");
+        }
         if(model.contains("station_stride") && !model.at("station_stride").is_number_integer())
             throw std::invalid_argument("expected integer station_stride");
         stride=model.value("station_stride",1);
@@ -198,8 +327,9 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     bool match_shear=false;
     if (j.at("wake").contains("displacement")) {
         const auto& wake=j.at("wake").at("displacement");
-        if (!((trip_fraction>0 || trip_x>0) && wake.at("length_over_c").is_number() && wake.at("normal_speed").is_array()))
-            throw std::invalid_argument("wake displacement requires a fixed trip, length and speed array");
+        if (!((layer_method==LayerMethod::fixed_trip || layer_method==LayerMethod::transition) &&
+              wake.at("length_over_c").is_number() && wake.at("normal_speed").is_array()))
+            throw std::invalid_argument("wake displacement requires a turbulent surface layer, length and speed array");
         c.viscous_wake_length=c.length*wake.at("length_over_c").get<double>();
         const auto method=wake.value("method",std::string("prescribed_shape_decay"));
         if (method=="energy_shear_lag") {
@@ -323,25 +453,50 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     if(!c.wall_normal_speed.empty()) result["validity_flags"].push_back("prescribed_wall_speed_unforced_analytic_reference");
     if(res.converged && j.contains("boundary_layer")) {
         try {
-            if(trip_fraction>0 || trip_x>0) {
-                const auto trip=trip_x>0 ? aero::trip_arcs_at_x(res.surface,stride,trip_x)
-                                         : aero::TripArcs{trip_fraction*c.length,trip_fraction*c.length};
-                auto layer=aero::airfoil_fixed_trip(res.surface,nu,stride,trip,
-                                                   transition_length*c.length,turbulence);
-                write_fixed_trip(out,layer,nu,stride,trip_fraction,trip_x,c.length,c.density,transition_length);
-                result["validity_flags"].push_back("one_way_fixed_trip_diagnostic");
+            if(layer_method==LayerMethod::fixed_trip || layer_method==LayerMethod::transition) {
+                std::optional<aero::TripArcs> trip;
+                if (trip_x>0) trip=aero::trip_arcs_at_x(res.surface,stride,trip_x);
+                else if (trip_fraction>0) trip=aero::TripArcs{trip_fraction*c.length,trip_fraction*c.length};
+                aero::AttachedState upper_end{},lower_end{};
+                if (layer_method==LayerMethod::fixed_trip) {
+                    auto layer=aero::airfoil_fixed_trip(res.surface,nu,stride,*trip,
+                                                       transition_length*c.length,turbulence);
+                    write_fixed_trip(out,layer,nu,stride,trip_fraction,trip_x,c.length,c.density,transition_length);
+                    result["validity_flags"].push_back("one_way_fixed_trip_diagnostic");
+                    upper_end=layer.upper.back();
+                    lower_end=layer.lower.back();
+                } else {
+                    const auto plan=aero::plan_airfoil_transition(res.surface,nu,stride,trip,transition.envelope);
+                    write_transition_plan(out,plan,transition,res.surface,stride,c.length);
+                    result["validity_flags"].push_back("one_way_envelope_transition_diagnostic");
+                    const auto layer=aero::continue_airfoil_transition(plan,nu,transition.at_separation,
+                                                                       transition_length*c.length,turbulence);
+                    write_transition(out,layer,plan,transition,res.surface,nu,stride,c.length,c.density,
+                                     transition_length,turbulence);
+                    auto any=[&](auto test){ return test(layer.upper.onset) || test(layer.lower.onset); };
+                    if (any([](const aero::SideOnset& o){return o.cause==aero::TransitionCause::laminar_separation;}))
+                        result["validity_flags"].push_back("transition_at_laminar_separation");
+                    if (any([](const aero::SideOnset& o){return o.cause==aero::TransitionCause::trailing_edge;}))
+                        result["validity_flags"].push_back("transition_forced_at_trailing_edge");
+                    if (any([](const aero::SideOnset& o){return o.intermittency_at_end<1;}))
+                        result["validity_flags"].push_back("transition_incomplete_at_trailing_edge");
+                    if (any([](const aero::SideOnset& o){return o.blend_cut.has_value();}))
+                        result["validity_flags"].push_back("transition_blend_cut_at_laminar_separation");
+                    upper_end=layer.upper.rows.back();
+                    lower_end=layer.lower.rows.back();
+                }
                 auto exit_state=[](const aero::AttachedState& p) {
                     return aero::LayerExit{p.speed,p.momentum,p.displacement};
                 };
                 const auto ds=res.wake_edge_speed.empty()?0.:c.viscous_wake_length/res.wake_edge_speed.size();
                 std::optional<double> shear;
                 if (match_shear) {
-                    const auto& upper=layer.upper.back();
-                    const auto& lower=layer.lower.back();
-                    shear=aero::matched_shear(upper.momentum,upper.shear_coefficient.value(),
-                                              lower.momentum,lower.shear_coefficient.value());
+                    if (!upper_end.shear_coefficient || !lower_end.shear_coefficient)
+                        throw std::logic_error("no surface shear at the trailing edge to match the wake to");
+                    shear=aero::matched_shear(upper_end.momentum,*upper_end.shear_coefficient,
+                                              lower_end.momentum,*lower_end.shear_coefficient);
                 }
-                const auto wake=aero::wake_report(exit_state(layer.upper.back()),exit_state(layer.lower.back()),
+                const auto wake=aero::wake_report(exit_state(upper_end),exit_state(lower_end),
                                                   c.density,c.speed,c.area,res.wake_edge_speed,ds,decay,transport_nu,shear);
                 if (ds>0) result["validity_flags"].push_back("prescribed_wake_displacement_verification");
                 write_json(out/"viscous_wake.json",wake);
