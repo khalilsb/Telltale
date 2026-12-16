@@ -1,0 +1,325 @@
+#include "aero/wing.hpp"
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+#include <stdexcept>
+#include <string>
+
+namespace aero {
+namespace {
+constexpr double pi = std::numbers::pi;
+Vec3 operator+(const Vec3& a, const Vec3& b) { return {a[0]+b[0], a[1]+b[1], a[2]+b[2]}; }
+Vec3 operator-(const Vec3& a, const Vec3& b) { return {a[0]-b[0], a[1]-b[1], a[2]-b[2]}; }
+Vec3 operator*(double s, const Vec3& a) { return {s*a[0], s*a[1], s*a[2]}; }
+Vec3& operator+=(Vec3& a, const Vec3& b) { a = a+b; return a; }
+double dot(const Vec3& a, const Vec3& b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+Vec3 cross(const Vec3& a, const Vec3& b) {
+    return {a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]};
+}
+double norm(const Vec3& a) { return std::sqrt(dot(a, a)); }
+Vec3 unit(const Vec3& a) { return (1/norm(a))*a; }
+double radians(double degrees) { return degrees*pi/180; }
+
+// Points this close to a vortex line, relative to the segment, induce nothing.
+constexpr double line_tolerance = 1e-10;
+
+double mean_line(const Wing& wing, double xi) {
+    const double m = wing.camber, p = wing.camber_position;
+    if (m == 0) return 0;
+    return xi < p ? m/(p*p)*(2*p*xi-xi*xi) : m/((1-p)*(1-p))*(1-2*p+2*p*xi-xi*xi);
+}
+
+WingSection section_at(const Wing& wing, double y) {
+    const auto& s = wing.sections;
+    const double a = std::abs(y);
+    auto upper = std::upper_bound(s.begin(), s.end(), a, [](double v, const WingSection& w) { return v < w.y; });
+    if (upper == s.end()) upper = s.end()-1;
+    if (upper == s.begin()) upper = s.begin()+1;
+    const auto& w1 = *(upper-1);
+    const auto& w2 = *upper;
+    const double f = std::clamp((a-w1.y)/(w2.y-w1.y), 0., 1.);
+    auto lerp = [f](double u, double v) { return u+f*(v-u); };
+    return {y, lerp(w1.x_leading, w2.x_leading), lerp(w1.z, w2.z), lerp(w1.chord, w2.chord),
+            lerp(w1.twist, w2.twist)};
+}
+
+void check_wing(const Wing& wing, const LatticeSettings& settings) {
+    const auto& s = wing.sections;
+    if (s.size() < 2) throw std::invalid_argument("a wing needs at least two sections");
+    if (s.front().y != 0) throw std::invalid_argument("the first wing section must be at y = 0");
+    for (std::size_t k = 1; k < s.size(); ++k)
+        if (!(s[k].y > s[k-1].y)) throw std::invalid_argument("wing sections must have increasing y");
+    for (std::size_t k = 0; k < s.size(); ++k)
+        if (!(s[k].chord > 0) && !(k+1 == s.size() && s[k].chord == 0))
+            throw std::invalid_argument("chords must be positive, except zero at the tip");
+    if (wing.camber != 0 && !(wing.camber_position > 0 && wing.camber_position < 1))
+        throw std::invalid_argument("the camber position must lie between 0 and 1");
+    if (settings.chordwise < 1) throw std::invalid_argument("chordwise panels must be at least 1");
+    if (settings.spacing == SpanSpacing::cosine && (settings.spanwise < 2 || settings.spanwise%2))
+        throw std::invalid_argument("spanwise panels must be even and at least 2");
+}
+
+// Velocity at p of the horseshoe of panel (row, strip): bound segment, legs
+// along the panel edges to the trailing edge, then along t.
+Vec3 horseshoe(const Lattice& lattice, int row, int strip, const Vec3& t, const Vec3& p) {
+    const Panel& panel = lattice.panels[row*lattice.strips+strip];
+    Vec3 v = segment_velocity(panel.bound_start, panel.bound_end, p);
+    auto leg = [&](const Vec3& start, int edge) {
+        Vec3 w = segment_velocity(start, lattice.node(row+1, edge), p);
+        for (int r = row+1; r < lattice.rows; ++r)
+            w += segment_velocity(lattice.node(r, edge), lattice.node(r+1, edge), p);
+        return w+semi_infinite_velocity(lattice.node(lattice.rows, edge), t, p);
+    };
+    return v+leg(panel.bound_end, strip+1)-leg(panel.bound_start, strip);
+}
+
+// The wing's vortex system with each segment's net circulation.
+struct Segment { Vec3 a, b; double strength; int strip_left, strip_right; bool bound; int panel; };
+struct VortexSystem {
+    std::vector<Segment> wing;                    // bound and edge segments
+    std::vector<std::pair<Vec3, double>> wake;    // semi-infinite, from each trailing-edge node
+    Vec3 t;
+    Vec3 velocity(const Vec3& p) const {
+        Vec3 v{};
+        for (const auto& s : wing) if (s.strength != 0) v += s.strength*segment_velocity(s.a, s.b, p);
+        for (const auto& [a, g] : wake) if (g != 0) v += g*semi_infinite_velocity(a, t, p);
+        return v;
+    }
+};
+VortexSystem vortex_system(const Lattice& lattice, std::span<const double> gamma, const Vec3& t) {
+    VortexSystem system{{}, {}, t};
+    const int rows = lattice.rows, strips = lattice.strips;
+    auto g = [&](int row, int strip) {
+        return strip < 0 || strip >= strips ? 0. : gamma[row*strips+strip];
+    };
+    for (int i = 0; i < rows; ++i)
+        for (int j = 0; j < strips; ++j) {
+            const Panel& p = lattice.panels[i*strips+j];
+            system.wing.push_back({p.bound_start, p.bound_end, g(i, j), j, j, true, i*strips+j});
+        }
+    for (int k = 0; k <= strips; ++k) {
+        double strength = 0;   // downstream, the sum over the rows ahead
+        for (int i = 0; i < rows; ++i) {
+            strength += g(i, k-1)-g(i, k);
+            const Vec3& n0 = lattice.node(i, k);
+            const Vec3& n1 = lattice.node(i+1, k);
+            const Vec3 quarter = n0+0.25*(n1-n0);
+            system.wing.push_back({quarter, n1, strength, k-1, k, false, -1});
+            if (i+1 < rows) {
+                const Vec3& n2 = lattice.node(i+2, k);
+                system.wing.push_back({n1, n1+0.25*(n2-n1), strength, k-1, k, false, -1});
+            }
+        }
+        system.wake.push_back({lattice.node(rows, k), strength});
+    }
+    return system;
+}
+
+// Dense LU with partial pivoting; b is overwritten by the solution.
+void solve_dense(std::vector<double>& a, std::vector<double>& b) {
+    const int n = static_cast<int>(b.size());
+    for (int k = 0; k < n; ++k) {
+        int pivot = k;
+        for (int r = k+1; r < n; ++r) if (std::abs(a[r*n+k]) > std::abs(a[pivot*n+k])) pivot = r;
+        if (std::abs(a[pivot*n+k]) < 1e-14) throw std::runtime_error("singular vortex-lattice matrix");
+        if (pivot != k) {
+            for (int c = 0; c < n; ++c) std::swap(a[k*n+c], a[pivot*n+c]);
+            std::swap(b[k], b[pivot]);
+        }
+        const double inv = 1/a[k*n+k];
+        for (int r = k+1; r < n; ++r) {
+            const double f = a[r*n+k]*inv;
+            if (f == 0) continue;
+            for (int c = k+1; c < n; ++c) a[r*n+c] -= f*a[k*n+c];
+            b[r] -= f*b[k];
+        }
+    }
+    for (int k = n-1; k >= 0; --k) {
+        double s = b[k];
+        for (int c = k+1; c < n; ++c) s -= a[k*n+c]*b[c];
+        b[k] = s/a[k*n+k];
+    }
+}
+
+Vec3 lift_direction(const Vec3& t) { return unit(cross(t, Vec3{0, 1, 0})); }
+}  // namespace
+
+Vec3 segment_velocity(const Vec3& a, const Vec3& b, const Vec3& p) {
+    const Vec3 r1 = p-a, r2 = p-b, r0 = b-a;
+    const Vec3 c = cross(r1, r2);
+    const double c2 = dot(c, c);
+    const double l1 = norm(r1), l2 = norm(r2);
+    if (c2 <= line_tolerance*line_tolerance*dot(r0, r0)*(l1*l1+l2*l2) || l1 == 0 || l2 == 0) return {};
+    return (dot(r0, (1/l1)*r1-(1/l2)*r2)/(4*pi*c2))*c;
+}
+
+Vec3 semi_infinite_velocity(const Vec3& a, const Vec3& t, const Vec3& p) {
+    const Vec3 r = p-a;
+    const Vec3 c = cross(t, r);
+    const double c2 = dot(c, c);
+    const double l = norm(r);
+    if (l == 0 || c2 <= line_tolerance*line_tolerance*l*l) return {};
+    return ((1+dot(t, r)/l)/(4*pi*c2))*c;
+}
+
+Vec3 freestream(double alpha_degrees, double beta_degrees) {
+    const double a = radians(alpha_degrees), b = radians(beta_degrees);
+    return {std::cos(a)*std::cos(b), -std::sin(b), std::sin(a)*std::cos(b)};
+}
+
+Lattice build_lattice(const Wing& wing, const LatticeSettings& settings) {
+    check_wing(wing, settings);
+    const double semi = wing.sections.back().y;
+    std::vector<double> edges, controls;
+    if (settings.spacing == SpanSpacing::cosine) {
+        const int n = settings.spanwise;
+        for (int k = 0; k <= n; ++k) edges.push_back(2*k == n ? 0. : -semi*std::cos(pi*k/n));
+        for (int j = 0; j < n; ++j) {
+            const double y = -semi*std::cos(pi*(j+0.5)/n);
+            controls.push_back((y-edges[j])/(edges[j+1]-edges[j]));
+        }
+    } else {
+        for (auto s = wing.sections.rbegin(); s != wing.sections.rend(); ++s) if (s->y > 0) edges.push_back(-s->y);
+        for (const auto& s : wing.sections) edges.push_back(s.y);
+        controls.assign(edges.size()-1, 0.5);
+    }
+    Lattice lattice;
+    lattice.rows = settings.chordwise;
+    lattice.strips = static_cast<int>(edges.size())-1;
+    lattice.control_fraction = controls;
+    for (int i = 0; i <= lattice.rows; ++i) {
+        const double xi = static_cast<double>(i)/lattice.rows;
+        for (double y : edges) {
+            const WingSection s = section_at(wing, y);
+            const double c = s.chord, theta = radians(s.twist);
+            const double x = c*xi, z = c*mean_line(wing, xi);
+            lattice.nodes.push_back({s.x_leading+x*std::cos(theta)+z*std::sin(theta), y,
+                                     s.z-x*std::sin(theta)+z*std::cos(theta)});
+        }
+    }
+    for (int i = 0; i < lattice.rows; ++i)
+        for (int j = 0; j < lattice.strips; ++j) {
+            const Vec3 &a = lattice.node(i, j), &b = lattice.node(i, j+1);
+            const Vec3 &d = lattice.node(i+1, j), &c = lattice.node(i+1, j+1);
+            Panel p;
+            p.row = i;
+            p.strip = j;
+            p.bound_start = a+0.25*(d-a);
+            p.bound_end = b+0.25*(c-b);
+            const Vec3 left = a+0.75*(d-a), right = b+0.75*(c-b);
+            p.control = left+controls[j]*(right-left);
+            const Vec3 n = cross(c-a, b-d);
+            p.normal = unit(n);
+            p.area = 0.5*norm(n);
+            lattice.area += 0.5*std::abs(n[2]);
+            lattice.panels.push_back(p);
+        }
+    lattice.span = 2*semi;
+    lattice.mean_chord = lattice.area/lattice.span;
+    lattice.aspect_ratio = lattice.span*lattice.span/lattice.area;
+    return lattice;
+}
+
+WingForces trefftz(std::span<const Vec3> trace, std::span<const double> strip_circulation, const Vec3& t,
+                   std::span<const double> fraction) {
+    const std::size_t strips = strip_circulation.size();
+    if (trace.size() != strips+1) throw std::invalid_argument("a Trefftz trace needs one more point than strips");
+    if (!fraction.empty() && fraction.size() != strips)
+        throw std::invalid_argument("a Trefftz trace needs one evaluation point per strip");
+    auto project = [&t](const Vec3& v) { return v-dot(v, t)*t; };
+    // Trailing vortex k, downstream, carries the drop in circulation across it.
+    std::vector<double> shed(strips+1);
+    for (std::size_t k = 0; k <= strips; ++k)
+        shed[k] = (k > 0 ? strip_circulation[k-1] : 0.)-(k < strips ? strip_circulation[k] : 0.);
+    Vec3 force{};
+    double drag = 0;
+    for (std::size_t j = 0; j < strips; ++j) {
+        const double f = fraction.empty() ? 0.5 : fraction[j];
+        const Vec3 mid = trace[j]+f*(trace[j+1]-trace[j]);
+        const Vec3 ds = project(trace[j+1]-trace[j]);
+        Vec3 w{};
+        for (std::size_t k = 0; k <= strips; ++k) {
+            const Vec3 r = project(mid-trace[k]);
+            const double r2 = dot(r, r);
+            if (r2 > 0) w += (shed[k]/(2*pi*r2))*cross(t, r);
+        }
+        const Vec3 lift_per = cross(t, ds);   // normal times segment length
+        force += strip_circulation[j]*lift_per;
+        drag -= 0.5*strip_circulation[j]*dot(w, lift_per);
+    }
+    const Vec3 lift_axis = lift_direction(t);
+    return {dot(force, lift_axis), drag, dot(force, cross(lift_axis, t))};
+}
+
+WingSolution solve_wing(const Lattice& lattice, double alpha_degrees, double beta_degrees,
+                        const Vec3& moment_reference, std::optional<std::span<const double>> circulation) {
+    const Vec3 t = freestream(alpha_degrees, beta_degrees);
+    const int n = static_cast<int>(lattice.panels.size());
+    std::vector<double> gamma(n);
+    if (circulation) {
+        if (static_cast<int>(circulation->size()) != n)
+            throw std::invalid_argument("prescribed circulation needs one value per panel, " + std::to_string(n));
+        std::copy(circulation->begin(), circulation->end(), gamma.begin());
+    } else {
+        std::vector<double> a(static_cast<std::size_t>(n)*n);
+        for (int q = 0; q < n; ++q) {
+            const Panel& source = lattice.panels[q];
+            for (int p = 0; p < n; ++p) {
+                const Panel& target = lattice.panels[p];
+                a[static_cast<std::size_t>(p)*n+q] =
+                    dot(horseshoe(lattice, source.row, source.strip, t, target.control), target.normal);
+            }
+        }
+        for (int p = 0; p < n; ++p) gamma[p] = -dot(t, lattice.panels[p].normal);
+        solve_dense(a, gamma);
+    }
+
+    WingSolution out;
+    out.alpha = alpha_degrees;
+    out.beta = beta_degrees;
+    out.circulation = gamma;
+    const double q = 0.5, qs = q*lattice.area;
+    const Vec3 lift_axis = lift_direction(t), side_axis = cross(lift_axis, t);
+    const VortexSystem system = vortex_system(lattice, gamma, t);
+    const double root_z = lattice.node(0, lattice.strips/2)[2];
+    std::vector<Vec3> strip_force(lattice.strips);
+    Vec3 force{}, moment{};
+    double bending = 0;
+    out.pressure_jump.assign(n, 0);
+    for (const auto& s : system.wing) {
+        if (s.strength == 0) continue;
+        const Vec3 mid = 0.5*(s.a+s.b);
+        const Vec3 f = s.strength*cross(t+system.velocity(mid), s.b-s.a);
+        force += f;
+        moment += cross(mid-moment_reference, f);
+        if (mid[1] > 0) bending += mid[1]*f[2]-(mid[2]-root_z)*f[1];
+        if (s.bound) {
+            strip_force[s.strip_left] += f;
+            const Panel& p = lattice.panels[s.panel];
+            out.pressure_jump[s.panel] = dot(f, p.normal)/(q*p.area);
+        } else {
+            if (s.strip_left >= 0) strip_force[s.strip_left] += 0.5*f;
+            if (s.strip_right < lattice.strips) strip_force[s.strip_right] += 0.5*f;
+        }
+    }
+    out.near_field = {dot(force, lift_axis)/qs, dot(force, t)/qs, dot(force, side_axis)/qs};
+
+    std::vector<Vec3> trace;
+    std::vector<double> strip_circulation(lattice.strips, 0.);
+    for (int k = 0; k <= lattice.strips; ++k) trace.push_back(lattice.node(lattice.rows, k));
+    for (int i = 0; i < lattice.rows; ++i)
+        for (int j = 0; j < lattice.strips; ++j) strip_circulation[j] += gamma[i*lattice.strips+j];
+    const WingForces far = trefftz(trace, strip_circulation, t, lattice.control_fraction);
+    out.far_field = {far.lift/qs, far.drag/qs, far.side/qs};
+
+    out.moment = {moment[0]/(qs*lattice.span), moment[1]/(qs*lattice.mean_chord), moment[2]/(qs*lattice.span)};
+    out.root_bending = bending/(qs*lattice.span);
+    for (int j = 0; j < lattice.strips; ++j) {
+        const Vec3 &l0 = lattice.node(0, j), &l1 = lattice.node(0, j+1);
+        const Vec3 &t0 = lattice.node(lattice.rows, j), &t1 = lattice.node(lattice.rows, j+1);
+        out.strips.push_back({0.5*(l0[1]+l1[1]), 0.5*(norm(t0-l0)+norm(t1-l1)), strip_circulation[j],
+                              dot(strip_force[j], lift_axis)/q});
+    }
+    return out;
+}
+}  // namespace aero

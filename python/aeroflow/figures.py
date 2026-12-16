@@ -43,7 +43,8 @@ def build(figure, destination, build_dir, release):
     if missing:
         return "skipped", "no saved campaign "+", ".join(missing)
     with TemporaryDirectory() as tmp:
-        places = dict(solve=release/"aero-solve.exe", verify=release/"aero-verify.exe", build=build_dir,
+        places = dict(solve=release/"aero-solve.exe", verify=release/"aero-verify.exe", wing=release/"aero-wing.exe",
+                      build=build_dir,
                       out=Path(tmp)/"out", copy=Path(tmp)/"copy", figures=destination)
         if figure.copy:
             shutil.copytree(build_dir/figure.copy, places["copy"])

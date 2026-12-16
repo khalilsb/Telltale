@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(Telltale LANGUAGES CXX)
 add_library(aeroflow src/potential.cpp src/transpiration.cpp src/cut_graph.cpp
   src/cylinder.cpp src/airfoil.cpp src/laminar.cpp src/fixed_trip.cpp src/transition.cpp src/viscous_wake.cpp
-  src/wake_transport.cpp)
+  src/wake_transport.cpp src/wing.cpp)
 # Refined grids need a 2D AMReX with embedded boundaries and linear solvers.
 option(TELLTALE_AMREX "Build the refined grid on AMReX" OFF)
 if(TELLTALE_AMREX)
@@ -22,6 +22,9 @@ target_include_directories(aero-verify PRIVATE "${NLOHMANN_INCLUDE_DIR}")
 add_executable(aero-solve apps/aero_solve.cpp)
 target_include_directories(aero-solve PRIVATE "${NLOHMANN_INCLUDE_DIR}")
 target_link_libraries(aero-solve PRIVATE aeroflow)
+add_executable(aero-wing apps/aero_wing.cpp)
+target_include_directories(aero-wing PRIVATE "${NLOHMANN_INCLUDE_DIR}")
+target_link_libraries(aero-wing PRIVATE aeroflow)
 include(CTest)
 if(BUILD_TESTING)
   add_executable(test-laminar tests/cpp/laminar.cpp)
@@ -40,6 +43,9 @@ if(BUILD_TESTING)
   add_executable(test-transpiration tests/cpp/transpiration.cpp)
   target_link_libraries(test-transpiration PRIVATE aeroflow)
   add_test(NAME conservative-transpiration COMMAND test-transpiration)
+  add_executable(test-wing tests/cpp/wing.cpp)
+  target_link_libraries(test-wing PRIVATE aeroflow)
+  add_test(NAME vortex-lattice COMMAND test-wing)
   find_package(Python3 QUIET COMPONENTS Interpreter)
   if(Python3_Interpreter_FOUND)
     add_test(NAME manufactured-order COMMAND "${Python3_EXECUTABLE}"
@@ -98,6 +104,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME nlf0416-transition-held-back COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416.py" $<TARGET_FILE:aero-verify> --held-back)
+    add_test(NAME wing-lifting-line COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/lifting_line.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
     if(TELLTALE_AMREX)

@@ -1,0 +1,94 @@
+#pragma once
+#include <array>
+#include <optional>
+#include <span>
+#include <vector>
+
+// A finite wing as a vortex lattice: a zero-thickness lifting surface of
+// horseshoe vortices, with a straight wake along the free stream.
+// Axes: x downstream, y to the right wing tip, z up. Free-stream speed 1,
+// density 1, so the dynamic pressure is 1/2.
+namespace aero {
+using Vec3 = std::array<double, 3>;
+
+// One spanwise section of the right half-wing. The left half is its mirror
+// image in y = 0.
+struct WingSection {
+    double y{};          // span position, 0 at the root
+    double x_leading{};  // leading edge
+    double z{};          // leading-edge height; dihedral comes from z rising with y
+    double chord{};      // zero is allowed only at the tip
+    double twist{};      // degrees, nose up positive, about the leading edge
+};
+struct Wing {
+    std::vector<WingSection> sections;  // y strictly increasing from 0
+    double camber{};                    // NACA four-digit mean line: maximum camber / chord
+    double camber_position{0.4};        // its chordwise position / chord
+};
+
+// cosine: panel edges at y = -(b/2) cos(pi k / n) across the whole span, with
+// each control point at the cosine midpoint of its strip. sections: edges at the
+// given sections and their mirror images, control points at strip midpoints.
+enum class SpanSpacing { cosine, sections };
+struct LatticeSettings {
+    int chordwise{4};
+    int spanwise{40};   // strips across the whole span, even; cosine spacing only
+    SpanSpacing spacing{SpanSpacing::cosine};
+};
+
+struct Panel {
+    int row{}, strip{};    // row 0 at the leading edge, strip 0 at the left tip
+    Vec3 bound_start{}, bound_end{};  // quarter-chord line, towards +y
+    Vec3 control{};        // three-quarter-chord line
+    Vec3 normal{};         // unit, upward
+    double area{};         // true area
+};
+struct Lattice {
+    int rows{}, strips{};
+    std::vector<Vec3> nodes;     // (rows + 1) x (strips + 1), node(i, k) = nodes[i*(strips+1)+k]
+    std::vector<Panel> panels;   // panel(i, j) = panels[i*strips+j]
+    std::vector<double> control_fraction;  // per strip: where its control points lie, 0 at its left edge
+    double span{}, area{}, mean_chord{}, aspect_ratio{};  // area projected on z = 0
+    const Vec3& node(int row, int edge) const { return nodes[row*(strips+1)+edge]; }
+};
+Lattice build_lattice(const Wing& wing, const LatticeSettings& settings);
+
+// Velocity induced at p by a straight vortex segment a -> b of unit circulation.
+// Zero on the segment's line.
+Vec3 segment_velocity(const Vec3& a, const Vec3& b, const Vec3& p);
+// The same for a semi-infinite segment from a along the unit vector t.
+Vec3 semi_infinite_velocity(const Vec3& a, const Vec3& t, const Vec3& p);
+// Unit vector of the free stream: alpha nose up, beta with the stream towards -y.
+Vec3 freestream(double alpha_degrees, double beta_degrees);
+
+// Forces and moments are coefficients: forces / (q S); the pitching moment
+// / (q S c), rolling and yawing moments / (q S b), with c = S / b.
+struct WingForces { double lift{}, drag{}, side{}; };
+struct StripLoad {
+    double y{}, chord{};
+    double circulation{};   // sum of the strip's panel circulations
+    double lift{};          // near-field lift of the strip / q (per strip, not per span)
+};
+struct WingSolution {
+    double alpha{}, beta{};
+    std::vector<double> circulation;   // per panel, panel order
+    WingForces near_field;             // Kutta-Joukowski on every bound segment
+    WingForces far_field;              // Trefftz plane
+    Vec3 moment{};                     // about the reference point, in x, y, z
+    double root_bending{};             // right half, about the x axis through the root, / (q S b)
+    std::vector<StripLoad> strips;
+    std::vector<double> pressure_jump; // lower minus upper Cp per panel
+};
+// Solves for the circulation, or uses `circulation` (one value per panel) if given.
+WingSolution solve_wing(const Lattice& lattice, double alpha_degrees, double beta_degrees,
+                        const Vec3& moment_reference = {},
+                        std::optional<std::span<const double>> circulation = std::nullopt);
+
+// Far-field forces of a wake leaving the points `trace` along t, with
+// circulation strip_circulation[j] between trace[j] and trace[j+1]. The
+// normal wash of strip j is taken at fraction[j] of the way across it (the
+// midpoint if fraction is empty), where the lattice has its control points.
+// Not normalised: lift, drag and side force per unit density and speed.
+WingForces trefftz(std::span<const Vec3> trace, std::span<const double> strip_circulation, const Vec3& t,
+                   std::span<const double> fraction = {});
+}  // namespace aero
