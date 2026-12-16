@@ -115,7 +115,7 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
 |---|---|
 | `section_thickness` | Maximum thickness / chord, the same everywhere, at most 0.4. With `camber`, at most 0.2 here, it makes a NACA four-digit section, in this example a 2412. Sections thinner than about 2% fail near the nose |
 | `reynolds` | Reynolds number on the free stream and the mean chord. Each strip uses its own chord. At most $10^9$ |
-| `trip_x_over_c` | Trip on both sides of every strip, ahead of the drag station. Transition is still predicted ahead of it. A strip fails if its flow stagnates behind the trip, so keep it at 0.02 or more at high lift. Default: no trip |
+| `trip_x_over_c` | Trip on both sides of every strip, ahead of the drag station. Transition is still predicted ahead of it. A strip fails if its flow stagnates behind the trip. On a NACA 0012 the stagnation point is at 0.018c at a section lift coefficient of 1.0, and at 0.042c at 1.5. Default: no trip |
 | `transition_length_over_c` | Distance from 25% to 75% intermittency, in local chords. Default 0, an abrupt switch |
 | `turbulent_model` | `head` (default) or `energy_shear_lag` |
 | `transition` | Settings of the predicted transition, as in [aero-solve](case-file.md) |
