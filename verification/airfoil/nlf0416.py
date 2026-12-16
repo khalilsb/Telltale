@@ -40,7 +40,9 @@ MEDIAN_LIMIT, MAX_LIMIT = .025, .10   # approved by the owner before the held-ba
 MIN_SCORED = 5
 # Limits the one held-back run did not meet, with their values; a change of more than
 # KNOWN_DRIFT, or a change in which limits are unmet, fails the test.
-KNOWN_UNMET = {}
+KNOWN_UNMET = {
+    "NLF(1)-0416 held back, upper: median |d| over scored brackets": 0.0353148,   # run of 78a909b
+}
 KNOWN_DRIFT = .002
 DEVELOPMENT = (2e6, 4e6)
 
