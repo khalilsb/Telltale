@@ -17,8 +17,10 @@ def test_checks_record_values_and_still_fail(tmp_path, monkeypatch):
         checks.check("nan", math.nan, below=1)
     with pytest.raises(AssertionError):
         checks.check("low", 1., above=1)
+    checks.check("known", 2., below=1, known_unmet=True)     # recorded, does not raise
     rows, orders = verify.read_checks(tmp_path)
-    assert [r["passed"] for r in rows] == [True, True, True, False, False, False]
+    assert [r["passed"] for r in rows] == [True, True, True, False, False, False, False]
+    assert rows[-1]["known_unmet"] and "known_unmet" not in rows[0]
     assert rows[4]["value"] is None
     assert orders[0]["cells"] == [8, 16, 32]
 
@@ -44,3 +46,13 @@ def test_report_shows_failures(tmp_path):
     report.write(json.loads(json.dumps(summary)), tmp_path/"page.md", tmp_path)
     text = (tmp_path/"page.md").read_text(encoding="utf-8")
     assert "**FAIL**" in text and "native `t`: failed" in text and "| CTest | 0 | 1 |" in text
+
+
+def test_report_marks_known_unmet_limits(tmp_path):
+    row = dict(script="joukowski/transition_prediction.py", name="q", value=.13, reference=None, below=.1,
+               above=None, passed=False, known_unmet=True)
+    summary = dict(revision="r", date="d", checks=[row], orders=[],
+                   tests=[dict(suite="native", name="t", seconds=1., status="passed")])
+    report.write(json.loads(json.dumps(summary)), tmp_path/"page.md", tmp_path)
+    text = (tmp_path/"page.md").read_text(encoding="utf-8")
+    assert "not met, known" in text and "**FAIL**" not in text and "1 of the limits not passed" in text

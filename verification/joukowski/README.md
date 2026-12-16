@@ -1292,7 +1292,9 @@ limits were frozen before the first run. Three are not met at the planned fine g
 script lists them in `KNOWN_UNMET`.
 [Chapter 9](../../docs/theory/09-verification.md#predicted-transition-on-cut-cell-wall-speeds)
 has the limits, the results and the mechanism.
-[transition-prediction.csv](transition-prediction.csv) holds every run.
+[transition-prediction.csv](transition-prediction.csv) holds every run. Rows marked
+`thwaites rerun` are cambered runs that stopped in the turbulent march after both onsets; their
+edge speeds come from a `one_way_thwaites` run of the same case.
 
 ![N error along the surface](../../docs/figures/transition-prediction.png)
 
@@ -1300,6 +1302,6 @@ has the limits, the results and the mechanism.
 $solve = "build/msvc/Release/aero-solve.exe"
 $verify = "build/msvc/Release/aero-verify.exe"
 python verification/joukowski/transition_prediction.py $solve $verify            # frozen runs, about 3 minutes
-python verification/joukowski/transition_prediction.py $solve $verify --quick    # 240² only
+python verification/joukowski/transition_prediction.py $solve $verify --quick    # 240² only, no limits on the runs
 aero figures transition-prediction --publish                                      # adds --extended, about 11 minutes
 ```

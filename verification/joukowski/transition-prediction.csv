@@ -1,91 +1,91 @@
-section,grid,cells_per_chord,placement,stride,side,frozen,status,n_error,onset_shift,slope,stagnation_shift,first,margin,marginal,lambda_above,outside_table
-joukowski,160,64.5333,centered,1,upper,True,converged,0.00905874,-0.000138082,66.5651,-7.65768e-05,amplification,11.2535,False,0,0
-joukowski,160,64.5333,centered,1,lower,True,converged,-0.198529,0.00321641,59.3845,-7.65768e-05,amplification,9.98866,False,0,0
-joukowski,160,64.5333,centered,2,upper,True,converged,0.00726948,-0.000110408,66.5651,-7.63587e-05,amplification,11.346,False,0,0
-joukowski,160,64.5333,centered,2,lower,True,converged,-0.198105,0.00317942,59.3845,-7.63587e-05,amplification,10.0593,False,0,0
-joukowski,160,64.5333,shifted,1,upper,True,converged,0.0806541,-0.00116041,66.5651,-9.1133e-06,amplification,12.6867,False,0,0
-joukowski,160,64.5333,shifted,1,lower,True,converged,-0.13129,0.00221817,59.3845,-9.1133e-06,amplification,11.235,False,0,0
-joukowski,160,64.5333,shifted,2,upper,True,converged,0.0758045,-0.00108687,66.5651,-8.25064e-06,amplification,12.7451,False,0,0
-joukowski,160,64.5333,shifted,2,lower,True,converged,-0.136625,0.00230917,59.3845,-8.25064e-06,amplification,11.2547,False,0,0
-joukowski,240,96.8,centered,1,upper,True,converged,0.00513637,-7.64652e-05,66.5651,-3.4818e-05,amplification,12.3614,False,0,0
-joukowski,240,96.8,centered,1,lower,True,converged,-0.2011,0.00347517,59.3845,-3.4818e-05,amplification,10.2356,False,0,0
-joukowski,240,96.8,centered,2,upper,True,converged,0.00332823,-4.9494e-05,66.5651,-3.41939e-05,amplification,12.3862,False,0,0
-joukowski,240,96.8,centered,2,lower,True,converged,-0.202018,0.00349046,59.3845,-3.41939e-05,amplification,10.1807,False,0,0
-joukowski,240,96.8,shifted,1,upper,True,converged,0.0174017,-0.000272635,66.5651,-1.44217e-05,amplification,12.0696,False,0,0
-joukowski,240,96.8,shifted,1,lower,True,converged,-0.0995584,0.00163395,59.3845,-1.44217e-05,amplification,10.1182,False,0,0
-joukowski,240,96.8,shifted,2,upper,True,converged,0.0136562,-0.000209579,66.5651,-1.36333e-05,amplification,12.0163,False,0,0
-joukowski,240,96.8,shifted,2,lower,True,converged,-0.0958891,0.00159126,59.3845,-1.36333e-05,amplification,10.1649,False,0,0
-joukowski,320,129.067,centered,1,upper,True,converged,0.0311844,-0.00048728,66.5651,-2.1643e-05,amplification,12.0382,False,0,0
-joukowski,320,129.067,centered,1,lower,True,converged,-0.0292145,0.000493013,59.3845,-2.1643e-05,amplification,10.5539,False,0,0
-joukowski,320,129.067,centered,2,upper,True,converged,0.0259288,-0.000395322,66.5651,-2.08679e-05,amplification,12.1455,False,0,0
-joukowski,320,129.067,centered,2,lower,True,converged,-0.0290338,0.000494822,59.3845,-2.08679e-05,amplification,10.6175,False,0,0
-joukowski,320,129.067,shifted,1,upper,True,converged,0.011774,-0.000176364,66.5651,-9.11776e-06,amplification,11.5104,False,0,0
-joukowski,320,129.067,shifted,1,lower,True,converged,-0.130246,0.00222767,59.3845,-9.11776e-06,amplification,10.8165,False,0,0
-joukowski,320,129.067,shifted,2,upper,True,converged,0.0117989,-0.000177082,66.5651,-8.27713e-06,amplification,11.6882,False,0,0
-joukowski,320,129.067,shifted,2,lower,True,converged,-0.132319,0.00227157,59.3845,-8.27713e-06,amplification,10.7005,False,0,0
-joukowski,160,64.5333,shifted-2,1,upper,False,converged,0.0104302,-0.000158806,66.5651,-6.19745e-07,amplification,11.6556,False,0,0
-joukowski,160,64.5333,shifted-2,1,lower,False,converged,-0.489227,0.00814774,59.3845,-6.19745e-07,amplification,9.82187,False,0,0
-joukowski,240,96.8,shifted-2,1,upper,False,converged,0.0426846,-0.00064523,66.5651,-1.59782e-05,amplification,11.9486,False,0,0
-joukowski,240,96.8,shifted-2,1,lower,False,converged,-0.0400467,0.000656451,59.3845,-1.59782e-05,amplification,10.5052,False,0,0
-joukowski,320,129.067,shifted-2,1,upper,False,converged,-0.0152652,0.00022861,66.5651,4.21621e-05,amplification,11.6289,False,0,0
-joukowski,320,129.067,shifted-2,1,lower,False,converged,-0.053886,0.000902007,59.3845,4.21621e-05,amplification,10.2371,False,0,0
-joukowski,480,193.6,centered,1,upper,False,converged,-0.00398062,5.96655e-05,66.5651,-3.60894e-05,amplification,11.7205,False,0,0
-joukowski,480,193.6,centered,1,lower,False,converged,-0.073455,0.00122309,59.3845,-3.60894e-05,amplification,10.4149,False,0,0
-joukowski,480,193.6,shifted,1,upper,False,converged,-0.0137475,0.000205802,66.5651,2.71177e-05,amplification,12.1393,False,0,0
-joukowski,480,193.6,shifted,1,lower,False,converged,-0.024573,0.000408504,59.3845,2.71177e-05,amplification,10.6899,False,0,0
-joukowski,480,193.6,shifted-2,1,upper,False,converged,0.0105706,-0.000158497,66.5651,4.50461e-05,amplification,12.1478,False,0,0
-joukowski,480,193.6,shifted-2,1,lower,False,converged,0.0165846,-0.000285874,59.3845,4.50461e-05,amplification,10.4798,False,0,0
-joukowski,640,258.133,centered,1,upper,False,converged,0.00730393,-0.000109875,66.5651,-5.3069e-06,amplification,12.1677,False,0,0
-joukowski,640,258.133,centered,1,lower,False,converged,-0.0172985,0.000296654,59.3845,-5.3069e-06,amplification,10.2842,False,0,0
-joukowski,640,258.133,shifted,1,upper,False,converged,0.00403749,-6.05014e-05,66.5651,2.44853e-05,amplification,11.7366,False,0,0
-joukowski,640,258.133,shifted,1,lower,False,converged,0.0381411,-0.000652454,59.3845,2.44853e-05,amplification,10.5978,False,0,0
-joukowski,640,258.133,shifted-2,1,upper,False,converged,-0.0178295,0.000267052,66.5651,5.05419e-05,amplification,11.7592,False,0,0
-joukowski,640,258.133,shifted-2,1,lower,False,converged,-0.0349507,0.000582384,59.3845,5.05419e-05,amplification,10.6102,False,0,0
-kt-symmetric,240,96,centered,1,upper,True,converged,-0.0591119,0.000897849,67.1202,1.71434e-05,amplification,7.21592,False,0,0
-kt-symmetric,240,96,centered,1,lower,True,converged,0.0468895,-0.000618904,75.1328,1.71434e-05,amplification,6.34577,False,0,0
-kt-symmetric,240,96,shifted,1,upper,True,converged,-0.0980522,0.00141259,67.1202,-5.37796e-06,amplification,7.08569,False,0,0
-kt-symmetric,240,96,shifted,1,lower,True,converged,-0.141779,0.00182125,75.1328,-5.37796e-06,amplification,5.53806,False,0,0
-kt-symmetric,320,128,centered,1,upper,True,converged,-0.020938,0.000310562,67.1202,2.3615e-05,amplification,7.70236,False,0,0
-kt-symmetric,320,128,centered,1,lower,True,converged,-0.0558476,0.000783239,75.1328,2.3615e-05,amplification,5.28959,False,0,0
-kt-symmetric,320,128,shifted,1,upper,True,converged,-0.0148125,0.000219152,67.1202,3.56256e-07,amplification,7.99793,False,0,0
-kt-symmetric,320,128,shifted,1,lower,True,converged,0.0568256,-0.000757302,75.1328,3.56256e-07,amplification,5.27264,False,0,0
-kt-symmetric,480,192,centered,1,upper,True,converged,-0.0239213,0.000361978,67.1202,2.71083e-05,amplification,7.19081,False,0,0
-kt-symmetric,480,192,centered,1,lower,True,converged,-0.00436567,5.83898e-05,75.1328,2.71083e-05,amplification,5.74079,False,0,0
-kt-symmetric,480,192,shifted,1,upper,True,converged,-0.00623941,9.26484e-05,67.1202,1.60687e-05,amplification,7.76614,False,0,0
-kt-symmetric,480,192,shifted,1,lower,True,converged,0.0455229,-0.000598177,75.1328,1.60687e-05,amplification,5.32941,False,0,0
-kt-symmetric,240,96,shifted-2,1,upper,False,converged,-0.114395,0.00167992,67.1202,7.08916e-05,amplification,7.9185,False,0,0
-kt-symmetric,240,96,shifted-2,1,lower,False,converged,-0.0872766,0.001229,75.1328,7.08916e-05,amplification,4.98716,False,0,0
-kt-symmetric,320,128,shifted-2,1,upper,False,converged,-0.0582087,0.000863896,67.1202,7.48704e-05,amplification,7.0606,False,0,0
-kt-symmetric,320,128,shifted-2,1,lower,False,converged,0.0134666,-0.000174176,75.1328,7.48704e-05,amplification,6.11238,False,0,0
-kt-symmetric,480,192,shifted-2,1,upper,False,converged,-0.00130245,1.93986e-05,67.1202,7.29961e-05,amplification,7.65874,False,0,0
-kt-symmetric,480,192,shifted-2,1,lower,False,converged,-0.0150574,0.00019215,75.1328,7.29961e-05,amplification,5.59479,False,0,0
-kt-symmetric,640,256,centered,1,upper,False,converged,-0.00502101,7.37606e-05,67.1202,2.33174e-05,amplification,7.23804,False,0,0
-kt-symmetric,640,256,centered,1,lower,False,converged,0.000614571,-8.11966e-06,75.1328,2.33174e-05,amplification,5.89792,False,0,0
-kt-symmetric,640,256,shifted,1,upper,False,converged,-0.0154084,0.00022773,67.1202,2.13811e-05,amplification,7.46444,False,0,0
-kt-symmetric,640,256,shifted,1,lower,False,converged,0.0400939,-0.000522631,75.1328,2.13811e-05,amplification,5.64692,False,0,0
-kt-symmetric,640,256,shifted-2,1,upper,False,converged,-0.00360349,5.39597e-05,67.1202,7.6767e-05,amplification,7.98607,False,0,0
-kt-symmetric,640,256,shifted-2,1,lower,False,converged,-0.0216309,0.000295771,75.1328,7.6767e-05,amplification,5.41223,False,0,0
-kt-cambered,240,96,centered,1,upper,True,converged,-0.0432805,0.000559409,80.0125,-7.28896e-05,amplification,5.3037,False,0,0
-kt-cambered,240,96,centered,1,lower,True,converged,-0.210355,0.00316434,63.8871,-7.28896e-05,amplification,7.93839,False,0,0
-kt-cambered,240,96,shifted,1,upper,True,converged,0.00656942,-8.21313e-05,80.0125,-0.000121673,amplification,5.45588,False,0,0
-kt-cambered,240,96,shifted,1,lower,True,converged,-0.138226,0.00222144,63.8871,-0.000121673,amplification,7.26736,False,0,0
-kt-cambered,320,128,centered,1,upper,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",0.0234246,-0.000291164,80.0125,-4.28191e-05,amplification,inf,False,0,0
-kt-cambered,320,128,centered,1,lower,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",-0.142406,0.00215203,63.8871,-4.28191e-05,amplification,inf,False,0,0
-kt-cambered,320,128,shifted,1,upper,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",-0.0822677,0.00105095,80.0125,-8.11381e-05,amplification,5.11733,False,0,0
-kt-cambered,320,128,shifted,1,lower,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",-0.092421,0.0014912,63.8871,-8.11381e-05,amplification,inf,False,0,0
-kt-cambered,480,192,centered,1,upper,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",-0.0501518,0.000641214,80.0125,-1.49611e-05,amplification,5.47806,False,0,0
-kt-cambered,480,192,centered,1,lower,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",-0.0558363,0.000865913,63.8871,-1.49611e-05,amplification,inf,False,0,0
-kt-cambered,480,192,shifted,1,upper,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",0.0018199,-2.27778e-05,80.0125,-2.00398e-05,amplification,inf,False,0,0
-kt-cambered,480,192,shifted,1,lower,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",-0.0628085,0.000991206,63.8871,-2.00398e-05,amplification,inf,False,0,0
-kt-cambered,240,96,shifted-2,1,upper,False,converged,-0.0429333,0.000511409,80.0125,-6.73204e-05,amplification,6.06219,False,0,0
-kt-cambered,240,96,shifted-2,1,lower,False,converged,0.012361,-0.000193663,63.8871,-6.73204e-05,amplification,7.27207,False,0,0
-kt-cambered,320,128,shifted-2,1,upper,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",-0.00819838,0.00010187,80.0125,-2.13396e-05,amplification,inf,False,0,0
-kt-cambered,320,128,shifted-2,1,lower,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",0.0265372,-0.000416268,63.8871,-2.13396e-05,amplification,inf,False,0,0
-kt-cambered,480,192,shifted-2,1,upper,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",0.0148617,-0.000184047,80.0125,3.07396e-05,amplification,5.21635,False,0,0
-kt-cambered,480,192,shifted-2,1,lower,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",0.0251914,-0.000397979,63.8871,3.07396e-05,amplification,inf,False,0,0
-kt-cambered,640,256,centered,1,upper,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",0.00925321,-0.000115209,80.0125,5.94495e-06,amplification,inf,False,0,0
-kt-cambered,640,256,centered,1,lower,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",-0.0102085,0.000158385,63.8871,5.94495e-06,amplification,7.58177,False,0,0
-kt-cambered,640,256,shifted,1,upper,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",0.0216737,-0.000269814,80.0125,8.67156e-06,amplification,5.22732,False,0,0
-kt-cambered,640,256,shifted,1,lower,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",-0.0555419,0.000856999,63.8871,8.67156e-06,amplification,7.67556,False,0,0
-kt-cambered,640,256,shifted-2,1,upper,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",-0.0217783,0.000280394,80.0125,5.27873e-05,amplification,inf,False,0,0
-kt-cambered,640,256,shifted-2,1,lower,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",0.0216891,-0.00034956,63.8871,5.27873e-05,amplification,7.56153,False,0,0
+section,grid,cells_per_chord,placement,stride,side,frozen,status,edges,n_error,onset_shift,slope,stagnation_shift,first,margin,marginal,lambda_above,outside_table
+joukowski,160,64.5333,centered,1,upper,True,converged,transition,0.00905874,-0.000138082,66.5651,-7.65768e-05,amplification,11.2535,False,0,0
+joukowski,160,64.5333,centered,1,lower,True,converged,transition,-0.198529,0.00321641,59.3845,-7.65768e-05,amplification,9.98866,False,0,0
+joukowski,160,64.5333,centered,2,upper,True,converged,transition,0.00726948,-0.000110408,66.5651,-7.63587e-05,amplification,11.346,False,0,0
+joukowski,160,64.5333,centered,2,lower,True,converged,transition,-0.198105,0.00317942,59.3845,-7.63587e-05,amplification,10.0593,False,0,0
+joukowski,160,64.5333,shifted,1,upper,True,converged,transition,0.0806541,-0.00116041,66.5651,-9.1133e-06,amplification,12.6867,False,0,0
+joukowski,160,64.5333,shifted,1,lower,True,converged,transition,-0.13129,0.00221817,59.3845,-9.1133e-06,amplification,11.235,False,0,0
+joukowski,160,64.5333,shifted,2,upper,True,converged,transition,0.0758045,-0.00108687,66.5651,-8.25064e-06,amplification,12.7451,False,0,0
+joukowski,160,64.5333,shifted,2,lower,True,converged,transition,-0.136625,0.00230917,59.3845,-8.25064e-06,amplification,11.2547,False,0,0
+joukowski,240,96.8,centered,1,upper,True,converged,transition,0.00513637,-7.64652e-05,66.5651,-3.4818e-05,amplification,12.3614,False,0,0
+joukowski,240,96.8,centered,1,lower,True,converged,transition,-0.2011,0.00347517,59.3845,-3.4818e-05,amplification,10.2356,False,0,0
+joukowski,240,96.8,centered,2,upper,True,converged,transition,0.00332823,-4.9494e-05,66.5651,-3.41939e-05,amplification,12.3862,False,0,0
+joukowski,240,96.8,centered,2,lower,True,converged,transition,-0.202018,0.00349046,59.3845,-3.41939e-05,amplification,10.1807,False,0,0
+joukowski,240,96.8,shifted,1,upper,True,converged,transition,0.0174017,-0.000272635,66.5651,-1.44217e-05,amplification,12.0696,False,0,0
+joukowski,240,96.8,shifted,1,lower,True,converged,transition,-0.0995584,0.00163395,59.3845,-1.44217e-05,amplification,10.1182,False,0,0
+joukowski,240,96.8,shifted,2,upper,True,converged,transition,0.0136562,-0.000209579,66.5651,-1.36333e-05,amplification,12.0163,False,0,0
+joukowski,240,96.8,shifted,2,lower,True,converged,transition,-0.0958891,0.00159126,59.3845,-1.36333e-05,amplification,10.1649,False,0,0
+joukowski,320,129.067,centered,1,upper,True,converged,transition,0.0311844,-0.00048728,66.5651,-2.1643e-05,amplification,12.0382,False,0,0
+joukowski,320,129.067,centered,1,lower,True,converged,transition,-0.0292145,0.000493013,59.3845,-2.1643e-05,amplification,10.5539,False,0,0
+joukowski,320,129.067,centered,2,upper,True,converged,transition,0.0259288,-0.000395322,66.5651,-2.08679e-05,amplification,12.1455,False,0,0
+joukowski,320,129.067,centered,2,lower,True,converged,transition,-0.0290338,0.000494822,59.3845,-2.08679e-05,amplification,10.6175,False,0,0
+joukowski,320,129.067,shifted,1,upper,True,converged,transition,0.011774,-0.000176364,66.5651,-9.11776e-06,amplification,11.5104,False,0,0
+joukowski,320,129.067,shifted,1,lower,True,converged,transition,-0.130246,0.00222767,59.3845,-9.11776e-06,amplification,10.8165,False,0,0
+joukowski,320,129.067,shifted,2,upper,True,converged,transition,0.0117989,-0.000177082,66.5651,-8.27713e-06,amplification,11.6882,False,0,0
+joukowski,320,129.067,shifted,2,lower,True,converged,transition,-0.132319,0.00227157,59.3845,-8.27713e-06,amplification,10.7005,False,0,0
+joukowski,160,64.5333,shifted-2,1,upper,False,converged,transition,0.0104302,-0.000158806,66.5651,-6.19745e-07,amplification,11.6556,False,0,0
+joukowski,160,64.5333,shifted-2,1,lower,False,converged,transition,-0.489227,0.00814774,59.3845,-6.19745e-07,amplification,9.82187,False,0,0
+joukowski,240,96.8,shifted-2,1,upper,False,converged,transition,0.0426846,-0.00064523,66.5651,-1.59782e-05,amplification,11.9486,False,0,0
+joukowski,240,96.8,shifted-2,1,lower,False,converged,transition,-0.0400467,0.000656451,59.3845,-1.59782e-05,amplification,10.5052,False,0,0
+joukowski,320,129.067,shifted-2,1,upper,False,converged,transition,-0.0152652,0.00022861,66.5651,4.21621e-05,amplification,11.6289,False,0,0
+joukowski,320,129.067,shifted-2,1,lower,False,converged,transition,-0.053886,0.000902007,59.3845,4.21621e-05,amplification,10.2371,False,0,0
+joukowski,480,193.6,centered,1,upper,False,converged,transition,-0.00398062,5.96655e-05,66.5651,-3.60894e-05,amplification,11.7205,False,0,0
+joukowski,480,193.6,centered,1,lower,False,converged,transition,-0.073455,0.00122309,59.3845,-3.60894e-05,amplification,10.4149,False,0,0
+joukowski,480,193.6,shifted,1,upper,False,converged,transition,-0.0137475,0.000205802,66.5651,2.71177e-05,amplification,12.1393,False,0,0
+joukowski,480,193.6,shifted,1,lower,False,converged,transition,-0.024573,0.000408504,59.3845,2.71177e-05,amplification,10.6899,False,0,0
+joukowski,480,193.6,shifted-2,1,upper,False,converged,transition,0.0105706,-0.000158497,66.5651,4.50461e-05,amplification,12.1478,False,0,0
+joukowski,480,193.6,shifted-2,1,lower,False,converged,transition,0.0165846,-0.000285874,59.3845,4.50461e-05,amplification,10.4798,False,0,0
+joukowski,640,258.133,centered,1,upper,False,converged,transition,0.00730393,-0.000109875,66.5651,-5.3069e-06,amplification,12.1677,False,0,0
+joukowski,640,258.133,centered,1,lower,False,converged,transition,-0.0172985,0.000296654,59.3845,-5.3069e-06,amplification,10.2842,False,0,0
+joukowski,640,258.133,shifted,1,upper,False,converged,transition,0.00403749,-6.05014e-05,66.5651,2.44853e-05,amplification,11.7366,False,0,0
+joukowski,640,258.133,shifted,1,lower,False,converged,transition,0.0381411,-0.000652454,59.3845,2.44853e-05,amplification,10.5978,False,0,0
+joukowski,640,258.133,shifted-2,1,upper,False,converged,transition,-0.0178295,0.000267052,66.5651,5.05419e-05,amplification,11.7592,False,0,0
+joukowski,640,258.133,shifted-2,1,lower,False,converged,transition,-0.0349507,0.000582384,59.3845,5.05419e-05,amplification,10.6102,False,0,0
+kt-symmetric,240,96,centered,1,upper,True,converged,transition,-0.0591119,0.000897849,67.1202,1.71434e-05,amplification,7.21592,False,0,0
+kt-symmetric,240,96,centered,1,lower,True,converged,transition,0.0468895,-0.000618904,75.1328,1.71434e-05,amplification,6.34577,False,0,0
+kt-symmetric,240,96,shifted,1,upper,True,converged,transition,-0.0980522,0.00141259,67.1202,-5.37796e-06,amplification,7.08569,False,0,0
+kt-symmetric,240,96,shifted,1,lower,True,converged,transition,-0.141779,0.00182125,75.1328,-5.37796e-06,amplification,5.53806,False,0,0
+kt-symmetric,320,128,centered,1,upper,True,converged,transition,-0.020938,0.000310562,67.1202,2.3615e-05,amplification,7.70236,False,0,0
+kt-symmetric,320,128,centered,1,lower,True,converged,transition,-0.0558476,0.000783239,75.1328,2.3615e-05,amplification,5.28959,False,0,0
+kt-symmetric,320,128,shifted,1,upper,True,converged,transition,-0.0148125,0.000219152,67.1202,3.56256e-07,amplification,7.99793,False,0,0
+kt-symmetric,320,128,shifted,1,lower,True,converged,transition,0.0568256,-0.000757302,75.1328,3.56256e-07,amplification,5.27264,False,0,0
+kt-symmetric,480,192,centered,1,upper,True,converged,transition,-0.0239213,0.000361978,67.1202,2.71083e-05,amplification,7.19081,False,0,0
+kt-symmetric,480,192,centered,1,lower,True,converged,transition,-0.00436567,5.83898e-05,75.1328,2.71083e-05,amplification,5.74079,False,0,0
+kt-symmetric,480,192,shifted,1,upper,True,converged,transition,-0.00623941,9.26484e-05,67.1202,1.60687e-05,amplification,7.76614,False,0,0
+kt-symmetric,480,192,shifted,1,lower,True,converged,transition,0.0455229,-0.000598177,75.1328,1.60687e-05,amplification,5.32941,False,0,0
+kt-symmetric,240,96,shifted-2,1,upper,False,converged,transition,-0.114395,0.00167992,67.1202,7.08916e-05,amplification,7.9185,False,0,0
+kt-symmetric,240,96,shifted-2,1,lower,False,converged,transition,-0.0872766,0.001229,75.1328,7.08916e-05,amplification,4.98716,False,0,0
+kt-symmetric,320,128,shifted-2,1,upper,False,converged,transition,-0.0582087,0.000863896,67.1202,7.48704e-05,amplification,7.0606,False,0,0
+kt-symmetric,320,128,shifted-2,1,lower,False,converged,transition,0.0134666,-0.000174176,75.1328,7.48704e-05,amplification,6.11238,False,0,0
+kt-symmetric,480,192,shifted-2,1,upper,False,converged,transition,-0.00130245,1.93986e-05,67.1202,7.29961e-05,amplification,7.65874,False,0,0
+kt-symmetric,480,192,shifted-2,1,lower,False,converged,transition,-0.0150574,0.00019215,75.1328,7.29961e-05,amplification,5.59479,False,0,0
+kt-symmetric,640,256,centered,1,upper,False,converged,transition,-0.00502101,7.37606e-05,67.1202,2.33174e-05,amplification,7.23804,False,0,0
+kt-symmetric,640,256,centered,1,lower,False,converged,transition,0.000614571,-8.11966e-06,75.1328,2.33174e-05,amplification,5.89792,False,0,0
+kt-symmetric,640,256,shifted,1,upper,False,converged,transition,-0.0154084,0.00022773,67.1202,2.13811e-05,amplification,7.46444,False,0,0
+kt-symmetric,640,256,shifted,1,lower,False,converged,transition,0.0400939,-0.000522631,75.1328,2.13811e-05,amplification,5.64692,False,0,0
+kt-symmetric,640,256,shifted-2,1,upper,False,converged,transition,-0.00360349,5.39597e-05,67.1202,7.6767e-05,amplification,7.98607,False,0,0
+kt-symmetric,640,256,shifted-2,1,lower,False,converged,transition,-0.0216309,0.000295771,75.1328,7.6767e-05,amplification,5.41223,False,0,0
+kt-cambered,240,96,centered,1,upper,True,converged,transition,-0.0432805,0.000559409,80.0125,-7.28896e-05,amplification,5.3037,False,0,0
+kt-cambered,240,96,centered,1,lower,True,converged,transition,-0.210355,0.00316434,63.8871,-7.28896e-05,amplification,7.93839,False,0,0
+kt-cambered,240,96,shifted,1,upper,True,converged,transition,0.00656942,-8.21313e-05,80.0125,-0.000121673,amplification,5.45588,False,0,0
+kt-cambered,240,96,shifted,1,lower,True,converged,transition,-0.138226,0.00222144,63.8871,-0.000121673,amplification,7.26736,False,0,0
+kt-cambered,320,128,centered,1,upper,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,0.0234246,-0.000291164,80.0125,-4.28191e-05,amplification,5.19407,False,0,0
+kt-cambered,320,128,centered,1,lower,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,-0.142406,0.00215203,63.8871,-4.28191e-05,amplification,7.67265,False,0,0
+kt-cambered,320,128,shifted,1,upper,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,-0.0822677,0.00105095,80.0125,-8.11381e-05,amplification,5.11733,False,0,0
+kt-cambered,320,128,shifted,1,lower,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,-0.092421,0.0014912,63.8871,-8.11381e-05,amplification,8.01514,False,0,0
+kt-cambered,480,192,centered,1,upper,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,-0.0501518,0.000641214,80.0125,-1.49611e-05,amplification,5.47806,False,0,0
+kt-cambered,480,192,centered,1,lower,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,-0.0558363,0.000865913,63.8871,-1.49611e-05,amplification,7.3479,False,0,0
+kt-cambered,480,192,shifted,1,upper,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,0.0018199,-2.27778e-05,80.0125,-2.00398e-05,amplification,6.07685,False,0,0
+kt-cambered,480,192,shifted,1,lower,True,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,-0.0628085,0.000991206,63.8871,-2.00398e-05,amplification,7.41967,False,0,0
+kt-cambered,240,96,shifted-2,1,upper,False,converged,transition,-0.0429333,0.000511409,80.0125,-6.73204e-05,amplification,6.06219,False,0,0
+kt-cambered,240,96,shifted-2,1,lower,False,converged,transition,0.012361,-0.000193663,63.8871,-6.73204e-05,amplification,7.27207,False,0,0
+kt-cambered,320,128,shifted-2,1,upper,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,-0.00819838,0.00010187,80.0125,-2.13396e-05,amplification,5.70099,False,0,0
+kt-cambered,320,128,shifted-2,1,lower,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,0.0265372,-0.000416268,63.8871,-2.13396e-05,amplification,7.32394,False,0,0
+kt-cambered,480,192,shifted-2,1,upper,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,0.0148617,-0.000184047,80.0125,3.07396e-05,amplification,5.21635,False,0,0
+kt-cambered,480,192,shifted-2,1,lower,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,0.0251914,-0.000397979,63.8871,3.07396e-05,amplification,7.78185,False,0,0
+kt-cambered,640,256,centered,1,upper,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,0.00925321,-0.000115209,80.0125,5.94495e-06,amplification,5.36161,False,0,0
+kt-cambered,640,256,centered,1,lower,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,-0.0102085,0.000158385,63.8871,5.94495e-06,amplification,7.58177,False,0,0
+kt-cambered,640,256,shifted,1,upper,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,0.0216737,-0.000269814,80.0125,8.67156e-06,amplification,5.22732,False,0,0
+kt-cambered,640,256,shifted,1,lower,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,-0.0555419,0.000856999,63.8871,8.67156e-06,amplification,7.67556,False,0,0
+kt-cambered,640,256,shifted-2,1,upper,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,-0.0217783,0.000280394,80.0125,5.27873e-05,amplification,5.92198,False,0,0
+kt-cambered,640,256,shifted-2,1,lower,False,"failed: upper side, 1.04 chords from stagnation: Head entrainment shape outside attached model",thwaites rerun,0.0216891,-0.00034956,63.8871,5.27873e-05,amplification,7.56153,False,0,0

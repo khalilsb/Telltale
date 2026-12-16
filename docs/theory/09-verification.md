@@ -102,7 +102,14 @@ All three are at 1° and $Re=4\times10^6$, with $N_{\text{crit}}=9$.
   the exact onset $s_N$ even when the run's onset comes earlier. The replay reproduces the
   run's own onset to $10^{-12}$.
 - **Arc length:** $s$ runs from each run's own stagnation point. The stagnation point moves by
-  $1.2\times10^{-4}c$ or less.
+  $1.3\times10^{-4}c$ or less.
+- **Runs that stop:** on the cambered section at 320² and finer, every run stops in the turbulent
+  march, with `Head entrainment shape outside attached model` on the upper side near the 16°
+  trailing edge, where the exact edge speed falls to zero. That happens after both onsets, and
+  `transition.json` is already written. The study then takes the edge speeds from a
+  `one_way_thwaites` run of the same case. In a one-way run the edge speeds do not depend on the
+  layer method, and the replay matches the stopped run's onsets to $10^{-12}$ and its $N$ at
+  laminar separation to $10^{-9}$. The table marks these runs `thwaites rerun`.
 
 **Sampling floor.** On the exact edge speed at the solver's own stations, at strides 1 and 2,
 $|N-N_{\text{crit}}|$ at $s_N$ is below $10^{-3}$. The panel layout and the station stride are
@@ -117,6 +124,8 @@ Falkner–Skan table.
 
 The limits were committed with the script, before the first study run:
 
+- On the reference, $N$ at laminar separation exceeds $N_{\text{crit}}$ by at least 1 on every
+  side. A run or side with a margin below 0.3 is marginal and kept out of pass/fail.
 - $|N-N_{\text{crit}}|$ at $s_N$ below 0.1 on the fine grid, at both placements, on each side.
   The fine grid is 320² for Joukowski and 480² for Kármán–Trefftz.
 - On the fine grid, the spread in $N$ between the two placements no larger than the change from
@@ -133,8 +142,10 @@ At the exact onset, $dN/d(s/c)$ is 59 to 80, so an error of 0.1 in $N$ moves the
 | Joukowski, lower, 320² shifted, stride 2: $N-N_{\text{crit}}$ | −0.132 | 0.1 |
 | Kármán–Trefftz cambered, upper, 480²: spread between placements | 0.052 | 0.01 (grid change 0.007) |
 
-The other 21 of the 24 limits are met. The script lists the three unmet ones and fails if that list
-changes.
+The other 27 of the 30 limits are met: the six margins and 21 of the 24 limits on the runs. The
+script keeps the three unmet ones with their values. It fails if another limit is not met, if
+one of the three becomes met, or if one of their values moves by more than 0.01. The
+[verification report](../verification.md) marks them "not met, known".
 
 ![N error along the surface](../figures/transition-prediction.png)
 
@@ -160,7 +171,7 @@ placements at each grid.
 | Section | Side | ~130 cells per chord | ~190 | ~255 |
 |---|---|---:|---:|---:|
 | Joukowski | upper | 0.031 | 0.014 | 0.018 |
-| Joukowski | lower | 0.130 | 0.074 | 0.038 |
+| Joukowski | lower | 0.130 | 0.073 | 0.038 |
 | Kármán–Trefftz, symmetric | upper | 0.058 | 0.024 | 0.015 |
 | Kármán–Trefftz, symmetric | lower | 0.057 | 0.046 | 0.040 |
 | Kármán–Trefftz, cambered | upper | 0.082 | 0.050 | 0.022 |
@@ -172,7 +183,8 @@ placements, not a bound.
 
 ### How wall-speed error reaches the onset
 
-The figure above shows the mechanism. $N$ is exactly zero until $Re_\theta$ passes the
+The $N$-error figure under [Limits and results](#limits-and-results) shows the mechanism. $N$ is
+exactly zero until $Re_\theta$ passes the
 critical $Re_{\theta0}(H)$. Most of the error then appears as a step where amplification
 starts, and $N$ carries it to the onset.
 
@@ -185,9 +197,10 @@ Take the Joukowski lower side at 240², centred:
    That is 0.09 in $\log_{10}$, more than half the 0.16 width of the ramp that switches the
    rate on.
 4. Amplification starts at $s/c=0.130$ instead of 0.120.
-5. $N$ trails by 0.17 from there to the onset.
+5. $N$ trails by about 0.17 from there. Later noise takes the error to 0.20 at the onset.
 
-Noise later in the run moves $N$ much less, because the rate there is no longer switching on.
+Noise later in the run moves $N$ by a few hundredths, because the rate there is no longer
+switching on.
 
 So the onset is most sensitive to the edge speed where $Re_\theta$ crosses $Re_{\theta0}$, well
 upstream of the onset itself. For a comparison with experiments, $N_{\text{crit}}$ is uncertain
@@ -207,6 +220,8 @@ reproduces the model, not whether the model is right.
 - Predicted transition needs about 190 cells per chord to keep $N$ within 0.1 of the exact
   edge speed's. Three limits of its study are not met at the planned fine grids
   ([above](#limits-and-results)).
+- On the cambered Kármán–Trefftz section at 320² and finer, free-transition runs stop in Head's
+  turbulent march near the 16° trailing edge.
 
 ## Running the checks
 

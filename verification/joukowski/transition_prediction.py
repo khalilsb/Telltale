@@ -2,8 +2,8 @@
 
 The envelope method runs on the edge speed the solver puts at each boundary-layer
 station. This study measures how far the cut-cell wall-speed error moves N and the
-onset, on two grids and two grid placements, for three sections whose flow is
-known exactly:
+onset, on three grids and two grid placements (more with --extended), for three
+sections whose flow is known exactly:
 
 - the Joukowski airfoil of `free-transition.json` (1 degree, Re = 4 million);
 - the symmetric and the cambered Kármán–Trefftz sections of
@@ -77,13 +77,16 @@ STUDY = {
 }
 QUICK = {"joukowski": dict(grids=(240,), strides=(1,)), "kt-symmetric": dict(grids=(240,), strides=(1,))}
 
-# The frozen run did not meet these limits. They stay as frozen; the script
-# fails only if the set of unmet limits changes.
+# The frozen run did not meet these limits, with these values. They stay as frozen.
+# The script fails if another limit is not met, if one of these becomes met, or if
+# one of these values moves by more than KNOWN_DRIFT.
 KNOWN_UNMET = {
-    "Joukowski, lower, stride 1, 320² shifted: |N - N_crit| at the reference onset",
-    "Joukowski, lower, stride 2, 320² shifted: |N - N_crit| at the reference onset",
-    "Kármán–Trefftz, cambered, upper, stride 1, 480²: N spread between placements, limit max(grid change, 0.01)",
+    "Joukowski, lower, stride 1, 320² shifted: |N - N_crit| at the reference onset": -0.130246,
+    "Joukowski, lower, stride 2, 320² shifted: |N - N_crit| at the reference onset": -0.132319,
+    "Kármán–Trefftz, cambered, upper, stride 1, 480²: N spread between placements, limit max(grid change, 0.01)":
+        0.0519717,
 }
+KNOWN_DRIFT = 0.01
 # Added after the frozen run, with --extended, recorded without limits: a third
 # placement on every grid and finer grids, at stride 1, to see how the error falls
 # with resolution. They take about 8 minutes more, so only the figures run them.
@@ -254,11 +257,16 @@ def reference(verify, flow):
     return out
 
 
-def replay(verify, flow, s, u, ref):
-    """Run the envelope on one branch's stations and edge speeds."""
+def replay(verify, flow, s, u, ref, ends_at_separation=False):
+    """Run the envelope on one branch's stations and edge speeds.
+
+    A branch from a one_way_thwaites run ends at the separation point Thwaites found;
+    whether the replay detects it again there is rounding, so it counts as separated.
+    """
     nu = nu_of(flow)
     payload = dict(stations=list(map(float, s)), speed=list(map(float, u)), kinematic_viscosity=nu)
     r = envelope(verify, payload)
+    r["separated"] = r["separated"] or ends_at_separation
     end = r["states"][-1]["s"]
     probes = ref["probes"][ref["probes"] <= end]
     at = envelope(verify, dict(payload, at=[ref["s_n"]]+probes.tolist()))["at"] if ref["s_n"] <= end else None
@@ -281,7 +289,9 @@ def solve(solve_exe, folder, name, case):
     proc = subprocess.run([str(solve_exe), "--case", str(path), "--out", str(out)], capture_output=True, text=True)
     result = json.loads((out/"result.json").read_text(encoding="utf-8"))
     status = "converged" if proc.returncode == 0 else f"failed: {result.get('failure', {}).get('message')}"
+    edges = "transition"
     if not (out/"boundary_layer.csv").exists():
+        edges = "thwaites rerun"
         # The edge speeds do not depend on the layer method in a one-way run; Thwaites
         # writes them up to laminar separation, which lies past the reference onset.
         layer = dict(method="one_way_thwaites", station_stride=case["boundary_layer"]["station_stride"])
@@ -299,7 +309,9 @@ def solve(solve_exe, folder, name, case):
     for side in SIDES:
         branch = [r for r in rows if r["branch"] == side]
         branches[side] = (np.array([float(r["s"]) for r in branch]), np.array([float(r["edge_speed"]) for r in branch]))
-    return dict(status=status, branches=branches, stagnation=meta["stagnation_contour_arc"], plan=plan)
+    if edges != "transition":
+        assert all(meta[side]["termination"] == "separation_criterion" for side in SIDES), meta
+    return dict(status=status, edges=edges, branches=branches, stagnation=meta["stagnation_contour_arc"], plan=plan)
 
 
 def campaign(solve_exe, verify, folder, quick, extended=False):
@@ -332,13 +344,19 @@ def campaign(solve_exe, verify, folder, quick, extended=False):
             if key2 != key:
                 continue
             for side in SIDES:
-                r = replay(verify, flow, *run["branches"][side], ref[side])
-                if run["plan"] and run["plan"][side]["predicted_transition_s_over_c"] is not None:
+                r = replay(verify, flow, *run["branches"][side], ref[side], run["edges"] != "transition")
+                # A run that stops writes transition.json first; it must hold both onsets.
+                assert run["plan"] is not None or run["status"] == "converged", (key, n, p, k, run["status"])
+                plan = run["plan"][side] if run["plan"] else None
+                if plan and plan["predicted_transition_s_over_c"] is not None:
                     # The replay is the solver's own envelope on the same input.
-                    assert abs(r["s_critical"]/c-run["plan"][side]["predicted_transition_s_over_c"]) < 1e-12
+                    assert abs(r["s_critical"]/c-plan["predicted_transition_s_over_c"]) < 1e-12
+                if plan and run["edges"] != "transition" and plan["amplification_at_laminar_separation"] is not None:
+                    assert abs(r["margin"]+N_CRITICAL-plan["amplification_at_laminar_separation"]) < 1e-9
                 marginal = ref[side]["margin"] < MARGINAL or r["margin"] < MARGINAL
                 frozen = n in study[key]["grids"] and p in PLACEMENTS
                 records.append(dict(section=key, grid=n, placement=p, stride=k, side=side, status=run["status"],
+                                    edges=run["edges"],
                                     frozen=frozen, cells_per_chord=n*c/10.,
                                     n_error=None if r["n_at_reference"] is None else r["n_at_reference"]-N_CRITICAL,
                                     onset_shift=None if r["s_critical"] is None else (r["s_critical"]-ref[side]["s_n"])/c,
@@ -351,14 +369,15 @@ def campaign(solve_exe, verify, folder, quick, extended=False):
 
 
 def judge(study, records):
-    """Record every check; return the failed limits instead of stopping at the first."""
-    failures = []
+    """Record every check, and return the outcome of each frozen limit on the runs."""
+    outcomes = []
 
-    def limited(name, value, **limits):
+    def limited(name, value, below):
         try:
-            check(name, value, **limits)
-        except AssertionError as error:
-            failures.append((name, str(error)))
+            check(name, value, below=below, known_unmet=name in KNOWN_UNMET)
+        except AssertionError:
+            pass      # reported with the others at the end
+        outcomes.append(dict(name=name, value=value, met=abs(value) < below, below=below))
 
     def find(**keys):
         found = [r for r in records if all(r[k] == v for k, v in keys.items())]
@@ -383,15 +402,19 @@ def judge(study, records):
                 fine = {p: find(section=key, grid=spec["fine"], placement=p, stride=k, side=side) for p in PLACEMENTS}
                 coarse = {p: find(section=key, grid=spec["coarse"], placement=p, stride=k, side=side)
                           for p in PLACEMENTS}
-                if any(r["marginal"] for r in (*fine.values(), *coarse.values())):
-                    continue
                 tag = f"{spec['label']}, {side}, stride {k}"
+                if any(r["marginal"] for r in (*fine.values(), *coarse.values())):
+                    # Kept out of pass/fail, as frozen. The reference margins are 5 or more,
+                    # so a marginal run here is itself a change to report.
+                    outcomes.append(dict(name=f"{tag}: limits skipped, a run is marginal", value=math.nan, met=False,
+                                         below=None))
+                    continue
                 for p in PLACEMENTS:
                     limited(f"{tag}, {spec['fine']}² {p}: |N - N_crit| at the reference onset",
-                          fine[p]["n_error"], below=LIMIT_N)
+                            fine[p]["n_error"], below=LIMIT_N)
                 change = max(abs(fine[p]["n_error"]-coarse[p]["n_error"]) for p in PLACEMENTS)
                 limited(f"{tag}, {spec['fine']}²: N spread between placements, limit max(grid change, {SPREAD_FLOOR})",
-                      abs(fine["centered"]["n_error"]-fine["shifted"]["n_error"]), below=max(change, SPREAD_FLOOR))
+                        abs(fine["centered"]["n_error"]-fine["shifted"]["n_error"]), below=max(change, SPREAD_FLOOR))
         # The error depends on placement more than on resolution, so the order is fitted
         # to the largest error over the placements run at each grid, with no limit.
         for side in SIDES:
@@ -406,11 +429,21 @@ def judge(study, records):
             if len(grids) > 2:
                 order(f"{spec['label']}, {side}: largest |N - N_crit| at the reference onset over placements",
                       grids, worst)
-    return failures
+    return outcomes
+
+
+def unexpected(outcomes, expected):
+    """Describe how the unmet limits differ from the expected ones, or return None."""
+    unmet = {o["name"]: o["value"] for o in outcomes if not o["met"]}
+    moved = [name for name in set(unmet) & set(expected) if not abs(unmet[name]-expected[name]) <= KNOWN_DRIFT]
+    if set(unmet) == set(expected) and not moved:
+        return None
+    return (f"Unmet limits changed. New: {sorted(set(unmet)-set(expected))}. "
+            f"Now met: {sorted(set(expected)-set(unmet))}. Moved: {sorted(moved)}")
 
 
 def write_csv(records, path):
-    keys = ("section", "grid", "cells_per_chord", "placement", "stride", "side", "frozen", "status", "n_error", "onset_shift", "slope",
+    keys = ("section", "grid", "cells_per_chord", "placement", "stride", "side", "frozen", "status", "edges", "n_error", "onset_shift", "slope",
             "stagnation_shift", "first", "margin", "marginal", "lambda_above", "outside_table")
     with open(path, "w", encoding="utf-8", newline="\n") as stream:
         writer = csv.writer(stream, lineterminator="\n")
@@ -483,7 +516,7 @@ if __name__ == "__main__":
     parser.add_argument("--csv", type=Path)
     args = parser.parse_args()
     with TemporaryDirectory() as folder:
-        study, refs, records, failures = campaign(args.solve.resolve(), args.verify.resolve(), Path(folder),
+        study, refs, records, outcomes = campaign(args.solve.resolve(), args.verify.resolve(), Path(folder),
                                                   args.quick, args.extended)
     if args.csv:
         write_csv(records, args.csv)
@@ -491,9 +524,9 @@ if __name__ == "__main__":
         plot(study, refs, records, args.plot)
     if args.plot_resolution:
         plot_resolution(study, records, args.plot_resolution)
-    unmet = {name for name, _ in failures}
-    expected = set() if args.quick else KNOWN_UNMET
-    for _, message in failures:
-        print("Frozen limit not met:", message)
-    if unmet != expected:
-        raise SystemExit(f"Unmet limits changed. New: {sorted(unmet-expected)}. Now met: {sorted(expected-unmet)}")
+    for o in outcomes:
+        if not o["met"]:
+            print(f"Frozen limit not met: {o['name']}: {o['value']:.6g}")
+    change = unexpected(outcomes, {} if args.quick else KNOWN_UNMET)
+    if change:
+        raise SystemExit(change)

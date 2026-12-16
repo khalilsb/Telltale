@@ -64,9 +64,6 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/envelope.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME joukowski-free-transition COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/free_transition.py" $<TARGET_FILE:aero-solve>)
-    add_test(NAME transition-prediction-quick COMMAND "${Python3_EXECUTABLE}"
-      "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/transition_prediction.py"
-      $<TARGET_FILE:aero-solve> $<TARGET_FILE:aero-verify> --quick)
     add_test(NAME transition-prediction COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/transition_prediction.py"
       $<TARGET_FILE:aero-solve> $<TARGET_FILE:aero-verify>)

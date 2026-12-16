@@ -16,7 +16,10 @@ a minor version may change case files or results.
 - A grid and placement study of predicted transition on exact Joukowski and Kármán–Trefftz
   wall speeds ([chapter 9](docs/theory/09-verification.md#predicted-transition-on-cut-cell-wall-speeds)).
   Three of its frozen limits are not met at the planned fine grids. About 190 cells per chord
-  keep $N$ within 0.1 at every placement tried.
+  keep $N$ within 0.1 at every placement tried. On the cambered section the runs at 320² and
+  finer stop in the turbulent march near the trailing edge, after both onsets.
+- The verification report marks limits that a study froze and did not meet as "not met,
+  known", instead of a failure. `checks.check` takes `known_unmet`.
 - `aero airfoil`, which writes a case from a NACA four-digit number or a coordinate file. It
   closes an open trailing edge on request.
 - Geometry `airfoil_points`: an airfoil given as a closed list of wall points, with camber and
