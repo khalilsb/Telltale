@@ -116,7 +116,12 @@ TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
                                TurbulentModel model,TripOptions options) {
     const double trip=laminar.back().s;
     std::vector<AttachedState> result;
-    for (const auto& p:laminar) {
+    std::optional<double> held_from;
+    for (auto p:laminar) {
+        if (!p.displacement && options.hold_shape_above_fit && p.lambda>thwaites_fit_end_lambda) {
+            p.displacement=thwaites_fit_end_shape*p.momentum;
+            if (!held_from) held_from=p.s;
+        }
         if (!p.displacement) throw LayerFailure("Thwaites displacement fit out of range",{},p.s);
         const double h = p.momentum>0 ? *p.displacement/p.momentum : 2.61;
         result.push_back({p.s,p.speed,p.momentum,*p.displacement,h,thwaites_cf(p,nu),false,0.});
@@ -188,7 +193,7 @@ TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
         }
         last = *it;
     }
-    return {std::move(result),blend_cut};
+    return {std::move(result),blend_cut,held_from};
 }
 }
 

@@ -54,6 +54,21 @@ $$
 
 The march stops at $\lambda=-0.09$, taken as laminar separation.
 
+The fit for $H$ ends at $\lambda=0.1$. Stronger acceleration can occur near a trailing edge, or
+with rough edge speeds. What happens there depends on the method:
+
+| Method | Beyond $\lambda=0.1$ |
+|---|---|
+| `one_way_thwaites` | $\delta^{\ast}$ is left empty |
+| `one_way_fixed_trip` | Stops with "Thwaites displacement fit out of range" |
+| `one_way_transition` and the strips of a wing | $H$ is held at its last value, 2.287, and the place is reported |
+
+Sink flow, $U_e=U_0/(1-s)$, shows what holding costs. Its $\lambda$ tends to $0.45/4=0.1125$, and
+the exact layer is known: $\delta^{\ast}=3\sqrt2\,(1-\sqrt{2/3})\sqrt{\nu/U_e'}$ and $H=2.070$. The
+held $H$ is 10.5% high, and Thwaites' $\theta$ is 10.8% low. The two nearly cancel, and
+$\delta^{\ast}$ is 1.5% low. The cancellation belongs to this flow. At larger $\lambda$ the true
+$H$ falls further, and the error grows.
+
 Compared with exact Falkner–Skan profiles, Thwaites' momentum thickness is 1% high on a
 flat plate and 6% low at a stagnation point. That is model error, and refining the
 stations does not reduce it.

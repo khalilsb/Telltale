@@ -82,6 +82,13 @@ a minor version may change case files or results.
   ([chapter 3](docs/theory/03-lift.md#refined-region)). It needs a build with AMReX
   (`-DTELLTALE_AMREX=ON`) and does not work with coupled runs yet.
 
+### Fixed
+
+- `one_way_transition` no longer stops with "Thwaites displacement fit out of range" on a side
+  that stays laminar into a strongly accelerating trailing edge. The shape factor is held at the
+  end of the fit, and the case is flagged `laminar_shape_held_above_fit`
+  ([chapter 6](docs/theory/06-boundary-layers.md#laminar-thwaites-method)).
+
 ### Changed
 
 - The C++ header `aero/joukowski.hpp` is now `aero/airfoil.hpp`, with `Airfoil` and

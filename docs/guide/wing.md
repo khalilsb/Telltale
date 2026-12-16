@@ -149,8 +149,9 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
 - On a wing tapered to a point, the last strips may fail for want of a Reynolds number
   (`low_reynolds`). `marched` then still covers nearly all of the area.
 - `flags` marks strips where a two-dimensional section is a doubtful model: `tip`, `root`,
-  `kink`, `sweep`, `spanwise_flow` and `low_reynolds`. `doubtful_area_fraction` is the share of the area with any
-  of them. `laminar_separation` and `laminar_to_drag_station` say something about transition on
+  `kink`, `sweep`, `spanwise_flow` and `low_reynolds`. `doubtful_area_fraction` is the share of
+  the area with any of them. `laminar_separation`, `laminar_shape_held` and
+  `laminar_to_drag_station` say something about transition on
   that strip. [Chapter 12](../theory/12-wing-strips.md#when-a-strip-cannot-be-trusted) gives
   the limits.
 - Lengths in `end` are in strip chords, and speeds in free streams. The strip's `profile_drag` is

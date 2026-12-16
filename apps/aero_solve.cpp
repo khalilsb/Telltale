@@ -198,6 +198,7 @@ void write_transition(const fs::path& out,const aero::AirfoilTransition& bl,cons
                      {"mass_defect",density*te.speed*te.displacement},
                      {"momentum_defect",density*te.speed*te.speed*te.momentum}});
         if (branch.onset.blend_cut) side["blend_cut_s_over_c"]=*branch.onset.blend_cut/length;
+        if (branch.onset.shape_held_from) side["shape_held_from_s_over_c"]=*branch.onset.shape_held_from/length;
         if (te.shear_coefficient) {
             side["shear_coefficient"]=*te.shear_coefficient;
             side["energy_shape"]=*te.energy_shape;
@@ -482,6 +483,8 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
                         result["validity_flags"].push_back("transition_incomplete_at_trailing_edge");
                     if (any([](const aero::SideOnset& o){return o.blend_cut.has_value();}))
                         result["validity_flags"].push_back("transition_blend_cut_at_laminar_separation");
+                    if (any([](const aero::SideOnset& o){return o.shape_held_from.has_value();}))
+                        result["validity_flags"].push_back("laminar_shape_held_above_fit");
                     upper_end=layer.upper.rows.back();
                     lower_end=layer.lower.rows.back();
                 }

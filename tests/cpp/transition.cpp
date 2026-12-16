@@ -34,6 +34,7 @@ std::vector<EdgeSample> edge(int n,double end,double (*u)(double)) {
 }
 double plate(double) { return 1; }
 double howarth(double s) { return 1-s; }
+double sink(double s) { return 1/(1-s); }
 // Howarth's deceleration up to s = 0.13, past its separation, then constant speed.
 double eased(double s) { return 1-std::min(s,0.13); }
 }
@@ -119,6 +120,28 @@ int main() try {
         check(p.rows[50].momentum==lam.states[50].momentum,"laminar rows equal the Thwaites march");
         if (model==TurbulentModel::energy_shear_lag) check(p.rows.back().shear_coefficient.has_value(),"shear at the end");
     }
+
+    // Sink flow accelerates so strongly that lambda tends to 0.45/4 = 0.1125, past the
+    // displacement fit. The shape is held there, and reported, instead of failing (#35).
+    const auto sink_edge=edge(2000,0.95,sink);
+    for (auto model:{TurbulentModel::head,TurbulentModel::energy_shear_lag}) {
+        const auto p=march_transition(sink_edge,1e-6,std::nullopt,standard,AtLaminarSeparation::fail,0,model);
+        check(p.onset.cause==TransitionCause::trailing_edge && p.onset.shape_held_from.has_value(),"sink flow runs and reports");
+        const auto lam=march_thwaites(sink_edge,1e-6);
+        check(std::abs(lam.states.back().lambda-0.1125)<2e-3,"sink flow: lambda at the end");
+        for (std::size_t k=0;k+1<p.rows.size();++k) {
+            const bool held=lam.states[k].lambda>0.1;
+            check(held==(p.onset.shape_held_from && p.rows[k].s>=*p.onset.shape_held_from),"held from the first state past the fit");
+            check(held ? std::abs(p.rows[k].shape-2.2874)<1e-12 : p.rows[k].displacement==*lam.states[k].displacement,"shape in and past the fit");
+        }
+        // Pohlhausen's exact layer: delta* = 3 sqrt(2) (1 - sqrt(2/3)) sqrt(nu/U'), U' = U^2.
+        const auto& row=p.rows[p.rows.size()-2];
+        const double exact=3*std::sqrt(2.)*(1-std::sqrt(2/3.))*std::sqrt(1e-6)/row.speed;
+        check(std::abs(row.displacement/exact-1)<0.02,"sink flow: displacement thickness against the exact layer");
+    }
+    check(!march_transition(short_edge,nu,std::nullopt,standard,AtLaminarSeparation::fail).onset.shape_held_from,"nothing held on a plate");
+    try { march_fixed_trip(sink_edge,1e-6,0.9); check(false,"the fixed trip still requires the fit"); }
+    catch (const LayerFailure&) {}
 
     // Howarth's decelerating flow separates before N_crit at this viscosity.
     const auto how=edge(300,0.3,howarth);

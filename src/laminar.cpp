@@ -13,7 +13,7 @@ LaminarState state(double s,double u,double theta2_over_nu,double gradient,doubl
     const double lambda=theta2_over_nu*gradient;
     if(!std::isfinite(theta) || !std::isfinite(lambda)) throw std::domain_error("nonfinite BL state");
     std::optional<double> displacement;
-    if(lambda>=-0.1 && lambda<=0.1) {
+    if(lambda>=-0.1 && lambda<=thwaites_fit_end_lambda) {
         const double H=lambda<0 ? 2.088+0.0731/(lambda+0.14) : 2.61-3.75*lambda+5.24*lambda*lambda;
         displacement=H*theta;
     }

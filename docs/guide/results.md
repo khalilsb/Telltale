@@ -88,10 +88,12 @@ with the trailing-edge state.
 
 `boundary_layer.json` also has `intermittency_at_trailing_edge`, below 1 when the blend has not
 finished, and `blend_cut_s_over_c` when the blend was ended at laminar separation.
+`shape_held_from_s_over_c` appears when the laminar layer accelerated beyond the displacement
+fit ($\lambda>0.1$), and says where its shape factor was first held.
 
 With `one_way_transition`, `result.json` may carry these flags: `transition_at_laminar_separation`,
-`transition_forced_at_trailing_edge`, `transition_incomplete_at_trailing_edge` and
-`transition_blend_cut_at_laminar_separation`.
+`transition_forced_at_trailing_edge`, `transition_incomplete_at_trailing_edge`,
+`transition_blend_cut_at_laminar_separation` and `laminar_shape_held_above_fit`.
 
 ## diagnostics.json
 

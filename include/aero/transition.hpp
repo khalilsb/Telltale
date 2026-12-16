@@ -61,6 +61,7 @@ struct SideOnset {
     std::optional<double> n_at_separation;
     double intermittency_at_end{};
     std::optional<double> blend_cut;   // where the blend was ended at laminar separation
+    std::optional<double> shape_held_from; // first laminar station past the displacement fit, lambda > 0.1
 };
 struct PredictedBranch {
     std::vector<AttachedState> rows;

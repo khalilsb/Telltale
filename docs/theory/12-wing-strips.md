@@ -131,6 +131,7 @@ doubt. The limits are judgements, not derived values.
 | `root`, `kink` | Within half a local chord of a place where the quarter-chord line turns by more than 5°, at $y=0$ or at another section of the wing | The isobars do not follow the sections there |
 | `low_reynolds` | Reynolds number on the strip's chord below $10^5$ | The turbulent closures have not been compared with any data that low here |
 | `laminar_separation` | The layer separated before it was amplified enough, on either side | Transition is placed at separation, without a bubble |
+| `laminar_shape_held` | The laminar layer accelerated beyond the displacement fit | Its shape factor is [held](06-boundary-layers.md#laminar-thwaites-method) from there |
 | `laminar_to_drag_station` | No transition before $x/c=0.98$ on either side | The wake formula then starts from a layer that has only just been switched to turbulent |
 
 The first six mark the geometry, the load and the scale (`tip`, `root`, `kink`, `sweep`,
