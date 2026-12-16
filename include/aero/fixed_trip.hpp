@@ -54,6 +54,7 @@ TripArcs trip_arcs_at_x(std::span<const AirfoilStation> stations,int stride,doub
 double arc_to_x_over_c(std::span<const AirfoilStation> stations,int stride,bool upper,double s);
 // The branches the fixed-trip and transition marches use: airfoil_edges with
 // one more sample at the trailing edge, on the straight line through the last
-// two samples of each branch.
+// two samples of each branch. Where that line is not positive at the edge, the
+// sample keeps the last speed.
 AirfoilEdges airfoil_trip_edges(std::span<const AirfoilStation> stations,int stride);
 }

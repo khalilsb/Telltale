@@ -161,3 +161,29 @@ def test_start_from_a_saved_run_keeps_the_flow_through_the_wall(tmp_path):
     (tmp_path/"history.json").write_text(json.dumps(dict(history, status="iteration_limit")))
     with pytest.raises(ValueError, match="did not converge"):
         saved_speeds(tmp_path, lengths, 4, .5)
+
+
+def test_smaller_steps_follow_the_switch_of_fits(monkeypatch, tmp_path):
+    """The four updates after the starting fit gives way use a quarter, the others a half."""
+    import attached_feedback as feedback
+
+    weights = []
+
+    def solve(exe, out, case, vertices, name, applied, replay=None):
+        folder = out/name
+        folder.mkdir()
+        side = dict(end_s=1., trip_s_over_c=.1)
+        (folder/"boundary_layer.json").write_text(json.dumps(dict(upper=side, lower=side, stagnation_contour_arc=1.)))
+        return dict(wall=0., lift=.1, drag_wake_momentum=.01, outer_residual=0.), None
+    monkeypatch.setattr(feedback, "run", solve)
+    # A residual that never settles, so every step mixes.
+    monkeypatch.setattr(feedback, "wall_targets", lambda verify, case, folder, lengths, width: (0*lengths+1, 0*lengths+1))
+    monkeypatch.setattr(feedback, "mix", lambda applied, defect, weight, memory, depth: weights.append(weight) or applied)
+    report = feedback.chain(None, None, tmp_path, 20, "centered", 0., 10, wall_fit="focal_nose",
+                            start_fit="tapered_shared_nose", start_steps=3)
+    assert report["status"] == "iteration_limit" and report["switch_weight"] == .25
+    assert weights == [.5]*3+[.25]*4+[.5]*4      # one solve more than updates, each followed by a mix
+    weights.clear()
+    (tmp_path/"plain").mkdir()
+    feedback.chain(None, None, tmp_path/"plain", 20, "centered", 0., 6, wall_fit="focal_nose")
+    assert weights == [.5]*7
