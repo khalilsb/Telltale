@@ -18,10 +18,11 @@ table into brackets and checks it against the scans:
    the page. The rightmost line that runs the full height is x/c = 1, and the darkest
    row line is cl = 0. A least-squares affine fit of those lines maps pixels to data.
    The fit is then checked on its own: the frame lines at x/c = 0, cl = -1.2 and
-   cl = 1.8 must lie within 8 px of where it puts them, so a wrong choice of the
-   cl = 0 line, which would shift every cl by a multiple of 0.2 (135 px), fails the
-   script. The scans are not quite linear: the frame lines sit up to 4 px (0.006 in
-   cl, at the top of Fig. 9(d)) from the fit.
+   cl = 1.8 must be dark lines within 8 px of where it puts them, so a wrong choice of
+   the cl = 0 line, which would shift every cl by a multiple of 0.2 (135 px), fails
+   the script. (Shifted by -0.2, the cl = 1.8 search finds the heavy cl = 1.6 grid line,
+   but the cl = -1.2 search finds only tick labels.) The scans are not quite linear: the
+   frame lines sit up to 3 px (0.0045 in cl, at the top of Fig. 9(d)) from the fit.
 2. Position. Every symbol centre must map to within 0.003 of its orifice (Table II)
    in x/c.
 3. Fill. Thin grid lines are removed and four templates (open and solid circle and
@@ -61,6 +62,7 @@ SYMBOL = 29            # px across a symbol
 ROW_MATCH = 6          # px: open and solid symbols of one row
 POSITION = .003        # x/c: a symbol centre from its orifice
 FRAME = 8              # px: a frame line from where the fit puts it
+FRAME_INK = 40         # mean darkness of a frame line (they are 68 to 109; tick labels 12)
 UNLISTED = .6          # template match that a listed symbol must account for
 LEGEND = (.1, 1.75)    # x/c below and cl above: the legend
 
@@ -130,7 +132,11 @@ def calibrate(gray):
 
 
 def frame_check(gray, a, b):
-    """Distance in px from each frame line the fit predicts to the dark line nearest it."""
+    """Distance in px from each frame line the fit predicts to the darkest line near it.
+
+    A frame line too faint to be the frame (a label, or nothing) counts as missing:
+    with the cl axis shifted by 0.2 the cl = -1.2 search lands on tick labels.
+    """
     ink = 255-gray
     out = {}
     for name, cl in (("cl = 1.8", 1.8), ("cl = -1.2", -1.2)):
@@ -139,11 +145,11 @@ def frame_check(gray, a, b):
         r = int(round(np.mean(rows)))
         cols = slice(int(a[0]+a[1]*.3), int(a[0]+a[1]*.95))
         profile = ink[r-20:r+21, cols].mean(1)
-        out[name] = abs(int(np.argmax(profile))-20)
+        out[name] = abs(int(np.argmax(profile))-20) if profile.max() >= FRAME_INK else 99
     r0, r1 = int(b[0]+b[1]*1.7), int(b[0]+b[1]*-1.1)
     c = int(round(a[0]+a[2]*(r0+r1)/2))
     profile = ink[r0:r1, c-20:c+21].mean(0)
-    out["x/c = 0"] = abs(int(np.argmax(profile))-20)
+    out["x/c = 0"] = abs(int(np.argmax(profile))-20) if profile.max() >= FRAME_INK else 99
     return out
 
 

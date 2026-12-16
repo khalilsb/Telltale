@@ -191,7 +191,7 @@ def score(verify, section, rows):
         lo, hi = lower_jump(mine)
         cl = predicted_jump(verify, section, reynolds, *JUMP_SEARCH)
         error = None
-        if cl is not None:
+        if cl is not None and (lo is not None or hi is not None):
             error = (cl-hi if hi is not None and cl > hi else cl-lo if lo is not None and cl < lo else 0.)
         jumps[reynolds] = dict(cl_low=lo, cl_high=hi, predicted=cl, error=error)
     for r in rows:

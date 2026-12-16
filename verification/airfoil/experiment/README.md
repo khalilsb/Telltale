@@ -90,8 +90,8 @@ as a solid square or as a solid circle drawn inside an open square, and at Fig. 
 cl = 1.62, one reader inferred an open circle hidden under a solid one at the axis.
 
 `tp1861_fig9.py` then fits the axes of each scan to its grid lines (about 0.6 px rms),
-checks the fit against the frame lines (within 3 px; up to 0.006 in cl at the top of
-Fig. 9(d), where the scan is slightly stretched), checks that every symbol centre lies
+checks the fit against the frame lines (within 3 px, or 0.0045 in cl, at the top of
+Fig. 9(d), where the scan is slightly stretched; 0 or 1 px elsewhere), checks that every symbol centre lies
 within 0.003c of its orifice, that the fill of every symbol not overlapped by another
 matches the scan better than the other fill, and that a template search down every
 orifice column finds no strong mark the readers missed. That search finds every solid
@@ -176,7 +176,7 @@ model of a laminar bubble.
   `x_last_laminar` ≥ 0.3. The predicted jump is the cl at which the predicted onset
   crosses x/c = 0.3, the lowest such cl found by stepping cl by 0.05 from −1.0 to 1.6
   and bisecting to 0.001. Its error is 0 between cl_low and cl_high and the distance to the
-  nearer one outside. Where both exist, the lower-surface brackets from cl_low − 0.1 to
+  nearer one outside, with a sign: positive when the predicted jump is at higher cl. Where both exist, the lower-surface brackets from cl_low − 0.1 to
   cl_high + 0.1 are left out of d. Where only one exists, the figure does not show the
   jump: only that bound is checked, and no bracket is left out. The jump error is
   published with no limit.
