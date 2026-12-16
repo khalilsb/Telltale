@@ -121,7 +121,7 @@ and the next section tests it. These runs are unchanged. Running Ladson's points
 ## NLF(1)-0416 transition
 
 The NLF(1)-0416 is a natural-laminar-flow section for general aviation. Somers tested it with no trip and
-recorded where the layer became turbulent, at four Reynolds numbers and over the whole
+recorded where the layer became turbulent, at four Reynolds numbers and over most of the
 lift range. This tests predicted transition: the envelope $e^N$ method of
 [chapter 6](06-boundary-layers.md#predicted-transition) on a real section.
 
@@ -142,9 +142,10 @@ orifices are 0.05c apart.
 The report gives Fig. 9 only as plots, so the 140 brackets were read from the scans.
 Two readers, working apart, listed every symbol by eye: 278 in all, with its surface, fill
 and orifice. They agreed on 274. The script `verification/airfoil/tp1861_fig9.py` then
-fits each scan's axes to its grid lines and checks every reading against the scan: each
-symbol lies within 0.003c of its orifice, each fill matches, and a search down every
-orifice column finds no solid symbol that was missed. It pairs the symbols into brackets.
+fits each scan's axes to its grid lines and checks the readings against the scan. Each
+symbol lies within 0.003c of its orifice. The fill of each symbol that no other overlaps,
+236 of the 278, matches the scan. A search down every orifice column finds no solid symbol
+that was missed. It pairs the symbols into brackets.
 The six brackets that rest on a symbol only one reader saw, or on one hidden under another
 symbol, are marked uncertain and are not scored. The figure above draws the brackets over
 the scans; the details are in `verification/airfoil/experiment/README.md`.
@@ -160,8 +161,10 @@ The split was chosen and committed before any Telltale result was compared with 
   1 million is an extrapolation with more laminar separation, and 3 million lies between
   the development Reynolds numbers.
 
-The held-back figures had been seen while the comparison was planned, as the README
-records. No result of the committed code had been compared with them.
+The held-back brackets were not unseen. While the comparison was planned, a prototype
+outside this repository compared predictions with brackets read by eye from all four
+figures, held-back ones included, at a few lift coefficients, as the README records. No
+result of the committed code had been compared with a held-back bracket.
 
 ### Frozen settings
 
@@ -171,7 +174,7 @@ of a laminar bubble.
 
 | Setting | Value |
 |---|---|
-| Edge speed | The panel method `aeroflow.panel`, 1,600 panels, not the cut-cell solver. The cut-cell solver cannot take this section yet, because its lower surface rises above the chord line aft of x/c = 0.79 ([issue #33](https://github.com/khalilsb/Telltale/issues/33)) |
+| Edge speed | The panel method `aeroflow.panel`, 1,600 panels, not the cut-cell solver. The cut-cell solver cannot take this section yet, because its lower surface rises above the chord line aft of x/c ≈ 0.80 ([issue #33](https://github.com/khalilsb/Telltale/issues/33)) |
 | Lift | Each bracket runs at the angle where the inviscid lift equals its measured $c_l$ |
 | Layer | Each side, from stagnation to the trailing edge, replayed through `aero-verify --transition` |
 | Envelope | $N_{\text{crit}} = 9$, shape `falkner_skan_wedge`, `at_laminar_separation: transition`, no trip |
@@ -180,9 +183,10 @@ of a laminar bubble.
 Lift is matched rather than angle because the section's inviscid zero-lift angle is
 −4.53° and the measured one is about −3.8°. $N_{\text{crit}} = 9$ is XFOIL's value for an
 average wind tunnel. It was not tuned, because the test does not give the tunnel's
-turbulence level. From 1,600 to 3,200 panels the onset moves by at most 0.0007c. The
-coordinates have five digits, and rounding them differently moves the onset by up to
-0.0055c.
+turbulence level. At eight development conditions, going from 1,600 to 3,200 panels moves
+the onset by at most 0.0007c, and by 0.001c over all 140 brackets. The coordinates have five
+digits, and eight random roundings of them move the onset by up to 0.0055c at those eight
+conditions.
 
 Each prediction carries its cause. `amplification` means $N$ reached $N_{\text{crit}}$.
 `laminar_separation` means the layer separated first, and the run switched to turbulent
@@ -195,8 +199,9 @@ set by the clamp, not by the correlations.
 The error $d$ is the distance in x/c from the predicted onset to the nearer end of the
 bracket. It is 0 inside the bracket, positive downstream of it and negative upstream.
 
-A held-back bracket is **scored** when its reading is firm and its onset comes from
-amplification without the clamp. The limits, approved before the held-back run, apply to
+A held-back bracket is **scored** when its reading is firm, its onset comes from
+amplification without the clamp, and it is not next to the lower-surface jump described
+below. The limits, approved before the held-back run, apply to
 the scored brackets of each surface:
 
 $$
@@ -212,12 +217,14 @@ with the same brackets as a bubble of zero length, and a negative $d$ is expecte
 code switches at separation, while the microphone hears turbulent flow only near
 reattachment, downstream.
 
-On the lower surface, transition jumps from near the nose to about 0.6c within a small
-range of $c_l$. Near the jump, a small lift error moves the onset by half a chord, so the
-jump is compared in $c_l$ instead. The measured jump lies between the highest $c_l$ with
-transition ahead of x/c = 0.3 and the lowest with it behind. The predicted jump is the $c_l$
-at which the predicted onset crosses 0.3. Brackets within 0.1 in $c_l$ of a measured jump
-are left out of $d$.
+On the lower surface, transition moves from near the nose to about 0.6c over 0.3 to 0.5 in
+$c_l$, at 1.3c to 1.6c per unit $c_l$. Through this **jump**, a lift error of a few
+hundredths moves the onset by more than one orifice spacing, so the jump is compared in $c_l$
+instead. The measured jump lies between the highest $c_l$ with transition ahead of x/c = 0.3
+and the lowest with it behind. The predicted jump is the $c_l$ at which the predicted onset
+crosses 0.3. Where both ends of the measured jump are known, the lower-surface brackets from
+0.1 below its lower end to 0.1 above its upper end are not scored. Where only one end is
+known, none is left out.
 
 ### Results
 
@@ -226,8 +233,8 @@ are left out of $d$.
 ![Held-back set](../figures/nlf0416-held-back.png)
 
 In both figures a filled circle is a scored onset, an open circle one that was set aside,
-and a cross an onset at laminar separation. The thin line through each circle spans
-$N_{\text{crit}}$ = 7.2 to 11.
+and a cross an onset at laminar separation. The thin line through each marker spans
+$N_{\text{crit}}$ = 7.2 to 11. On many crosses it is too short to see.
 
 | Set | Surface | Brackets | Amplification first | Separation first | Scored | Median $\lvert d\rvert$ | Max $\lvert d\rvert$ |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -259,19 +266,20 @@ upper bound of the jump is known.
 
 **Upper surface.** The held-back median of 0.035c is above its 0.025c limit, so the
 comparison does not meet its tolerance there. The largest error, 0.068c, is within its
-limit. The error is one-sided: no scored onset is upstream of its bracket by more than
+limit. The error is one-sided: only one scored onset is upstream of its bracket, by
 0.001c, and eight of the eleven are downstream by more than 0.01c. The largest errors are
 at high lift, where transition is near the leading edge. With $N_{\text{crit}} = 7.2$ the
-onsets move 0.015c to 0.045c upstream, and the median would be 0.020c. That is not a
+onsets move 0.015c to 0.045c upstream, and the median would be 0.019c. That is not a
 result: $N_{\text{crit}}$ was frozen at 9 before the run, and choosing it now, after seeing
 the held-back error, would make the held-back set a development set. Where the upper layer
 separates first, the switch lands within 0.012c of the bracket at the median.
 
-**Lower surface.** From $c_l \approx 0.3$ up, the model's lower layer separates at 0.56c to
-0.60c at every Reynolds number, before $N$ reaches 9. The brackets lie between 0.60c and
-0.70c, except at the lowest lift of each figure where the bracket contains the separation
-point. With no bubble model the switch is upstream by up to 0.08c, which a laminar bubble
-from separation to reattachment would explain. Only one held-back bracket is scored, so the
+**Lower surface.** Above a lift coefficient that rises with Reynolds number, from 0.32 at
+1 million to 0.56 at 4 million, the model's lower layer separates at 0.56c to 0.60c, before
+$N$ reaches 9. Nearly all the brackets there lie between 0.60c and 0.70c. Only at 3 and
+4 million does the lowest-lift one contain the separation point. Elsewhere the switch is
+upstream by 0.01c to 0.08c, which a laminar bubble from separation to reattachment would
+explain, since the model has none. Only one held-back bracket is scored, so the
 lower surface is not judged. The jump in $c_l$ is
 predicted inside, or consistent with, the measured range at all four Reynolds numbers.
 
