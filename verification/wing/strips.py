@@ -181,6 +181,18 @@ def convergence(exe):
                       d/by_station[STATIONS.index(STATION)]-1)
 
 
+def mean_line_break(exe):
+    """With free transition, strips whose upper layer separates where the mean line's
+    curvature jumps: the gradient there is singular, so refining the section adds strips."""
+    drag = []
+    for n in (100, 400, 1600):
+        layer = points(exe, dict(GENERAL, lattice={"chordwise": 4, "spanwise": 40}), dict(LAYER, section_panels=n), 4.)[0]["boundary_layer"]
+        count = sum(s["upper"]["transition_cause"] == "laminar_separation" for s in layer["strips"][20:])
+        check(f"general wing, free transition, {n} section panels: strips per side separating on the upper surface", count)
+        drag.append(layer["profile_drag"])
+    check("general wing, free transition: profile drag, 100 section panels / 1600 - 1", drag[0]/drag[-1]-1)
+
+
 def ladson(exe):
     """Section drag at the measured lift, Re 6 million, tripped. Every point was already
     compared with the two-dimensional solver in chapter 10: this is not a blind test."""
@@ -311,6 +323,7 @@ def main():
     known(exe)
     failure(exe)
     convergence(exe)
+    mean_line_break(exe)
     rows, lifts, curve = ladson(exe)
     for grit, cl, measured, drag in rows:
         print(f"{grit:>9}: lift {cl:+.4f}, measured drag {measured:.5f}, "

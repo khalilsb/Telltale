@@ -64,6 +64,13 @@ def test_wing_example_matches_the_schema():
     validator.validate(case)
     for bad in ({"lattice": {"spanwise": 41}}, {"sections": case["sections"][:1]}, {"unknown": 1}):
         assert not validator.is_valid({**case, **bad})
+    case = json.loads((ROOT/"examples/wing-profile-drag.json").read_text(encoding="utf-8"))
+    validator.validate(case)
+    layer = case["boundary_layer"]
+    for bad in ({"reynolds": 0}, {"section_panels": 401}, {"trip_x_over_c": 1}, {"unknown": 1},
+                {"transition": {"at_laminar_separation": "ignore"}}):
+        assert not validator.is_valid({**case, "boundary_layer": {**layer, **bad}})
+    assert not validator.is_valid({**case, "boundary_layer": {"reynolds": 1e6}})
 
 
 def test_wing_guide_lists_every_schema_field():

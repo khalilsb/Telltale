@@ -17,8 +17,8 @@ flowchart LR
     G --> I["Profile drag"]
 ```
 
-Chapter 11 stands apart: a finite wing as a vortex lattice, with its own program,
-`aero-wing`.
+Chapters 11 and 12 stand apart: a finite wing as a vortex lattice, with its own program,
+`aero-wing`, and the layers of chapter 6 on each of its strips.
 
 | Chapter | Question it answers |
 |---|---|
@@ -33,6 +33,7 @@ Chapter 11 stands apart: a finite wing as a vortex lattice, with its own program
 | [9. Verification](09-verification.md) | How do we know the code solves these equations? |
 | [10. Comparison with measurements](10-validation.md) | How close is the model to a real airfoil? |
 | [11. Finite wings](11-finite-wings.md) | How does a wing of finite span carry and shed its lift? |
+| [12. Profile drag of a wing](12-wing-strips.md) | What do the boundary layers add to a wing's drag, and where is that answer doubtful? |
 
 ## Symbols
 

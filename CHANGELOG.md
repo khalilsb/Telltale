@@ -15,6 +15,12 @@ a minor version may change case files or results.
   and on a cranked, swept wing within 2%. In general the chordwise and
   spanwise panels must be refined together for the two to converge. An independent
   ring-vortex lattice in `aeroflow.wing` reproduces the circulation to 2e-15.
+- Profile drag of a finite wing: a `boundary_layer` block in `aero-wing`
+  ([chapter 12](docs/theory/12-wing-strips.md), [guide](docs/guide/wing.md#profile-drag)). Each
+  strip is a thick NACA four-digit section at the strip's lift, from a new panel method in C++,
+  with both layers marched at its own Reynolds number. Strips whose layers separate are
+  reported one by one, and the total is then withheld. Tips, roots, kinks, sweep and strong
+  spanwise flow are flagged. The layers do not change the lift.
 - A comparison of the vortex lattice with the NACA 0012 semispan wing of NASA TM-110148
   ([chapter 10](docs/theory/10-validation.md#the-naca-0012-semispan-wing)). Its 30,000
   cruise-wing pressures are read from the report's vector plots. On the scored held-back runs

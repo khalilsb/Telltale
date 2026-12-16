@@ -74,8 +74,8 @@ default here, because an untripped wing at moderate Reynolds number meets it on 
 It is flagged, since the code has no model of the bubble.
 
 The march stops at $x/c=0.98$. The trailing edge has a finite angle, so the inviscid speed
-falls to zero there, and any one-way layer separates in the last 0.5% of the chord. A real
-layer smooths that fall away. The two layers are joined at the stopping point, and the
+falls to zero there, and every turbulent layer tried here but one separated within the last 0.5%
+of the chord. A real layer smooths that fall away. The two layers are joined at the stopping point, and the
 Squire–Young formula of chapter 7 carries them to the far wake:
 
 $$
@@ -96,14 +96,25 @@ Squire–Young already contains the pressure drag and the friction, so nothing e
 
 The wing is the cranked wing of chapter 11 with a NACA 3412 section, at 4° and a Reynolds
 number of 3 million on the mean chord. On the left, the left half shows the lower side and
-the right half the upper side. The local Reynolds number falls towards the tip, so the layer
-stays laminar longer. Near the tip the upper layer separates before it is amplified enough,
-and the onset jumps. Tripping both sides at 0.05c raises the drag by about half.
+the right half the upper side. Towards the tip the washout and the downwash take lift off the
+strips. The suction peak on the upper side fades, so the onset there moves back, while on the
+lower side it moves forward. Tripping both sides at 0.05c raises the section drag by 40% to 60%.
 
 ![Edge speed and momentum thickness of one strip, and the drag polar](../figures/wing-profile-drag.png)
 
-The small break in the edge speed at $x/c=0.4$ is real: a four-digit mean line has a jump in
-curvature at its highest point.
+### The break at the top of the mean line
+
+The small break in the edge speed at $x/c=0.4$ belongs to the section. A four-digit mean line
+has a jump in curvature at its highest point, and in inviscid flow that makes the speed gradient
+infinite there, though only logarithmically. On the upper side of the strips from $y=1.7$ to 2.8
+the laminar layer reaches that point, separates on it, and is switched to turbulent. Further out
+it gets past, and the onset jumps back to 0.5c.
+
+More panels do not settle this. They resolve a steeper gradient, so more strips separate there:
+none of the 20 on each side with 100 section panels, 8 with 400 and 10 with 1,600. A strip that
+changes sides moves by up to 11% in drag, and the wing by 0.8% over that range. A real layer has
+a thickness and does not feel a gradient that short. A trip ahead of the point, or a section
+without camber, avoids the question.
 
 ## When a strip cannot be trusted
 
@@ -135,10 +146,10 @@ cannot be mistaken for a total.
 
 | Check | Result | Limit |
 |---|---|---|
-| Edge speed of every strip against the independent panel method in `aeroflow.panel`, cranked wing | EDGE | $10^{-9}$ |
-| Strip lift against the section's own circulation | LIFT | $10^{-9}$ |
-| Strip drag against the same layers replayed from the independent edge speeds, with the Squire–Young sum written again in Python | DRAG relative | $10^{-7}$ |
-| Rectangular wing without lift against one section | RECT | $10^{-12}$ |
+| Edge speed of every strip against the independent panel method in `aeroflow.panel`, cranked wing | $3\times10^{-10}$ | $10^{-9}$ |
+| Strip lift against the section's own circulation | $3\times10^{-11}$ | $10^{-9}$ |
+| Strip drag against the same layers replayed from the independent edge speeds, with the Squire–Young sum written again in Python | $3\times10^{-10}$ relative | $10^{-7}$ |
+| Rectangular wing without lift against one section | $4\times10^{-16}$ | $10^{-12}$ |
 | Elliptic wing of aspect ratio 20 at 4°, against the section drag at the wing's $C_L$ and local Reynolds number, integrated over the ellipse | $-6\times10^{-5}$ | $2\times10^{-3}$ |
 
 The replay uses the same march as `aero-wing`, so it checks how the strips are put together
@@ -159,7 +170,9 @@ Change in the profile drag of the cranked wing at 4°:
 | Drag taken at $x/c=0.95$ instead of 0.98 | −2.6% | −3.3% |
 | Drag taken at $x/c=0.99$ instead of 0.98 | +0.9% | +1.2% |
 
-The lattice and the panels are not what limits the answer. The drag station is worth about 1%
+With free transition the change with panels does not shrink steadily, because of the
+[break in the mean line](#the-break-at-the-top-of-the-mean-line). Otherwise the lattice and the
+panels are not what limits the answer. The drag station is worth about 1%
 either way near the trailing edge, and the physics left out is worth more.
 
 ### Section drag against measurements
@@ -181,6 +194,7 @@ Here the lift is matched, as it is on a wing, and no point stops.
   [chapter 8](08-coupling.md), strip by strip.
 - Crossflow, so nothing about transition on swept wings.
 - Sideslip. `aero-wing` refuses a boundary layer with `beta` other than zero.
+- Transition near 0.4c on a cambered four-digit section, as explained above.
 - Stall. A failed strip says where the attached model ends. It does not give the lift or drag
   beyond it.
 - Sections other than the NACA four-digit family, or a thickness that varies along the span.
