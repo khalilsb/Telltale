@@ -1,15 +1,16 @@
 """Coupled runs on airfoils given by points (#27).
 
-Three groups of runs, all with displacement feedback on the wall and along the wake:
+Four groups of runs, all with displacement feedback on the wall and along the wake:
 
 - NACA 0012 from 0 to 5 degrees, Reynolds number 6 million, trip at x/c = 0.05, on two grid positions.
 - The same at 2 degrees with other panels, wakes, boxes and wall fits, one change at a time.
+- The same at 2 degrees with ever shorter panels at the trailing edge, each run started from the one before.
 - The Joukowski airfoil of theory chapter 8: from its map, from the same panels given as points,
   and from fewer points with the wall fit for sharp edges.
 
     python coupled.py aero-solve [--quick] [--csv table.csv] [--plot fig.png]
 
-`--quick` keeps the 160-cell runs of the first and last group, for CTest.
+`--quick` keeps the 160-cell runs of the first and last groups, for CTest.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -33,14 +34,14 @@ REYNOLDS = 6e6
 PLACEMENTS = ("centered", "shifted")
 # What every run uses unless its group says otherwise.
 NACA = dict(panels=512, tail=.004, box=2.5, fit="focal_edges", start_fit="focal_nose", start_steps=4, wake_length=.5)
-CHANGES = {"as above": {}, "tail panel 0.002": dict(tail=.002), "tail panel 0.001": dict(tail=.001),
-           "tail panel 0.006": dict(tail=.006), "768 panels": dict(panels=768, tail=.003),
+CHANGES = {"as above": {}, "tail panel 0.002": dict(tail=.002), "768 panels": dict(panels=768),
            "wake 0.25 chords": dict(wake_length=.25), "wake 0.7 chords": dict(wake_length=.7),
            "box 5 chords": dict(box=5.), "8 starting solves": dict(start_steps=8),
            "wall fit focal_nose": dict(fit="focal_nose", start_fit=None)}
+TAILS = (.006, .004, .003, .002, .0015, .001)
 
 
-def naca(exe, root, label, alpha, cells, placement, **change):
+def naca(exe, root, label, alpha, cells, placement, start_from=None, **change):
     o = NACA | change
     across = round(cells*o["box"]/2.5)
     case = coordinates.case(coordinates.load("naca0012"), "naca0012", alpha=alpha, cells=across, box=o["box"],
@@ -52,7 +53,8 @@ def naca(exe, root, label, alpha, cells, placement, **change):
     folder.mkdir(parents=True)
     return chain(exe, None, folder, across, placement, 0., 45, transition_length=.01, depth=8,
                  wake_intervals=round(cells/8*o["wake_length"]/.5), wake_length=o["wake_length"], wake_decay=None,
-                 surface_transport=True, case=case, start_fit=o["start_fit"], start_steps=o["start_steps"])
+                 surface_transport=True, case=case, start_fit=None if start_from else o["start_fit"], start_steps=o["start_steps"],
+                 start_from=start_from)
 
 
 def spaced(geometry, count, tail):
@@ -93,40 +95,53 @@ def run(exe, root, quick):
             for cells in ((160,) if quick else (160, 320)) for alpha in ((0., 2., 4.) if quick else (0., 1., 2., 3., 4., 5.))
             for p in PLACEMENTS if cells == 320 or alpha < 5]
     if not quick:
+        jobs += [("tail", "", cells, "centered", naca, (2.,), {}) for cells in (320, 160)]
         jobs += [("change", name, 160, p, naca, (2.,), change) for name, change in CHANGES.items() for p in PLACEMENTS]
     jobs += [("joukowski", wall, cells, p, joukowski, (), dict(wall=wall))
              for cells in ((160,) if quick else (320,)) for wall in ("map", "same points", "fewer points") for p in PLACEMENTS]
 
     def one(job):
         group, name, cells, placement, solve, first, options = job
+        if group == "tail":
+            rows, last = [], None
+            for tail in TAILS:
+                rows += one(("shorter tail", f"{tail:g}", cells, placement, naca, first, dict(tail=tail, start_from=last)))
+                if rows[-1]["status"] != "criteria_met":
+                    break
+                last, = (root/f"shorter-tail-{tail:g}-{cells}-{placement}").iterdir()
+                # Only the first run starts without the layer's displacement.
+                rows[-1].update(inviscid_lift=rows[0]["inviscid_lift"], one_way_drag=rows[0]["one_way_drag"])
+            return rows
         label = f"{group}-{name}-{cells}-{placement}"
         report = (naca(exe, root, label, *first, cells, placement, **options) if solve is naca
                   else joukowski(exe, root, label, cells, placement, **options))
         history = report["history"]
         start, end = (history[0], history[-1]) if history else ({}, {})
         print(f"{label}: {report['message']}, lift {start.get('lift', math.nan):.5f} -> {end.get('lift', math.nan):.5f}", flush=True)
-        return dict(group=group, name=name, cells=cells, placement=placement, status=report["status"],
+        return [dict(group=group, name=name, cells=cells, placement=placement, status=report["status"],
                     updates=max(len(history)-1, 0), inviscid_lift=start.get("lift", math.nan), lift=end.get("lift", math.nan),
-                    one_way_drag=start.get("drag", math.nan), drag=end.get("drag", math.nan), residual=end.get("raw_peak", math.nan))
+                    one_way_drag=start.get("drag", math.nan), drag=end.get("drag", math.nan), residual=end.get("raw_peak", math.nan))]
 
     with ThreadPoolExecutor(4) as pool:
-        return list(pool.map(one, jobs))
+        return [row for rows in pool.map(one, jobs) for row in rows]
 
 
 def record(rows):
     for r in rows:
-        if r["group"] != "change" and r["status"] != "criteria_met":
+        if r["group"] in ("incidence", "joukowski") and r["status"] != "criteria_met":
             raise AssertionError(f"{r['group']} {r['name']} {r['cells']} {r['placement']}: {r['status']}")
     for group, name, cells in dict.fromkeys((r["group"], r["name"], r["cells"]) for r in rows):
         pair = [r for r in rows if (r["group"], r["name"], r["cells"]) == (group, name, cells)]
-        label = {"incidence": "Coupled NACA 0012, ", "change": "Coupled NACA 0012, 2 degrees, ", "joukowski": "Coupled Joukowski airfoil, 1 degree, from its "}[group]+f"{name}, {cells} cells"
+        label = {"incidence": "Coupled NACA 0012, ", "change": "Coupled NACA 0012, 2 degrees, ",
+                 "shorter tail": "Coupled NACA 0012, 2 degrees, started from a longer tail panel, tail panel ",
+                 "joukowski": "Coupled Joukowski airfoil, 1 degree, from its "}[group]+f"{name}, {cells} cells"
         if any(r["status"] != "criteria_met" for r in pair):
             check(f"{label}: runs that did not converge", sum(r["status"] != "criteria_met" for r in pair))
             continue
         lift, drag = [r["lift"] for r in pair], [r["drag"] for r in pair]
-        limits = {} if group == "change" else dict(below=.003)
-        check(f"{label}: lift change between placements", abs(lift[0]-lift[1]), **limits)
-        if group == "change":
+        if len(pair) == 2:
+            check(f"{label}: lift change between placements", abs(lift[0]-lift[1]), **({} if group == "change" else dict(below=.003)))
+        if group in ("change", "shorter tail"):
             check(f"{label}: lift", np.mean(lift))
         check(f"{label}: drag", np.mean(drag))
         check(f"{label}: updates, largest", max(r["updates"] for r in pair))
@@ -144,7 +159,7 @@ def record(rows):
 
 def plot(rows, path):
     plt = plotting.pyplot()
-    fig, (lost, drag, changes) = plt.subplots(1, 3, figsize=(14, 4.8), layout="constrained", width_ratios=(1, 1, 1.15))
+    fig, ((lost, drag), (changes, tails)) = plt.subplots(2, 2, figsize=(11, 8.4), layout="constrained")
     marks = {"centered": "o", "shifted": "D"}
     colors = {160: plotting.ORANGE, 320: plotting.BLUE}
     for cells, color in colors.items():
@@ -156,7 +171,7 @@ def plot(rows, path):
             up = alpha > 0
             lost.plot(alpha[up], 100*(1-lift/inviscid)[up], label=f"{cells}², {placement}", **style)
             drag.plot(alpha, [1e4*r["drag"] for r in some], **style)
-    lost.set(xlabel="Incidence (degrees)", ylabel="Part of the inviscid lift lost (%)", title="Lift lost to the layer", ylim=(0, None))
+    lost.set(xlabel="Incidence (degrees)", ylabel="Part of the inviscid lift lost (%)", title="Lift lost to the layer", ylim=(0, 8))
     drag.set(xlabel="Incidence (degrees)", ylabel="Wake drag coefficient × 10⁴", title="Drag")
     lost.legend(frameon=False, fontsize=8, loc="lower right")
     names = list(CHANGES)
@@ -166,10 +181,22 @@ def plot(rows, path):
             if r["status"] == "criteria_met":
                 changes.plot(100*(1-r["lift"]/r["inviscid_lift"]), k, mark, ms=6, color=plotting.ORANGE,
                              mfc=plotting.ORANGE if placement == "centered" else "white")
+            elif placement == "centered":
+                changes.text(.15, k, "stops", va="center", fontsize=9, color=plotting.ORANGE)
     changes.set(yticks=range(len(names)), yticklabels=names, xlabel="Part of the inviscid lift lost (%)",
-                title="2°, 160²: one change at a time", xlim=(0, None))
+                title="2°, 160²: one change at a time", xlim=(0, 8))
     changes.invert_yaxis()
-    for ax in (lost, drag, changes):
+    for cells, color in colors.items():
+        some = [r for r in rows if r["group"] == "shorter tail" and r["cells"] == cells and r["status"] == "criteria_met"]
+        tails.semilogx([float(r["name"]) for r in some], [100*(1-r["lift"]/r["inviscid_lift"]) for r in some],
+                       "o-", ms=5, lw=1.2, color=color, label=f"{cells}², centered")
+    tails.axvline(NACA["tail"], color=plotting.MUTED, lw=1, ls="--")
+    tails.text(NACA["tail"]*1.03, .4, "used above", fontsize=8, color=plotting.MUTED)
+    tails.set(xlabel="Length of the panels at the trailing edge / length of a side", ylabel="Part of the inviscid lift lost (%)",
+              title="2°: shorter panels at the edge", ylim=(0, 8), xticks=TAILS, xticklabels=[f"{t:g}" for t in TAILS])
+    tails.minorticks_off()
+    tails.legend(frameon=False, fontsize=8, loc="lower right")
+    for ax in (lost, drag, changes, tails):
         ax.grid(True)
     plotting.save(fig, path)
 

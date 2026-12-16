@@ -24,7 +24,7 @@ flowchart LR
     subgraph Works today
         A["Lifting airfoil from a NACA<br/>number or coordinate file"]
         B["Laminar and turbulent<br/>boundary layers"]
-        C["Two-way coupling<br/>at 1°"]
+        C["Two-way coupling<br/>at small incidence"]
         D["Compressible flow<br/>without a body"]
         H["Predicted transition<br/>one way"]
         F["Comparison with<br/>experiments"]
@@ -43,13 +43,13 @@ flowchart LR
 ```
 
 **Telltale has been compared with three experiments** ([chapter 10](theory/10-validation.md)).
-For NACA 0012 its drag is within 6% of Ladson's measurements up to 4°. Its lift is still
-inviscid there, and runs at 6° and above stop. On the NLF(1)-0416, with edge speeds from a
+For NACA 0012 its drag is within 7% of Ladson's measurements up to 4°. With the layer fed back to the
+outer flow, its lift slope is 5% above the measured one, and runs at 6° and above stop. On the NLF(1)-0416, with edge speeds from a
 panel method, predicted transition on the upper surface is a median 0.035c downstream of
 the measured bracket on the 11 scored held-back points, outside the 0.025c set beforehand.
 On a rectangular NACA 0012 wing the vortex lattice's section load has a median error of 6%,
 nearly always too high, outside the 5% set beforehand. Telltale handles incompressible, attached flow, and
-coupled runs cover one airfoil family. Do not use it for design decisions yet.
+coupled runs cover two airfoils at up to 5° of incidence. Do not use it for design decisions yet.
 
 ## Explore a solved flow
 

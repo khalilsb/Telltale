@@ -102,6 +102,10 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/ladson.py" $<TARGET_FILE:aero-solve> --held-back)
     add_test(NAME naca0012-ladson-free-transition COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/ladson.py" $<TARGET_FILE:aero-solve> --free-transition)
+    add_test(NAME edge-sources COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/edge_sources.py" $<TARGET_FILE:aero-solve>)
+    add_test(NAME coupled-sharp-edge COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/coupled.py" $<TARGET_FILE:aero-solve> --quick)
     add_test(NAME naca0012-xfoil COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/naca0012_xfoil.py" $<TARGET_FILE:aero-verify> $<TARGET_FILE:aero-wing>)
     add_test(NAME laminar-reference COMMAND "${Python3_EXECUTABLE}"

@@ -136,3 +136,28 @@ def test_starting_fit_is_replaced_before_convergence_counts(monkeypatch, tmp_pat
     assert report["status"] == "criteria_met"
     assert used[:3] == ["tapered_shared_nose"]*3 and set(used[3:]) == {"focal_nose"}
     assert len(used) == 3+1+3      # the switch itself does not count, then three passes
+
+
+def test_start_from_a_saved_run_keeps_the_flow_through_the_wall(tmp_path):
+    from attached_feedback import baseline, polygon, saved_speeds
+
+    case = baseline()
+    case["geometry"]["panels"] = 64
+    lengths = abs(np.diff(polygon(case)))
+    case["wall_normal_speed"] = list(np.linspace(-.01, .03, 64))
+    case["wake"]["displacement"] = dict(length_over_c=.5, normal_speed=[.04, .02, .01, 0.])
+    (tmp_path/"step-01.json").write_text(json.dumps(case))
+    history = dict(status="criteria_met", history=[{}, {}])
+    (tmp_path/"history.json").write_text(json.dumps(history))
+    same, wake = saved_speeds(tmp_path, lengths, 4, .5)
+    np.testing.assert_allclose(same, case["wall_normal_speed"], rtol=0, atol=1e-12)
+    np.testing.assert_allclose(wake, [.04, .02, .01, 0.], atol=1e-15)
+    halves = np.repeat(lengths/2, 2)
+    fine, wake = saved_speeds(tmp_path, halves, 2, .5)
+    np.testing.assert_allclose(fine, np.repeat(case["wall_normal_speed"], 2), rtol=0, atol=1e-12)
+    np.testing.assert_allclose(wake, [.03, .005], atol=1e-15)
+    with pytest.raises(ValueError, match="length of 0.25 chords"):
+        saved_speeds(tmp_path, lengths, 4, .25)
+    (tmp_path/"history.json").write_text(json.dumps(dict(history, status="iteration_limit")))
+    with pytest.raises(ValueError, match="did not converge"):
+        saved_speeds(tmp_path, lengths, 4, .5)

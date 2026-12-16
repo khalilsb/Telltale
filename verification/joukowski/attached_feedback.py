@@ -74,10 +74,33 @@ def configure_grid(case,n,placement,padding):
     return size
 
 
+def remap(speeds,old,new):
+    """Speeds on new panels with the same flow through each part of the contour. `old` and `new` are panel lengths."""
+    old,new = (np.r_[0,np.cumsum(x)]/np.sum(x) for x in (old,new))
+    through = np.r_[0,np.cumsum(speeds*np.diff(old))]
+    return np.diff(np.interp(new,old,through))/np.diff(new)
+
+
+def saved_speeds(folder,lengths,intervals,length):
+    """Wall and wake speeds of a converged run of `chain`, moved to these panels and wake intervals."""
+    history = json.loads((folder/"history.json").read_text(encoding="utf-8"))
+    if history["status"]!="criteria_met":
+        raise ValueError(f"{folder} did not converge")
+    old = json.loads((folder/f"step-{len(history['history'])-1:02d}.json").read_text(encoding="utf-8"))
+    wall = remap(np.array(old["wall_normal_speed"]),abs(np.diff(polygon(old))),lengths)
+    if not intervals:
+        return wall,np.zeros(0)
+    wake = old["wake"].get("displacement")
+    if wake is None or wake["length_over_c"]!=length:
+        raise ValueError(f"The wake of {folder} does not have a length of {length:g} chords")
+    speeds = np.array(wake["normal_speed"])
+    return wall,remap(speeds,np.ones(len(speeds)),np.ones(intervals))
+
+
 def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,depth=0,
           wake_intervals=0,wake_length=.5,wake_decay=.05,surface_transport=False,equilibrium=False,
           stride=1,padding=0,tolerance=1.e-4,wall_fit=None,replay_from=None,align_wake=False,
-          alpha=None,trip=None,case=None,start_fit=None,start_steps=4):
+          alpha=None,trip=None,case=None,start_fit=None,start_steps=4,start_from=None):
     case = baseline() if case is None else json.loads(json.dumps(case))
     if alpha is not None:
         case["freestream"]["angle_of_attack_deg"] = alpha
@@ -96,6 +119,8 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
     applied = np.zeros_like(lengths)
     wake_applied = np.zeros(wake_intervals)
     height = np.zeros(wake_intervals)
+    if start_from is not None:
+        applied,wake_applied = saved_speeds(start_from,lengths,wake_intervals,wake_length)
     speed = case["freestream"]["speed"]
     rho = case["freestream"]["density"]
     out = root/f"{placement}-{n}-w{width_cells:g}"
@@ -124,6 +149,8 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
     final_fit = case["solver"]["wall_velocity_fit"]
     if start_fit:
         report.update(start_fit=start_fit,start_steps=start_steps)
+    if start_from is not None:
+        report["start_from"] = str(start_from)
     stable = raw_stable = 0
     # Rebuild Anderson memory and consecutive pass counts from the original
     # inputs and native outputs. The source campaign stays untouched.
@@ -146,7 +173,7 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
             if align_wake:
                 cfg["y_over_c"] = height.tolist()
         try:
-            flow,_ = run(solve,out,case,vertices,name,applied.tolist() if i else None,
+            flow,_ = run(solve,out,case,vertices,name,applied.tolist() if i or start_from is not None else None,
                          replay=saved if i<saved_steps else None)
         except subprocess.CalledProcessError:
             path = out/name/"result.json"
@@ -311,6 +338,8 @@ if __name__=="__main__":
     parser.add_argument("--start-fit",choices=("tapered_shared_nose","focal_nose"),
                         help="wall fit of the first updates, where the uncoupled layer fails with the final one")
     parser.add_argument("--start-steps",type=int,default=4,help="number of solves with --start-fit")
+    parser.add_argument("--start-from",type=Path,
+                        help="output folder of a converged run whose wall and wake speeds start this one")
     parser.add_argument("--station-stride",type=int,default=1,help="sample every Nth boundary-layer station")
     parser.add_argument("--padding-cells",type=int,default=0,help="add cells on each side at fixed spacing")
     parser.add_argument("--coupling-tolerance",type=float,default=1.e-4,
@@ -363,6 +392,14 @@ if __name__=="__main__":
         parser.error("expected a nonnegative Anderson depth")
     if args.steps<1 or any(not np.isfinite(w) or w<0 for w in [*args.widths,args.transition_length]):
         parser.error("expected positive step count and finite nonnegative widths")
+    starts = {}
+    if args.start_from:
+        for p in ("centered","shifted"):
+            for w in args.widths:
+                found = list(args.start_from.glob(f"{p}-*-w{w:g}/history.json"))
+                if len(found)!=1:
+                    parser.error(f"expected one {p} run of filter width {w:g} in {args.start_from}")
+                starts[p,w] = found[0].parent
     args.out.mkdir(parents=True)
     failures = []
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -370,7 +407,7 @@ if __name__=="__main__":
                             args.grid,p,w,args.steps,args.transition_length,args.anderson_depth,
                             args.wake_intervals,args.wake_length,args.wake_decay,args.surface_transport,args.equilibrium_inlet,
                             args.station_stride,args.padding_cells,args.coupling_tolerance,args.wall_fit,args.replay_from,
-                            args.align_wake,args.alpha,None,case,args.start_fit,args.start_steps)
+                            args.align_wake,args.alpha,None,case,args.start_fit,args.start_steps,starts.get((p,w)))
                 for w in args.widths for p in ("centered","shifted")]
         for job in jobs:
             result = job.result()
