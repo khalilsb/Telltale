@@ -96,7 +96,8 @@ def write(summary, page, figure_folder):
         for c in groups[script]:
             result = ("pass" if c["passed"] else "not met, known" if c.get("known_unmet") else "**FAIL**") \
                 if limits(c) else "measured"
-            lines.append(f"| {c['name']} | {number(c['value'])} | "
+            name = c["name"].replace("|", "\\|")   # a bare | would end the table cell
+            lines.append(f"| {name} | {number(c['value'])} | "
                          f"{number(c['reference']) if c['reference'] is not None else ''} | {limits(c)} | {result} |")
         lines.append("")
     topics, entries = figures.load()
