@@ -28,8 +28,9 @@ RULES = """
 
 - An airfoil case needs `wake`. A cylinder case must not have one.
 - `solver.wall_velocity_fit`, `grid.refined_region` and `boundary_layer` apply to airfoils only.
-- `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil for now, and a grid
-  without `refined_region`.
+- `wall_normal_speed` and `wake.displacement` need an airfoil and, for now, a grid without
+  `refined_region`.
+- The wall fit `focal_edges` needs `airfoil_points`.
 - An airfoil given by points has no exact flow, so `domain.farfield` cannot be `analytic`.
 - `one_way_fixed_trip` needs exactly one of `boundary_layer.trip_s_over_c` and
   `boundary_layer.trip_x_over_c`. `one_way_transition` takes at most one of them. Neither is

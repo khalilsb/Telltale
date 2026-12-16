@@ -5,17 +5,13 @@ import math
 
 import numpy as np
 
-from .airfoil import mapped, records
+from .airfoil import polygon, records
 from .coupling import displacement_mass_flow, wall_flux_from_mass_defect
 
 
 def wall_pieces(case, center):
     """Split the polygon at Cartesian faces in body coordinates, including the wake seam."""
-    geom = case["geometry"]
-    n = geom["panels"]
-    vertices = [mapped(math.tau*k/n, geom) for k in range(n+1)]
-    vertices[-1] = vertices[0]
-    vertices[n//2] = complex(vertices[n//2].real, 0.)
+    vertices = polygon(case)
     grid = [np.linspace(lo-c, hi-c, count+1) for lo, hi, c, count in
             zip(case["domain"]["lower"], case["domain"]["upper"], center, case["grid"]["cells"])]
     # Mirror the native airfoil grid's insertion or snapping of the y=0 line.

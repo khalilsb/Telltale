@@ -174,6 +174,9 @@ the inviscid drag error is negative. The new fit remains experimental.
 The [square-root fit](theory/05-leading-edge.md) `focal_nose` then removes
 the cause. Inviscid drag at 320² is 0.00005 to 0.00020 over six offsets,
 and coupled surface drag agrees with the wake value to about 3%.
+The [coupled NACA 0012](theory/08-coupling.md#a-trailing-edge-of-finite-angle) (issue #27) converges
+from 0° to 4° at 160² and 320² and at 5° at 320². Runs at 6° and above stop in the uncoupled start,
+where the laminar layer separates ahead of the trip.
 
 - Implement four independently callable operations: outer residual at
   prescribed wall flux, edge-state sampling, BL residual evaluation, and

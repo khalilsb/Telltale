@@ -74,11 +74,34 @@ def configure_grid(case,n,placement,padding):
     return size
 
 
+def remap(speeds,old,new):
+    """Speeds on new panels with the same flow through each part of the contour. `old` and `new` are panel lengths."""
+    old,new = (np.r_[0,np.cumsum(x)]/np.sum(x) for x in (old,new))
+    through = np.r_[0,np.cumsum(speeds*np.diff(old))]
+    return np.diff(np.interp(new,old,through))/np.diff(new)
+
+
+def saved_speeds(folder,lengths,intervals,length):
+    """Wall and wake speeds of a converged run of `chain`, moved to these panels and wake intervals."""
+    history = json.loads((folder/"history.json").read_text(encoding="utf-8"))
+    if history["status"]!="criteria_met":
+        raise ValueError(f"{folder} did not converge")
+    old = json.loads((folder/f"step-{len(history['history'])-1:02d}.json").read_text(encoding="utf-8"))
+    wall = remap(np.array(old["wall_normal_speed"]),abs(np.diff(polygon(old))),lengths)
+    if not intervals:
+        return wall,np.zeros(0)
+    wake = old["wake"].get("displacement")
+    if wake is None or wake["length_over_c"]!=length:
+        raise ValueError(f"The wake of {folder} does not have a length of {length:g} chords")
+    speeds = np.array(wake["normal_speed"])
+    return wall,remap(speeds,np.ones(len(speeds)),np.ones(intervals))
+
+
 def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,depth=0,
           wake_intervals=0,wake_length=.5,wake_decay=.05,surface_transport=False,equilibrium=False,
           stride=1,padding=0,tolerance=1.e-4,wall_fit=None,replay_from=None,align_wake=False,
-          alpha=None,trip=None):
-    case = baseline()
+          alpha=None,trip=None,case=None,start_fit=None,start_steps=4,start_from=None):
+    case = baseline() if case is None else json.loads(json.dumps(case))
     if alpha is not None:
         case["freestream"]["angle_of_attack_deg"] = alpha
     if trip is not None:
@@ -96,6 +119,8 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
     applied = np.zeros_like(lengths)
     wake_applied = np.zeros(wake_intervals)
     height = np.zeros(wake_intervals)
+    if start_from is not None:
+        applied,wake_applied = saved_speeds(start_from,lengths,wake_intervals,wake_length)
     speed = case["freestream"]["speed"]
     rho = case["freestream"]["density"]
     out = root/f"{placement}-{n}-w{width_cells:g}"
@@ -121,6 +146,11 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
         elif surface_transport:
             cfg["shear_initialization"] = "joined_equilibrium" if equilibrium else "surface_match"
             report["shear_initialization"] = cfg["shear_initialization"]
+    final_fit = case["solver"]["wall_velocity_fit"]
+    if start_fit:
+        report.update(start_fit=start_fit,start_steps=start_steps)
+    if start_from is not None:
+        report["start_from"] = str(start_from)
     stable = raw_stable = 0
     # Rebuild Anderson memory and consecutive pass counts from the original
     # inputs and native outputs. The source campaign stays untouched.
@@ -133,12 +163,17 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
             raise ValueError(f"Expected a completed or step-limited prefix in {saved}")
     for i in range(steps+1):
         name = f"step-{i:02d}"
+        if start_fit:
+            # A smoother wall speed first: the uncoupled layer may separate on the final one.
+            case["solver"]["wall_velocity_fit"] = start_fit if i<start_steps else final_fit
+            if i==start_steps:
+                memory.clear()
         if wake_intervals:
             cfg["normal_speed"] = wake_applied.tolist()
             if align_wake:
                 cfg["y_over_c"] = height.tolist()
         try:
-            flow,_ = run(solve,out,case,vertices,name,applied.tolist() if i else None,
+            flow,_ = run(solve,out,case,vertices,name,applied.tolist() if i or start_from is not None else None,
                          replay=saved if i<saved_steps else None)
         except subprocess.CalledProcessError:
             path = out/name/"result.json"
@@ -202,6 +237,7 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
             settled = (row["delta_lift"]<=1e-5 and row["endpoint_change"]<=1e-3
                        and row.get("wake_peak",0.)<=tolerance
                        and (not align_wake or row["path_peak"]<=report["path_tolerance"]))
+            settled = settled and not (start_fit and i<=start_steps)
             stable = stable+1 if settled and row["peak"]<=tolerance else 0
             raw_stable = raw_stable+1 if settled and row["raw_peak"]<=tolerance else 0
         history.append(row)
@@ -296,7 +332,14 @@ if __name__=="__main__":
     parser.add_argument("--grid",type=int,default=320)
     parser.add_argument("--alpha",type=float,help="incidence in degrees; the case file's 1° when omitted")
     parser.add_argument("--trip",type=float,help="trip distance from stagnation / chord; the case file's 0.1 when omitted")
-    parser.add_argument("--wall-fit",choices=("tapered_shared_nose","cubic_nose","constrained_cubic_nose","focal_nose"))
+    parser.add_argument("--trip-x",type=float,help="trip position in x / chord on both sides, instead of --trip")
+    parser.add_argument("--case",type=Path,help="case file, such as one written by `aero airfoil`; the Joukowski airfoil when omitted")
+    parser.add_argument("--wall-fit",choices=("tapered_shared_nose","cubic_nose","constrained_cubic_nose","focal_nose","focal_edges"))
+    parser.add_argument("--start-fit",choices=("tapered_shared_nose","focal_nose"),
+                        help="wall fit of the first updates, where the uncoupled layer fails with the final one")
+    parser.add_argument("--start-steps",type=int,default=4,help="number of solves with --start-fit")
+    parser.add_argument("--start-from",type=Path,
+                        help="output folder of a converged run whose wall and wake speeds start this one")
     parser.add_argument("--station-stride",type=int,default=1,help="sample every Nth boundary-layer station")
     parser.add_argument("--padding-cells",type=int,default=0,help="add cells on each side at fixed spacing")
     parser.add_argument("--coupling-tolerance",type=float,default=1.e-4,
@@ -334,10 +377,32 @@ if __name__=="__main__":
         parser.error("expected nonnegative wake intervals and positive lengths")
     if args.trip is not None and not 0<args.trip<1:
         parser.error("expected a trip between 0 and 1 chord")
+    if args.trip_x is not None and (args.trip is not None or not 0<args.trip_x<1):
+        parser.error("expected --trip-x between 0 and 1, without --trip")
+    if args.start_steps<1:
+        parser.error("expected at least one starting solve")
+    case = json.loads(args.case.read_text(encoding="utf-8")) if args.case else baseline()
+    case.setdefault("boundary_layer",dict(method="one_way_fixed_trip",trip_s_over_c=.1))
+    case["solver"].setdefault("wall_velocity_fit","focal_nose")
+    if case["boundary_layer"]["method"]!="one_way_fixed_trip":
+        parser.error("coupled runs need the method one_way_fixed_trip in the case file")
+    if args.trip is not None or args.trip_x is not None:
+        for key in ("trip_s_over_c","trip_x_over_c"):
+            case["boundary_layer"].pop(key,None)
+        key,value = ("trip_s_over_c",args.trip) if args.trip is not None else ("trip_x_over_c",args.trip_x)
+        case["boundary_layer"][key] = value
     if args.anderson_depth<0:
         parser.error("expected a nonnegative Anderson depth")
     if args.steps<1 or any(not np.isfinite(w) or w<0 for w in [*args.widths,args.transition_length]):
         parser.error("expected positive step count and finite nonnegative widths")
+    starts = {}
+    if args.start_from:
+        for p in ("centered","shifted"):
+            for w in args.widths:
+                found = list(args.start_from.glob(f"{p}-*-w{w:g}/history.json"))
+                if len(found)!=1:
+                    parser.error(f"expected one {p} run of filter width {w:g} in {args.start_from}")
+                starts[p,w] = found[0].parent
     args.out.mkdir(parents=True)
     failures = []
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -345,7 +410,7 @@ if __name__=="__main__":
                             args.grid,p,w,args.steps,args.transition_length,args.anderson_depth,
                             args.wake_intervals,args.wake_length,args.wake_decay,args.surface_transport,args.equilibrium_inlet,
                             args.station_stride,args.padding_cells,args.coupling_tolerance,args.wall_fit,args.replay_from,
-                            args.align_wake,args.alpha,args.trip)
+                            args.align_wake,args.alpha,None,case,args.start_fit,args.start_steps,starts.get((p,w)))
                 for w in args.widths for p in ("centered","shifted")]
         for job in jobs:
             result = job.result()

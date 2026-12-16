@@ -107,7 +107,7 @@ def test_fixed_trip_requires_positive_distance_and_one_way_flow() -> None:
 def test_joukowski_wall_fit_options() -> None:
     validator = jsonschema.Draft202012Validator(load_json("schemas/case.schema.json"))
     airfoil = load_json("verification/joukowski/case.json")
-    for fit in ("original", "tapered", "tapered_shared_nose", "cubic_nose", "constrained_cubic_nose", "focal_nose"):
+    for fit in ("original", "tapered", "tapered_shared_nose", "cubic_nose", "constrained_cubic_nose", "focal_nose", "focal_edges"):
         airfoil["solver"]["wall_velocity_fit"] = fit
         validator.validate(airfoil)
     airfoil["solver"]["wall_velocity_fit"] = "unknown"
@@ -185,10 +185,12 @@ def test_airfoil_points_need_a_truncated_far_field() -> None:
     assert not validator.is_valid(case)
     case["domain"]["farfield"] = "uniform_plus_circulation"
     validator.validate(case)
+    # Displacement on the wall and along the wake (#27).
     case["wall_normal_speed"] = [0.0]*len(points)
-    assert not validator.is_valid(case)
-    del case["wall_normal_speed"]
+    validator.validate(case)
     case["wake"]["displacement"] = dict(length_over_c=.5, decay_length_over_c=.05, normal_speed=[0.])
-    assert not validator.is_valid(case)
+    validator.validate(case)
+    case["solver"]["wall_velocity_fit"] = "focal_edges"
+    validator.validate(case)
     del case["wake"]
     assert not validator.is_valid(case)

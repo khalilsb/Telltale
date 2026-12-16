@@ -26,6 +26,15 @@ a minor version may change case files or results.
   cruise-wing pressures are read from the report's vector plots. On the scored held-back runs
   the lattice's section load has a median error of 6.0% (limit 5%) and at most 15.5%
   (limit 10%), nearly always too high, so the tolerance frozen before the run is not met.
+- Coupled runs on airfoils with a finite trailing-edge angle ([guide](docs/guide/coupled-runs.md#an-airfoil-with-a-sharp-trailing-edge)).
+  The Kutta condition there now allows for wall blowing and wake sources, checked against exact flows
+  ([chapter 3](docs/theory/03-lift.md#sources-at-the-edge)). The new wall fit `focal_edges` gives the speed at such an
+  edge to 1% of the free stream, against 5 to 8% before ([chapter 4](docs/theory/04-wall-speed.md#at-a-trailing-edge-of-finite-angle)).
+  NACA 0012 converges from 0° to 4° on two grid positions, and with panels of 0.004 at the edge its lift slope moves 58%
+  of the way from the inviscid to Ladson's ([chapter 10](docs/theory/10-validation.md#naca-0012-with-displacement-feedback)). `aero airfoil` has `--tail-panel`, and
+  the coupling driver has `--case`, `--trip-x`, `--start-fit`, `--start-steps` and `--start-from`. The lift lost to the layer
+  still grows by about a point when the panels at the edge shrink from 0.004 to 0.001 of a side
+  ([chapter 8](docs/theory/08-coupling.md#what-the-lift-loss-depends-on)).
 - NACA 0012 with predicted transition ([chapter 10](docs/theory/10-validation.md#naca-0012-with-predicted-transition)).
   Ladson's three points at 6° now run at 320² cells, but their drag depends on the grid, and at 560² they stop. His
   points at 8° still stop. Beside an XFOIL polar at 1 million, transition is 0.10c upstream at the same

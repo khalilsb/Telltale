@@ -31,12 +31,41 @@ It runs the airfoil of `verification/joukowski/fixed-trip.json` (1°, Reynolds n
 4 million) at two grid placements side by side. Expect 14 updates on the centered grid and
 18 on the shifted one. The output folder must be new.
 
+## An airfoil with a sharp trailing edge
+
+The command above is for the Joukowski airfoil, whose trailing edge is a cusp. For a case written by
+`aero airfoil`, four settings matter. The full command is in
+[Your own airfoil](own-airfoil.md#couple-the-layer-and-the-outer-flow).
+
+| Setting | Why |
+|---|---|
+| `aero airfoil … --tail-panel 0.004` | The default panels become very short at the tail, and the iteration then diverges or crawls |
+| `--wall-fit focal_edges` | Gives the right wall speed at the edge. With `focal_nose` the coupled lift moves by more than 1% with the grid position |
+| `--start-fit focal_nose` | The first 4 solves use a smoother speed. On the correct one the uncoupled layer may separate at the edge |
+| `--wake-intervals` | At least 1.5 cells each: up to 20 at 160² and 40 at 320² for a wake of half a chord in the default box |
+
+The lift of such a run depends on the tail panel. On NACA 0012 it falls by another 1% of itself between 0.004 and
+0.001 ([chapter 8](../theory/08-coupling.md#what-the-lift-loss-depends-on)). Tails of 0.002 and shorter need
+a finished run to start from:
+
+```text
+attached_feedback.py … build/my-finer-run … --wall-fit focal_edges --start-from build/my-coupled-run
+```
+
+NACA 0012 at 6 million converges from 0° to 4° in 12 to 19 updates with a trip at $x/c=0.05$. At 320² that takes
+2 to 4 minutes per run.
+
 ## Options
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--grid N` | Cells in each direction | 320 |
-| `--wall-fit` | Wall speed recovery, see [chapter 4](../theory/04-wall-speed.md#available-fits) | `tapered_shared_nose` |
+| `--case FILE` | Case file to couple | the Joukowski airfoil |
+| `--grid N` | Cells in each direction, in place of the case file's | 320 |
+| `--alpha A` | Incidence in degrees | the case file's |
+| `--trip S`, `--trip-x X` | Trip by distance from stagnation, or by $x/c$ on both sides | the case file's, or `--trip 0.1` |
+| `--wall-fit` | Wall speed recovery, see [chapter 4](../theory/04-wall-speed.md#available-fits) | the case file's |
+| `--start-fit`, `--start-steps N` | Another wall speed recovery for the first N solves | off, 4 |
+| `--start-from DIR` | Start from the wall and wake speeds of a converged run. Its panels, grid and incidence may differ, but its wake must have the same length | off |
 | `--widths` | Filter widths in cells. Use `0` for no filter. | `0 1 0.5` |
 | `--transition-length L` | Transition length in chords. An abrupt trip converges poorly. | 0 |
 | `--surface-transport` | Energy and shear-lag model on the surface | off |
@@ -78,7 +107,11 @@ drag to a few percent. A large gap points to the pressure recovery at the nose.
 
 ## Known limits
 
-- Incidence is 1° in all published runs. The 5° case, which has laminar separation, did not converge.
+- The laminar layer must reach the trip. On NACA 0012 at 6 million it separates ahead of a trip at 5% chord
+  from about 6°.
 - The trip position is an input. Predicted transition (`one_way_transition`) is one way only:
   the coupled driver does not move the onset yet.
-- Results have not been compared with experiments.
+- The Reynolds number has a lower limit. At 1 million and 4°, NACA 0012 with a trip at 5% chord stops after a few
+  updates, when the layer separates at the trailing edge.
+- Compared with one experiment so far: NACA 0012 lift and drag up to 4°
+  ([chapter 10](../theory/10-validation.md#naca-0012-with-displacement-feedback)).

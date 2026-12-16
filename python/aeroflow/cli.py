@@ -30,12 +30,14 @@ def main():
     foil.add_argument("--cells", type=int, default=320, help="grid cells per side (default: 320)")
     foil.add_argument("--box", type=float, default=2.5, help="box width in chords (default: 2.5)")
     foil.add_argument("--panels", type=int, default=1024, help="wall panels, an even number (default: 1024)")
+    foil.add_argument("--tail-panel", type=float,
+                      help="shortest panel near the trailing edge, over the side's length; coupled runs need about 0.004")
     foil.add_argument("--close", action="store_true", help="close an open trailing edge")
     args = parser.parse_args()
     if args.command == "airfoil":
         try:
             lines = coordinates.write(args.source, args.out, close=args.close, alpha=args.alpha,
-                                      cells=args.cells, box=args.box, panels=args.panels)
+                                      cells=args.cells, box=args.box, panels=args.panels, tail=args.tail_panel)
         except coordinates.CoordinateError as error:
             raise SystemExit(f"aero airfoil: {error}") from None
         print("\n".join([*lines, f"Case in {args.out}"]))

@@ -340,8 +340,99 @@ double focal_velocity(const std::vector<Segment>& panels,std::size_t index,const
 // measured from the upper wall. Only m=1 has infinite speed at the edge. Fit a
 // constant and the first modes to the cells in reach. `sheet` is the potential
 // jump across the cut, upper minus lower.
+// Sources on the walls and on the wake near a trailing edge of finite angle.
+// zeta = (r/h)^k exp(i k a), with a the angle from the upper wall through the fluid,
+// opens the corner to a half plane with both walls on its real axis. A source there
+// has the potential of itself and its mirror image. Subtracting that potential leaves
+// a field that the source-free modes of `edge_singularity` can fit.
+class EdgeSources {
+public:
+    EdgeSources(const Section& section,double h)
+        : te(section.te),h(h),k(pi/(tau-section.trailing_angle)),
+          wall(std::arg(section.panels.front().b-section.panels.front().a)) {}
+
+    // A straight stretch of wall from distance r0 to r1 along it, blowing `speed` into the fluid.
+    void add_wall(bool upper,double r0,double r1,double speed) {
+        const double a=upper ? 0. : pi/k;
+        stretch([&](double t){return std::polar(std::lerp(r0,r1,t)/h,a);},(r1-r0)/h,r0/h,r1/h,speed);
+    }
+    // A straight stretch of wake that gives off `speed` per unit length, both sides together.
+    void add_wake(Z from,Z to,double speed) {
+        auto corner=[&](double t){const Z z=(from+(to-from)*t-te)/h;return std::polar(std::abs(z),wall-std::arg(z));};
+        stretch(corner,std::abs(to-from)/h,std::abs(from-te)/h,std::abs(to-te)/h,speed);
+    }
+    static constexpr double reach=30.; // cells. What lies farther is smooth over the fit
+
+    // `scaled` is the place relative to the trailing edge, in cells.
+    Z opened(Z scaled) const { return open(std::polar(std::abs(scaled),wall-std::arg(scaled))); }
+    // Change of `opened` for a small step from there.
+    Z opened_step(Z scaled,Z step) const {
+        const Z corner=std::polar(1.,wall)*std::conj(scaled);
+        return k*opened(scaled)/corner*std::polar(1.,wall)*std::conj(step);
+    }
+    double potential(Z scaled) const { return at_opened(opened(scaled)); }
+    // The same without its singular mode, which the rest of the flow cancels at the edge.
+    double regular_potential(Z scaled) const { return regular(opened(scaled)); }
+    // That part on a wall, at distance r along it.
+    double regular_on_wall(bool upper,double r) const { return regular(std::pow(r/h,k)*(upper ? 1. : -1.)); }
+
+private:
+    double regular(Z at) const { return at_opened(at)-edge_coefficient*at.real(); }
+    double at_opened(Z at) const {
+        double sum=0;
+        for(const auto& p:pieces) sum+=p.strength*(mean_log(at-p.a,at-p.b)+mean_log(at-std::conj(p.a),at-std::conj(p.b)));
+        return sum;
+    }
+public:
+    // Coefficient of the singular mode Re(zeta) in that potential.
+    double singular() const { return edge_coefficient; }
+
+private:
+    struct Piece { Z a,b; double strength; };
+    std::vector<Piece> pieces;
+    double edge_coefficient=0,te,h,k,wall;
+
+    // From (r/h) exp(i a) to zeta. The angle is cut along the middle of the body, because a
+    // curved wall can lie a little to either side of its first panel's direction.
+    Z open(Z corner) const {
+        const double r=std::abs(corner);
+        if(r==0.) return 0.;
+        double a=std::arg(corner);
+        if(a<-(tau-pi/k)/2.) a+=tau; // pi/k is the angle of the fluid
+        return std::polar(std::pow(r,k),k*a);
+    }
+    // Mean of log|u| on the straight segment from a to b.
+    static double mean_log(Z a,Z b) {
+        if(std::abs(b-a)<1e-14) return std::log(std::abs(a));
+        auto term=[](Z u,Z l){return u==Z{} ? Z{} : u*l;};
+        const Z la=a==Z{} ? Z{} : std::log(a);
+        const Z lb=b==Z{} ? Z{} : (a==Z{} ? std::log(b) : la+std::log(b/a));
+        return ((term(b,lb)-term(a,la))/(b-a)).real()-1.;
+    }
+    template<class Corner> void stretch(Corner corner,double length,double r0,double r1,double speed) {
+        if(!(length>0) || speed==0.) return;
+        // Equal steps of r^k resolve the edge, where zeta changes fastest.
+        constexpr double step=.05;
+        const double t0=std::pow(r0,k),t1=std::pow(r1,k);
+        const int n=std::max(1,int(std::ceil(std::abs(t1-t0)/step)));
+        double previous=0;
+        Z a=open(corner(0));
+        for(int i=1;i<=n;++i) {
+            const double f=i==n ? 1. : std::abs(t1-t0)<1e-12 ? double(i)/n
+                : (std::pow(std::lerp(t0,t1,double(i)/n),1/k)-r0)/(r1-r0);
+            const Z b=open(corner(f));
+            const double part=(f-previous)*length;
+            pieces.push_back({a,b,speed*h*part/tau});
+            // log|zeta-s| = log|s| - Re(zeta/s) + ...: the mean of 1/s, exact where s starts at the edge.
+            const Z inverse=a==Z{} ? 1./(b*(1.-k)) : std::log(b/a)/(b-a);
+            edge_coefficient-=2*pieces.back().strength*inverse.real();
+            a=b; previous=f;
+        }
+    }
+};
+
 double edge_singularity(const Section& section,const Grid& g,const std::vector<double>& phi,
-                        const std::vector<SolidInterval>& columns,double sheet) {
+                        const std::vector<SolidInterval>& columns,double sheet,const EdgeSources* sources=nullptr) {
     constexpr int modes=6,terms=modes+1;
     constexpr double reach=5.5;
     const double k=pi/(tau-section.trailing_angle);
@@ -353,14 +444,83 @@ double edge_singularity(const Section& section,const Grid& g,const std::vector<d
         if(r>=reach || (g.centre(i,j).imag()>columns[i].lo && g.centre(i,j).imag()<columns[i].hi)) continue;
         double basis[terms]{1.};
         for(int m=1;m<=modes;++m) basis[m]=std::pow(r,m*k)*std::cos(m*k*(wall-std::arg(z)));
-        const double weight=smoothstep(reach-r)/(1.+r*r),value=phi[j*g.nx+i]+(z.imag()<0 ? sheet : 0.);
+        const double weight=smoothstep(reach-r)/(1.+r*r),value=phi[j*g.nx+i]+(z.imag()<0 ? sheet : 0.)
+                                                                -(sources ? sources->potential(z) : 0.);
         for(int a=0;a<terms;++a) {
             for(int b=0;b<terms;++b) mat[a][b]+=weight*basis[a]*basis[b];
             mat[a][terms]+=weight*basis[a]*value;
         }
     }
     eliminate(mat,terms);
-    return mat[1][terms]/g.h;
+    return (mat[1][terms]+(sources ? sources->singular() : 0.))/g.h;
+}
+
+// Wall speed near a trailing edge of finite angle. In zeta, where the corner is a straight
+// wall, the flow without its sources is a harmonic polynomial. Its linear term is the singular
+// flow. The Kutta condition makes it cancel the singular part of the sources, so both are left
+// out. Fit the next three powers to the cells and to the impermeable walls around the panel,
+// then add the speed that the sources make.
+double trailing_velocity(const Section& section,std::size_t index,const Grid& g,const std::vector<double>& phi,
+                         const std::vector<SolidInterval>& columns,double sheet,const EdgeSources& sources) {
+    constexpr int powers=3,terms=2*powers+1;
+    constexpr double reach=3.5,wall_weight=10.;
+    const auto& panels=section.panels;
+    auto scaled=[&](Z z) { return (z-section.te)/g.h; };
+    auto length=[](const Segment& p) { return std::abs(p.b-p.a); };
+    const Segment& panel=panels[index];
+    const Z mid=(panel.a+panel.b)/2.;
+    // Powers of zeta over its size here keep the matrix well scaled.
+    const double size=std::abs(sources.opened(scaled(mid)));
+    double mat[terms][terms+1]{};
+    auto add=[&](const double (&basis)[terms],double weight,double value) {
+        for(int a=0;a<terms;++a) {
+            for(int b=0;b<terms;++b) mat[a][b]+=weight*basis[a]*basis[b];
+            mat[a][terms]+=weight*basis[a]*value;
+        }
+    };
+    // The derivatives of the basis for a step of one cell in the direction `way`.
+    auto slopes=[&](Z z,Z way,double (&basis)[terms]) {
+        const Z at=sources.opened(scaled(z))/size,step=sources.opened_step(scaled(z),way)/size;
+        Z power=at;
+        basis[0]=0.;
+        for(int m=0;m<powers;++m,power*=at) {
+            const Z change=double(m+2)*power*step;
+            basis[2*m+1]=change.real(); basis[2*m+2]=change.imag();
+        }
+    };
+    auto first=[&](const auto& faces,double v) {
+        return std::max(0,int(std::lower_bound(faces.begin(),faces.end(),v-reach*g.h)-faces.begin())-1);
+    };
+    for(int j=first(g.y,mid.imag());j<g.ny && g.y[j]<mid.imag()+reach*g.h;++j)
+        for(int i=first(g.x,mid.real());i<g.nx && g.x[i]<mid.real()+reach*g.h;++i) {
+            const Z z=g.centre(i,j);
+            const double r=std::abs(z-mid)/g.h;
+            if(r>=reach || (z.imag()>columns[i].lo && z.imag()<columns[i].hi)) continue;
+            const Z at=sources.opened(scaled(z))/size;
+            double basis[terms]{1.};
+            Z power=at*at;
+            for(int m=0;m<powers;++m,power*=at) { basis[2*m+1]=power.real(); basis[2*m+2]=power.imag(); }
+            add(basis,smoothstep(reach-r)/(1.+r*r),
+                phi[j*g.nx+i]+(z.imag()<0 ? sheet : 0.)-sources.regular_potential(scaled(z)));
+        }
+    for(const auto& p:panels) {
+        const Z z=(p.a+p.b)/2.;
+        const double r=std::abs(z-mid)/g.h;
+        if(r>=reach) continue;
+        double basis[terms];
+        slopes(z,(p.b-p.a)/length(p)*Z(0,-1),basis);
+        add(basis,wall_weight*length(p)/g.h*smoothstep(reach-r),0.);
+    }
+    eliminate(mat,terms);
+    double basis[terms],speed=0;
+    slopes(mid,(panel.b-panel.a)/length(panel),basis);
+    for(int a=0;a<terms;++a) speed+=basis[a]*mat[a][terms]/g.h;
+    // Mean source speed along the panel, from its ends. Distances run from the trailing edge.
+    const bool upper=index<section.nose;
+    double from=0;
+    for(std::size_t p=upper ? 0 : panels.size()-1;p!=index;p+=upper ? 1 : -1) from+=length(panels[p]);
+    const double change=sources.regular_on_wall(upper,from+length(panel))-sources.regular_on_wall(upper,from);
+    return speed+(upper ? 1. : -1.)*change/length(panel);
 }
 
 // Interpolate tangential velocity to the horizontal seam. Use the transpose
@@ -544,6 +704,33 @@ struct WakeLine {
     }
 };
 
+// The panels and wake intervals within reach of the trailing edge. `path` is empty for a horizontal wake.
+EdgeSources sources_at_edge(const Airfoil& c,const Section& section,const Grid& g,const std::vector<Z>& path) {
+    EdgeSources sources(section,g.h);
+    const double limit=EdgeSources::reach*g.h;
+    const auto& panels=section.panels;
+    if(!c.wall_normal_speed.empty()) {
+        const int n=int(panels.size()),nose=int(section.nose);
+        for(const bool upper:{true,false}) {
+            double r=0;
+            for(int i=0;i<(upper ? nose : n-nose) && r<limit;++i) {
+                const int p=upper ? i : n-1-i;
+                const double end=r+std::abs(panels[p].b-panels[p].a);
+                sources.add_wall(upper,r,end,c.wall_normal_speed[p]);
+                r=end;
+            }
+        }
+    }
+    const std::size_t count=c.wake_normal_speed.size();
+    for(std::size_t i=0;i<count;++i) {
+        const double ds=c.viscous_wake_length/count;
+        const Z a=path.empty() ? Z(section.te+i*ds,0.) : path[i],b=path.empty() ? Z(section.te+(i+1)*ds,0.) : path[i+1];
+        if(std::abs(a-section.te)>=limit) break;
+        sources.add_wake(a,b,c.wake_normal_speed[i]);
+    }
+    return sources;
+}
+
 void apply_wall_flux(const Airfoil& c,const Grid& g,const std::vector<Segment>& panels,
                      std::vector<detail::Row>& rows,LiftingResult& result) {
     if(c.wall_normal_speed.empty()) return;
@@ -648,10 +835,10 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
         throw std::invalid_argument("with a refined region the chord line must lie on a coarse grid line");
     const int nx=g.nx,ny=g.ny,size=nx*ny;
     const bool mapped=c.points.empty();
+    const bool focal_edges=c.wall_fit==WallFit::focal_edges;
+    if(mapped && focal_edges) throw std::invalid_argument("focal_edges needs an airfoil given by points");
     if(!mapped && (c.analytic_farfield || check_reconstruction))
         throw std::invalid_argument("an airfoil given by points has no exact flow");
-    if(!mapped && !(c.wall_normal_speed.empty() && c.wake_normal_speed.empty()))
-        throw std::invalid_argument("displacement needs a Joukowski airfoil for now");
     const Section section=mapped ? joukowski_section(c) : point_section(c.points);
     const auto& panels=section.panels;
     const double te=section.te,le=section.le;
@@ -784,8 +971,12 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
     // sqrt(s)*v to s=0, eliminating its linear term.
     out.trailing_angle=section.trailing_angle;
     int i=int(std::upper_bound(g.x.begin(),g.x.end(),te)-g.x.begin());
+    const bool sourced=!(c.wall_normal_speed.empty() && c.wake_normal_speed.empty());
+    const auto edge_sources=mapped || !(sourced || focal_edges)
+        ? std::optional<EdgeSources>{} : sources_at_edge(c,section,g,path.nodes);
     auto kutta=[&](const std::vector<double>& field,double sheet,bool forced) {
-        if(!mapped) return edge_singularity(section,g,field,columns,sheet);
+        if(!mapped) return edge_singularity(section,g,field,columns,sheet,
+                                            forced && sourced ? &*edge_sources : nullptr);
         auto sample=[&](int col) {
             int north=g.seam*nx+col;
             const double slope=(field[north]-field[north-nx]-sheet)/
@@ -950,7 +1141,7 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
             exact_phi[j*nx+col]=basis[0]+out.exact_circulation*basis[1];
         }
     }
-    const bool focal=c.wall_fit==WallFit::focal_nose;
+    const bool focal=c.wall_fit==WallFit::focal_nose || focal_edges;
     const NoseFocus focus=focal ? nose_focus(section) : NoseFocus{};
     // `speeds` is empty for the exact field, whose wall is impermeable.
     auto wall_speed=[&](std::size_t index,const std::vector<double>& field,double kappa,
@@ -959,7 +1150,13 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
         const double un=speeds.empty()?0.:speeds[index];
         const double aft=surface_velocity(panel,g,field,columns,kappa,
             focal?WallFit::tapered_shared_nose:c.wall_fit,le,te-le,un,trace);
-        const double blend=focal ? nose_blend((((panel.a+panel.b)/2.).real()-le)/(te-le)) : 0.;
+        const Z mid=(panel.a+panel.b)/2.;
+        if(focal_edges) {
+            // Within three cells of the trailing edge, and fading out by six.
+            const double tail=smoothstep((6.-std::abs(mid-te)/g.h)/3.);
+            if(tail>0.) return std::lerp(aft,trailing_velocity(section,index,g,field,columns,out.circulation,*edge_sources),tail);
+        }
+        const double blend=focal ? nose_blend((mid.real()-le)/(te-le)) : 0.;
         if(blend==0.) return aft;
         return std::lerp(aft,focal_velocity(panels,index,g,field,columns,focus,speeds),blend);
     };

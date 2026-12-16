@@ -136,6 +136,22 @@ ends with `Head entrainment shape outside attached model`. Lift and pressure fro
 valid for the outer flow. The same cases on a 160 × 160 grid get further, so treat the limit as
 approximate.
 
+## Couple the layer and the outer flow
+
+A one-way run has the inviscid lift. A coupled run includes what the boundary layer takes off it, about
+7% for NACA 0012 at 4° and 4 million. Write the case with longer panels at the tail, then start the driver:
+
+```powershell
+aero airfoil naca0012 --alpha 4 --panels 512 --tail-panel 0.004 --out naca0012.json
+python verification/joukowski/attached_feedback.py `
+    build/msvc/Release/aero-solve.exe build/msvc/Release/aero-verify.exe build/naca0012-coupled `
+    --case naca0012.json --trip-x 0.05 --grid 320 --widths 0 --transition-length 0.01 `
+    --surface-transport --wake-transport --wake-intervals 40 `
+    --wall-fit focal_edges --start-fit focal_nose --anderson-depth 8 --steps 45 --require-convergence
+```
+
+[Coupled runs](coupled-runs.md#an-airfoil-with-a-sharp-trailing-edge) explains the options.
+
 ## Write the points yourself
 
 The geometry `airfoil_points` takes the wall directly. The command writes it for you, but a script
@@ -155,5 +171,4 @@ can too.
 - The lower side must stay below the line from nose to tail. Strongly cambered sections such as
   NACA 6412 are refused with a message that says where they cross it.
 - Only four-digit NACA sections are built in. Use a file for others.
-- Coupled runs, `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil.
-- NACA sections have been compared with a panel method, not with experiments.
+- NACA 0012 is the only section here compared with lift measurements ([chapter 10](../theory/10-validation.md)).

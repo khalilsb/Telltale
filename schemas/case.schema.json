@@ -93,7 +93,7 @@
     },
     "wall_normal_speed": {
       "type": "array", "minItems": 32, "maxItems": 16384, "items": {"type": "number"},
-      "description": "One constant body-to-fluid normal speed per Joukowski panel in surface.csv order. Not yet available for `airfoil_points`."
+      "description": "One constant body-to-fluid normal speed per airfoil panel in surface.csv order."
     },
     "boundary_layer": {
       "type": "object", "additionalProperties": false,
@@ -201,7 +201,7 @@
         "nonlinear_tolerance": { "description": "Largest allowed mass residual in any cell.", "type": "number", "exclusiveMinimum": 0.0 },
         "mass_balance_tolerance": { "description": "Largest allowed net mass imbalance.", "type": "number", "exclusiveMinimum": 0.0 },
         "max_iterations": { "description": "Iteration limit for each linear solve.", "type": "integer", "minimum": 1 },
-        "wall_velocity_fit": {"description": "How wall speed is recovered from cell potentials. The default, `focal_nose`, is the most accurate near the leading edge. The others reproduce earlier results.", "enum": ["original", "tapered", "tapered_shared_nose", "cubic_nose", "constrained_cubic_nose", "focal_nose"]}
+        "wall_velocity_fit": {"description": "How wall speed is recovered from cell potentials. The default, `focal_nose`, is the most accurate near the leading edge. `focal_edges` adds the same care at a trailing edge of finite angle, for `airfoil_points`. The others reproduce earlier results.", "enum": ["original", "tapered", "tapered_shared_nose", "cubic_nose", "constrained_cubic_nose", "focal_nose", "focal_edges"]}
       }
     }
   },
@@ -233,7 +233,7 @@
       "if": {"anyOf": [{"required": ["wall_normal_speed"]},
                        {"required": ["wake"], "properties": {"wake": {"required": ["displacement"]}}}]},
       "then": {"properties": {
-        "geometry": {"properties": {"kind": {"const": "symmetric_joukowski"}}},
+        "geometry": {"properties": {"kind": {"enum": ["symmetric_joukowski", "airfoil_points"]}}},
         "grid": {"not": {"required": ["refined_region"]}},
         "physics": {"properties": {"flow_model": {"const": "incompressible_potential"},
                                    "viscous_interaction": {"const": false}}}

@@ -24,7 +24,7 @@ flowchart TD
 | `airfoil outside box`, `insufficient clearance around airfoil`, `insufficient clearance for wall stencils` | Make `domain` larger or the cells smaller. |
 | `airfoil trailing edge must lie on y=0`, `airfoil points must run over the upper side, ...` | Order the points as in [Your own airfoil](own-airfoil.md#write-the-points-yourself). |
 | `repeated airfoil point` | Remove the duplicate. A closed file often repeats the trailing edge at the end. |
-| `displacement needs a Joukowski airfoil for now` | Coupling is not available for points yet. |
+| `focal_edges needs an airfoil given by points` | The Joukowski airfoil has a cusp. Use `focal_nose`. |
 | `[json.exception... | The file is not valid JSON, or a required field is missing. The message names the field. |
 
 ## Importing an airfoil
@@ -94,9 +94,11 @@ while placing the trip, before the march, does not.
 | `no convergence in N updates` | Raise `--steps`. Continue the same run into a new folder with `--replay-from OLD_FOLDER`. The message lists the last wall, wake and lift changes, so you can see which one is still too large. |
 | `stopped …, boundary layer: …` | A layer left the model during the iteration. The rest of the message names the side and the place. See the table above. |
 | `stopped …, outer solve: …` | The outer flow failed on a coupled update. See the outer-solver table. |
+| Surface drag far from wake drag | Use `--wall-fit focal_nose` |
+| On your own airfoil, the residual grows at the trailing edge | The panels there are too short. Write the case with `--tail-panel 0.004` |
+| `stopped in the one-way solve, boundary layer: … no attached energy root` at about 1 chord, with `focal_edges` | Add `--start-fit focal_nose` |
 
 Each run prints one line when it ends, and `history.json` keeps the same line as `message`.
-| Surface drag far from wake drag | Use `--wall-fit focal_nose` |
 
 ## Build and tools
 

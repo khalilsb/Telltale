@@ -89,8 +89,7 @@ also cross zero lift at about +0.07° rather than 0°, and that offset is most o
 2°. The remaining gap is what displacement feedback should close: the boundary layer
 thickens toward the trailing edge, decambers the section, and lowers its lift. A one-way
 model cannot capture that. The coupled Joukowski runs lose 2% of lift this way
-([chapter 8](08-coupling.md#from-0-to-5)). How much a coupled NACA 0012 loses is the next
-measurement to make.
+([chapter 8](08-coupling.md#from-0-to-5)). How much NACA 0012 loses is [below](#naca-0012-with-displacement-feedback).
 
 **Pressure.** At 0° the model matches the measured pressure between 5% and 95% of chord. The
 root-mean-square difference there is 0.012 on each side of Ladson's 9 million data, and 0.012
@@ -118,6 +117,33 @@ reaches the strip at x/c = 0.05. In the tunnel, the layer at 6 million most like
 turbulent on its own before that point, and these runs have no natural transition.
 Predicted transition has since been added ([chapter 6](06-boundary-layers.md#predicted-transition)),
 and [below](#naca-0012-with-predicted-transition) it is used on these points. The runs of this section are unchanged.
+
+## NACA 0012 with displacement feedback
+
+All 23 force points were run again with the layer's displacement fed back to the outer flow
+([chapter 8](08-coupling.md#a-trailing-edge-of-finite-angle)). The points and their split are
+unchanged, but every one of them had been seen by then, so this is development, not a held-back
+test. The settings came from convergence and from exact flows. They were committed before a coupled load was
+compared with a measured one, and did not change afterwards.
+
+![Lift error and drag of the one-way and the coupled model](../figures/ladson-coupled.png)
+
+| | Inviscid or one way | Coupled | Ladson |
+|---|---:|---:|---:|
+| Lift slope per degree, with Prandtl–Glauert | 0.122 | 0.114 | 0.109 |
+| Drag error, 17 points, mean | −2.1% | −2.5% | |
+
+- **Coupling closes 58% of the gap in lift slope, with panels of 0.004 at the edge.** The coupled slope is still 5% above the measured
+  one. Lift errors range from −0.020 to +0.030. Part of that is an offset: the measured lift is zero at
+  about +0.07°.
+- **Drag barely changes.** Each point moves by less than 1%, and the model stays about 2.5% low.
+- **The six points at 6° and 8° still stop** in the one-way start, with laminar separation ahead of the trip.
+
+What makes up the remaining 5% is not known. Candidates are the turbulent closures near the trailing edge, the
+wake, which here runs straight for half a chord, and the tunnel. Resolution at the edge accounts for at least one
+point of it: the panels there were fixed at 0.004 before the comparison, and at 2° shorter ones take
+another 1% off the lift, which would close about two thirds of the gap ([chapter 8](08-coupling.md#what-the-lift-loss-depends-on)). The table of every point is
+`verification/airfoil/ladson-coupled.csv`.
 
 ## NACA 0012 with predicted transition
 
@@ -506,11 +532,9 @@ flat. This station was left out of the tolerance beforehand.
 
 ## What this does not show
 
-- Lift with displacement feedback. Coupling an airfoil with a finite trailing-edge angle
-  needs a Kutta condition that allows for sources at the edge. Today's only allows for them
-  at the Joukowski cusp ([issue #27](https://github.com/khalilsb/Telltale/issues/27)).
+- Coupled lift at 6° and above. The laminar layer separates ahead of the trip there, before the first update.
 - Compressibility beyond a correction factor. See [issue #9](https://github.com/khalilsb/Telltale/issues/9).
-- NACA 0012 above 4° with a fixed trip, and above 6° with predicted transition, as explained above.
+- NACA 0012 from 6° with a fixed trip, and above 6° with predicted transition, as explained above.
 - Predicted transition on the solver's own wall speeds for a real section. The NLF(1)-0416
   speeds come from the panel method, because the cut-cell solver cannot take that section
   yet ([issue #33](https://github.com/khalilsb/Telltale/issues/33)).
@@ -530,6 +554,7 @@ flat. This station was left out of the tolerance beforehand.
 |---|---|
 | Data and the held-back splits | `verification/airfoil/experiment/`, `verification/wing/experiment/` |
 | NACA 0012 comparison | `verification/airfoil/ladson.py` |
+| NACA 0012 with displacement feedback | `verification/airfoil/ladson.py --coupled`, table `ladson-coupled.csv` |
 | NACA 0012 beside XFOIL | `verification/airfoil/naca0012_xfoil.py` |
 | Trips at a chordwise position | `aero::trip_arcs_at_x` in `src/fixed_trip.cpp` |
 | Brackets read from TP-1861 Fig. 9 | `verification/airfoil/tp1861_fig9.py` |
