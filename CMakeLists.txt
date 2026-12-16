@@ -92,6 +92,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/ladson.py" $<TARGET_FILE:aero-solve>)
     add_test(NAME naca0012-ladson-held-back COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/ladson.py" $<TARGET_FILE:aero-solve> --held-back)
+    add_test(NAME nlf0416-brackets COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/tp1861_fig9.py" --check)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
     if(TELLTALE_AMREX)
