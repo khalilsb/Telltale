@@ -50,6 +50,32 @@
     },
     "beta": { "description": "Sideslip in degrees, positive with the free stream towards -y (from the right tip to the left). Optional, default 0", "type": "number" },
     "moment_reference": { "description": "Point the moments are taken about. Optional, default [0, 0, 0]", "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "boundary_layer": {
+      "description": "Boundary-layer strips and profile drag. Optional. Needs beta = 0. The section is a NACA four-digit section with this case's camber, at most 0.2",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["section_thickness", "reynolds"],
+      "properties": {
+        "section_thickness": { "description": "Maximum thickness / chord, the same on every section, such as 0.12", "type": "number", "exclusiveMinimum": 0, "maximum": 0.4 },
+        "reynolds": { "description": "Reynolds number on the free stream and the mean chord S/b", "type": "number", "exclusiveMinimum": 0, "maximum": 1e9 },
+        "trip_x_over_c": { "description": "Trip on both sides of every strip. Optional; transition is predicted ahead of it, or everywhere without it. Must lie ahead of drag_station_x_over_c, and a strip fails if it lies ahead of the stagnation point", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "transition_length_over_c": { "description": "Distance from 25% to 75% intermittency, in local chords. Optional, default 0, an abrupt switch", "type": "number", "minimum": 0 },
+        "turbulent_model": { "description": "Turbulent equations. Optional, default head", "enum": ["head", "energy_shear_lag"] },
+        "transition": {
+          "description": "Settings of the predicted transition. Optional",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "n_critical": { "description": "Amplification N at which transition starts. Optional, default 9", "type": "number", "exclusiveMinimum": 0 },
+            "amplification_shape": { "description": "Shape factor fed to the growth rate, as in aero-solve. Optional, default falkner_skan_wedge", "enum": ["falkner_skan_wedge", "falkner_skan_lambda", "thwaites_fit"] },
+            "at_laminar_separation": { "description": "transition (default): switch to turbulent flow there and flag the strip. fail: report the strip as failed. The default differs from aero-solve, which fails", "enum": ["transition", "fail"] }
+          }
+        },
+        "drag_station_x_over_c": { "description": "Where the layers end and the drag is taken. Optional, default 0.98", "type": "number", "minimum": 0.8, "exclusiveMaximum": 1 },
+        "section_panels": { "description": "Panels of the two-dimensional section. Optional, default 400", "type": "integer", "minimum": 20, "maximum": 2000, "multipleOf": 2 },
+        "stations": { "description": "Also write the edge speed and the layer along both sides of every strip. Optional, default false", "type": "boolean" }
+      }
+    },
     "circulation": { "description": "Prescribed circulation per panel, row by row from the leading edge, each row from the left tip. Skips the solve; needs a single alpha. Optional", "type": "array", "items": { "type": "number" } },
     "panels": { "description": "Also write every panel: position, normal, area, bound vortex, circulation and pressure jump. Optional, default false", "type": "boolean" }
   }

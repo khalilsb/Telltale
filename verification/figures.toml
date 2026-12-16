@@ -409,6 +409,13 @@ makes = ["semispan-held-back.png", "semispan-chordwise.png"]
 tables = { "semispan-held-back.csv" = "verification/wing/semispan-held-back.csv" }
 
 [[figure]]
+name = "wing-strips"
+topic = "wing"
+script = "wing/strips.py"
+args = ["{wing}", "{verify}", "--plot", "{figures}"]
+makes = ["wing-strips.png", "wing-profile-drag.png", "strip-section-drag.png"]
+
+[[figure]]
 name = "amrex-trial"
 topic = "decision"
 script = "../prototypes/amrex-sphere/plot.py"

@@ -1,9 +1,9 @@
 # Finite wings
 
 `aero-wing` computes the loads of a finite wing with a vortex lattice: span loading,
-lift, induced drag, moments and root bending. It is inviscid, has no thickness and no
+lift, induced drag, moments and root bending. The lattice is inviscid, has no thickness and no
 compressibility. [Chapter 11](../theory/11-finite-wings.md) derives it and shows how it
-was checked.
+was checked. With a `boundary_layer` block it also gives the [profile drag](#profile-drag).
 
 ```powershell
 .\build\msvc\Release\aero-wing.exe --case examples\wing.json --out build\wing.json
@@ -62,6 +62,7 @@ It prints nothing when the case is valid.
 | `moment_reference` | Point the moments are taken about. Default the origin |
 | `circulation` | Prescribe the circulation of every panel instead of solving for it, row by row from the leading edge, each row from the left tip. Needs a single `alpha` |
 | `panels` | Also write every panel. Default false |
+| `boundary_layer` | Boundary layers on every strip, and the profile drag. See [below](#profile-drag) |
 
 ## The result
 
@@ -96,6 +97,68 @@ Rounded, and cut to the third incidence and the first strip:
 - With `"panels": true`, `panels` gives each panel's control point, normal, area, bound
   vortex, circulation and pressure jump $C_{p,\text{lower}}-C_{p,\text{upper}}$.
 
+## Profile drag
+
+Add a `boundary_layer` block to march the layers on every strip, as a two-dimensional section at
+the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
+[examples/wing-profile-drag.json](../../examples/wing-profile-drag.json) is the wing above with
+
+```json
+"boundary_layer": {
+  "section_thickness": 0.12,
+  "reynolds": 3e6,
+  "trip_x_over_c": 0.05
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `section_thickness` | Maximum thickness / chord, the same everywhere, at most 0.4. With `camber`, at most 0.2 here, it makes a NACA four-digit section, in this example a 2412. Sections thinner than about 2% fail near the nose |
+| `reynolds` | Reynolds number on the free stream and the mean chord. Each strip uses its own chord. At most $10^9$ |
+| `trip_x_over_c` | Trip on both sides of every strip, ahead of the drag station. Transition is still predicted ahead of it. A strip fails if its flow stagnates behind the trip. On a NACA 0012 the stagnation point is at 0.018c at a section lift coefficient of 1.0, and at 0.042c at 1.5. Default: no trip |
+| `transition_length_over_c` | Distance from 25% to 75% intermittency, in local chords. Default 0, an abrupt switch |
+| `turbulent_model` | `head` (default) or `energy_shear_lag` |
+| `transition` | Settings of the predicted transition, as in [aero-solve](case-file.md) |
+| `n_critical` | Amplification $N$ at which transition starts. Default 9 |
+| `amplification_shape` | Shape factor fed to the growth rate. Default `falkner_skan_wedge` |
+| `at_laminar_separation` | `transition` (default): switch there and flag the strip. `fail`: report the strip as failed. `aero-solve` fails by default |
+| `drag_station_x_over_c` | Where the layers end and the drag is taken. Further forward, strips march to a higher lift, and the drag is a few percent lower. Default 0.98 |
+| `section_panels` | Panels on the section. Default 400 |
+| `stations` | Also write the edge speed and the layer along every strip. Default false |
+
+`beta` must be 0. Each point of the result then has its own `boundary_layer` block. Rounded, at
+4° and for one strip near the root:
+
+```json
+{"profile_drag": 0.00930, "total_drag": 0.01572,
+ "marched": {"profile_drag": 0.00930, "area_fraction": 1.0}, "doubtful_area_fraction": 0.038,
+ "strips": ["...", {"y": 0.216, "chord": 1.576, "area_fraction": 0.0476, "reynolds": 3638645,
+   "lift_coefficient": 0.465, "section_alpha": 1.70, "sweep": 0.0, "spanwise_speed": 0.0097,
+   "upper": {"transition_x_over_c": 0.05, "transition_cause": "trip",
+             "end": {"speed": 0.913, "theta": 0.00402, "delta_star": 0.00705, "H": 1.754}},
+   "lower": {"...": "..."},
+   "profile_drag": 0.00906, "flags": [], "failure": null}, "..."]}
+```
+
+- `total_drag` is the profile drag plus the far-field induced drag.
+- **`profile_drag` and `total_drag` are `null` if any strip failed.** `marched` then holds the sum
+  over the strips that did not fail, and the share of the area they cover. Each failed strip
+  says in `failure` on which `side`, at which `x_over_c` and for what `reason` it stopped. A
+  failure near the trailing edge is not a sign of stall: the lift at which it happens
+  [depends on the drag station](../theory/12-wing-strips.md#where-a-strip-fails).
+- On a wing tapered to a point, the last strips may fail for want of a Reynolds number
+  (`low_reynolds`). `marched` then still covers nearly all of the area.
+- `flags` marks strips where a two-dimensional section is a doubtful model: `tip`, `root`,
+  `kink`, `sweep`, `spanwise_flow` and `low_reynolds`. `doubtful_area_fraction` is the share of the area with any
+  of them. `laminar_separation` and `laminar_to_drag_station` say something about transition on
+  that strip. [Chapter 12](../theory/12-wing-strips.md#when-a-strip-cannot-be-trusted) gives
+  the limits.
+- Lengths in `end` are in strip chords, and speeds in free streams. The strip's `profile_drag` is
+  per unit of its own area.
+- The layers do not change the lift or the induced drag.
+
+![Transition, section lift and profile drag along a wing](../figures/wing-strips.png)
+
 ## Choosing the lattice
 
 - Spanwise strips set the span loading and the induced drag. On an elliptic wing of aspect
@@ -112,7 +175,12 @@ Rounded, and cut to the third incidence and the first strip:
 
 ## Known limits
 
-- No thickness, viscosity or compressibility. The drag is induced drag only.
+- The lift, the induced drag and the pressures have no thickness, viscosity or
+  compressibility. The boundary layers of a `boundary_layer` block do not feed back on them.
+- Profile drag has not been compared with a measured wing. With the default settings the section
+  drag behind it is 1.8% low on average against Ladson's NACA 0012 at 6 million, tripped, with
+  errors from −6.8% to +3.2%.
+- The wing does not stall. Strips that separate are reported, not modelled.
 - The wake is straight along the free stream. It does not roll up.
 - Against one measured wing, a rectangular NACA 0012 of aspect ratio 5.9, the section load has
   a median error of 6% in the scored runs at 60 psf, nearly always too high, and at most 15.5%.

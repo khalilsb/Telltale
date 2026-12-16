@@ -28,7 +28,7 @@ flowchart LR
         D["Compressible flow<br/>without a body"]
         H["Predicted transition<br/>one way"]
         F["Comparison with<br/>experiments"]
-        J["Finite wing<br/>vortex lattice"]
+        J["Finite wing<br/>vortex lattice and<br/>profile drag"]
     end
     subgraph Planned
         E["Compressible flow<br/>around a body"]
@@ -88,6 +88,7 @@ theory/08-coupling
 theory/09-verification
 theory/10-validation
 theory/11-finite-wings
+theory/12-wing-strips
 ```
 
 ```{toctree}

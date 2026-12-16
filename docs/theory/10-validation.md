@@ -438,8 +438,9 @@ flat. This station was left out of the tolerance beforehand.
   speeds ([issue #34](https://github.com/khalilsb/Telltale/issues/34)).
 - Laminar bubbles. The model switches to turbulent at laminar separation, so where the real
   layer reattaches downstream the onset is early.
-- A wing whose boundary layer is modelled ([issue #41](https://github.com/khalilsb/Telltale/issues/41)),
-  a swept or tapered wing, and drag. The semispan test measured pressures only.
+- A wing whose boundary layer changes its lift, a swept or tapered wing, and drag. The semispan
+  test measured pressures only, so the profile drag of [chapter 12](12-wing-strips.md) has no
+  measured wing behind it.
 - Free transition on NACA 0012, and a check of the same onsets against XFOIL
   ([issue #38](https://github.com/khalilsb/Telltale/issues/38)).
 

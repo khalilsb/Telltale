@@ -346,9 +346,8 @@ already corrects for. `aero-wing` itself always computes free air.
 - Agreement with measurements within the tolerance set for it. On the NACA 0012 semispan wing
   of NASA TM-110148 the lattice's section load has a median error of 6%, nearly always too high, against a limit
   of 5% ([chapter 10](10-validation.md#the-naca-0012-semispan-wing)).
-- Thickness, compressibility, profile drag and stall. The boundary-layer strips of
-  chapter 6 are not attached to the wing yet
-  ([issue #41](https://github.com/khalilsb/Telltale/issues/41)).
+- Thickness, compressibility and stall. [Chapter 12](12-wing-strips.md) adds profile drag, but
+  its layers do not change the lift.
 - A wake that rolls up or follows the induced flow. The wake is straight along the free
   stream.
 - Kinks between sections. With cosine spacing a crank that does not fall on a strip edge is
