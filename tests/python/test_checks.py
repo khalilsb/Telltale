@@ -55,4 +55,4 @@ def test_report_marks_known_unmet_limits(tmp_path):
                    tests=[dict(suite="native", name="t", seconds=1., status="passed")])
     report.write(json.loads(json.dumps(summary)), tmp_path/"page.md", tmp_path)
     text = (tmp_path/"page.md").read_text(encoding="utf-8")
-    assert "not met, known" in text and "**FAIL**" not in text and "1 of the limits not passed" in text
+    assert "not met, known" in text and "**FAIL**" not in text and "known not to be met: 1." in text

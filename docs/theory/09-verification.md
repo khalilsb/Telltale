@@ -109,7 +109,9 @@ All three are at 1° and $Re=4\times10^6$, with $N_{\text{crit}}=9$.
   `transition.json` is already written. The study then takes the edge speeds from a
   `one_way_thwaites` run of the same case. In a one-way run the edge speeds do not depend on the
   layer method, and the replay matches the stopped run's onsets to $10^{-12}$ and its $N$ at
-  laminar separation to $10^{-9}$. The table marks these runs `thwaites rerun`.
+  laminar separation to $10^{-9}$. In
+  [transition-prediction.csv](../../verification/joukowski/transition-prediction.csv), the
+  `edges` column marks these runs `thwaites rerun`.
 
 **Sampling floor.** On the exact edge speed at the solver's own stations, at strides 1 and 2,
 $|N-N_{\text{crit}}|$ at $s_N$ is below $10^{-3}$. The panel layout and the station stride are
@@ -125,7 +127,9 @@ Falkner–Skan table.
 The limits were committed with the script, before the first study run:
 
 - On the reference, $N$ at laminar separation exceeds $N_{\text{crit}}$ by at least 1 on every
-  side. A run or side with a margin below 0.3 is marginal and kept out of pass/fail.
+  side. A run or side with a margin below 0.3 is marginal and kept out of pass/fail. Since the
+  reference margins turned out to be 5.6 or more, a marginal run would itself be a change, so the
+  script now fails when it has to skip one.
 - $|N-N_{\text{crit}}|$ at $s_N$ below 0.1 on the fine grid, at both placements, on each side.
   The fine grid is 320² for Joukowski and 480² for Kármán–Trefftz.
 - On the fine grid, the spread in $N$ between the two placements no larger than the change from

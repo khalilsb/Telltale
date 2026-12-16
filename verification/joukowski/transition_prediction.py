@@ -31,6 +31,10 @@ Limits, frozen before the first study run (in the commit that added this file):
   the count of stations with λ > 0.1 or outside the shape table are recorded
   with no limit.
 
+Added after the frozen run, without changing a limit: the frozen run's unmet
+limits are kept in KNOWN_UNMET; a side whose limits must be skipped as marginal
+now fails the script, since the reference margins turned out to be 5.6 or more.
+
 s is measured from each run's own stagnation point. The stagnation-point shift is
 reported separately.
 
@@ -373,8 +377,10 @@ def judge(study, records):
     outcomes = []
 
     def limited(name, value, below):
+        # Known only while the value is where the frozen run left it; otherwise an ordinary failure.
+        known = name in KNOWN_UNMET and abs(value-KNOWN_UNMET[name]) <= KNOWN_DRIFT
         try:
-            check(name, value, below=below, known_unmet=name in KNOWN_UNMET)
+            check(name, value, below=below, known_unmet=known)
         except AssertionError:
             pass      # reported with the others at the end
         outcomes.append(dict(name=name, value=value, met=abs(value) < below, below=below))
@@ -403,11 +409,16 @@ def judge(study, records):
                 coarse = {p: find(section=key, grid=spec["coarse"], placement=p, stride=k, side=side)
                           for p in PLACEMENTS}
                 tag = f"{spec['label']}, {side}, stride {k}"
-                if any(r["marginal"] for r in (*fine.values(), *coarse.values())):
+                if any(r["marginal"] or r["n_error"] is None for r in (*fine.values(), *coarse.values())):
                     # Kept out of pass/fail, as frozen. The reference margins are 5 or more,
-                    # so a marginal run here is itself a change to report.
-                    outcomes.append(dict(name=f"{tag}: limits skipped, a run is marginal", value=math.nan, met=False,
-                                         below=None))
+                    # so a marginal run, or one that stops before the reference onset, is
+                    # itself a change: record it as a failure.
+                    name = f"{tag}: limits skipped, a run is marginal or stops before the reference onset"
+                    try:
+                        check(name, math.nan, below=LIMIT_N)
+                    except AssertionError:
+                        pass
+                    outcomes.append(dict(name=name, value=math.nan, met=False, below=None))
                     continue
                 for p in PLACEMENTS:
                     limited(f"{tag}, {spec['fine']}² {p}: |N - N_crit| at the reference onset",
@@ -439,7 +450,7 @@ def unexpected(outcomes, expected):
     if set(unmet) == set(expected) and not moved:
         return None
     return (f"Unmet limits changed. New: {sorted(set(unmet)-set(expected))}. "
-            f"Now met: {sorted(set(expected)-set(unmet))}. Moved: {sorted(moved)}")
+            f"Now met or not evaluated: {sorted(set(expected)-set(unmet))}. Moved: {sorted(moved)}")
 
 
 def write_csv(records, path):
@@ -489,7 +500,8 @@ def plot_resolution(study, records, path):
     fig, axes = plt.subplots(1, 2, figsize=(11, 4), layout="constrained", sharey=True)
     for ax, side in zip(axes, SIDES):
         for key, color in zip(study, plotting.SERIES):
-            rows = [r for r in records if r["section"] == key and r["side"] == side and r["stride"] == 1]
+            rows = [r for r in records if r["section"] == key and r["side"] == side and r["stride"] == 1
+                    and r["n_error"] is not None]
             grids = sorted({r["grid"] for r in rows})
             x = [next(r["cells_per_chord"] for r in rows if r["grid"] == n) for n in grids]
             worst = [max(abs(r["n_error"]) for r in rows if r["grid"] == n) for n in grids]

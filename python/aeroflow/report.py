@@ -76,7 +76,7 @@ def write(summary, page, figure_folder):
              f"| pytest | {passed['python']} | {len(counts['python'])} |",
              f"| Accuracy checks with a limit | {sum(c['passed'] for c in limited)} | {len(limited)} |", ""]
     if known:
-        lines += [f"{len(known)} of the limits not passed were frozen before a study and are known not to be met. "
+        lines += [f"Limits frozen before a study and known not to be met: {len(known)}. "
                   "Their study documents them, and its test fails if they change.", ""]
     bad = [t for t in tests if t["status"] != "passed"]
     if bad:
