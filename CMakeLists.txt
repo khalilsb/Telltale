@@ -100,6 +100,14 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/ladson.py" $<TARGET_FILE:aero-solve>)
     add_test(NAME naca0012-ladson-held-back COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/ladson.py" $<TARGET_FILE:aero-solve> --held-back)
+    add_test(NAME naca0012-ladson-free-transition COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/ladson.py" $<TARGET_FILE:aero-solve> --free-transition)
+    add_test(NAME naca0012-xfoil COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/naca0012_xfoil.py" $<TARGET_FILE:aero-verify> $<TARGET_FILE:aero-wing>)
+    add_test(NAME laminar-reference COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/laminar_reference.py")
+    add_test(NAME transition-shape-rules COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/shape_rules.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME nlf0416-brackets COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/tp1861_fig9.py" --check)
     add_test(NAME nlf0416-transition COMMAND "${Python3_EXECUTABLE}"

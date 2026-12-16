@@ -46,6 +46,19 @@ measurement scatter. It sets the floor for any claim of agreement.
   so the same one is used there. At 0° it barely affects pressure.
 - Grid and domain: whatever the development set settles on, recorded with the results.
 
+## Predicted transition on the same points (#38)
+
+`ladson.py --free-transition` runs every force point of both sets again, with transition
+predicted ahead of the trip. Every one of them had been seen by then, the held-back ones
+included, so this is a development run. It writes `ladson-free-transition.csv` and leaves the
+two fixed-trip tables alone.
+
+# NACA 0012 polar from XFOIL
+
+`naca0012_xfoil_1M.csv`: XFOIL 6.96, Re = 1 million, Mach 0, N_crit = 9, free transition, from
+<http://airfoiltools.com/polar/details?polar=xf-n0012-il-1000000>, read on 2026-12-16 and cut to −8° to 8°.
+It is another code's output and not a measurement. The site does not give the paneling or the iteration settings.
+
 # NLF(1)-0416 transition
 
 Somers, *Design and Experimental Results for a Natural-Laminar-Flow Airfoil for General
