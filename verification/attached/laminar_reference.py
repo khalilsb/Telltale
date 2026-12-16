@@ -7,7 +7,8 @@ eta = y sqrt(U/(nu s)) and f' = u/U, the layer obeys
 
 Each station is solved by Newton's method for f and f' together: central differences in
 eta, and second-order backward differences in ln s. The march ends where the wall shear
-reaches zero, at separation.
+reaches zero. Just ahead of that point the equations become singular, so it often ends there
+because Newton's method finds no solution. It says which of the two happened.
 
     python laminar_reference.py      checks against three known flows
 """
@@ -21,7 +22,8 @@ from aeroflow.checks import check
 
 
 def march(s, speed, *, points=480, stretch=1.01, eta_max=10.):
-    """Arrays s, theta/sqrt(nu), H and f''(0) from the second station to separation or the end.
+    """Arrays s, theta/sqrt(nu), H and f''(0) from the second station on, and why they end:
+    "end" of the stations, "zero shear" at the wall or "no solution" at the next station.
 
     s[0] = 0 is the start. With speed[0] = 0 it is a stagnation point, otherwise a leading edge."""
     s, speed = np.asarray(s, float), np.asarray(speed, float)
@@ -37,7 +39,7 @@ def march(s, speed, *, points=480, stretch=1.01, eta_max=10.):
     gradient = np.gradient(np.log(speed[1:]), np.log(s[1:]))
     u = 1-np.exp(-1.2*eta)
     f = np.r_[0, np.cumsum(.5*h*(u[1:]+u[:-1]))]
-    history, out = [], []
+    history, out, reason = [], [], "end"
     for i in range(1, len(s)):
         if i == 1:              # similar flow at the start
             m, c0, old_f, old_u = (1. if speed[0] == 0 else 0.), 0., 0*f, 0*u
@@ -82,10 +84,9 @@ def march(s, speed, *, points=480, stretch=1.01, eta_max=10.):
             f, u = f+step[::2], u+step[1::2]
             if not np.isfinite(step).all() or abs(step).max() < 1e-10:
                 break
-        else:
-            return np.array(out).T
-        if not np.isfinite(step).all():
-            return np.array(out).T
+        if not (np.isfinite(step).all() and abs(step).max() < 1e-10):
+            reason = "no solution"
+            break
         history = [*history[-1:], (f.copy(), u.copy())]
         total = lambda q: float(np.sum(.5*h*(q[1:]+q[:-1])))
         displacement, momentum = total(1-u), total(u*(1-u))
@@ -93,24 +94,25 @@ def march(s, speed, *, points=480, stretch=1.01, eta_max=10.):
         shear = (h[0]+h[1])/(h[0]*h[1])*u[1]-h[0]/(h[1]*(h[0]+h[1]))*u[2]
         out.append((s[i], momentum*math.sqrt(s[i]/speed[i]), displacement/momentum, shear))
         if shear <= 0:
+            reason = "zero shear"
             break
-    return np.array(out).T
+    return *np.array(out).T, reason
 
 
 def main():
     s = np.r_[0, np.geomspace(1e-4, .2, 200)]
-    _, theta, shape, shear = march(s, s)
+    _, theta, shape, shear, _ = march(s, s)
     check("Finite-difference laminar layer, stagnation flow: H - 2.2162", shape[-1]-2.2162, below=1e-3)
     check("Finite-difference laminar layer, stagnation flow: theta sqrt(a/nu) - 0.29234", theta[-1]-.29234, below=1e-4)
     check("Finite-difference laminar layer, stagnation flow: f''(0) - 1.23259", shear[-1]-1.23259, below=1e-3)
-    _, theta, shape, shear = march(s, np.ones_like(s))
+    _, theta, shape, shear, _ = march(s, np.ones_like(s))
     check("Finite-difference laminar layer, flat plate: H - 2.5911", shape[-1]-2.5911, below=1e-3)
     check("Finite-difference laminar layer, flat plate: theta sqrt(U/(nu s)) - 0.66411", theta[-1]/math.sqrt(s[-1])-.66411, below=2e-4)
     for n in (200, 400, 800):
         s = np.r_[0, np.geomspace(1e-5, 1e-3, 30)[:-1], np.linspace(1e-3, .1235, n)]
-        found, _, _, shear = march(s, 1-s)
+        found, _, _, shear, _ = march(s, 1-s)
         end = np.interp(0, -shear[-2:], found[-2:]) if shear[-1] <= 0 else found[-1]
-        check(f"Finite-difference laminar layer, Howarth's flow, {n} stations: separation - 0.1199", end-.1199,
+        check(f"Finite-difference laminar layer, Howarth's flow, {n} stations: last station - 0.1199", end-.1199,
               **({"below": 1e-3} if n == 800 else {}))
 
 

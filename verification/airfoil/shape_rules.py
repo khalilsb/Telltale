@@ -52,15 +52,15 @@ def edge(section, value):
 
 
 def exact(s, u, x, reynolds, stations=STATIONS):
-    """x, N, H and theta of the finite-difference layer."""
+    """x, N, H, theta, wall shear and the reason for the end of the finite-difference layer."""
     fine = np.r_[0, np.geomspace(.2*s[1], s[-1], stations)]
     speed = CubicSpline(s, u)(fine)
     speed[0] = 0
-    at, theta, h, _ = laminar_reference.march(fine, speed)
+    at, theta, h, shear, reason = laminar_reference.march(fine, speed)
     theta = theta/math.sqrt(reynolds)
     rate = dampl(h, theta, np.interp(at, fine, speed)*theta*reynolds)
     n = np.r_[0, np.cumsum(.5*np.diff(at)*(rate[1:]+rate[:-1]))]
-    return np.interp(at, s, x), n, h, theta
+    return np.interp(at, s, x), n, h, theta, shear, reason
 
 
 def ruled(verify, s, u, x, reynolds, rule):
@@ -91,7 +91,8 @@ def table(results):
     rows = []
     for (section, reynolds, value), curves in zip(CASES, results):
         x, n = curves["exact"][:2]
-        row = dict(section=section, reynolds=reynolds, angle_or_lift=value, end=x[-1], n_end=n[-1])
+        row = dict(section=section, reynolds=reynolds, angle_or_lift=value, end=x[-1], n_end=n[-1],
+                   shear_end=curves["exact"][4][-1], reason=curves["exact"][5])
         for level in LEVELS:
             at = position(curves["exact"], level)
             row[f"x_exact_{level:g}"] = at
@@ -103,7 +104,9 @@ def table(results):
 
 
 def record(rows):
-    check("Shape rules against a finite-difference layer: edge speeds compared", len(rows))
+    check("Shape rules against a finite-difference layer: cases compared", len(rows))
+    check("Shape rules against a finite-difference layer: different edge speeds among them",
+          len({(r["section"], r["angle_or_lift"]) for r in rows}))
     for level in LEVELS:
         reached = [r for r in rows if not math.isnan(r[f"x_exact_{level:g}"])]
         check(f"Shape rules: cases where the finite-difference layer reaches N = {level:g}", len(reached))
@@ -112,7 +115,10 @@ def record(rows):
             for label, v in (("median", np.nanmedian(n)), ("lowest", np.nanmin(n)), ("highest", np.nanmax(n))):
                 check(f"Shape rules, {rule}: N where the finite-difference layer has {level:g}, {label}", v)
             d = np.array([r[f"x_{rule}_{level:g}"]-r[f"x_exact_{level:g}"] for r in reached])
-            check(f"Shape rules, {rule}: median shift of N = {level:g} in x/c", np.nanmedian(d))
+            for label, v in (("median", np.nanmedian(d)), ("most upstream", np.nanmin(d)), ("most downstream", np.nanmax(d))):
+                check(f"Shape rules, {rule}: shift of N = {level:g} in x/c, {label}", v)
+            check(f"Shape rules, {rule}: cases where only the rule reaches N = {level:g}",
+                  sum(math.isnan(r[f"x_exact_{level:g}"]) and not math.isnan(r[f"x_{rule}_{level:g}"]) for r in rows))
 
 
 def resolution():
@@ -123,9 +129,10 @@ def resolution():
         other = exact(*line, 1e6, stations)
         check(f"Shape rules, NACA 0012 at 0 degrees: N at 0.55c with {stations} stations less that with {STATIONS}",
               np.interp(.55, *other[:2])-np.interp(.55, *base[:2]), below=.05)
-    # The last station before separation, which needs the finest march.
-    check(f"Shape rules, NACA 0012 at 0 degrees: where the layer separates, x/c, {stations} stations", other[0][-1])
+    # The last station lies just ahead of separation, and needs the finest march.
+    check(f"Shape rules, NACA 0012 at 0 degrees: last station of the layer, x/c, {stations} stations", other[0][-1])
     check(f"Shape rules, NACA 0012 at 0 degrees: N there, {stations} stations", other[1][-1])
+    check(f"Shape rules, NACA 0012 at 0 degrees: wall shear f''(0) there, {stations} stations", other[4][-1])
 
 
 def plot(results, path):
@@ -136,7 +143,7 @@ def plot(results, path):
     fig, axes = plt.subplots(1, 3, figsize=(14, 4.5))
     first = results[0]
     for key, name in names.items():
-        x, n, h, _ = first[key]
+        x, n, h = first[key][:3]
         forward = np.maximum.accumulate(x) == x
         axes[0].plot(x[forward], h[forward], color=colors[key], label=name)
         axes[1].plot(x[forward], n[forward], color=colors[key], label=name)
@@ -152,7 +159,7 @@ def plot(results, path):
                          label=names[rule] if k == 0 else None)
     axes[2].plot([0, 12], [0, 12], color=plotting.INK, lw=1.2, label="Equal")
     axes[2].set(xlim=(0, 12), ylim=(0, 14), xlabel="N, finite differences", ylabel="N, Thwaites and the rule",
-                title=f"Both sections, {len(results)} edge speeds")
+                title=f"Both sections, {len(results)} cases")
     axes[2].legend(frameon=False, fontsize=8, loc="lower right")
     for ax in axes:
         ax.grid(True)

@@ -142,6 +142,23 @@ an abrupt switch.
   march then fails near the trailing edge.
 - Up to 4° nothing changes, because the trip comes first on both sides.
 
+**The drag at 6° depends on the grid.** The runs above use 320² cells. The same point, 6.09°, on
+other grids:
+
+| Cells | Drag, length 0.01c | Drag, length 0 |
+|---:|---:|---:|
+| 240² | 0.00898 | 0.00909 |
+| 320² | 0.00896 | 0.00907 |
+| 400² | 0.00889 | 0.00899 |
+| 480² | 0.00866 | stops |
+| 560² | stops | stops |
+
+The stops say `no attached energy root`, at the trailing edge. The onset moves by less than 0.001c, so
+transition is not the cause. The inviscid speed falls to zero at a trailing edge with a finite angle, and
+a finer grid follows it further down. The layer on the upper side is close to separation there at 6°, and
+its shape factor rises with every refinement. A one-way run has nothing to relieve that pressure rise. The
+errors at 6° in the table are therefore not converged: they say that the points run at 320², and no more.
+
 TM-4074 gives no transition positions, so this is only a check on drag. The table is
 `verification/airfoil/ladson-free-transition.csv`.
 
@@ -159,18 +176,23 @@ separation. Each of the 63 incidences gives two sides.
 | Incidence | 60 of 126 | −0.115c | −0.146c to −0.038c |
 | Lift | 64 of 126 | −0.097c | −0.163c to −0.022c |
 
-This code's transition is always upstream. At the same lift its drag is 5.2% higher at the
-median, from −1.2% to +15.6%. The largest difference is at zero lift, where the onset is at 0.55c and
-XFOIL's at 0.69c. Two causes were found there, by solving the laminar layer by finite
-differences on the same inviscid speeds ([chapter 6](06-boundary-layers.md#the-shape-rules-on-an-airfoil)):
+The section and the polar are symmetric, so each pair of points at $\pm\alpha$ is one comparison made twice.
 
-1. **The shape rule.** The default rule gives $N=9$ at 0.553c. With the finite-difference layer, $N$ is 6.6
+This code's transition is always upstream. At the same lift its drag is higher by 14% at the median
+within ±3°, and by 2.7% beyond, where transition is often at laminar separation in both codes. Over the whole polar
+the median is 5.2%, from −1.2% to +15.6%. At zero lift the drag differs most, and the onset is at 0.55c
+against XFOIL's 0.69c. The laminar layer was solved there by finite differences on the same inviscid speeds
+([chapter 6](06-boundary-layers.md#the-shape-rules-on-an-airfoil)). It points to two causes:
+
+1. **The shape rule.** The default rule gives $N=9$ at 0.553c. With the finite-difference layer, $N$ is 6.7
    at that point.
-2. **The one-way edge speed.** The finite-difference layer separates at 0.59c with $N$ near 8,
-   so on inviscid speeds it never reaches 0.69c, whatever the rule. XFOIL's layer thickens the body,
-   and the pressure rise it feels is weaker. The inviscid lift slope is also 12.8% above XFOIL's.
+2. **The one-way edge speed.** The finite-difference layer stops at separation near 0.59c with $N$ near 8,
+   so on inviscid speeds no rule can put a natural onset at 0.69c. XFOIL's layer thickens the body, and
+   probably feels a weaker pressure rise. The polar holds no pressures, so this has not been checked.
 
-How the 0.13c divides between the two has not been measured. That needs the coupling of
+At the same incidence the lift differs too: the inviscid lift slope is 12.8% above XFOIL's.
+How the 0.13c at zero lift divides between these causes, and whether others such as XFOIL's own laminar
+closure take part, has not been measured. That needs the coupling of
 [issue #34](https://github.com/khalilsb/Telltale/issues/34).
 
 ## NLF(1)-0416 transition
@@ -349,9 +371,8 @@ couple this section ([issue #33](https://github.com/khalilsb/Telltale/issues/33)
 
 A later check made the bias larger, not smaller. On these edge speeds the default shape rule puts a
 given $N$ about 0.04c too far upstream
-([chapter 6](06-boundary-layers.md#the-shape-rules-on-an-airfoil)). It therefore hides part of
-the downstream error. With a better laminar layer and the same $N_{\text{crit}}$, the upper-surface median would be
-worse than 0.035c.
+([chapter 6](06-boundary-layers.md#the-shape-rules-on-an-airfoil)). That error acts in the opposite direction to the bias seen here,
+so it does not explain the bias. How large the bias would be with a better laminar layer has not been measured.
 
 ## The NACA 0012 semispan wing
 

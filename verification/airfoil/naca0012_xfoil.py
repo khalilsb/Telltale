@@ -100,6 +100,9 @@ def record(rows):
              for k in ("inviscid_lift", "lift")]
     check("NACA 0012 at 1 million: inviscid lift slope / XFOIL's within 3 degrees - 1", slope[0]/slope[1]-1)
     error = [r["drag"]/r["xfoil_drag"]-1 for r in rows if r["drag"] is not None]
+    for name, inside in (("within", True), ("beyond", False)):
+        part = [r["drag"]/r["xfoil_drag"]-1 for r in rows if r["drag"] is not None and (abs(r["alpha"]) <= 3) == inside]
+        check(f"NACA 0012 at 1 million, section drag / XFOIL's at the same lift - 1: median {name} 3 degrees", np.median(part))
     check("NACA 0012 at 1 million: points where a layer failed", sum(r["drag"] is None for r in rows))
     for name, value in (("median", np.median(error)), ("lowest", min(error)), ("highest", max(error))):
         check(f"NACA 0012 at 1 million, section drag / XFOIL's at the same lift - 1: {name}", value)

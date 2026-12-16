@@ -27,8 +27,9 @@ a minor version may change case files or results.
   the lattice's section load has a median error of 6.0% (limit 5%) and at most 15.5%
   (limit 10%), nearly always too high, so the tolerance frozen before the run is not met.
 - NACA 0012 with predicted transition ([chapter 10](docs/theory/10-validation.md#naca-0012-with-predicted-transition)).
-  Ladson's three points at 6° now run, with the drag 4% high. His points at 8° still stop. Beside an XFOIL
-  polar at 1 million, transition is 0.10c upstream at the same lift, at the median, and the drag 5% higher.
+  Ladson's three points at 6° now run at 320² cells, but their drag depends on the grid, and at 560² they stop. His
+  points at 8° still stop. Beside an XFOIL polar at 1 million, transition is 0.10c upstream at the same
+  lift, at the median, and the drag is higher by 14% within ±3° and by 3% beyond.
 - A finite-difference laminar layer as a reference. It shows that the default shape rule of
   predicted transition overpredicts $N$ by about 30% on two airfoils
   ([chapter 6](docs/theory/06-boundary-layers.md#the-shape-rules-on-an-airfoil)). The rule is unchanged.

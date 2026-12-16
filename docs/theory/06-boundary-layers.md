@@ -249,25 +249,39 @@ On an airfoil the pressure gradient changes along the surface, and the profile l
 A rule that reads $H$ from the local $\lambda$ has no lag. How much that matters was measured by
 solving Prandtl's equations by finite differences on the same inviscid edge speeds, and
 feeding the resulting $H$ and $\theta$ to the same growth rate
-(`verification/airfoil/shape_rules.py`). The 20 edge speeds are the upper sides of NACA 0012 at
-1 million and of NLF(1)-0416 at 1 to 4 million.
+(`verification/airfoil/shape_rules.py`). There are 8 edge speeds and 20 cases: the upper side of
+NACA 0012 at 0° to 3° and 1 million, and of NLF(1)-0416 at four lift coefficients, each at 1, 2, 3 and 4 million.
 
 ![Shape factor and amplification from each rule and from finite differences](../figures/shape-rules.png)
 
 Where the finite-difference layer reaches a given $N$, the rules give:
 
-| Rule | $N$ there, when it should be 6 (12 cases) | Median shift of the point $N=6$ | $N$ there, when it should be 9 (9 cases) | Median shift of the point $N=9$ |
-|---|---|---:|---|---:|
-| `falkner_skan_wedge` (default) | 7.8 (6.8 to 9.7) | −0.040c | 11.7 (10.6 to 13.1) | −0.040c |
-| `falkner_skan_lambda` | 8.7 (7.5 to 11.0) | −0.052c | 13.0 (12.2 to 14.8) | −0.061c |
-| `thwaites_fit` | 6.3 (5.0 to 7.7) | −0.007c | 9.1 (7.3 to 10.0) | −0.001c |
+| Rule | $N$, median (range) | Shift of that point, median (range) |
+|---|---|---|
+| **Where $N$ should be 3 (16 cases)** | | |
+| `falkner_skan_wedge` (default) | 4.1 (3.5 to 7.2) | −0.034c (−0.068 to −0.014) |
+| `falkner_skan_lambda` | 4.2 (3.7 to 7.8) | −0.037c (−0.078 to −0.019) |
+| `thwaites_fit` | 4.1 (2.7 to 6.4) | −0.029c (−0.074 to +0.013) |
+| **Where $N$ should be 6 (12 cases)** | | |
+| `falkner_skan_wedge` (default) | 7.8 (6.8 to 9.7) | −0.040c (−0.090 to −0.020) |
+| `falkner_skan_lambda` | 8.7 (7.5 to 11.0) | −0.052c (−0.117 to −0.030) |
+| `thwaites_fit` | 6.3 (5.0 to 7.7) | −0.007c (−0.044 to +0.033) |
+| **Where $N$ should be 9 (9 cases)** | | |
+| `falkner_skan_wedge` (default) | 11.7 (10.6 to 13.1) | −0.040c (−0.102 to −0.026) |
+| `falkner_skan_lambda` | 13.0 (12.2 to 14.8) | −0.061c (−0.156 to −0.038) |
+| `thwaites_fit` | 9.1 (7.3 to 10.0) | −0.001c (−0.028 to +0.123) |
 
 **The default rule overpredicts $N$ by about 30% on these airfoils, and puts transition about
-0.04c too far upstream for a given $N_{\text{crit}}$.** In a rising pressure its $H$ climbs to the
-separation value well before the real profile does. `thwaites_fit` comes out right in the
-middle, but not for a good reason: on a flat plate its onset is 20% early, in
-wedge flows it is off by up to a factor of 2.5, and here its error has either sign. No local rule is
-right in both kinds of flow. The cure is an equation for $H$ that carries history, as XFOIL has.
+0.04c too far upstream for a given $N_{\text{crit}}$.** The shift is largest, 0.07c to 0.10c, on NLF(1)-0416 at a lift
+coefficient of −0.3, where $N$ grows slowly over a long stretch. In three more cases the default
+reaches 9 and the finite-difference layer stops near separation before that, so the rule turns a separation
+into a natural transition.
+
+On NACA 0012 the reason shows in the left panel: in a rising pressure the default's $H$ climbs to the
+separation value well before the real profile does. `thwaites_fit` comes out right at the
+median at 6 and 9, but not for a good reason: at 3 it is as high as the default, on a flat plate its onset is
+20% early, in wedge flows it is off by up to a factor of 3, and here its error has either sign. None of the
+three local rules is right in both kinds of flow. The cure is an equation for $H$ that carries history, as XFOIL has.
 
 The default has not been changed. It was frozen before the NLF(1)-0416 comparison, and what to do about
 it is [issue #45](https://github.com/khalilsb/Telltale/issues/45).
@@ -275,6 +289,10 @@ it is [issue #45](https://github.com/khalilsb/Telltale/issues/45).
 The finite-difference solver (`verification/attached/laminar_reference.py`) is second order across
 the layer. It reproduces the stagnation and flat-plate profiles to 0.05% and Howarth's
 separation point, 0.1199, to $3\times10^{-4}$. Halving or doubling the 400 stations on an airfoil moves $N$ at 0.55c by less than 0.01.
+The equations are singular at separation, and the march usually ends a little ahead of it, where it finds no
+solution. That last point moves with the stations: on NACA 0012 at 0° it is at 0.578c with 400 and 0.591c with
+1600. The table uses only points where $N$ is reached before it, and `shape-rules.csv` gives each case's last
+station, its wall shear and the reason it is the last.
 
 ### Verification
 

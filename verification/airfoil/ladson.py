@@ -97,6 +97,20 @@ def solve(exe, root, name, alpha, reynolds, cells):
     return result, records(folder/"surface.csv")
 
 
+def run_free(exe, root, name, alpha, length, cells):
+    """One run with transition predicted ahead of the trip: the result and the transition output."""
+    case = coordinates.case(coordinates.load("naca0012"), name, alpha=alpha, cells=cells)
+    case["freestream"]["dynamic_viscosity"] = 1/LADSON_RE
+    case["boundary_layer"] = dict(method="one_way_transition", trip_x_over_c=TRIP,
+                                  transition_length_over_c=length, turbulent_model="energy_shear_lag")
+    path = root/f"{name}.json"
+    path.write_text(json.dumps(case, indent=1), encoding="utf-8")
+    subprocess.run([exe, "--case", path, "--out", root/name], capture_output=True, text=True)
+    result = json.loads((root/name/"result.json").read_text(encoding="utf-8"))
+    found = root/name/"transition.json"
+    return result, json.loads(found.read_text(encoding="utf-8")) if found.exists() else {}
+
+
 def free_transition(exe, root, cells):
     """Every force point with transition predicted ahead of the trip, with the frozen
     transition length and with none. A layer that separates first still stops the run."""
@@ -105,17 +119,7 @@ def free_transition(exe, root, cells):
 
     def one(job):
         alpha, length = job
-        name = f"free-a{alpha:+.2f}-L{length:g}"
-        case = coordinates.case(coordinates.load("naca0012"), name, alpha=alpha, cells=cells)
-        case["freestream"]["dynamic_viscosity"] = 1/LADSON_RE
-        case["boundary_layer"] = dict(method="one_way_transition", trip_x_over_c=TRIP,
-                                      transition_length_over_c=length, turbulent_model="energy_shear_lag")
-        path = root/f"{name}.json"
-        path.write_text(json.dumps(case, indent=1), encoding="utf-8")
-        subprocess.run([exe, "--case", path, "--out", root/name], capture_output=True, text=True)
-        result = json.loads((root/name/"result.json").read_text(encoding="utf-8"))
-        found = root/name/"transition.json"
-        return result, json.loads(found.read_text(encoding="utf-8")) if found.exists() else {}
+        return run_free(exe, root, f"free-a{alpha:+.2f}-L{length:g}", alpha, length, cells)
 
     jobs = [(a, length) for length in (TRANSITION, 0.) for a in sorted({p["alpha"] for p in points})]
     with ThreadPoolExecutor(4) as pool:
@@ -133,6 +137,24 @@ def free_transition(exe, root, cells):
                         f"{side}_cause": onset.get("transition_cause", "")}
             rows.append(dict(row, failure=result.get("failure", {}).get("message", "")))
     return rows
+
+
+def free_transition_grids(exe, root, alpha=6.09):
+    """One of the points at 6 degrees on other grids: its drag depends on the grid."""
+    root.mkdir(parents=True, exist_ok=True)
+
+    def one(job):
+        cells, length = job
+        return run_free(exe, root, f"grid{cells}-L{length:g}", alpha, length, cells)[0]
+
+    jobs = [(cells, length) for length in (TRANSITION, 0.) for cells in (240, 320, 400, 480, 560)]
+    with ThreadPoolExecutor(4) as pool:
+        for (cells, length), result in zip(jobs, pool.map(one, jobs)):
+            name = f"NACA 0012, predicted transition, {alpha:g} degrees, transition length {length:g}c, {cells} cells"
+            drag = result["coefficients"].get("drag_wake_momentum")
+            if drag is None:
+                print(f"{name}: {result['failure']['message']}")
+            check(f"{name}: " + ("drag" if drag is not None else "stopped, 1 = yes"), 1 if drag is None else drag)
 
 
 def free_transition_checks(rows):
@@ -293,6 +315,7 @@ if __name__ == "__main__":
     if args.free_transition:
         with TemporaryDirectory() as scratch:
             rows = free_transition(args.solve.resolve(), args.out or Path(scratch), args.cells)
+            free_transition_grids(args.solve.resolve(), args.out or Path(scratch))
         for r in rows:
             print(f"L {r['transition_length']:.2f} {r['grit']:8} {r['alpha']:+6.2f}  drag {r['drag']:.5f} vs {r['measured_drag']:.5f} "
                   f"({100*r['relative_drag_error']:+.1f}%)  upper {r['upper_transition']:.4f} {r['upper_cause']}, "
