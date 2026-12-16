@@ -22,6 +22,10 @@ double radians(double degrees) { return degrees*pi/180; }
 
 // Points this close to a vortex line, relative to the segment, induce nothing.
 constexpr double line_tolerance = 1e-10;
+// A strip narrower than this, relative to the largest chord, is rejected: its
+// control point would lie inside the cutoff of its own legs.
+constexpr double narrowest_strip = 1e-6;
+constexpr long long max_panels = 8192;
 
 double mean_line(const Wing& wing, double xi) {
     const double m = wing.camber, p = wing.camber_position;
@@ -57,6 +61,11 @@ void check_wing(const Wing& wing, const LatticeSettings& settings) {
     if (settings.chordwise < 1) throw std::invalid_argument("chordwise panels must be at least 1");
     if (settings.spacing == SpanSpacing::cosine && (settings.spanwise < 2 || settings.spanwise%2))
         throw std::invalid_argument("spanwise panels must be even and at least 2");
+    const long long strips = settings.spacing == SpanSpacing::cosine
+        ? settings.spanwise : 2*static_cast<long long>(s.size()-1);
+    if (static_cast<long long>(settings.chordwise)*strips > max_panels)
+        throw std::invalid_argument("more than " + std::to_string(max_panels) +
+                                    " panels: the dense matrix would need more than 0.5 GB");
 }
 
 // Velocity at p of the horseshoe of panel (row, strip): bound segment, legs
@@ -117,26 +126,28 @@ VortexSystem vortex_system(const Lattice& lattice, std::span<const double> gamma
 
 // Dense LU with partial pivoting; b is overwritten by the solution.
 void solve_dense(std::vector<double>& a, std::vector<double>& b) {
-    const int n = static_cast<int>(b.size());
-    for (int k = 0; k < n; ++k) {
-        int pivot = k;
-        for (int r = k+1; r < n; ++r) if (std::abs(a[r*n+k]) > std::abs(a[pivot*n+k])) pivot = r;
-        if (std::abs(a[pivot*n+k]) < 1e-14) throw std::runtime_error("singular vortex-lattice matrix");
+    const std::size_t n = b.size();
+    double largest = 0;
+    for (double v : a) largest = std::max(largest, std::abs(v));
+    for (std::size_t k = 0; k < n; ++k) {
+        std::size_t pivot = k;
+        for (std::size_t r = k+1; r < n; ++r) if (std::abs(a[r*n+k]) > std::abs(a[pivot*n+k])) pivot = r;
+        if (!(std::abs(a[pivot*n+k]) > 1e-12*largest)) throw std::runtime_error("singular vortex-lattice matrix");
         if (pivot != k) {
-            for (int c = 0; c < n; ++c) std::swap(a[k*n+c], a[pivot*n+c]);
+            for (std::size_t c = 0; c < n; ++c) std::swap(a[k*n+c], a[pivot*n+c]);
             std::swap(b[k], b[pivot]);
         }
         const double inv = 1/a[k*n+k];
-        for (int r = k+1; r < n; ++r) {
+        for (std::size_t r = k+1; r < n; ++r) {
             const double f = a[r*n+k]*inv;
             if (f == 0) continue;
-            for (int c = k+1; c < n; ++c) a[r*n+c] -= f*a[k*n+c];
+            for (std::size_t c = k+1; c < n; ++c) a[r*n+c] -= f*a[k*n+c];
             b[r] -= f*b[k];
         }
     }
-    for (int k = n-1; k >= 0; --k) {
+    for (std::size_t k = n; k-- > 0;) {
         double s = b[k];
-        for (int c = k+1; c < n; ++c) s -= a[k*n+c]*b[c];
+        for (std::size_t c = k+1; c < n; ++c) s -= a[k*n+c]*b[c];
         b[k] = s/a[k*n+k];
     }
 }
@@ -183,6 +194,11 @@ Lattice build_lattice(const Wing& wing, const LatticeSettings& settings) {
         for (const auto& s : wing.sections) edges.push_back(s.y);
         controls.assign(edges.size()-1, 0.5);
     }
+    double chord = 0;
+    for (const auto& s : wing.sections) chord = std::max(chord, s.chord);
+    for (std::size_t k = 1; k < edges.size(); ++k)
+        if (!(edges[k]-edges[k-1] > narrowest_strip*chord))
+            throw std::invalid_argument("a strip is narrower than 1e-6 of the largest chord; move the sections apart");
     Lattice lattice;
     lattice.rows = settings.chordwise;
     lattice.strips = static_cast<int>(edges.size())-1;
@@ -298,8 +314,13 @@ WingSolution solve_wing(const Lattice& lattice, double alpha_degrees, double bet
             const Panel& p = lattice.panels[s.panel];
             out.pressure_jump[s.panel] = dot(f, p.normal)/(q*p.area);
         } else {
-            if (s.strip_left >= 0) strip_force[s.strip_left] += 0.5*f;
-            if (s.strip_right < lattice.strips) strip_force[s.strip_right] += 0.5*f;
+            // An edge between two strips shares its force; a tip edge gives all of it to its one strip.
+            if (s.strip_left < 0) strip_force[s.strip_right] += f;
+            else if (s.strip_right >= lattice.strips) strip_force[s.strip_left] += f;
+            else {
+                strip_force[s.strip_left] += 0.5*f;
+                strip_force[s.strip_right] += 0.5*f;
+            }
         }
     }
     out.near_field = {dot(force, lift_axis)/qs, dot(force, t)/qs, dot(force, side_axis)/qs};

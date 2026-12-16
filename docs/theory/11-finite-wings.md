@@ -9,15 +9,16 @@ covered with horseshoe vortices, as in Katz and Plotkin, *Low-Speed Aerodynamics
 the known vortex sheet that a three-dimensional field solver will need
 ([decision on the refined grid](../decisions/refined-grid.md#what-came-next)).
 
-The model is linear and inviscid. The wing has no thickness, and the wake is straight
-along the free stream, so lift depends on incidence only through the boundary condition.
+The model is inviscid, and the wing has no thickness. The wake is straight along the free
+stream, so it turns with the incidence and sideslip, and the boundary condition uses
+$\sin\alpha$, not $\alpha$. Lift is therefore linear in incidence only to first order.
 
 ```mermaid
 flowchart LR
     A["Sections:<br/>chord, sweep, dihedral,<br/>twist, camber"] --> B["Lattice:<br/>panels, bound vortices,<br/>control points"]
     B --> C["Dense solve:<br/>no flow through<br/>any control point"]
     C --> D["Circulation<br/>of every panel"]
-    D --> E["Near field:<br/>Kutta–Joukowski on<br/>every bound segment"]
+    D --> E["Near field:<br/>Kutta–Joukowski on<br/>every vortex segment<br/>on the wing"]
     D --> F["Far field:<br/>Trefftz plane"]
     E --> G["Pressure jump,<br/>moments, root bending"]
     F --> H["Lift, induced drag,<br/>side force"]
@@ -55,8 +56,9 @@ y_k=-\frac b2\cos\frac{\pi k}{n_s},\quad k=0,\dots,n_s,\qquad
 $$
 
 so the strips are narrow at the tips, where the load changes fastest. With **sections
-spacing** the strip edges are the given sections, and the control points sit at strip
-midpoints.
+spacing** the strip edges are the given sections and their mirror images, one strip between
+each pair, and the control points sit at strip midpoints. The `spanwise` count is then
+ignored: to refine the span, add intermediate sections.
 
 Each panel, with corners $A, B$ on its front edge and $D, C$ behind them, carries a **bound
 vortex** on its quarter-chord line, from the left edge to the right, and a **control point**
@@ -133,11 +135,16 @@ $$
 \mathbf e_Y=\mathbf e_L\times\mathbf t .
 $$
 
-The force on a panel's bound vortex divided by $\tfrac12\rho U_\infty^2$ times the panel
-area is the **pressure jump** $\Delta C_p=C_{p,\text{lower}}-C_{p,\text{upper}}$. Moments
-about a reference point sum $(\mathbf x_s-\mathbf x_{\text{ref}})\times\mathbf F_s$. The
-**root bending moment** sums, over the right half, the moment of each force about the
-$x$ axis through the root.
+The component of the force on a panel's bound vortex along the panel normal, divided by
+$\tfrac12\rho U_\infty^2$ times the panel area, is the **pressure jump**
+$\Delta C_p=C_{p,\text{lower}}-C_{p,\text{upper}}$. Moments about a reference point sum
+$(\mathbf x_s-\mathbf x_{\text{ref}})\times\mathbf F_s$, in the geometry axes by the
+right-hand rule: rolling moment positive with the right wing up, pitching moment positive
+nose up, yawing moment positive nose left. The rolling and yawing signs are opposite to the
+usual body axes, whose $y$ points right but whose $z$ points down. The **root bending
+moment** sums, over the right half, the moment of each force about the $x$ axis through the
+root, positive tip up. A force on an edge between two strips is shared equally between them;
+a force on a tip edge goes to its one strip, so the strip loads sum to the wing's.
 
 ## Forces in the far field
 
@@ -208,7 +215,7 @@ references. It has its own Glauert solution, and its own lattice built from clos
 rings and a horseshoe wake, with its own Biot–Savart sums and Trefftz plane. On a wing with a
 crank, sweep, taper, dihedral, twist and camber, at 5° and 4° of sideslip, that lattice
 reproduces the native circulation within $2\times10^{-15}$ of its largest value, and every
-force within $3\times10^{-14}$.
+force within $3\times10^{-14}$, with cosine spacing and with sections spacing.
 
 ![The lattice and wake of a cranked wing](../figures/wing-lattice.png)
 
@@ -228,17 +235,30 @@ So the induced drag is within 0.13% of the lifting line's $C_L^2/(\pi A)$, and t
 a lattice error. A lifting surface with an elliptic planform does not carry an exactly
 elliptic load. Its load is up to 2% above the ellipse near the root and falls below it
 towards the tips, more so at small aspect ratio (left). The strip at each tip is a triangle,
-because the chord is zero at its outer edge, and it lies off the trend. With an exactly
+because the chord is zero at its outer edge. At aspect ratios 4 and 20 it lies off the trend
+of the strips inside it. With an exactly
 elliptic load prescribed instead, the root bending moment is $C_L/(3\pi)$ within 0.05%. The
 solved load gives 0.990 of it at aspect ratio 8.
 
 ![Lift slope of elliptic wings against aspect ratio](../figures/wing-lift-slope.png)
 
-**Lift slope.** The lattice lies below the lifting line, by 20% at aspect ratio 2, 4.7% at
-8, 1.2% at 20, and $2.6\times10^{-4}$ at 1,000. The check requires less than $10^{-3}$ at
-1,000. Between 200 and 1,000 the gap stops shrinking, because 160 strips over a span of
-1,000 chords limit the lattice there. From aspect ratio 2 to 20 the lattice is 0.8 to 4%
-below Helmbold's estimate.
+**Lift slope.** The slope is a central difference at ±0.5°, so the wake's turn with
+incidence and the $\sin\alpha$ of the boundary condition do not enter it. The lattice lies
+below the lifting line, by 20% at aspect ratio 2, 4.7% at 8, 1.2% at 20, $2.7\times10^{-4}$
+at 200 and $7\times10^{-5}$ at 1,000. The check requires less than $2\times10^{-4}$ at
+1,000. Taken from the lift at 2° instead, the gap stops shrinking at about
+$2.6\times10^{-4}$, most of it the factor $\sin\alpha/\alpha$ at 2° ($1-2\times10^{-4}$) and
+not a lattice error. From aspect ratio 2 to 20 the lattice is 0.8 to 4% below Helmbold's
+estimate.
+
+**A swept wing from a textbook.** Bertin and Cummings (*Aerodynamics for Engineers*, 5th ed.,
+2009) work a 45° swept wing of span 1 and chord 0.2 with four horseshoes across each half
+and one along the chord, and find a lift slope of 3.443 per radian. That value is quoted here
+from the pySailingVLM validation pages (Table 4), not from the book, which was not seen, so
+the panel layout is assumed. With that layout, as four sections per half and
+`"spacing": "sections"`, aero-wing gives 3.4442. The script records it and does not require
+it. Refined to 160 × 8 panels the same wing gives 3.184: the coarse textbook lattice
+overestimates the slope by 8%.
 
 **Near field against far field.** Kutta–Joukowski forces on a discrete lattice converge to
 the Trefftz values as the lattice is refined. On the elliptic wing of aspect ratio 8:
@@ -250,21 +270,32 @@ the Trefftz values as the lattice is refined. On the elliptic wing of aspect rat
 | Order of $1-$ near / far drag, one chordwise panel, 40 to 320 strips | 0.98 | above 0.9 |
 
 With one chordwise panel the ratio reaches 0.996 at 320 strips. With more chordwise panels
-it also depends on their number: 0.993 at 320 × 16. **Use the far-field drag.** It does not
-depend on how the wing is cut along the chord.
+it also depends on their number: 0.993 at 320 × 16. **Use the far-field drag.** It depends
+much less on how the wing is cut along the chord: on this wing $e$ changes by
+$6\times10^{-4}$ from 1 to 16 chordwise panels.
 
-On the cranked, swept wing with dihedral at 5°, the near-field drag is 0.951, 0.964 and
-0.971 of the far-field drag at 48, 96 and 192 strips of 4 panels. It converges more slowly,
-because the bound vortices of the two halves meet at an angle at the root and at the crank.
-Its near-field lift is 0.3% above the far-field lift at 192 strips. In 4° of sideslip the
+These figures hold for the unswept elliptic wing. On the cranked, swept wing with dihedral at
+5°, refining only the span is not enough. With 4 chordwise panels the near-field drag is
+0.946, 0.969 and 0.974 of the far-field drag at 40, 160 and 320 strips, and 0.976 at 640 (run
+once, not in the script): it levels off about 2% low, at the error of the chordwise cut.
+Doubling the strips and the chordwise panels together closes the gap at first order:
+
+| Panels | 20 × 1 | 40 × 2 | 80 × 4 | 160 × 8 |
+|---|---:|---:|---:|---:|
+| Near / far induced drag | 0.856 | 0.928 | 0.962 | 0.981 |
+
+The observed order is 0.96, and the check requires above 0.8 and the last ratio within 0.03
+of 1. The near-field lift is 0.3% above the far-field lift at 320 × 4. In 4° of sideslip the
 near-field side force is 0.82 of the far-field one. Side force at small sideslip is a product
 of two small angles, of the same order as the induced drag, and the linear model does not
 make the two agree. Side force and rolling moment change sign with sideslip to $10^{-15}$.
 
 **What issue #17 asked for.** Induced drag agrees with lifting-line theory for an elliptic
-wing: $e$ is between 0.998 and 1 at aspect ratios 4 to 20. Near- and far-field induced drag
-agree within 1.3% at 160 × 8 panels, and the gap shrinks at first order as the lattice is
-refined.
+wing: $e$ is between 0.998 and 1 at aspect ratios 4 to 20. On that wing near- and far-field
+induced drag agree within 1.3% at 160 × 8 panels, and the gap shrinks at first order as the
+span is refined. On the cranked, swept wing they agree within 2% at 160 × 8, and the gap
+closes only if the chord is refined with the span. The issue also asked for the boundary-layer comparisons
+of milestone M6 to pass first. They have not all passed: chapter 10 records the open ones.
 
 ## What this does not show
 
@@ -272,15 +303,18 @@ refined.
   vortex-lattice code. At large aspect ratio the lattice tends to the lifting line, and an
   independent implementation reproduces it. The roadmap's reference for small aspect ratio
   is VortexLattice.jl.
-- Comparison with measurements. The NACA 0012 semispan wing of NASA TM-110148 is next.
+- Comparison with measurements. The NACA 0012 semispan wing of NASA TM-110148 is next
+  ([issue #42](https://github.com/khalilsb/Telltale/issues/42)).
 - Thickness, compressibility, profile drag and stall. The boundary-layer strips of
-  chapter 6 are not attached to the wing yet.
+  chapter 6 are not attached to the wing yet
+  ([issue #41](https://github.com/khalilsb/Telltale/issues/41)).
 - A wake that rolls up or follows the induced flow. The wake is straight along the free
   stream.
 - Kinks between sections. With cosine spacing a crank that does not fall on a strip edge is
-  smoothed over one strip. Use `"spacing": "sections"` to put strip edges on the sections.
-- A three-dimensional field. The lattice is the first step. The field solver is a separate
-  issue.
+  smoothed over one strip. `"spacing": "sections"` puts strip edges on the sections, but
+  only one strip between each pair, so add intermediate sections to refine it.
+- A three-dimensional field. The lattice is the first step. The field solver is
+  [issue #40](https://github.com/khalilsb/Telltale/issues/40).
 
 ## Code and checks
 
@@ -292,5 +326,5 @@ refined.
 | Checks and figures | `verification/wing/lifting_line.py` |
 
 The CTest `vortex-lattice` checks Biot–Savart against closed forms, the Trefftz plane on an
-elliptic load, symmetry, sideslip and bad input. `wing-lifting-line` runs the script above,
+elliptic load, symmetry, sideslip, that the strip loads sum to the wing's, and bad input. `wing-lifting-line` runs the script above,
 and its numbers are in the [verification report](../verification.md).

@@ -27,8 +27,9 @@ struct Wing {
 };
 
 // cosine: panel edges at y = -(b/2) cos(pi k / n) across the whole span, with
-// each control point at the cosine midpoint of its strip. sections: edges at the
-// given sections and their mirror images, control points at strip midpoints.
+// each control point at the cosine midpoint of its strip. sections: one strip
+// between each pair of sections (and their mirror images), control points at
+// strip midpoints; `spanwise` is ignored, so refine by adding sections.
 enum class SpanSpacing { cosine, sections };
 struct LatticeSettings {
     int chordwise{4};
@@ -67,15 +68,17 @@ struct WingForces { double lift{}, drag{}, side{}; };
 struct StripLoad {
     double y{}, chord{};
     double circulation{};   // sum of the strip's panel circulations
-    double lift{};          // near-field lift of the strip / q (per strip, not per span)
+    double lift{};          // near-field lift of the strip / q (per strip, not per span); they sum to the wing's
 };
 struct WingSolution {
     double alpha{}, beta{};
     std::vector<double> circulation;   // per panel, panel order
-    WingForces near_field;             // Kutta-Joukowski on every bound segment
+    WingForces near_field;             // Kutta-Joukowski on every vortex segment on the wing
     WingForces far_field;              // Trefftz plane
-    Vec3 moment{};                     // about the reference point, in x, y, z
-    double root_bending{};             // right half, about the x axis through the root, / (q S b)
+    // About the reference point, around x, y, z by the right-hand rule: roll positive
+    // with the right wing up, pitch nose up, yaw nose left (towards -y).
+    Vec3 moment{};
+    double root_bending{};             // right half, about the x axis through the root, / (q S b); tip up positive
     std::vector<StripLoad> strips;
     std::vector<double> pressure_jump; // lower minus upper Cp per panel
 };

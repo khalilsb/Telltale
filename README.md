@@ -26,12 +26,12 @@ plotting are in Python.
 | Boundary layer | Laminar, then turbulent from a fixed trip, on both surfaces |
 | Two-way coupling | Converged at 1° incidence, Re 4 million, on two grid placements |
 | Viscous wake | Energy and shear transport along a straight or flow-aligned wake |
-| [Finite wing](docs/guide/wing.md) | Vortex lattice with sweep, taper, dihedral, twist and camber: span loads, induced drag, moments. Elliptic wings within 0.2% of lifting-line theory |
+| [Finite wing](docs/guide/wing.md) | Vortex lattice with sweep, taper, dihedral, twist and camber: span loads, induced drag, moments. Elliptic wings: span efficiency within 0.2% of lifting-line theory |
 
 Current limits:
 
 - Flow around a body is incompressible, on a uniform grid. Coupled runs need the Joukowski airfoil.
-- Finite wings are a linear, inviscid vortex lattice with no thickness, separate from the
+- Finite wings are an inviscid vortex lattice with no thickness, separate from the
   field solver. They have not been compared with measurements.
 - Inviscid pressure drag should be zero. At 320² and 1° it is 0.0002 or less, against an
   estimated viscous drag of 0.008. See

@@ -26,8 +26,13 @@ aero::LatticeSettings read_lattice(const json& j) {
     aero::LatticeSettings settings;
     if (!j.contains("lattice")) return settings;
     const auto& l = j["lattice"];
-    settings.chordwise = l.value("chordwise", settings.chordwise);
-    settings.spanwise = l.value("spanwise", settings.spanwise);
+    auto count = [&l](const char* key, int fallback) {
+        if (!l.contains(key)) return fallback;
+        if (!l[key].is_number_integer()) throw std::invalid_argument(std::string("lattice.") + key + " must be an integer");
+        return l[key].get<int>();
+    };
+    settings.chordwise = count("chordwise", settings.chordwise);
+    settings.spanwise = count("spanwise", settings.spanwise);
     const std::string spacing = l.value("spacing", std::string("cosine"));
     if (spacing == "sections") settings.spacing = aero::SpanSpacing::sections;
     else if (spacing != "cosine") throw std::invalid_argument("lattice.spacing must be cosine or sections");
@@ -42,9 +47,14 @@ json run(const json& j) {
     std::vector<double> alphas;
     if (j.at("alpha").is_array()) alphas = j["alpha"].get<std::vector<double>>();
     else alphas.push_back(j["alpha"].get<double>());
+    if (alphas.empty()) throw std::invalid_argument("alpha needs at least one value");
     const double beta = j.value("beta", 0.);
     aero::Vec3 reference{};
-    if (j.contains("moment_reference")) reference = j["moment_reference"].get<aero::Vec3>();
+    if (j.contains("moment_reference")) {
+        if (!j["moment_reference"].is_array() || j["moment_reference"].size() != 3)
+            throw std::invalid_argument("moment_reference needs three numbers");
+        reference = j["moment_reference"].get<aero::Vec3>();
+    }
     std::optional<std::vector<double>> prescribed;
     if (j.contains("circulation")) {
         if (alphas.size() != 1) throw std::invalid_argument("a prescribed circulation needs a single alpha");

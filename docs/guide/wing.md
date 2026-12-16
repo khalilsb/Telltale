@@ -32,7 +32,15 @@ was checked.
 ```
 
 Axes: $x$ downstream, $y$ to the right tip, $z$ up. Use any length unit; the free-stream speed
-is 1. The schema is `schemas/wing.schema.json`, and unknown fields are rejected by it.
+is 1. `aero-wing` ignores fields it does not know, so a misspelled optional field silently
+takes its default. Check a new case against `schemas/wing.schema.json`, which rejects them:
+
+```powershell
+python -m pip install jsonschema
+python -c "import json, jsonschema; jsonschema.validate(json.load(open('examples/wing.json')), json.load(open('schemas/wing.schema.json')))"
+```
+
+It prints nothing when the case is valid.
 
 | Field | Meaning |
 |---|---|
@@ -48,7 +56,7 @@ is 1. The schema is `schemas/wing.schema.json`, and unknown fields are rejected 
 | `lattice` | Panels. Default 4 chordwise and 40 spanwise, cosine spacing |
 | `chordwise` | Panels along each chord, evenly spaced |
 | `spanwise` | Strips across the whole span, an even number, for cosine spacing |
-| `spacing` | `cosine` (default): strips narrow towards the tips. `sections`: strip edges at the sections |
+| `spacing` | `cosine` (default): strips narrow towards the tips. `sections`: one strip between each pair of sections, and `spanwise` is ignored. Add intermediate sections to refine |
 | `alpha` | Incidence in degrees, one value or a list |
 | `beta` | Sideslip in degrees, positive with the stream going from the right tip to the left. Default 0 |
 | `moment_reference` | Point the moments are taken about. Default the origin |
@@ -66,21 +74,24 @@ Rounded, and cut to the third incidence and the first strip:
              "far_field": {"lift": 0.4112, "drag": 0.006420, "side": 0.0},
              "near_field": {"lift": 0.4113, "drag": 0.006216, "side": 0.0},
              "span_efficiency": 0.9906, "moment": [0.0, -0.0753, 0.0], "root_bending": 0.04274,
-             "strips": [{"y": -5.4915, "chord": 1.0009, "circulation": 0.01522, "lift": 0.000632}, "..."]}, "..."]}
+             "strips": [{"y": -5.4915, "chord": 1.0009, "circulation": 0.01522, "lift": 0.000727}, "..."]}, "..."]}
 ```
 
 - `far_field` holds lift, induced drag and side force from the Trefftz plane, as coefficients on
   the projected area. **Use these.**
 - `near_field` holds the same from the forces on the lattice. Its drag converges to the
-  far-field drag only slowly as the lattice is refined. The difference between the two shows
-  how fine the lattice is.
+  far-field drag slowly, and on a swept wing only if the chordwise and spanwise panels are
+  refined together. The difference between the two shows how fine the lattice is.
 - `span_efficiency` is $e=C_L^2/(\pi A C_{D_i})$ from the far field.
-- `moment` holds the moments about `moment_reference`, around $x$, $y$ and $z$. The second is
-  the pitching moment, nose up positive, on the mean chord $S/b$. The other two are on the span.
-- `root_bending` is the bending moment of the right half about the root, on $\tfrac12\rho U^2 S b$.
-  An elliptic load gives $C_L/(3\pi)$.
+- `moment` holds the moments about `moment_reference`, around $x$, $y$ and $z$ by the
+  right-hand rule. Roll is positive with the right wing up, pitch nose up and yaw nose left.
+  Roll and yaw have the opposite sign to the usual body-axis $C_l$ and $C_n$. Pitch is on the
+  mean chord $S/b$, the other two on the span.
+- `root_bending` is the bending moment of the right half about the root, on
+  $\tfrac12\rho U^2 S b$, positive tip up. An elliptic load gives $C_L/(3\pi)$.
 - `strips` gives each strip's span position, chord, total circulation and near-field lift
-  (force / $\tfrac12\rho U^2$, per strip). The section lift coefficient is
+  (force / $\tfrac12\rho U^2$, per strip). Summed and divided by the area, the strip lifts give
+  the near-field lift coefficient. The section lift coefficient is
   $2\,G/(U\,c)$ with $G$ the strip's `circulation`.
 - With `"panels": true`, `panels` gives each panel's control point, normal, area, bound
   vortex, circulation and pressure jump $C_{p,\text{lower}}-C_{p,\text{upper}}$.
@@ -89,11 +100,15 @@ Rounded, and cut to the third incidence and the first strip:
 
 - Spanwise strips set the span loading and the induced drag. On an elliptic wing of aspect
   ratio 8, 40 strips of 4 panels give $e$ within 0.04% of 160 strips.
-- Chordwise panels matter for camber, flaps and the pitching moment. Four to eight are
+- Chordwise panels matter for camber and the pitching moment. Four to eight are
   usually enough. One panel does not see the camber at all.
-- Keep panels from becoming much narrower in span than they are long in chord on swept
-  wings. With one chordwise panel and hundreds of strips, the near-field lift of a swept wing
-  drifts away from the far-field lift.
+- On swept wings refine the chord with the span. With 4 chordwise panels the near-field drag
+  of the cranked wing above stays more than 2% below the far-field drag however many strips it
+  has. Doubling both counts together closes the gap.
+- Keep panels from becoming much narrower in span than they are long in chord on wings with
+  dihedral. With one chordwise panel and hundreds of strips, their near-field lift drifts away
+  from the far-field lift, by 0.3% at 320 strips.
+- `aero-wing` takes at most 8,192 panels, because the matrix is dense.
 
 ## Known limits
 

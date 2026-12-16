@@ -85,6 +85,11 @@ void symmetry_and_consistency() {
     check(asymmetry <= 1e-12*largest, "mirror-symmetric circulation at zero sideslip");
     check(near(s.near_field.side, 0, 1e-12) && near(s.far_field.side, 0, 1e-12), "no side force at zero sideslip");
     check(near(s.near_field.lift, s.far_field.lift, 0.01*s.far_field.lift), "near- and far-field lift");
+    // The strip loads, tips included, add up to the wing's near-field lift.
+    double strip_sum = 0;
+    for (const auto& strip : s.strips) strip_sum += strip.lift;
+    check(near(strip_sum/lattice.area, s.near_field.lift, 1e-12*std::abs(s.near_field.lift)),
+          "strip lifts sum to the near-field lift");
     // Prescribing the solved circulation gives the same loads.
     const auto p = aero::solve_wing(lattice, 4, 0, {}, std::span<const double>(s.circulation));
     check(p.far_field.lift == s.far_field.lift && p.near_field.drag == s.near_field.drag, "prescribed circulation");
@@ -113,6 +118,15 @@ void bad_input() {
     try { aero::build_lattice({{{0.1, 0, 0, 1, 0}, {2, 0, 0, 1, 0}}, 0, 0.4}, {}); }
     catch (const std::invalid_argument&) { threw = true; }
     check(threw, "a wing must start at the root");
+    threw = false;
+    try { aero::build_lattice({{{0, 0, 0, 1, 0}, {1e-8, 0, 0, 1, 0}, {2, 0, 0, 1, 0}}, 0, 0.4},
+                              {1, 0, aero::SpanSpacing::sections}); }
+    catch (const std::invalid_argument&) { threw = true; }
+    check(threw, "a strip narrower than 1e-6 chord is rejected");
+    threw = false;
+    try { aero::build_lattice(rectangle(2), {100, 100, aero::SpanSpacing::cosine}); }
+    catch (const std::invalid_argument&) { threw = true; }
+    check(threw, "more than 8192 panels is rejected");
 }
 }  // namespace
 

@@ -4,7 +4,8 @@ Checks, in order: the native lattice against the independent ring-vortex lattice
 `aeroflow.wing`; the Trefftz plane and the root bending on a prescribed elliptic load;
 the span efficiency of elliptic wings; the lift slope against Prandtl's lifting line as
 the aspect ratio grows; and near-field against far-field forces as the lattice is
-refined. A swept, tapered, cambered wing with dihedral is measured as well.
+refined. A swept, tapered, cambered wing with dihedral is measured as well, and a
+45 degree swept wing is set beside a textbook lattice result.
 """
 import argparse
 import math
@@ -24,7 +25,9 @@ GENERAL = {"sections": [{"y": 0, "x_leading": 0, "z": 0, "chord": 1.2, "twist": 
 ALPHA = 2.                    # degrees, for the elliptic wings
 FINE = (160, 8)               # spanwise, chordwise panels of the elliptic checks
 ORDER_SPANS = (40, 80, 160, 320)
+JOINT = ((20, 1), (40, 2), (80, 4), (160, 8))   # spanwise, chordwise, refined together
 SLOPE_ASPECTS = (2, 4, 8, 20, 50, 200, 1000)
+SLOPE_STEP = .5               # degrees either side of zero for the lift slope
 
 
 def run(exe, case):
@@ -36,16 +39,26 @@ def elliptic(exe, aspect, spanwise, chordwise, alpha=ALPHA):
 
 
 def independent(exe):
-    """The native lattice and the ring-vortex lattice on the general wing, in sideslip."""
-    case = dict(GENERAL, lattice={"chordwise": 4, "spanwise": 24}, alpha=[5.], beta=4., panels=True)
-    native = run(exe, case)[0]
-    gamma, near, far, _ = wing.solve(case, 5., 4.)
-    mine = np.array([p["circulation"] for p in native["panels"]])
-    check("independent lattice: largest circulation difference / largest circulation",
-          np.abs(mine-gamma).max()/np.abs(gamma).max(), below=1e-10)
-    worst = max(abs(native[field][k]-ref[k])/max(abs(ref[k]), 1e-3)
-                for field, ref in (("near_field", near), ("far_field", far)) for k in ("lift", "drag", "side"))
-    check("independent lattice: largest relative difference in a force", worst, below=1e-10)
+    """The native lattice and the ring-vortex lattice on the general wing, in sideslip,
+    with cosine spacing and with one strip between each pair of sections."""
+    for spacing, lattice in (("cosine", {"chordwise": 4, "spanwise": 24}),
+                             ("sections", {"chordwise": 3, "spacing": "sections"})):
+        case = dict(GENERAL, lattice=lattice, alpha=[5.], beta=4., panels=True)
+        if spacing == "sections":
+            case["sections"] = GENERAL["sections"][:1]+[
+                {"y": .75, "x_leading": .2, "z": .075, "chord": 1., "twist": 1}]+GENERAL["sections"][1:]
+        result = wing.run(exe, case)
+        native = result["points"][0]
+        gamma, near, far, _ = wing.solve(case, 5., 4.)
+        mine = np.array([p["circulation"] for p in native["panels"]])
+        check(f"independent lattice, {spacing} spacing: largest circulation difference / largest circulation",
+              np.abs(mine-gamma).max()/np.abs(gamma).max(), below=1e-10)
+        worst = max(abs(native[field][k]-ref[k])/max(abs(ref[k]), 1e-3)
+                    for field, ref in (("near_field", near), ("far_field", far)) for k in ("lift", "drag", "side"))
+        check(f"independent lattice, {spacing} spacing: largest relative difference in a force", worst, below=1e-10)
+        strips = sum(strip["lift"] for strip in native["strips"])/result["geometry"]["area"]
+        check(f"{spacing} spacing: strip lifts summed / near-field lift - 1",
+              strips/native["near_field"]["lift"]-1, below=1e-12)
 
 
 def prescribed(exe):
@@ -81,10 +94,17 @@ def efficiency(exe):
     return rows
 
 
+def slope(exe, case):
+    """Lift slope per radian by a central difference at +-SLOPE_STEP degrees: the wake
+    follows the free stream, so lift is linear in incidence only near zero."""
+    minus, plus = run(exe, dict(case, alpha=[-SLOPE_STEP, SLOPE_STEP]))
+    return (plus["far_field"]["lift"]-minus["far_field"]["lift"])/math.radians(2*SLOPE_STEP)
+
+
 def lift_slope(exe):
     out = []
     for aspect in SLOPE_ASPECTS:
-        vlm = elliptic(exe, aspect, 160, 4)["far_field"]["lift"]/math.radians(ALPHA)
+        vlm = slope(exe, wing.elliptic(aspect, 160, 4))
         line = wing.glauert(lambda y, a=aspect: 4*2/(math.pi*a)*np.sqrt(np.clip(1-y*y, 0, None)), 2.,
                             math.radians(ALPHA))[0]/math.radians(ALPHA)
         helmbold = 2*math.pi*aspect/(2+math.sqrt(aspect**2+4))
@@ -92,8 +112,21 @@ def lift_slope(exe):
         check(f"elliptic wing, AR {aspect}: lift slope / lifting line - 1", vlm/line-1)
     check("Glauert lifting line, elliptic AR 8: lift slope against 2 pi AR / (AR + 2)",
           out[2][2], reference=2*math.pi*8/10, below=1e-6)
-    check("elliptic wing, AR 1000: |lift slope / lifting line - 1|", abs(out[-1][1]/out[-1][2]-1), below=1e-3)
+    check("elliptic wing, AR 1000: |lift slope / lifting line - 1|", abs(out[-1][1]/out[-1][2]-1), below=2e-4)
     return out
+
+
+def swept(exe):
+    """Bertin and Cummings' 45 degree swept wing: span 1, chord 0.2, four horseshoes
+    across each half and one along the chord. Their lift slope, 3.443 per radian, is
+    quoted from the pySailingVLM validation pages (Table 4); the book was not seen, so
+    the panel layout is assumed and the value is recorded, not required."""
+    sections = [{"y": y, "x_leading": y, "chord": .2} for y in (0, .125, .25, .375, .5)]
+    coarse = slope(exe, {"sections": sections, "lattice": {"chordwise": 1, "spacing": "sections"}})
+    check("45 degree swept wing, 4 x 1 horseshoes per half: lift slope per radian (3.443 quoted)", coarse)
+    fine = slope(exe, {"sections": sections[::4], "lattice": {"chordwise": 8, "spanwise": 160}})
+    check("45 degree swept wing, 160 x 8 panels: lift slope per radian", fine)
+    return coarse, fine
 
 
 def near_far(exe):
@@ -109,13 +142,21 @@ def near_far(exe):
     check(f"elliptic wing, AR 8, {FINE[0]} x {FINE[1]} panels: near-field lift / far-field lift",
           point["near_field"]["lift"]/point["far_field"]["lift"], reference=1, below=1e-3)
     general = []
-    for n in (48, 96, 192):
+    for n in (40, 160, 320):
         p = run(exe, dict(GENERAL, lattice={"chordwise": 4, "spanwise": n}, alpha=[5.]))[0]
         general.append((n, p))
         check(f"general wing, {n} x 4 panels: near-field drag / far-field drag",
               p["near_field"]["drag"]/p["far_field"]["drag"])
-    check("general wing, 192 x 4 panels: near-field lift / far-field lift",
+    check("general wing, 320 x 4 panels: near-field lift / far-field lift",
           general[-1][1]["near_field"]["lift"]/general[-1][1]["far_field"]["lift"], reference=1, below=.01)
+    joint = []
+    for n, c in JOINT:
+        p = run(exe, dict(GENERAL, lattice={"chordwise": c, "spanwise": n}, alpha=[5.]))[0]
+        joint.append(p["near_field"]["drag"]/p["far_field"]["drag"])
+        limit = {"reference": 1, "below": .03} if (n, c) == JOINT[-1] else {}
+        check(f"general wing, {n} x {c} panels: near-field drag / far-field drag", joint[-1], **limit)
+    order("general wing, spanwise and chordwise panels doubled together: near-field drag / far-field drag - 1",
+          [n for n, _ in JOINT], [r-1 for r in joint], above=.8)
     plus, minus = (run(exe, dict(GENERAL, lattice={"chordwise": 4, "spanwise": 48}, alpha=[5.], beta=b))[0]
                    for b in (4., -4.))
     check("general wing in sideslip: side force + side force at the opposite sideslip",
@@ -208,7 +249,7 @@ def plot(exe, folder, rows, slopes, ratios):
     ax.semilogx(a, vlm/(2*math.pi), "o-", color=plotting.BLUE, label="Vortex lattice, 160 x 4")
     ax.semilogx(a, line/(2*math.pi), color=plotting.INK, lw=1, ls="--", label="Lifting line, 2πAR/(AR+2)")
     ax.semilogx(a, helm/(2*math.pi), color=plotting.ORANGE, lw=1, ls=":", label="Helmbold's estimate")
-    ax.set(xlabel="Aspect ratio", ylabel="Lift slope / 2π", title="Elliptic wings")
+    ax.set(xlabel="Aspect ratio", ylabel="Lift slope / 2π", title=f"Elliptic wings, slope at ±{SLOPE_STEP:g}°")
     ax.legend(frameon=False)
     ax.grid(True, which="both")
     ax = axes[1]
@@ -229,11 +270,13 @@ def main():
     prescribed(args.executable)
     rows = efficiency(args.executable)
     slopes = lift_slope(args.executable)
+    coarse, fine = swept(args.executable)
     ratios, _, _ = near_far(args.executable)
     for aspect, vlm, line, helm in slopes:
         print(f"AR {aspect:5}: lift slope {vlm:.4f}, lifting line {line:.4f}, Helmbold {helm:.4f}")
     for n, r in zip(ORDER_SPANS, ratios):
         print(f"{n:4} spanwise panels: near / far drag {r:.5f}")
+    print(f"45 degree swept wing: lift slope {coarse:.4f} (4 x 1 per half), {fine:.4f} (160 x 8)")
     if args.plot:
         plot(args.executable, args.plot, rows, slopes, ratios)
 
