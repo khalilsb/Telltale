@@ -1,0 +1,102 @@
+# Finite wings
+
+`aero-wing` computes the loads of a finite wing with a vortex lattice: span loading,
+lift, induced drag, moments and root bending. It is inviscid, has no thickness and no
+compressibility. [Chapter 11](../theory/11-finite-wings.md) derives it and shows how it
+was checked.
+
+```powershell
+.\build\msvc\Release\aero-wing.exe --case examples\wing.json --out build\wing.json
+```
+
+`--out -` writes the result to the screen instead.
+
+![Lattice and wake of a cranked wing](../figures/wing-lattice.png)
+
+## The case file
+
+[examples/wing.json](../../examples/wing.json) is a tapered wing of span 11 with 2% camber,
+2° of washout and a little sweep and dihedral:
+
+```json
+{
+  "sections": [
+    {"y": 0, "x_leading": 0, "z": 0, "chord": 1.6, "twist": 0},
+    {"y": 5.5, "x_leading": 0.15, "z": 0.2, "chord": 1.0, "twist": -2}
+  ],
+  "camber": {"maximum": 0.02, "position": 0.4},
+  "lattice": {"chordwise": 6, "spanwise": 40},
+  "alpha": [0, 2, 4, 6],
+  "moment_reference": [0.33, 0, 0]
+}
+```
+
+Axes: $x$ downstream, $y$ to the right tip, $z$ up. Use any length unit; the free-stream speed
+is 1. The schema is `schemas/wing.schema.json`, and unknown fields are rejected by it.
+
+| Field | Meaning |
+|---|---|
+| `sections` | The right half-wing, from the root to the tip, with `y` increasing. The left half is the mirror image. Between sections everything varies linearly with `y` |
+| `y` | Span position of a section, 0 at the root |
+| `x_leading` | Leading edge, downstream. Sweep is `x_leading` growing with `y`. Default 0 |
+| `z` | Leading-edge height. Dihedral is `z` growing with `y`. Default 0 |
+| `chord` | Chord. Zero is allowed only at the tip |
+| `twist` | Incidence of the section in degrees, nose up positive, about its leading edge. Default 0 |
+| `camber` | NACA four-digit mean line on every section. Default flat |
+| `maximum` | Maximum camber / chord: 0.02 for a NACA 24xx |
+| `position` | Its position / chord: 0.4 for a NACA 24xx. Default 0.4 |
+| `lattice` | Panels. Default 4 chordwise and 40 spanwise, cosine spacing |
+| `chordwise` | Panels along each chord, evenly spaced |
+| `spanwise` | Strips across the whole span, an even number, for cosine spacing |
+| `spacing` | `cosine` (default): strips narrow towards the tips. `sections`: strip edges at the sections |
+| `alpha` | Incidence in degrees, one value or a list |
+| `beta` | Sideslip in degrees, positive with the stream going from the right tip to the left. Default 0 |
+| `moment_reference` | Point the moments are taken about. Default the origin |
+| `circulation` | Prescribe the circulation of every panel instead of solving for it, row by row from the leading edge, each row from the left tip. Needs a single `alpha` |
+| `panels` | Also write every panel. Default false |
+
+## The result
+
+Rounded, and cut to the third incidence and the first strip:
+
+```json
+{"schema_version": "1.0",
+ "geometry": {"span": 11.0, "area": 14.297, "mean_chord": 1.2998, "aspect_ratio": 8.463, "chordwise": 6, "spanwise": 40},
+ "points": [{"alpha": 4.0, "beta": 0.0,
+             "far_field": {"lift": 0.4112, "drag": 0.006420, "side": 0.0},
+             "near_field": {"lift": 0.4113, "drag": 0.006216, "side": 0.0},
+             "span_efficiency": 0.9906, "moment": [0.0, -0.0753, 0.0], "root_bending": 0.04274,
+             "strips": [{"y": -5.4915, "chord": 1.0009, "circulation": 0.01522, "lift": 0.000632}, "..."]}, "..."]}
+```
+
+- `far_field` holds lift, induced drag and side force from the Trefftz plane, as coefficients on
+  the projected area. **Use these.**
+- `near_field` holds the same from the forces on the lattice. Its drag converges to the
+  far-field drag only slowly as the lattice is refined. The difference between the two shows
+  how fine the lattice is.
+- `span_efficiency` is $e=C_L^2/(\pi A C_{D_i})$ from the far field.
+- `moment` holds the moments about `moment_reference`, around $x$, $y$ and $z$. The second is
+  the pitching moment, nose up positive, on the mean chord $S/b$. The other two are on the span.
+- `root_bending` is the bending moment of the right half about the root, on $\tfrac12\rho U^2 S b$.
+  An elliptic load gives $C_L/(3\pi)$.
+- `strips` gives each strip's span position, chord, total circulation and near-field lift
+  (force / $\tfrac12\rho U^2$, per strip). The section lift coefficient is
+  $2\,G/(U\,c)$ with $G$ the strip's `circulation`.
+- With `"panels": true`, `panels` gives each panel's control point, normal, area, bound
+  vortex, circulation and pressure jump $C_{p,\text{lower}}-C_{p,\text{upper}}$.
+
+## Choosing the lattice
+
+- Spanwise strips set the span loading and the induced drag. On an elliptic wing of aspect
+  ratio 8, 40 strips of 4 panels give $e$ within 0.04% of 160 strips.
+- Chordwise panels matter for camber, flaps and the pitching moment. Four to eight are
+  usually enough. One panel does not see the camber at all.
+- Keep panels from becoming much narrower in span than they are long in chord on swept
+  wings. With one chordwise panel and hundreds of strips, the near-field lift of a swept wing
+  drifts away from the far-field lift.
+
+## Known limits
+
+- No thickness, viscosity or compressibility. The drag is induced drag only.
+- The wake is straight along the free stream. It does not roll up.
+- The results have not been compared with measurements yet.

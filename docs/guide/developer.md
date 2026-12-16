@@ -18,10 +18,12 @@ flowchart TB
         WAKE["viscous_wake,<br/>wake_transport"]
         POT["potential<br/>compressible square"]
         TR["transpiration"]
+        WING["wing<br/>vortex lattice"]
     end
     subgraph "Programs, apps/"
         SOLVE["aero-solve"]
         VER["aero-verify"]
+        WINGAPP["aero-wing"]
     end
     subgraph "Python"
         PKG["python/aeroflow"]
@@ -40,6 +42,8 @@ flowchart TB
     SOLVE --> WAKE
     VER --> POT
     VER --> TR
+    WINGAPP --> WING
+    STUDY --> WINGAPP
     STUDY --> SOLVE
     STUDY --> VER
     STUDY --> PKG

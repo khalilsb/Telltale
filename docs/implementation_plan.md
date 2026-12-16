@@ -211,6 +211,11 @@ tolerances pass on holdouts.
 - Add spanwise circulation, a finite-wing lifting sheet, relaxed wake
   alignment, quasi-3D BL strips, section loads, root bending, and independent
   Trefftz-plane induced drag.
+  *Status:* the vortex lattice, `aero-wing`, is in (issue #17), with spanwise circulation,
+  section loads, root bending and independent Trefftz-plane induced drag. Elliptic wings have
+  $e$ within 0.2% of the lifting line, and near- and far-field drag agree within 1.3% at
+  160 × 8 panels. Started before the M6 comparisons passed: the NLF(1)-0416 upper-surface
+  tolerance is not met.
 - Validate the NACA 0012 semispan wing before wingtip or wing–body production
   work.  Flag tips, roots, junctions, reversed flow, and regions outside strip
   model validity.
