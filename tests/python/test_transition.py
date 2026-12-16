@@ -106,6 +106,10 @@ def test_failure_still_reports_the_onsets(tmp_path):
     plan = load(tmp_path/"fail/transition.json")
     assert {plan[s]["transition_cause"] for s in ("upper", "lower")}=={"laminar_separation"}
     assert all(plan[s]["amplification_at_laminar_separation"] < 9 for s in ("upper", "lower"))
+    # An onset that does not happen is written as null in both coordinates, not left out.
+    for side in ("upper", "lower"):
+        assert plan[side]["predicted_transition_s_over_c"] is None
+        assert "predicted_transition_x_over_c" in plan[side] and plan[side]["predicted_transition_x_over_c"] is None
     case["boundary_layer"]["transition"]["at_laminar_separation"] = "transition"
     code, result = solve(case, tmp_path/"switch")
     assert code==0 and result["status"]=="converged"
