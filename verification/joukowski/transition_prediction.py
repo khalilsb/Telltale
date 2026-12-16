@@ -222,7 +222,8 @@ def dense_branches(flow):
 
 def panel_branches(flow, stride):
     """Exact speed at the solver's own stations: panel midpoints, every stride, and the
-    trailing-edge half panel, with stagnation interpolated as airfoil_edges does."""
+    trailing edge, with stagnation interpolated as airfoil_edges does. At the trailing edge
+    the speed continues the last two stations in a straight line, as airfoil_trip_edges does."""
     t, z = flow.vertices()
     n = len(t)-1
     lengths = abs(np.diff(z))
@@ -233,8 +234,11 @@ def panel_branches(flow, stride):
     values = flow.signed((t[1:]+t[:-1])/2)[keep]
     cut = np.flatnonzero(values >= 0)[0]
     stag = np.interp(0., values[cut-1:cut+1], centers[cut-1:cut+1])
-    upper = (np.r_[0., stag-centers[:cut][::-1], stag], np.r_[0., -values[:cut][::-1], -values[0]])
-    lower = (np.r_[0., centers[cut:]-stag, edges[-1]-stag], np.r_[0., values[cut:], values[-1]])
+    def close(s, u, end):
+        line = u[-1]+(u[-1]-u[-2])*(end-s[-1])/(s[-1]-s[-2])
+        return np.r_[s, end], np.r_[u, line if line > 0 else u[-1]]
+    upper = close(np.r_[0., stag-centers[:cut][::-1]], np.r_[0., -values[:cut][::-1]], stag)
+    lower = close(np.r_[0., centers[cut:]-stag], np.r_[0., values[cut:]], edges[-1]-stag)
     return {"upper": upper, "lower": lower}
 
 

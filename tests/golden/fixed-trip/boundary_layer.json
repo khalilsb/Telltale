@@ -1,13 +1,13 @@
 {
-  "end_speed": "last_panel_midpoint",
+  "end_speed": "extrapolated",
   "kinematic_viscosity": 1.0083333333333333e-06,
   "lower": {
-    "displacement_thickness": 0.014381241886051542,
-    "edge_speed": 0.919214495678206,
+    "displacement_thickness": 0.014380942104747689,
+    "edge_speed": 0.919218770056225,
     "end_s": 4.101202115335097,
-    "mass_defect": 0.013219446007513161,
-    "momentum_defect": 0.00827543120756082,
-    "momentum_thickness": 0.009793927932824404,
+    "mass_defect": 0.01321923191377595,
+    "momentum_defect": 0.008275374703388452,
+    "momentum_thickness": 0.009793769977518074,
     "stations": 508,
     "termination": "trailing_edge",
     "trip_s_over_c": 0.1
@@ -23,12 +23,12 @@
   "trip_s_over_c": 0.1,
   "turbulent_model": "head",
   "upper": {
-    "displacement_thickness": 0.017013652316192115,
-    "edge_speed": 0.9204093940663796,
+    "displacement_thickness": 0.01701333649170922,
+    "edge_speed": 0.9204130227370539,
     "end_s": 4.128814496822052,
-    "mass_defect": 0.01565952541920244,
-    "momentum_defect": 0.009550288748159913,
-    "momentum_thickness": 0.011273387032636948,
+    "mass_defect": 0.015659296467176707,
+    "momentum_defect": 0.00955023192552906,
+    "momentum_thickness": 0.011273231069317666,
     "stations": 522,
     "termination": "trailing_edge",
     "trip_s_over_c": 0.1

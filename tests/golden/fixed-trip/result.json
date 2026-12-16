@@ -2,7 +2,7 @@
   "case_id": "symmetric_joukowski_fixed_trip",
   "coefficients": {
     "drag_pressure": 0.0050249467250190315,
-    "drag_wake_momentum": 0.007966054885282476,
+    "drag_wake_momentum": 0.007966048903561333,
     "lift": 0.11925344501421126,
     "moment": -0.029788030650293576
   },

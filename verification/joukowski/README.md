@@ -308,8 +308,8 @@ number four million, a 1,024-panel symmetric Joukowski contour and the
 shared nose fit. The native `one_way_fixed_trip` option locates stagnation
 from the signed edge velocities. On each side it inserts the trip at
 `trip_s_over_c` times the chord along the surface from stagnation. Here
-the distance is 0.10c. The march holds the last midpoint speed over the
-final half-panel to the cusp. The reported pressure loads remain inviscid.
+the distance is 0.10c. The march continues the speed of the last two
+stations in a straight line to the cusp. The reported pressure loads remain inviscid.
 
 For a single case, use a fresh destination.
 

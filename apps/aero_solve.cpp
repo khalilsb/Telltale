@@ -84,7 +84,7 @@ void write_fixed_trip(const fs::path& out,const aero::FixedTripLayer& bl,double 
     json summary={{"method","one_way_fixed_trip"},{"kinematic_viscosity",nu},{"station_stride",stride},
                   {"transition_length_over_c",transition_length},
                   {"stagnation",bl.stagnation},
-                  {"stagnation_contour_arc",bl.stagnation_arc},{"end_speed","last_panel_midpoint"}};
+                  {"stagnation_contour_arc",bl.stagnation_arc},{"end_speed","extrapolated"}};
     if (trip_x>0) summary["trip_x_over_c"]=trip_x;
     else summary["trip_s_over_c"]=trip_fraction;
     summary["turbulent_model"]=bl.upper.back().shear_coefficient?"energy_shear_lag":"head";
@@ -170,7 +170,7 @@ void write_transition(const fs::path& out,const aero::AirfoilTransition& bl,cons
     json summary=transition_header(t);
     summary.update({{"kinematic_viscosity",nu},{"station_stride",stride},
                     {"transition_length_over_c",transition_length},{"stagnation",bl.stagnation},
-                    {"stagnation_contour_arc",bl.stagnation_arc},{"end_speed","last_panel_midpoint"},
+                    {"stagnation_contour_arc",bl.stagnation_arc},{"end_speed","extrapolated"},
                     {"turbulent_model",model==aero::TurbulentModel::energy_shear_lag?"energy_shear_lag":"head"}});
     auto write=[&](const char* name,const aero::PredictedBranch& branch,double sign) {
         for(std::size_t i=0;i<branch.rows.size();++i) {

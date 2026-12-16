@@ -2,7 +2,7 @@
   "case_id": "symmetric_joukowski_free_transition",
   "coefficients": {
     "drag_pressure": 0.00034143293240397545,
-    "drag_wake_momentum": 0.006006074528591478,
+    "drag_wake_momentum": 0.006006072692010312,
     "lift": 0.12021251922563442,
     "moment": -0.030149721900189715
   },

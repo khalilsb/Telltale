@@ -260,10 +260,24 @@ TripArcs trip_arcs_at_x(std::span<const AirfoilStation> stations,int stride,doub
 
 AirfoilEdges airfoil_trip_edges(std::span<const AirfoilStation> stations,int stride) {
     auto edge=airfoil_edges(stations,stride);
-    // Both branches retain the cusp-adjacent midpoint at every stride.
-    // Hold its edge speed constant over the final half-panel.
-    edge.upper.push_back({edge.stagnation_arc,edge.upper.back().speed});
-    edge.lower.push_back({edge.perimeter-edge.stagnation_arc,edge.lower.back().speed});
+    // Both branches keep the midpoint next to the trailing edge at every stride.
+    // Continue the speed of the last two samples in a straight line to the edge.
+    // Holding it instead leaves the last panel with too little displacement
+    // growth, and coupled runs then blow through it in a zigzag (issue #49).
+    // Where the line would reach zero first, which takes very coarse panels,
+    // the speed is held.
+    auto close=[](std::vector<EdgeSample>& branch,double end) {
+        const auto& last=branch.back();
+        double speed=last.speed;
+        if (branch.size()>=2) {
+            const auto& before=branch[branch.size()-2];
+            const double line=last.speed+(last.speed-before.speed)*(end-last.s)/(last.s-before.s);
+            if (line>0) speed=line;
+        }
+        branch.push_back({end,speed});
+    };
+    close(edge.upper,edge.stagnation_arc);
+    close(edge.lower,edge.perimeter-edge.stagnation_arc);
     return edge;
 }
 
