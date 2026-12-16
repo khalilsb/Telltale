@@ -6,6 +6,10 @@ the inviscid lift. Points are split into a development set and a held-back set
 in experiment/README.md, chosen before any comparison was made. The held-back set
 is run once, with `--held-back`, after every setting here is frozen.
 
+`--free-transition` runs every force point again with predicted transition ahead of the trip
+(#38). All of them had been seen by then, so that run is development, not held back, and it
+has its own table.
+
 Errors are model minus measurement. The model is incompressible, so lift and
 pressure errors are also given after a Prandtl–Glauert correction to the
 measured Mach number.
@@ -91,6 +95,58 @@ def solve(exe, root, name, alpha, reynolds, cells):
         subprocess.run([exe, "--case", path, "--out", folder], capture_output=True, text=True)
     result = json.loads((folder/"result.json").read_text(encoding="utf-8"))
     return result, records(folder/"surface.csv")
+
+
+def free_transition(exe, root, cells):
+    """Every force point with transition predicted ahead of the trip, with the frozen
+    transition length and with none. A layer that separates first still stops the run."""
+    root.mkdir(parents=True, exist_ok=True)
+    points = force_points(False)+force_points(True)
+
+    def one(job):
+        alpha, length = job
+        name = f"free-a{alpha:+.2f}-L{length:g}"
+        case = coordinates.case(coordinates.load("naca0012"), name, alpha=alpha, cells=cells)
+        case["freestream"]["dynamic_viscosity"] = 1/LADSON_RE
+        case["boundary_layer"] = dict(method="one_way_transition", trip_x_over_c=TRIP,
+                                      transition_length_over_c=length, turbulent_model="energy_shear_lag")
+        path = root/f"{name}.json"
+        path.write_text(json.dumps(case, indent=1), encoding="utf-8")
+        subprocess.run([exe, "--case", path, "--out", root/name], capture_output=True, text=True)
+        result = json.loads((root/name/"result.json").read_text(encoding="utf-8"))
+        found = root/name/"transition.json"
+        return result, json.loads(found.read_text(encoding="utf-8")) if found.exists() else {}
+
+    jobs = [(a, length) for length in (TRANSITION, 0.) for a in sorted({p["alpha"] for p in points})]
+    with ThreadPoolExecutor(4) as pool:
+        results = dict(zip(jobs, pool.map(one, jobs)))
+    rows = []
+    for length in (TRANSITION, 0.):
+        for p in points:
+            result, transition = results[p["alpha"], length]
+            drag = result["coefficients"].get("drag_wake_momentum", math.nan)
+            row = dict(transition_length=length, grit=p["grit"], alpha=p["alpha"], measured_drag=p["cd"], drag=drag,
+                       relative_drag_error=drag/p["cd"]-1)
+            for side in ("upper", "lower"):
+                onset = transition.get(side, {})
+                row |= {f"{side}_transition": onset.get("transition_x_over_c", math.nan),
+                        f"{side}_cause": onset.get("transition_cause", "")}
+            rows.append(dict(row, failure=result.get("failure", {}).get("message", "")))
+    return rows
+
+
+def free_transition_checks(rows):
+    for length in (TRANSITION, 0.):
+        name = f"NACA 0012 against Ladson, predicted transition ahead of the trip, transition length {length:g}c"
+        mine = [r for r in rows if r["transition_length"] == length]
+        error = np.array([r["relative_drag_error"] for r in mine if not r["failure"]])
+        check(f"{name}: points", len(mine))
+        check(f"{name}: points stopped", len(mine)-len(error))
+        check(f"{name}: largest incidence that ran", max(abs(r["alpha"]) for r in mine if not r["failure"]))
+        for label, value in (("mean", error.mean()), ("lowest", error.min()), ("highest", error.max())):
+            check(f"{name}: drag / measured - 1, {label}", value)
+        six = [r["relative_drag_error"] for r in mine if 6 <= abs(r["alpha"]) <= 6.1]
+        check(f"{name}: drag / measured - 1 at 6 degrees, mean of {len(six)}", np.mean(six))
 
 
 def run(exe, root, held_back, cells):
@@ -228,10 +284,26 @@ if __name__ == "__main__":
     parser.add_argument("out", type=Path, nargs="?",
                         help="folder for the runs; existing runs are reused. A fresh temporary folder when omitted")
     parser.add_argument("--held-back", action="store_true", help="run the held-back set (once, when frozen)")
+    parser.add_argument("--free-transition", action="store_true",
+                        help="all force points with transition predicted ahead of the trip (development)")
     parser.add_argument("--cells", type=int, default=320)
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--plot", type=Path)
     args = parser.parse_args()
+    if args.free_transition:
+        with TemporaryDirectory() as scratch:
+            rows = free_transition(args.solve.resolve(), args.out or Path(scratch), args.cells)
+        for r in rows:
+            print(f"L {r['transition_length']:.2f} {r['grit']:8} {r['alpha']:+6.2f}  drag {r['drag']:.5f} vs {r['measured_drag']:.5f} "
+                  f"({100*r['relative_drag_error']:+.1f}%)  upper {r['upper_transition']:.4f} {r['upper_cause']}, "
+                  f"lower {r['lower_transition']:.4f} {r['lower_cause']} {r['failure']}")
+        if args.csv:
+            with args.csv.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
+                writer.writeheader()
+                writer.writerows([{k: f"{v:.6g}" if isinstance(v, float) else v for k, v in r.items()} for r in rows])
+        free_transition_checks(rows)
+        raise SystemExit
     with TemporaryDirectory() as scratch:
         rows, pressures = run(args.solve.resolve(), args.out or Path(scratch), args.held_back, args.cells)
     for r in rows:

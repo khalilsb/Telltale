@@ -117,8 +117,61 @@ The upper-side pressure rise behind the suction peak separates the laminar layer
 reaches the strip at x/c = 0.05. In the tunnel, the layer at 6 million most likely becomes
 turbulent on its own before that point, and these runs have no natural transition.
 Predicted transition has since been added ([chapter 6](06-boundary-layers.md#predicted-transition)),
-and the next section tests it. These runs are unchanged. Running Ladson's points with it is
-[issue #38](https://github.com/khalilsb/Telltale/issues/38).
+and [below](#naca-0012-with-predicted-transition) it is used on these points. The runs of this section are unchanged.
+
+## NACA 0012 with predicted transition
+
+Both comparisons here were made after the fixed-trip results were known. They are development
+quality: they describe the model and do not judge it, and they have no limits.
+
+### Ladson's points again
+
+All 23 force points were run again with transition predicted ahead of the 0.05c trip
+($N_{\text{crit}}=9$, default settings). The 0.01c transition length is the frozen one, and zero is
+an abrupt switch.
+
+| Transition length | Points that ran | Mean drag error | Range | Mean at 6° (3 points) |
+|---|---:|---:|---|---:|
+| 0.01c | 20 | −1.2% | −6.3% to +5.8% | +4.1% |
+| 0 | 20 | −0.2% | −5.2% to +7.3% | +5.4% |
+
+- **The three points at 6° now run.** $N$ reaches 9 on the upper side at $x/c=0.030$. The layer would
+  separate at 0.042, still ahead of the trip.
+- **The three points at 8° still stop.** The layer separates at 0.016 with $N$ near 7. Switching to
+  turbulent there (`at_laminar_separation: transition`) does not help at 8.30°: the energy and shear-lag
+  march then fails near the trailing edge.
+- Up to 4° nothing changes, because the trip comes first on both sides.
+
+TM-4074 gives no transition positions, so this is only a check on drag. The table is
+`verification/airfoil/ladson-free-transition.csv`.
+
+### Beside XFOIL
+
+![Transition and drag on NACA 0012 beside XFOIL](../figures/naca0012-xfoil.png)
+
+XFOIL uses the same growth rate. The polar is from airfoiltools.com: XFOIL 6.96 at 1 million,
+$N_{\text{crit}}=9$, −8° to 8°. It is a secondary source, and the panels and iteration settings behind it are
+not given. A point is compared only where $N$ reaches 9 with at least 0.3 in hand before laminar
+separation. Each of the 63 incidences gives two sides.
+
+| Compared at the same | Points | Median difference in $x_{\text{tr}}$ | Range |
+|---|---:|---:|---|
+| Incidence | 60 of 126 | −0.115c | −0.146c to −0.038c |
+| Lift | 64 of 126 | −0.097c | −0.163c to −0.022c |
+
+This code's transition is always upstream. At the same lift its drag is 5.2% higher at the
+median, from −1.2% to +15.6%. The largest difference is at zero lift, where the onset is at 0.55c and
+XFOIL's at 0.69c. Two causes were found there, by solving the laminar layer by finite
+differences on the same inviscid speeds ([chapter 6](06-boundary-layers.md#the-shape-rules-on-an-airfoil)):
+
+1. **The shape rule.** The default rule gives $N=9$ at 0.553c. With the finite-difference layer, $N$ is 6.6
+   at that point.
+2. **The one-way edge speed.** The finite-difference layer separates at 0.59c with $N$ near 8,
+   so on inviscid speeds it never reaches 0.69c, whatever the rule. XFOIL's layer thickens the body,
+   and the pressure rise it feels is weaker. The inviscid lift slope is also 12.8% above XFOIL's.
+
+How the 0.13c divides between the two has not been measured. That needs the coupling of
+[issue #34](https://github.com/khalilsb/Telltale/issues/34).
 
 ## NLF(1)-0416 transition
 
@@ -294,6 +347,12 @@ not been measured, because the code cannot yet
 couple this section ([issue #33](https://github.com/khalilsb/Telltale/issues/33), then
 [issue #34](https://github.com/khalilsb/Telltale/issues/34)).
 
+A later check made the bias larger, not smaller. On these edge speeds the default shape rule puts a
+given $N$ about 0.04c too far upstream
+([chapter 6](06-boundary-layers.md#the-shape-rules-on-an-airfoil)). It therefore hides part of
+the downstream error. With a better laminar layer and the same $N_{\text{crit}}$, the upper-surface median would be
+worse than 0.035c.
+
 ## The NACA 0012 semispan wing
 
 The first two comparisons are two-dimensional. This one tests the vortex lattice of
@@ -430,7 +489,7 @@ flat. This station was left out of the tolerance beforehand.
   needs a Kutta condition that allows for sources at the edge. Today's only allows for them
   at the Joukowski cusp ([issue #27](https://github.com/khalilsb/Telltale/issues/27)).
 - Compressibility beyond a correction factor. See [issue #9](https://github.com/khalilsb/Telltale/issues/9).
-- NACA 0012 above 4°, as explained above.
+- NACA 0012 above 4° with a fixed trip, and above 6° with predicted transition, as explained above.
 - Predicted transition on the solver's own wall speeds for a real section. The NLF(1)-0416
   speeds come from the panel method, because the cut-cell solver cannot take that section
   yet ([issue #33](https://github.com/khalilsb/Telltale/issues/33)).
@@ -441,8 +500,8 @@ flat. This station was left out of the tolerance beforehand.
 - A wing whose boundary layer changes its lift, a swept or tapered wing, and drag. The semispan
   test measured pressures only, so the profile drag of [chapter 12](12-wing-strips.md) has no
   measured wing behind it.
-- Free transition on NACA 0012, and a check of the same onsets against XFOIL
-  ([issue #38](https://github.com/khalilsb/Telltale/issues/38)).
+- Free transition on NACA 0012 against measured transition points. The comparison with XFOIL is
+  one code against another.
 
 ## Code and checks
 
@@ -450,6 +509,7 @@ flat. This station was left out of the tolerance beforehand.
 |---|---|
 | Data and the held-back splits | `verification/airfoil/experiment/`, `verification/wing/experiment/` |
 | NACA 0012 comparison | `verification/airfoil/ladson.py` |
+| NACA 0012 beside XFOIL | `verification/airfoil/naca0012_xfoil.py` |
 | Trips at a chordwise position | `aero::trip_arcs_at_x` in `src/fixed_trip.cpp` |
 | Brackets read from TP-1861 Fig. 9 | `verification/airfoil/tp1861_fig9.py` |
 | NLF(1)-0416 comparison | `verification/airfoil/nlf0416.py` |
@@ -460,7 +520,8 @@ flat. This station was left out of the tolerance beforehand.
 
 The CTests `naca0012-ladson` and `naca0012-ladson-held-back` run both NACA 0012 sets. They
 record every signed error in the [verification report](../verification.md), with no pass
-limit, because they are measurements of the model, not tests of the code.
+limit, because they are measurements of the model, not tests of the code. The same holds for
+`naca0012-ladson-free-transition` and `naca0012-xfoil`.
 
 The CTest `nlf0416-brackets` reads the scans again and checks that the bracket table has not
 changed. `nlf0416-transition` and `nlf0416-transition-held-back` run the two NLF(1)-0416

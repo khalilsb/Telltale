@@ -363,6 +363,30 @@ makes = ["ladson-held-back.png"]
 tables = { "ladson-held-back.csv" = "verification/airfoil/ladson-held-back.csv" }
 
 [[figure]]
+name = "ladson-free-transition"
+topic = "validation"
+script = "airfoil/ladson.py"
+args = ["{solve}", "--free-transition", "--csv", "{figures}/tables/ladson-free-transition.csv"]
+makes = []
+tables = { "ladson-free-transition.csv" = "verification/airfoil/ladson-free-transition.csv" }
+
+[[figure]]
+name = "naca0012-xfoil"
+topic = "validation"
+script = "airfoil/naca0012_xfoil.py"
+args = ["{verify}", "{wing}", "--csv", "{figures}/tables/naca0012-xfoil.csv", "--plot", "{figures}/naca0012-xfoil.png"]
+makes = ["naca0012-xfoil.png"]
+tables = { "naca0012-xfoil.csv" = "verification/airfoil/naca0012-xfoil.csv" }
+
+[[figure]]
+name = "shape-rules"
+topic = "transition"
+script = "airfoil/shape_rules.py"
+args = ["{verify}", "--csv", "{figures}/tables/shape-rules.csv", "--plot", "{figures}/shape-rules.png"]
+makes = ["shape-rules.png"]
+tables = { "shape-rules.csv" = "verification/airfoil/shape-rules.csv" }
+
+[[figure]]
 name = "nlf0416-brackets"
 topic = "validation"
 script = "airfoil/tp1861_fig9.py"
