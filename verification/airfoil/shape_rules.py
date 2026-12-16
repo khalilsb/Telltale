@@ -116,13 +116,16 @@ def record(rows):
 
 
 def resolution():
-    """N on one edge speed with half and twice the stations."""
+    """One edge speed again with fewer and more stations."""
     line = edge("NACA 0012", 0.)
     base = exact(*line, 1e6)
-    for stations in (STATIONS//2, 2*STATIONS):
+    for stations in (STATIONS//2, 2*STATIONS, 4*STATIONS):
         other = exact(*line, 1e6, stations)
         check(f"Shape rules, NACA 0012 at 0 degrees: N at 0.55c with {stations} stations less that with {STATIONS}",
               np.interp(.55, *other[:2])-np.interp(.55, *base[:2]), below=.05)
+    # The last station before separation, which needs the finest march.
+    check(f"Shape rules, NACA 0012 at 0 degrees: where the layer separates, x/c, {stations} stations", other[0][-1])
+    check(f"Shape rules, NACA 0012 at 0 degrees: N there, {stations} stations", other[1][-1])
 
 
 def plot(results, path):

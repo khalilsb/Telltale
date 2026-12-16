@@ -258,7 +258,7 @@ Where the finite-difference layer reaches a given $N$, the rules give:
 
 | Rule | $N$ there, when it should be 6 (12 cases) | Median shift of the point $N=6$ | $N$ there, when it should be 9 (9 cases) | Median shift of the point $N=9$ |
 |---|---|---:|---|---:|
-| `falkner_skan_wedge` (default) | 7.8 (6.8 to 9.7) | −0.040c | 11.8 (10.6 to 13.0) | −0.040c |
+| `falkner_skan_wedge` (default) | 7.8 (6.8 to 9.7) | −0.040c | 11.7 (10.6 to 13.1) | −0.040c |
 | `falkner_skan_lambda` | 8.7 (7.5 to 11.0) | −0.052c | 13.0 (12.2 to 14.8) | −0.061c |
 | `thwaites_fit` | 6.3 (5.0 to 7.7) | −0.007c | 9.1 (7.3 to 10.0) | −0.001c |
 
@@ -274,7 +274,7 @@ it is [issue #45](https://github.com/khalilsb/Telltale/issues/45).
 
 The finite-difference solver (`verification/attached/laminar_reference.py`) is second order across
 the layer. It reproduces the stagnation and flat-plate profiles to 0.05% and Howarth's
-separation point, 0.1199, to $3\times10^{-4}$. Halving or doubling the stations on an airfoil moves $N$ by less than 0.02.
+separation point, 0.1199, to $3\times10^{-4}$. Halving or doubling the 400 stations on an airfoil moves $N$ at 0.55c by less than 0.01.
 
 ### Verification
 

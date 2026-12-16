@@ -119,7 +119,7 @@ def plot(rows, path):
         ax.set(xlabel="Incidence, degrees" if basis == "alpha" else "Lift coefficient", ylabel="Transition, x/c", ylim=(0, 1.02), title=title)
         ax.grid(True)
     axes[0].legend(frameon=False, fontsize=8, loc="center left")
-    axes[1].text(.5, .985, "Hollow: laminar separation comes first,\nor within 0.3 in N", ha="center", va="top",
+    axes[1].text(.5, .03, "Hollow: laminar\nseparation first, or\nwithin 0.3 in N", ha="center", va="bottom",
                  transform=axes[1].transAxes, fontsize=8, color=plotting.MUTED)
     ax = axes[2]
     ax.plot([r["lift"] for r in rows], [r["xfoil_drag"] for r in rows], color=plotting.INK, lw=1.2, label="XFOIL")
