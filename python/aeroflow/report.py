@@ -66,6 +66,7 @@ def write(summary, page, figure_folder):
     tests, checks = summary["tests"], summary["checks"]
     plot_convergence(summary, figure_folder/CONVERGENCE)
     limited = [c for c in checks if limits(c)]
+    known = [c for c in limited if c.get("known_unmet") and not c["passed"]]
     counts = {s: [t for t in tests if t["suite"] == s] for s in ("native", "python")}
     passed = {s: sum(t["status"] == "passed" for t in v) for s, v in counts.items()}
     lines = ["# Verification report", "",
@@ -74,10 +75,14 @@ def write(summary, page, figure_folder):
              f"| CTest | {passed['native']} | {len(counts['native'])} |",
              f"| pytest | {passed['python']} | {len(counts['python'])} |",
              f"| Accuracy checks with a limit | {sum(c['passed'] for c in limited)} | {len(limited)} |", ""]
+    if known:
+        lines += [f"Limits frozen before a study and known not to be met: {len(known)}. "
+                  "Their study documents them, and its test fails if they change.", ""]
     bad = [t for t in tests if t["status"] != "passed"]
     if bad:
         lines += ["Tests that did not pass:", "", *(f"- {t['suite']} `{t['name']}`: {t['status']}" for t in bad), ""]
-    lines += ["A test script stops at its first failed check, so later checks in that script are then missing here.", "",
+    lines += ["A test script stops at its first failed check, so later checks in that script are then missing here. "
+              "Known unmet limits do not stop it.", "",
               "## Observed order", "",
               f"![Error under refinement]({(figure_folder/CONVERGENCE).relative_to(page.parent).as_posix()})", "",
               "## Accuracy checks", "",
@@ -89,7 +94,8 @@ def write(summary, page, figure_folder):
         lines += [f"### {purpose(script)}", "", f"[{script}](../verification/{script})", "",
                   "| Quantity | Value | Reference | Limit | Result |", "|---|---:|---:|---|---|"]
         for c in groups[script]:
-            result = ("pass" if c["passed"] else "**FAIL**") if limits(c) else "measured"
+            result = ("pass" if c["passed"] else "not met, known" if c.get("known_unmet") else "**FAIL**") \
+                if limits(c) else "measured"
             lines.append(f"| {c['name']} | {number(c['value'])} | "
                          f"{number(c['reference']) if c['reference'] is not None else ''} | {limits(c)} | {result} |")
         lines.append("")

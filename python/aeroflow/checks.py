@@ -20,10 +20,12 @@ def _record(**entry):
         stream.write(json.dumps(entry)+"\n")
 
 
-def check(name, value, *, reference=None, below=None, above=None):
+def check(name, value, *, reference=None, below=None, above=None, known_unmet=False):
     """Require |value - reference| < below and value > above.
 
-    With neither limit the value is recorded as a measurement.
+    With neither limit the value is recorded as a measurement. A limit marked
+    known_unmet was frozen before a study and not met; it is recorded and reported
+    as such, and the caller decides whether that is still expected.
     """
     value = float(value)
     error = abs(value-float(reference or 0.))
@@ -31,8 +33,8 @@ def check(name, value, *, reference=None, below=None, above=None):
     _record(name=name, value=value if math.isfinite(value) else None,
             reference=None if reference is None else float(reference),
             below=None if below is None else float(below), above=None if above is None else float(above),
-            passed=passed)
-    if not passed:
+            passed=passed, **({"known_unmet": True} if known_unmet else {}))
+    if not passed and not known_unmet:
         raise AssertionError(f"{name}: value {value:.6g}, reference {reference}, below {below}, above {above}")
     return value
 
