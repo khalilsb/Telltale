@@ -114,3 +114,25 @@ def test_stop_messages_name_reason_and_place():
     outer = describe(dict(base,status="outer_failure",failed_step=3,
                           failure=dict(code="outer_solve",message="basis or combined flow above tolerance")))
     assert outer.startswith("stopped at update 3, outer solve:")
+
+
+def test_starting_fit_is_replaced_before_convergence_counts(monkeypatch, tmp_path):
+    """The first solves use the smoother fit, and none of them counts towards convergence."""
+    import attached_feedback as feedback
+
+    used = []
+
+    def solve(exe, out, case, vertices, name, applied, replay=None):
+        used.append(case["solver"]["wall_velocity_fit"])
+        folder = out/name
+        folder.mkdir()
+        side = dict(end_s=1., trip_s_over_c=.1)
+        (folder/"boundary_layer.json").write_text(json.dumps(dict(upper=side, lower=side, stagnation_contour_arc=1.)))
+        return dict(wall=0., lift=.1, drag_wake_momentum=.01, outer_residual=0.), None
+    monkeypatch.setattr(feedback, "run", solve)
+    monkeypatch.setattr(feedback, "wall_targets", lambda verify, case, folder, lengths, width: (0*lengths, 0*lengths))
+    report = feedback.chain(None, None, tmp_path, 20, "centered", 0., 12, wall_fit="focal_nose",
+                            start_fit="tapered_shared_nose", start_steps=3)
+    assert report["status"] == "criteria_met"
+    assert used[:3] == ["tapered_shared_nose"]*3 and set(used[3:]) == {"focal_nose"}
+    assert len(used) == 3+1+3      # the switch itself does not count, then three passes

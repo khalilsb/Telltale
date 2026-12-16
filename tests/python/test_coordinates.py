@@ -114,3 +114,19 @@ def test_command_writes_a_valid_case(tmp_path, monkeypatch, capsys):
     assert case["freestream"]["angle_of_attack_deg"] == 3 and case["grid"]["cells"] == [160, 160]
     with pytest.raises(SystemExit, match="already exists"):
         cli.main()
+
+
+def test_tail_panels_have_a_shortest_length():
+    foil = load("naca0012")
+    plain, even = foil.panels(512), foil.panels(512, tail=.004)
+    def lengths(p): return np.hypot(*np.diff(np.r_[p, p[:1]], axis=0).T)
+    side = foil.spline.s[-1]/2*foil.scale
+    assert lengths(plain)[0] < .0001 and len(even) < len(plain)
+    first = lengths(even)
+    assert first[0] == pytest.approx(.004*side, rel=.05) and first[0] == pytest.approx(first[-1], rel=1e-6)
+    assert first[:100].min() > .95*first[0]
+    # The nose keeps its panels.
+    np.testing.assert_allclose(lengths(plain)[246:266], lengths(even)[len(even)//2-10:len(even)//2+10], rtol=2e-2)
+    for bad in (0., -.1, .5):
+        with pytest.raises(CoordinateError, match="tail"):
+            foil.panels(512, tail=bad)

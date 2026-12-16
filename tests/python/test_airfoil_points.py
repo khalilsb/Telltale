@@ -1,9 +1,11 @@
 """Airfoils given by points: accepted shapes run, badly ordered ones are refused."""
+import csv
 import json
 import math
 from pathlib import Path
 import subprocess
 
+import numpy as np
 import pytest
 
 from aeroflow.airfoil import mapped
@@ -94,3 +96,70 @@ def test_origin_of_the_points_does_not_matter(tmp_path):
         assert proc.returncode == 0, proc.stderr
         circulation.append(json.loads((out/"diagnostics.json").read_text(encoding="utf-8"))["circulation"])
     assert circulation[1:] == pytest.approx(circulation[:1]*2, rel=1e-6)
+
+
+def surface(out):
+    with (out/"surface.csv").open(newline="", encoding="utf-8") as stream:
+        return np.array([float(r["tangential_speed"]) for r in csv.DictReader(stream)])
+
+
+def blown(tmp_path, name, fit="focal_edges", alpha=0., speeds=None, pts=None):
+    """The section of this file on a centered grid, with blowing on its walls."""
+    case = json.loads((ROOT/"examples/airfoil.json").read_text(encoding="utf-8"))
+    del case["boundary_layer"]
+    pts = pts or points()
+    case["geometry"] = dict(kind="airfoil_points", center=[0, 0], points=pts, wall_tag="wall")
+    case["grid"]["cells"] = [100, 100]
+    case["domain"]["farfield"] = "free_air"
+    case["freestream"]["angle_of_attack_deg"] = alpha
+    case["solver"]["wall_velocity_fit"] = fit
+    if speeds is not None:
+        case["wall_normal_speed"] = list(speeds)
+    config, out = tmp_path/f"{name}.json", tmp_path/name
+    config.write_text(json.dumps(case), encoding="utf-8")
+    proc = subprocess.run([executable(), "--case", config, "--out", out], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    return json.loads((out/"diagnostics.json").read_text(encoding="utf-8"))["circulation"], surface(out)
+
+
+def test_equal_blowing_on_both_sides_keeps_the_symmetry(tmp_path):
+    """The branch cut at the edge must not depend on which way a wall curves there."""
+    concave = points()
+    convex = [[x, (1 if k < 64 else -1)*.35*math.sqrt((2-x)/4)*math.sqrt((2+x)/4)*(2-x)**.5] for k, (x, _) in enumerate(concave)]
+    convex[0][1] = convex[64][1] = 0.
+    for name, pts in (("concave", concave), ("convex", convex)):
+        n = len(pts)
+        near = [max(0., 1-min(k, n-1-k)/16)*.05 for k in range(n)]
+        gamma, speed = blown(tmp_path, name, speeds=near, pts=pts)
+        assert abs(gamma) < 1e-6
+        np.testing.assert_allclose(speed, -speed[::-1], atol=1e-6)
+
+
+def test_blowing_on_the_upper_side_lowers_the_lift(tmp_path):
+    n = len(points())
+    plain, _ = blown(tmp_path, "plain", alpha=3.)
+    upper, _ = blown(tmp_path, "upper", alpha=3., speeds=[.05 if k < 16 else 0. for k in range(n)])
+    lower, _ = blown(tmp_path, "lower", alpha=3., speeds=[.05 if k >= n-16 else 0. for k in range(n)])
+    assert upper < plain < lower
+    # The flow is linear in the sources, and the section is symmetric.
+    assert upper+lower == pytest.approx(2*plain, rel=1e-5)
+
+
+def test_edge_fit_changes_the_speed_only_near_the_tail(tmp_path):
+    gamma, old = blown(tmp_path, "nose", fit="focal_nose", alpha=3.)
+    same, new = blown(tmp_path, "edges", alpha=3.)
+    assert same == gamma
+    x = np.array([p[0] for p in points()])
+    far = (x < 2-6.5*.1) & (np.roll(x, -1) < 2-6.5*.1)
+    np.testing.assert_array_equal(old[far], new[far])
+    # The flow stops at an edge of finite angle. Only the new fit follows it down.
+    assert abs(new[0]) < abs(old[0])
+
+
+def test_edge_fit_needs_points(tmp_path):
+    case = json.loads((ROOT/"examples/airfoil.json").read_text(encoding="utf-8"))
+    case["solver"]["wall_velocity_fit"] = "focal_edges"
+    config = tmp_path/"case.json"
+    config.write_text(json.dumps(case), encoding="utf-8")
+    proc = subprocess.run([executable(), "--case", config, "--out", tmp_path/"out"], capture_output=True, text=True)
+    assert proc.returncode == 2 and "focal_edges needs an airfoil given by points" in proc.stderr
