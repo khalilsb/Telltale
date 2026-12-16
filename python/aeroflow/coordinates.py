@@ -205,13 +205,22 @@ class Section:
             a, b = (middle, b) if self.spline(middle)[1] > 0 else (a, middle)
         return (a+b)/2
 
-    def panels(self, count=1024):
-        """Wall points for `airfoil_points`, closest together at the nose and the tail."""
+    def panels(self, count=1024, tail=None):
+        """Wall points for `airfoil_points`, closest together at the nose and the tail.
+
+        `tail` is the shortest panel near the tail, as a part of each side's length. The panels are
+        even from where the cosine spacing falls below it, so there are fewer than `count` of them."""
         if count < 32 or count % 2:
             raise CoordinateError("panels must be an even number of at least 32")
         half, end = count//2, self.spline.s[-1]
-        step = (1-np.cos(np.linspace(0, math.pi, half+1)))/2
-        s = np.r_[step*self.nose, self.nose+step[1:-1]*(end-self.nose)]
+        step = (1-np.cos(np.linspace(0, math.pi, half+1)))/2        # 0 at the tail, 1 at the nose
+        if tail is not None:
+            if not 0 < tail <= step[half//2+1]-step[half//2]:
+                raise CoordinateError("tail must be above 0 and no longer than the panels at mid-chord")
+            first = 1+int(np.argmax(np.diff(step) >= tail))
+            step = np.r_[np.linspace(0, step[first], 1+max(1, round(step[first]/tail))), step[first+1:]]
+            half = len(step)-1
+        s = np.r_[step*self.nose, self.nose+(1-step[::-1])[1:-1]*(end-self.nose)]
         pts = (self.spline(s)-(self.shift, 0.))*self.scale
         pts[0], pts[half] = (1., 0.), (0., 0.)
         if not ((pts[1:half, 1] > 0).all() and (pts[half+1:, 1] < 0).all()):

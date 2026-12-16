@@ -77,7 +77,7 @@ def configure_grid(case,n,placement,padding):
 def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,depth=0,
           wake_intervals=0,wake_length=.5,wake_decay=.05,surface_transport=False,equilibrium=False,
           stride=1,padding=0,tolerance=1.e-4,wall_fit=None,replay_from=None,align_wake=False,
-          alpha=None,trip=None,case=None):
+          alpha=None,trip=None,case=None,start_fit=None,start_steps=4):
     case = baseline() if case is None else json.loads(json.dumps(case))
     if alpha is not None:
         case["freestream"]["angle_of_attack_deg"] = alpha
@@ -121,6 +121,9 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
         elif surface_transport:
             cfg["shear_initialization"] = "joined_equilibrium" if equilibrium else "surface_match"
             report["shear_initialization"] = cfg["shear_initialization"]
+    final_fit = case["solver"]["wall_velocity_fit"]
+    if start_fit:
+        report.update(start_fit=start_fit,start_steps=start_steps)
     stable = raw_stable = 0
     # Rebuild Anderson memory and consecutive pass counts from the original
     # inputs and native outputs. The source campaign stays untouched.
@@ -133,6 +136,11 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
             raise ValueError(f"Expected a completed or step-limited prefix in {saved}")
     for i in range(steps+1):
         name = f"step-{i:02d}"
+        if start_fit:
+            # A smoother wall speed first: the uncoupled layer may separate on the final one.
+            case["solver"]["wall_velocity_fit"] = start_fit if i<start_steps else final_fit
+            if i==start_steps:
+                memory.clear()
         if wake_intervals:
             cfg["normal_speed"] = wake_applied.tolist()
             if align_wake:
@@ -202,6 +210,7 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
             settled = (row["delta_lift"]<=1e-5 and row["endpoint_change"]<=1e-3
                        and row.get("wake_peak",0.)<=tolerance
                        and (not align_wake or row["path_peak"]<=report["path_tolerance"]))
+            settled = settled and not (start_fit and i<=start_steps)
             stable = stable+1 if settled and row["peak"]<=tolerance else 0
             raw_stable = raw_stable+1 if settled and row["raw_peak"]<=tolerance else 0
         history.append(row)

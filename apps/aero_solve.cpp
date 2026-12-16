@@ -249,7 +249,8 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     const std::map<std::string,aero::WallFit> fits{
         {"original",aero::WallFit::original},{"tapered",aero::WallFit::tapered},
         {"tapered_shared_nose",aero::WallFit::tapered_shared_nose},{"cubic_nose",aero::WallFit::cubic_nose},
-        {"constrained_cubic_nose",aero::WallFit::constrained_cubic_nose},{"focal_nose",aero::WallFit::focal_nose}};
+        {"constrained_cubic_nose",aero::WallFit::constrained_cubic_nose},{"focal_nose",aero::WallFit::focal_nose},
+        {"focal_edges",aero::WallFit::focal_edges}};
     const auto fit=fits.find(fit_name);
     if(fit==fits.end()) throw std::invalid_argument("unknown Joukowski wall_velocity_fit");
     c.wall_fit=fit->second;

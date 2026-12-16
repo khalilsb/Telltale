@@ -4,7 +4,7 @@
 #include <vector>
 
 namespace aero {
-enum class WallFit { original, tapered, tapered_shared_nose, cubic_nose, constrained_cubic_nose, focal_nose };
+enum class WallFit { original, tapered, tapered_shared_nose, cubic_nose, constrained_cubic_nose, focal_nose, focal_edges };
 struct RefinedRegion { Point lower, upper; }; // same axes as the box
 struct Airfoil : EmbeddedCase {
     double scale, offset; // symmetric Joukowski map, unused when `points` is given
