@@ -239,8 +239,10 @@ def load(source, close=False):
     return Section(read(path), close)
 
 
-def case(section, name, *, alpha=0., cells=320, box=2.5, panels=1024):
-    """An inviscid case in free air. The middle of the chord is the middle of the box."""
+def case(section, name, *, alpha=0., cells=320, box=2.5, panels=1024, tail=None):
+    """An inviscid case in free air. The middle of the chord is the middle of the box.
+
+    `tail` is the shortest panel near the trailing edge, see `Section.panels`."""
     setup = json.loads((ROOT/"examples/airfoil.json").read_text(encoding="utf-8"))
     del setup["boundary_layer"]
     setup = copy.deepcopy(setup)
@@ -250,7 +252,7 @@ def case(section, name, *, alpha=0., cells=320, box=2.5, panels=1024):
     setup["freestream"]["dynamic_viscosity"] /= setup["reference"]["length"]
     setup["reference"].update(length=1., area=1., moment_origin=[-.25, 0.])
     setup["geometry"] = dict(kind="airfoil_points", center=[-.5, 0.], wall_tag="airfoil",
-                             points=[[float(x), float(y)] for x, y in section.panels(panels)])
+                             points=[[float(x), float(y)] for x, y in section.panels(panels, tail)])
     setup["domain"] = dict(lower=[-box/2, -box/2], upper=[box/2, box/2], farfield="free_air")
     setup["grid"].update(cells=[cells, cells])
     return setup

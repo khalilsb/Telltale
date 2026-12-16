@@ -10,6 +10,11 @@ is run once, with `--held-back`, after every setting here is frozen.
 (#38). All of them had been seen by then, so that run is development, not held back, and it
 has its own table.
 
+`--coupled` repeats the same points with the displacement of the layer fed back to the outer
+flow (#27). The points and the split are the same, but all of them had been seen by then. Its
+settings come from convergence and from the exact check in `edge_sources.py`, and were committed
+before a coupled load was compared with a measured one.
+
 Errors are model minus measurement. The model is incompressible, so lift and
 pressure errors are also given after a Prandtl–Glauert correction to the
 measured Mach number.
@@ -21,6 +26,7 @@ import json
 import math
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 import numpy as np
@@ -37,6 +43,11 @@ LADSON_MACH = .15
 GREGORY_RE = 2.88e6
 LADSON_RE = 6e6
 CP_LADSON_MACH = .3
+
+# The coupled runs: grid, wake and mixing as in the NACA 0012 runs of theory chapter 8.
+COUPLED = dict(panels=512, tail=.004, wall_fit="focal_edges", start_fit="focal_nose", start_steps=4,
+               steps=45, depth=8, wake_length=.5, wake_decay=None, surface_transport=True,
+               transition_length=TRANSITION)
 
 DEVELOPMENT = {"80 grit": (-4.04, -2.14, -.05, 2.05, 4.04)}
 HELD_BACK = {"80 grit": (6.09, 8.30)}   # plus every 120 and 180 grit point with |alpha| <= 8.3
@@ -169,6 +180,60 @@ def free_transition_checks(rows):
             check(f"{name}: drag / measured - 1, {label}", value)
         six = [r["relative_drag_error"] for r in mine if 6 <= abs(r["alpha"]) <= 6.1]
         check(f"{name}: drag / measured - 1 at 6 degrees, mean of {len(six)}", np.mean(six))
+
+
+def coupled(exe, root, cells, placement="centered"):
+    """Every force point with displacement feedback: one-way and coupled loads of the same run."""
+    sys.path.append(str(Path(__file__).resolve().parents[1]/"joukowski"))
+    from attached_feedback import chain
+    root.mkdir(parents=True, exist_ok=True)
+    points = [dict(p, set=name) for name, held in (("development", False), ("held back", True)) for p in force_points(held)]
+    options = {k: v for k, v in COUPLED.items() if k not in ("panels", "tail", "wall_fit", "steps")}
+
+    def one(alpha):
+        case = coordinates.case(coordinates.load("naca0012"), "ladson", alpha=alpha, cells=cells,
+                                panels=COUPLED["panels"], tail=COUPLED["tail"])
+        case["freestream"]["dynamic_viscosity"] = 1/LADSON_RE
+        case["solver"]["wall_velocity_fit"] = COUPLED["wall_fit"]
+        case["boundary_layer"] = dict(method="one_way_fixed_trip", trip_x_over_c=TRIP)
+        folder = root/f"a{alpha:+.2f}"
+        folder.mkdir()
+        return chain(exe, None, folder, cells, placement, 0., COUPLED["steps"], wake_intervals=cells//8, case=case, **options)
+
+    angles = sorted({p["alpha"] for p in points})
+    with ThreadPoolExecutor(4) as pool:
+        reports = dict(zip(angles, pool.map(one, angles)))
+    rows, beta = [], math.sqrt(1-LADSON_MACH**2)
+    for p in points:
+        report = reports[p["alpha"]]
+        done = report["status"] == "criteria_met"
+        first, last = (report["history"][0], report["history"][-1]) if done else ({}, {})
+        lift, drag = last.get("lift", math.nan), last.get("drag", math.nan)
+        rows.append(dict(set=p["set"], grit=p["grit"], alpha=p["alpha"], measured_lift=p["cl"],
+                         inviscid_lift=first.get("lift", math.nan), lift=lift, lift_error=lift-p["cl"],
+                         corrected_lift_error=lift/beta-p["cl"], measured_drag=p["cd"],
+                         one_way_drag=first.get("drag", math.nan), drag=drag, relative_drag_error=drag/p["cd"]-1,
+                         updates=len(report["history"])-1 if done else 0, message=report["message"]))
+    return rows
+
+
+def coupled_checks(rows):
+    for name in ("development", "held back"):
+        mine = [r for r in rows if r["set"] == name]
+        ran = [r for r in mine if r["updates"]]
+        label = f"NACA 0012 against Ladson, coupled, {name}"
+        check(f"{label}: points", len(mine))
+        check(f"{label}: points that did not converge", len(mine)-len(ran))
+        for key, text in (("corrected_lift_error", "lift error after Prandtl–Glauert"), ("relative_drag_error", "drag / measured - 1")):
+            values = np.array([r[key] for r in ran])
+            for how, value in (("mean", values.mean()), ("lowest", values.min()), ("highest", values.max())):
+                check(f"{label}: {text}, {how}", value)
+    ran = [r for r in rows if r["updates"]]
+    angles = [r["alpha"] for r in ran]
+    beta = math.sqrt(1-LADSON_MACH**2)
+    for key, text, scale in (("measured_lift", "measured", 1.), ("inviscid_lift", "inviscid", 1/beta), ("lift", "coupled", 1/beta)):
+        check(f"NACA 0012 against Ladson: lift slope per degree over the points that converged, {text}",
+              scale*np.polyfit(angles, [r[key] for r in ran], 1)[0])
 
 
 def run(exe, root, held_back, cells):
@@ -308,10 +373,25 @@ if __name__ == "__main__":
     parser.add_argument("--held-back", action="store_true", help="run the held-back set (once, when frozen)")
     parser.add_argument("--free-transition", action="store_true",
                         help="all force points with transition predicted ahead of the trip (development)")
+    parser.add_argument("--coupled", action="store_true", help="all force points with displacement feedback (development)")
     parser.add_argument("--cells", type=int, default=320)
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--plot", type=Path)
     args = parser.parse_args()
+    if args.coupled:
+        with TemporaryDirectory() as scratch:
+            rows = coupled(args.solve.resolve(), args.out or Path(scratch), args.cells)
+        for r in rows:
+            print(f"{r['set']:11} {r['grit']:8} {r['alpha']:+6.2f}  lift {r['lift']:+.4f} (inviscid {r['inviscid_lift']:+.4f}) vs "
+                  f"{r['measured_lift']:+.4f}  drag {r['drag']:.5f} vs {r['measured_drag']:.5f} "
+                  f"({100*r['relative_drag_error']:+.1f}%)  {r['message']}")
+        if args.csv:
+            with args.csv.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
+                writer.writeheader()
+                writer.writerows([{k: f"{v:.6g}" if isinstance(v, float) else v for k, v in r.items()} for r in rows])
+        coupled_checks(rows)
+        raise SystemExit
     if args.free_transition:
         with TemporaryDirectory() as scratch:
             rows = free_transition(args.solve.resolve(), args.out or Path(scratch), args.cells)
