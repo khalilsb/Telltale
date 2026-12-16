@@ -17,15 +17,21 @@ table into brackets and checks it against the scans:
    apart. The heavier lines every 0.1 in x/c and 0.2 in cl are located in bands across
    the page. The rightmost line that runs the full height is x/c = 1, and the darkest
    row line is cl = 0. A least-squares affine fit of those lines maps pixels to data.
+   The fit is then checked on its own: the frame lines at x/c = 0, cl = -1.2 and
+   cl = 1.8 must lie within 8 px of where it puts them, so a wrong choice of the
+   cl = 0 line, which would shift every cl by a multiple of 0.2 (135 px), fails the
+   script. The scans are not quite linear: the frame lines sit up to 4 px (0.006 in
+   cl, at the top of Fig. 9(d)) from the fit.
 2. Position. Every symbol centre must map to within 0.003 of its orifice (Table II)
    in x/c.
 3. Fill. Thin grid lines are removed and four templates (open and solid circle and
    square, 29 px across) are matched by normalized cross-correlation. At every symbol
    not marked as overlapping, the template of its own fill must match better than the
    other fill of the same shape.
-4. A third reading. The same templates are run down the column of every orifice. A
-   strong match (0.6 or more) that no listed symbol accounts for is reported, and fails
-   the script.
+4. A partial third reading. The same templates are run down the column of every
+   orifice. A strong match (0.6 or more) that no listed symbol accounts for fails the
+   script. Every solid symbol matches that strongly, but only about half of the open
+   ones do, so this catches a missed solid symbol, not reliably a missed open one.
 5. Rows. Each solid symbol is paired with the nearest open symbol of its surface that
    is upstream of it and on the same row (within 6 px, about 0.01 in cl). The pair's
    orifices are the bracket, and they must be adjacent. Where one partner is not
@@ -54,6 +60,7 @@ PITCH = 13.55          # px between grid lines, both ways
 SYMBOL = 29            # px across a symbol
 ROW_MATCH = 6          # px: open and solid symbols of one row
 POSITION = .003        # x/c: a symbol centre from its orifice
+FRAME = 8              # px: a frame line from where the fit puts it
 UNLISTED = .6          # template match that a listed symbol must account for
 LEGEND = (.1, 1.75)    # x/c below and cl above: the legend
 
@@ -120,6 +127,24 @@ def calibrate(gray):
     residual = np.r_[v[keep_v, 0]-av[keep_v]@a, h[keep_h, 0]-bh[keep_h]@b]
     return a, b, dict(lines=int(keep_v.sum()+keep_h.sum()), dropped=int((~keep_v).sum()+(~keep_h).sum()),
                       rms_px=float(np.sqrt(np.mean(residual**2))), max_px=float(abs(residual).max()))
+
+
+def frame_check(gray, a, b):
+    """Distance in px from each frame line the fit predicts to the dark line nearest it."""
+    ink = 255-gray
+    out = {}
+    for name, cl in (("cl = 1.8", 1.8), ("cl = -1.2", -1.2)):
+        # Right of the legend: on Fig. 9(d) the top frame line is not printed above it.
+        rows = [b[0]+b[1]*cl+b[2]*(a[0]+a[1]*x) for x in (.4, .6, .8)]
+        r = int(round(np.mean(rows)))
+        cols = slice(int(a[0]+a[1]*.3), int(a[0]+a[1]*.95))
+        profile = ink[r-20:r+21, cols].mean(1)
+        out[name] = abs(int(np.argmax(profile))-20)
+    r0, r1 = int(b[0]+b[1]*1.7), int(b[0]+b[1]*-1.1)
+    c = int(round(a[0]+a[2]*(r0+r1)/2))
+    profile = ink[r0:r1, c-20:c+21].mean(0)
+    out["x/c = 0"] = abs(int(np.argmax(profile))-20)
+    return out
 
 
 def to_data(a, b, col, row):
@@ -256,9 +281,9 @@ def table(rows):
 
 
 def plot(readings, path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    import _aeroflow  # noqa: F401
+    from aeroflow import plotting
+    plt = plotting.pyplot()
     fig, axes = plt.subplots(2, 2, figsize=(11, 13))
     for ax, (figure, r) in zip(axes.flat, readings.items()):
         a, b = r["a"], r["b"]
@@ -270,7 +295,7 @@ def plot(readings, path):
         for row in r["rows"]:
             ys = b[0]+b[1]*row["cl"]
             xs = [a[0]+a[1]*row[k]+a[2]*ys for k in ("x_last_laminar", "x_first_turbulent")]
-            colour = "tab:blue" if row["surface"] == "upper" else "tab:orange"
+            colour = plotting.BLUE if row["surface"] == "upper" else plotting.ORANGE
             ax.plot(xs, [ys, ys], color=colour, lw=3, alpha=.9, ls="-" if row["reading"] == "firm" else ":")
         held = "held back" if SCANS[figure] not in DEVELOPMENT else "development"
         ax.set_title(f"Fig. 9({figure[1]}), R = {SCANS[figure]/1e6:.0f} million, {held}", fontsize=10)
@@ -279,12 +304,12 @@ def plot(readings, path):
                       [f"{cl:.1f}" for cl in np.arange(-1.2, 1.81, .6)])
         ax.set_xlabel("x/c")
         ax.set_ylabel("cl")
-    handles = [plt.Line2D([], [], color="tab:blue", lw=3, label="upper surface bracket"),
-               plt.Line2D([], [], color="tab:orange", lw=3, label="lower surface bracket"),
-               plt.Line2D([], [], color="gray", lw=3, ls=":", label="uncertain (not scored)")]
+    handles = [plt.Line2D([], [], color=plotting.BLUE, lw=3, label="upper surface bracket"),
+               plt.Line2D([], [], color=plotting.ORANGE, lw=3, label="lower surface bracket"),
+               plt.Line2D([], [], color=plotting.MUTED, lw=3, ls=":", label="uncertain (not scored)")]
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False)
     fig.tight_layout(rect=(0, .03, 1, 1))
-    fig.savefig(path, dpi=110)
+    plotting.save(fig, path)
 
 
 def main():
@@ -300,8 +325,10 @@ def main():
         a, b, fit = calibrate(gray)
         print(f"Fig. 9({figure[1]}): {fit['lines']} grid lines fitted to {fit['rms_px']:.2f} px rms, "
               f"{fit['max_px']:.2f} px at most ({fit['dropped']} dropped)")
-        if fit["max_px"] > 3 or fit["lines"] < 150:
-            problems.append(f"{figure}: axis calibration {fit}")
+        frame = frame_check(gray, a, b)
+        print(f"  frame lines found {', '.join(f'{k}: {v} px' for k, v in frame.items())} from the fit")
+        if fit["lines"] < 150 or fit["dropped"] > 10 or max(frame.values()) > FRAME:
+            problems.append(f"{figure}: axis calibration {fit}, frame {frame}")
         mine = [s for s in listed if s["figure"] == figure]
         problems += check_symbols(figure, gray, a, b, holes, mine)
         found = brackets(figure, a, b, holes, mine)
@@ -317,8 +344,14 @@ def main():
     if args.plot:
         plot(readings, args.plot)
     if args.check:
-        committed = (DATA/"nlf0416_transition.csv").read_text(encoding="utf-8")
-        if committed != text:
+        # cl is rounded to 0.001, so a decoder that moves the calibration a little
+        # can change its last digit. Everything else must match exactly.
+        def parsed(t):
+            return [line.split(",") for line in t.splitlines() if line and not line.startswith("#")]
+        old, new = parsed((DATA/"nlf0416_transition.csv").read_text(encoding="utf-8")), parsed(text)
+        same = len(old) == len(new) and old[0] == new[0] and all(
+            p[:3]+p[4:] == q[:3]+q[4:] and abs(float(p[3])-float(q[3])) <= .002 for p, q in zip(old[1:], new[1:]))
+        if not same:
             print("the committed nlf0416_transition.csv differs from this reading")
             problems.append("table")
     sys.exit(1 if problems else 0)

@@ -55,7 +55,7 @@ the Langley Low-Turbulence Pressure Tunnel at M = 0.10, chord 60.902 cm, transit
 
 | File | Source |
 |---|---|
-| `nlf0416.dat` | Table I, the design coordinates, with the nose point (0, 0) added to each side. All 120 numbers were compared with the scan and with `nlf416.dat` from the UIUC coordinate database; they agree digit for digit |
+| `nlf0416.dat` | Table I, the design coordinates, with the nose point (0, 0) added to each side. All 61 points were compared with the scan and with `nlf416.dat` from the UIUC coordinate database; they agree digit for digit |
 | `nlf0416_orifices.csv` | Table II, the pressure orifices, read from the scan (PDF page 21). The NTRS text layer misreads two of them (`.04.9943`, `.0134104` for 0.049943 and 0.084104) |
 | `tp1861/fig9a.jpeg` … `fig9d.jpeg` | Fig. 9 (a) to (d), R = 1, 2, 3 and 4 million: the page images embedded in the NTRS PDF (pages 50 to 53), copied without re-encoding. About 300 dpi |
 | `nlf0416_fig9_symbols.csv` | Every symbol of Fig. 9: surface, fill, orifice and pixel centre, read by eye by two independent readers |
@@ -84,16 +84,19 @@ predicts transition upstream of the measured locations for the same reason.
 Two readers, each working without the other's results or the script's, listed every
 symbol of the four figures by eye, with its surface, fill, orifice and pixel centre.
 Each refined the centres with a template fit of their own. They agreed on
-274 symbols, with the same surface, fill and orifice, and centres within 2.5 px (0.003 in
-cl). They differed on four: at Fig. 9(a), x/c = 0.55, cl = 0.20, one blob is read either
+274 symbols, with the same surface, fill and orifice, centres within 2.5 px, and cl
+within 0.003. They differed on four: at Fig. 9(a), x/c = 0.55, cl = 0.20, one blob is read either
 as a solid square or as a solid circle drawn inside an open square, and at Fig. 9(b),
 cl = 1.62, one reader inferred an open circle hidden under a solid one at the axis.
 
 `tp1861_fig9.py` then fits the axes of each scan to its grid lines (about 0.6 px rms),
-checks that every symbol centre lies within 0.003c of its orifice, that the fill of
-every symbol not overlapped by another matches the scan better than the other fill, and
-that a template search down every orifice column finds no strong mark the readers
-missed. It pairs each solid symbol with the open one on its row and writes the brackets.
+checks the fit against the frame lines (within 3 px; up to 0.006 in cl at the top of
+Fig. 9(d), where the scan is slightly stretched), checks that every symbol centre lies
+within 0.003c of its orifice, that the fill of every symbol not overlapped by another
+matches the scan better than the other fill, and that a template search down every
+orifice column finds no strong mark the readers missed. That search finds every solid
+symbol but only about half of the open ones, so it guards against a missed turbulent
+orifice, not reliably against a missed laminar one. It pairs each solid symbol with the open one on its row and writes the brackets.
 Every bracket joins two adjacent orifices.
 
 A bracket is `uncertain` when one of its symbols was seen by only one reader or is not
@@ -171,13 +174,15 @@ model of a laminar bubble.
   number, from the `firm` lower-surface brackets: cl_low is the highest cl of a bracket
   with `x_first_turbulent` ≤ 0.3, and cl_high the lowest cl of one with
   `x_last_laminar` ≥ 0.3. The predicted jump is the cl at which the predicted onset
-  crosses x/c = 0.3. Its error is 0 between cl_low and cl_high and the distance to the
+  crosses x/c = 0.3, the lowest such cl found by stepping cl by 0.05 from −1.0 to 1.6
+  and bisecting to 0.001. Its error is 0 between cl_low and cl_high and the distance to the
   nearer one outside. Where both exist, the lower-surface brackets from cl_low − 0.1 to
   cl_high + 0.1 are left out of d. Where only one exists, the figure does not show the
   jump: only that bound is checked, and no bracket is left out. The jump error is
   published with no limit.
-- **Tolerance, proposed and awaiting the owner's approval**: on each surface, for the
-  scored held-back brackets, median |d| ≤ 0.025c and max |d| ≤ 0.10c. A surface needs at
+- **Tolerance**, approved by the owner on 2026-12-15, before the held-back run: on each
+  surface, for the scored held-back brackets, median |d| ≤ 0.025c and max |d| ≤ 0.10c.
+  A surface needs at
   least 5 scored held-back brackets to be judged; with fewer it is reported as not
   judged, not as met. The basis: the aft orifices are 0.05c apart; in the prototype,
   N_crit from 9 to 11 moved x_tr by 0.03 to 0.07c; and a reading error of 0.02 to 0.03

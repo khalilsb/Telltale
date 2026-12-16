@@ -70,3 +70,16 @@ def test_split_covers_every_bracket_once():
     assert len(keys) == len(set(keys))
     counts = {s: sum(b["set"] == s for b in brackets) for s in ("development", "held_back")}
     assert counts == {"development": 78, "held_back": 62}
+
+
+def test_uncertain_brackets_are_the_six_described():
+    brackets = rows("nlf0416_transition.csv")
+    uncertain = sorted((b["figure"], b["surface"], b["cl"]) for b in brackets if b["reading"] == "uncertain")
+    assert uncertain == [("9a", "lower", "0.200"), ("9a", "upper", "0.200"), ("9b", "lower", "-0.385"),
+                         ("9b", "lower", "-0.491"), ("9b", "upper", "1.617"), ("9c", "upper", "0.319")]
+    firm = {f: sum(b["figure"] == f and b["reading"] == "firm" for b in brackets) for f in REYNOLDS}
+    assert firm == {"9a": 34, "9b": 44, "9c": 25, "9d": 31}
+    symbols = rows("nlf0416_fig9_symbols.csv")
+    assert sum(s["reading"] == "both" for s in symbols) == 274
+    assert sorted((s["figure"], s["surface"], s["fill"]) for s in symbols if s["reading"] == "one") == [
+        ("9a", "lower", "open"), ("9a", "lower", "solid"), ("9a", "upper", "solid"), ("9b", "upper", "open")]
