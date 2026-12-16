@@ -19,6 +19,10 @@ struct LaminarBranch {
 LaminarBranch march_thwaites(std::span<const EdgeSample> edge, double nu);
 // Sample a downstream linear segment, including its right-hand gradient at x=0.
 LaminarState thwaites_segment(const LaminarState& from, EdgeSample end, double x, double nu);
+// The same sample without the separation and shape-fit checks. lambda may
+// lie beyond -0.09 and displacement may be empty.
+LaminarState thwaites_sample(const LaminarState& from, EdgeSample end, double x, double nu);
+inline constexpr double thwaites_separation_lambda = -0.09;
 std::optional<double> thwaites_cf(const LaminarState& p, double nu);
 
 struct AirfoilEdges {

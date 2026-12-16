@@ -1,6 +1,7 @@
 #include "aero/potential.hpp"
 #include "aero/laminar.hpp"
 #include "aero/fixed_trip.hpp"
+#include "aero/transition.hpp"
 #include "wake_io.hpp"
 #include "aero/transpiration.hpp"
 #include <nlohmann/json.hpp>
@@ -76,6 +77,113 @@ nlohmann::json fixed_trip(const nlohmann::json& input) {
         }
     }
     throw std::runtime_error("fixed-trip channel did not converge");
+}
+
+nlohmann::json optional(std::optional<double> v) { return v ? nlohmann::json(*v) : nlohmann::json(nullptr); }
+
+std::vector<aero::EdgeSample> edge_from(const nlohmann::json& input) {
+    const auto s=input.at("stations").get<std::vector<double>>();
+    const auto u=input.at("speed").get<std::vector<double>>();
+    if (s.size()!=u.size()) throw std::invalid_argument("one speed per station required");
+    std::vector<aero::EdgeSample> edge;
+    for (std::size_t i=0;i<s.size();++i) edge.push_back({s[i],u[i]});
+    return edge;
+}
+
+aero::AmplificationShape shape_from(const std::string& name) {
+    if (name=="falkner_skan_wedge") return aero::AmplificationShape::falkner_skan_wedge;
+    if (name=="falkner_skan_lambda") return aero::AmplificationShape::falkner_skan_lambda;
+    if (name=="thwaites_fit") return aero::AmplificationShape::thwaites_fit;
+    throw std::invalid_argument("invalid amplification shape");
+}
+
+aero::EnvelopeSettings settings_from(const nlohmann::json& input) {
+    return {input.value("n_critical",9.),shape_from(input.value("amplification_shape",std::string("falkner_skan_wedge")))};
+}
+
+// Envelope amplification on a supplied edge. Optional "rates" ([H, theta,
+// Re_theta] triples) and "lambda" (shape lookups) evaluate the closures alone.
+nlohmann::json envelope(const nlohmann::json& input) {
+    nlohmann::json out;
+    if (input.contains("rates")) {
+        nlohmann::json rates=nlohmann::json::array();
+        for (const auto& r:input.at("rates")) rates.push_back(aero::envelope_rate(r.at(0),r.at(1),r.at(2)));
+        out["rates"]=rates;
+    }
+    if (input.contains("lambda")) {
+        const auto shape=shape_from(input.value("amplification_shape",std::string("falkner_skan_wedge")));
+        nlohmann::json shapes=nlohmann::json::array(), clamps=nlohmann::json::array();
+        for (double l:input.at("lambda").get<std::vector<double>>()) {
+            const auto h=aero::amplification_shape(l,shape);
+            shapes.push_back(h.shape);
+            clamps.push_back(h.clamp);
+        }
+        out["shape"]=shapes;
+        out["clamp"]=clamps;
+    }
+    if (!input.contains("stations")) return out;
+    const double nu=input.at("kinematic_viscosity");
+    const auto branch=aero::march_envelope(edge_from(input),nu,settings_from(input));
+    nlohmann::json states=nlohmann::json::array();
+    for (std::size_t k=0;k<branch.laminar.states.size();++k) {
+        const auto& p=branch.laminar.states[k];
+        states.push_back({{"s",p.s},{"theta",p.momentum},{"lambda",p.lambda},{"n",branch.n[k]},
+                          {"n_clamped",branch.n_clamped[k]}});
+    }
+    out["separated"]=branch.laminar.separated;
+    out["states"]=states;
+    out["s_critical"]=optional(branch.s_critical);
+    out["n_end"]=branch.n_end;
+    if (input.contains("at")) {
+        nlohmann::json at=nlohmann::json::array();
+        for (double s:input.at("at").get<std::vector<double>>()) at.push_back(branch.amplification(s));
+        out["at"]=at;
+    }
+    return out;
+}
+
+nlohmann::json onset_json(const aero::SideOnset& on) {
+    return {{"s",on.s},{"cause",aero::cause_name(on.cause)},{"predicted",optional(on.predicted)},
+            {"separation",optional(on.separation)},{"trip",optional(on.trip)},
+            {"trip_beyond_branch",on.trip_beyond_branch},{"n_at_onset",on.n_at_onset},
+            {"n_clamped_at_onset",on.n_clamped_at_onset},{"n_at_separation",optional(on.n_at_separation)},
+            {"intermittency_at_end",on.intermittency_at_end},{"blend_cut",optional(on.blend_cut)}};
+}
+
+// Predicted transition on a supplied edge: the onset, then the attached rows.
+// A failure after the onset still reports the onset.
+nlohmann::json transition(const nlohmann::json& input) {
+    const double nu=input.at("kinematic_viscosity");
+    const auto edge=edge_from(input);
+    std::optional<double> trip;
+    if (input.contains("trip") && !input.at("trip").is_null()) trip=input.at("trip").get<double>();
+    const auto plan=aero::plan_onset(edge,nu,trip,settings_from(input));
+    const auto policy=input.value("at_laminar_separation",std::string("fail"));
+    if (policy!="fail" && policy!="transition") throw std::invalid_argument("invalid laminar separation policy");
+    const auto model=input.value("turbulent_model",std::string("head"));
+    if (model!="head" && model!="energy_shear_lag") throw std::invalid_argument("invalid turbulent model");
+    nlohmann::json out{{"onset",onset_json(plan.onset)}};
+    try {
+        const auto branch=aero::continue_onset(edge,nu,plan,
+            policy=="fail"?aero::AtLaminarSeparation::fail:aero::AtLaminarSeparation::transition,
+            input.value("transition_length",0.),
+            model=="head"?aero::TurbulentModel::head:aero::TurbulentModel::energy_shear_lag);
+        nlohmann::json rows=nlohmann::json::array();
+        for (std::size_t i=0;i<branch.rows.size();++i) {
+            const auto& p=branch.rows[i];
+            rows.push_back({{"s",p.s},{"speed",p.speed},{"theta",p.momentum},{"delta_star",p.displacement},
+                {"H",p.shape},{"cf",p.cf ? nlohmann::json(*p.cf) : nlohmann::json(nullptr)},
+                {"turbulent",p.turbulent},{"intermittency",p.intermittency},
+                {"n",optional(branch.amplification[i])}});
+            if (model=="energy_shear_lag")
+                rows.back()["shear_coefficient"]=optional(p.shear_coefficient);
+        }
+        out["onset"]=onset_json(branch.onset);
+        out["states"]=rows;
+    } catch (const aero::LayerFailure& e) {
+        out["failure"]={{"reason",e.what()},{"s",e.s}};
+    }
+    return out;
 }
 
 // Replay the native stagnation search and BL march on supplied outer velocities.
@@ -186,6 +294,14 @@ int main(int argc, char** argv) try {
         std::cout << nlohmann::json{{"separated",layer.separated},{"states",states}}.dump() << '\n';
         return 0;
     }
+    if (argc==2 && std::string_view(argv[1])=="--envelope") {
+        std::cout << std::setprecision(17) << envelope(nlohmann::json::parse(std::cin)).dump() << '\n';
+        return 0;
+    }
+    if (argc==2 && std::string_view(argv[1])=="--transition") {
+        std::cout << transition(nlohmann::json::parse(std::cin)).dump() << '\n';
+        return 0;
+    }
     if (argc==2 && std::string_view(argv[1])=="--fixed-trip") {
         std::cout << fixed_trip(nlohmann::json::parse(std::cin)).dump() << '\n';
         return 0;
@@ -219,7 +335,7 @@ int main(int argc, char** argv) try {
         run(32,0.4,true);
         return 0;
     }
-    if (argc != 1) throw std::invalid_argument("usage: aero-verify [--reference-field | --endpoint-flux | --smooth-wall-increment | --replay-edge | --fixed-trip | --thwaites | --wake-inlet]");
+    if (argc != 1) throw std::invalid_argument("usage: aero-verify [--reference-field | --endpoint-flux | --smooth-wall-increment | --replay-edge | --fixed-trip | --envelope | --transition | --thwaites | --wake-inlet]");
     std::cout << std::setprecision(8) << "Mach N sweeps residual_inf mass_imbalance phi_error_inf\n";
     for (double mach : {0.0, 0.4}) {
         double previous = 0;

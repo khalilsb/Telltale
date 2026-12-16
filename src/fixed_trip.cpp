@@ -1,7 +1,9 @@
 #include "aero/fixed_trip.hpp"
+#include "attached_march.hpp"
 #include "turbulent.hpp"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 
 namespace aero {
@@ -44,10 +46,11 @@ struct Transition {
     double trip, length;
     LaminarState laminar;
     bool transport;
+    double cut = std::numeric_limits<double>::infinity();
 
     double gamma(double s) const {
         // Dhawan-Narasimha. Truncate the laminar weight below 3.7e-7.
-        if (s>=trip+6*length || length==0) return 1.;
+        if (s>=cut || s>=trip+6*length || length==0) return 1.;
         const double t=(s-trip)/length;
         return -std::expm1(-0.412*t*t);
     }
@@ -61,7 +64,9 @@ struct Transition {
     }
 };
 
-State advance(State y, EdgeSample a, EdgeSample b, double nu,const Transition& tr) {
+// stop is a local position where a substep must end (the blend cut).
+State advance(State y, EdgeSample a, EdgeSample b, double nu,const Transition& tr,
+              double stop=std::numeric_limits<double>::infinity()) {
     const double span = b.s-a.s, gradient = (b.speed-a.speed)/span;
     auto rate = [&](State z, double x) {
         const double u = std::lerp(a.speed,b.speed,x/span);
@@ -92,6 +97,7 @@ State advance(State y, EdgeSample a, EdgeSample b, double nu,const Transition& t
             ds=std::min(ds,.25*y.theta);
             if (gradient!=0) ds=std::min(ds,.002*std::min(a.speed,b.speed)/std::abs(gradient));
         }
+        if (x<stop && x+ds>stop) ds=stop-x;
         if (count>=1000000 || !(x+ds>x)) throw std::domain_error("surface integration stalled");
         const auto k1 = rate(y,x);
         const auto k2 = rate(y.add(ds/2,k1),x+ds/2);
@@ -104,32 +110,19 @@ State advance(State y, EdgeSample a, EdgeSample b, double nu,const Transition& t
 }
 }
 
-std::vector<AttachedState> march_fixed_trip(std::span<const EdgeSample> edge,
-                                           double nu, double trip,double length,TurbulentModel model) {
-    if (edge.size()<2 || edge.front().s!=0 || !(trip>0 && trip<edge.back().s))
-        throw std::invalid_argument("trip must lie inside a branch starting at zero");
-    if (!(length>=0 && std::isfinite(length) && trip+6*length<=edge.back().s))
-        throw std::invalid_argument("transition requires a nonnegative length and six lengths after trip");
-    for (std::size_t i=1; i<edge.size(); ++i)
-        if (!(std::isfinite(edge[i].s) && edge[i].s>edge[i-1].s &&
-              std::isfinite(edge[i].speed) && edge[i].speed>0))
-            throw std::invalid_argument("expected increasing stations and positive edge speeds");
-    const auto split = std::lower_bound(edge.begin(),edge.end(),trip,
-        [](EdgeSample p,double s){return p.s<s;});
-    std::vector<EdgeSample> upstream(edge.begin(),split);
-    const auto a = upstream.back();
-    upstream.push_back({trip,std::lerp(a.speed,split->speed,(trip-a.s)/(split->s-a.s))});
-    const auto laminar = march_thwaites(upstream,nu);
-    if (laminar.separated)
-        throw LayerFailure("laminar separation before or at trip",{},laminar.states.back().s);
+namespace detail {
+TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
+                               const std::vector<LaminarState>& laminar,double length,
+                               TurbulentModel model,TripOptions options) {
+    const double trip=laminar.back().s;
     std::vector<AttachedState> result;
-    for (const auto& p:laminar.states) {
+    for (const auto& p:laminar) {
         if (!p.displacement) throw LayerFailure("Thwaites displacement fit out of range",{},p.s);
         const double h = p.momentum>0 ? *p.displacement/p.momentum : 2.61;
         result.push_back({p.s,p.speed,p.momentum,*p.displacement,h,thwaites_cf(p,nu),false,0.});
     }
     auto& start = result.back();
-    Transition tr{trip,length,laminar.states.back(),model==TurbulentModel::energy_shear_lag};
+    Transition tr{trip,length,laminar.back(),model==TurbulentModel::energy_shear_lag};
     State y{start.momentum,0};
     if (tr.transport) {
         const double re=start.speed*y.theta/nu;
@@ -147,11 +140,28 @@ std::vector<AttachedState> march_fixed_trip(std::span<const EdgeSample> edge,
         start.turbulent = true;
         start.intermittency = 1;
     }
-    EdgeSample last = upstream.back();
+    const auto split = std::lower_bound(edge.begin(),edge.end(),trip,
+        [](EdgeSample p,double s){return p.s<s;});
+    EdgeSample last{trip,laminar.back().speed};
+    std::optional<double> blend_cut;
     for (auto it=split; it!=edge.end(); ++it) {
         if (it->s==trip) continue;
         try {
-            y = advance(y,last,*it,nu,tr);
+            double stop=std::numeric_limits<double>::infinity();
+            if (options.cut_blend_at_laminar_separation && tr.gamma(last.s)<1 &&
+                thwaites_sample(tr.laminar,*it,it->s-last.s,nu).lambda<=thwaites_separation_lambda) {
+                // The laminar part of the blend separates inside this interval.
+                // lambda falls monotonically here because the gradient is adverse.
+                double lo=0,hi=it->s-last.s;
+                for (int iteration=0;iteration<60;++iteration) {
+                    const double mid=(lo+hi)/2;
+                    if (thwaites_sample(tr.laminar,*it,mid,nu).lambda<=thwaites_separation_lambda) hi=mid; else lo=mid;
+                }
+                stop=lo;
+                tr.cut=last.s+lo;
+                blend_cut=tr.cut;
+            }
+            y = advance(y,last,*it,nu,tr,stop);
             Closure c{};
             if (tr.transport) {
                 const detail::TurbulentWall wall(y.theta,it->speed*y.theta/nu,y.auxiliary);
@@ -175,7 +185,29 @@ std::vector<AttachedState> march_fixed_trip(std::span<const EdgeSample> edge,
         }
         last = *it;
     }
-    return result;
+    return {std::move(result),blend_cut};
+}
+}
+
+std::vector<AttachedState> march_fixed_trip(std::span<const EdgeSample> edge,
+                                           double nu, double trip,double length,TurbulentModel model) {
+    if (edge.size()<2 || edge.front().s!=0 || !(trip>0 && trip<edge.back().s))
+        throw std::invalid_argument("trip must lie inside a branch starting at zero");
+    if (!(length>=0 && std::isfinite(length) && trip+6*length<=edge.back().s))
+        throw std::invalid_argument("transition requires a nonnegative length and six lengths after trip");
+    for (std::size_t i=1; i<edge.size(); ++i)
+        if (!(std::isfinite(edge[i].s) && edge[i].s>edge[i-1].s &&
+              std::isfinite(edge[i].speed) && edge[i].speed>0))
+            throw std::invalid_argument("expected increasing stations and positive edge speeds");
+    const auto split = std::lower_bound(edge.begin(),edge.end(),trip,
+        [](EdgeSample p,double s){return p.s<s;});
+    std::vector<EdgeSample> upstream(edge.begin(),split);
+    const auto a = upstream.back();
+    upstream.push_back({trip,std::lerp(a.speed,split->speed,(trip-a.s)/(split->s-a.s))});
+    const auto laminar = march_thwaites(upstream,nu);
+    if (laminar.separated)
+        throw LayerFailure("laminar separation before or at trip",{},laminar.states.back().s);
+    return detail::continue_after_trip(edge,nu,laminar.states,length,model).rows;
 }
 
 FixedTripLayer airfoil_fixed_trip(std::span<const AirfoilStation> stations,double nu,

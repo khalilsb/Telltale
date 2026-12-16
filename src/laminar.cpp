@@ -6,7 +6,7 @@
 
 namespace aero {
 namespace {
-constexpr double separation_lambda = -0.09;
+constexpr double separation_lambda = thwaites_separation_lambda;
 
 LaminarState state(double s,double u,double theta2_over_nu,double gradient,double nu) {
     const double theta=std::sqrt(nu*theta2_over_nu);
@@ -28,13 +28,18 @@ double advance(double q,double u0,double u1,double ds) {
 }
 }
 
-LaminarState thwaites_segment(const LaminarState& from,EdgeSample end,double x,double nu) {
+LaminarState thwaites_sample(const LaminarState& from,EdgeSample end,double x,double nu) {
     const double span=end.s-from.s;
-    if (!(span>0 && x>=0 && x<=span && nu>0 && from.speed>0 && end.speed>0))
+    if (!(span>0 && x>=0 && x<=span && nu>0 && from.speed>=0 && end.speed>0 && (from.speed>0 || x>0)))
         throw std::invalid_argument("invalid Thwaites segment");
     const double u=std::lerp(from.speed,end.speed,x/span);
     const double q=advance(from.momentum*from.momentum/nu,from.speed,u,x);
-    auto p=state(from.s+x,u,q,(end.speed-from.speed)/span,nu);
+    return state(from.s+x,u,q,(end.speed-from.speed)/span,nu);
+}
+
+LaminarState thwaites_segment(const LaminarState& from,EdgeSample end,double x,double nu) {
+    if (!(from.speed>0)) throw std::invalid_argument("invalid Thwaites segment");
+    auto p=thwaites_sample(from,end,x,nu);
     if (p.lambda<=separation_lambda) throw std::domain_error("laminar separation during transition");
     if (!p.displacement) throw std::domain_error("Thwaites displacement fit out of range during transition");
     return p;
