@@ -18,8 +18,9 @@ def load(path):
 
 
 def executable(name):
-    path = ROOT/f"build/msvc/Release/{name}.exe"
-    path = Path(os.environ.get("AERO_SOLVE", path)) if name=="aero-solve" else path
+    # AERO_SOLVE selects the build; aero-verify sits beside it.
+    solve = Path(os.environ.get("AERO_SOLVE", ROOT/"build/msvc/Release/aero-solve.exe"))
+    path = solve.with_name(solve.name.replace("aero-solve", name))
     if not path.exists():
         pytest.skip(f"{name} not built at {path}")
     return path.resolve()
