@@ -101,6 +101,26 @@ void symmetry_and_consistency() {
     check(near(plus.far_field.lift, minus.far_field.lift, 1e-10), "lift even in sideslip");
 }
 
+// A narrow strip on a swept, twisted wing, and the same wing far from the origin: the
+// near-field lift must stay with the far-field lift. A segment evaluated at its own
+// midpoint once gave forces of order 1e4 here.
+void narrow_strips_and_offsets() {
+    auto section = [](double y, double offset) {
+        return aero::WingSection{y, offset+0.9*y, -0.06*y, 1-0.3*y, -4.52*y};
+    };
+    for (double offset : {0., 1000.}) {
+        const aero::Wing wing{{section(0, offset), section(0.9, offset), section(0.9+1e-6, offset),
+                               section(1, offset)}, 0, 0.4};
+        const auto s = aero::solve_wing(aero::build_lattice(wing, {4, 0, aero::SpanSpacing::sections}), 5, 0);
+        check(near(s.near_field.lift, s.far_field.lift, 0.01*s.far_field.lift),
+              "near-field lift with a strip of 1e-6 chord, offset " + std::to_string(offset));
+        const auto c = aero::solve_wing(aero::build_lattice({{section(0, offset), section(1, offset)}, 0, 0.4},
+                                                            {4, 160, aero::SpanSpacing::cosine}), 5, 0);
+        check(near(c.near_field.lift, c.far_field.lift, 0.01*c.far_field.lift),
+              "near-field lift, cosine 160 x 4, offset " + std::to_string(offset));
+    }
+}
+
 void flat_wing_at_zero_incidence() {
     const auto lattice = aero::build_lattice(rectangle(2), {3, 10, aero::SpanSpacing::cosine});
     const auto s = aero::solve_wing(lattice, 0, 0);
@@ -119,10 +139,10 @@ void bad_input() {
     catch (const std::invalid_argument&) { threw = true; }
     check(threw, "a wing must start at the root");
     threw = false;
-    try { aero::build_lattice({{{0, 0, 0, 1, 0}, {1e-8, 0, 0, 1, 0}, {2, 0, 0, 1, 0}}, 0, 0.4},
+    try { aero::build_lattice({{{0, 0, 0, 1, 0}, {1e-9, 0, 0, 1, 0}, {2, 0, 0, 1, 0}}, 0, 0.4},
                               {1, 0, aero::SpanSpacing::sections}); }
     catch (const std::invalid_argument&) { threw = true; }
-    check(threw, "a strip narrower than 1e-6 chord is rejected");
+    check(threw, "a strip narrower than 1e-8 of the chord is rejected");
     threw = false;
     try { aero::build_lattice(rectangle(2), {100, 100, aero::SpanSpacing::cosine}); }
     catch (const std::invalid_argument&) { threw = true; }
@@ -134,6 +154,7 @@ int main() {
     segments();
     trefftz_elliptic();
     symmetry_and_consistency();
+    narrow_strips_and_offsets();
     flat_wing_at_zero_incidence();
     bad_input();
     if (failures) return 1;

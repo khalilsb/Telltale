@@ -236,20 +236,19 @@ a lattice error. A lifting surface with an elliptic planform does not carry an e
 elliptic load. Its load is up to 2% above the ellipse near the root and falls below it
 towards the tips, more so at small aspect ratio (left). The strip at each tip is a triangle,
 because the chord is zero at its outer edge. At aspect ratios 4 and 20 it lies off the trend
-of the strips inside it. With an exactly
-elliptic load prescribed instead, the root bending moment is $C_L/(3\pi)$ within 0.05%. The
-solved load gives 0.990 of it at aspect ratio 8.
+of the strips inside it. With an exactly elliptic load prescribed instead, the root bending
+moment is $C_L/(3\pi)$ within 0.05%. The solved load gives 0.990 of it at aspect ratio 8.
 
 ![Lift slope of elliptic wings against aspect ratio](../figures/wing-lift-slope.png)
 
 **Lift slope.** The slope is a central difference at ±0.5°, so the wake's turn with
-incidence and the $\sin\alpha$ of the boundary condition do not enter it. The lattice lies
-below the lifting line, by 20% at aspect ratio 2, 4.7% at 8, 1.2% at 20, $2.7\times10^{-4}$
-at 200 and $7\times10^{-5}$ at 1,000. The check requires less than $2\times10^{-4}$ at
-1,000. Taken from the lift at 2° instead, the gap stops shrinking at about
-$2.6\times10^{-4}$, most of it the factor $\sin\alpha/\alpha$ at 2° ($1-2\times10^{-4}$) and
-not a lattice error. From aspect ratio 2 to 20 the lattice is 0.8 to 4% below Helmbold's
-estimate.
+incidence and the $\sin\alpha$ of the boundary condition enter it only at about $10^{-5}$.
+The lattice lies below the lifting line, by 20% at aspect ratio 2, 4.7% at 8, 1.2% at 20,
+$2.7\times10^{-4}$ at 200 and $7\times10^{-5}$ at 1,000. The check requires less than
+$2\times10^{-4}$ at 1,000. Taken from the lift at 2° instead, the gap stops shrinking at
+about $2.6\times10^{-4}$, most of it the factor $\sin\alpha/\alpha$ at 2°
+($1-2\times10^{-4}$) and not a lattice error. From aspect ratio 2 to 20 the lattice is 0.8
+to 4% below Helmbold's estimate.
 
 **A swept wing from a textbook.** Bertin and Cummings (*Aerodynamics for Engineers*, 5th ed.,
 2009) work a 45° swept wing of span 1 and chord 0.2 with four horseshoes across each half
@@ -269,13 +268,15 @@ the Trefftz values as the lattice is refined. On the elliptic wing of aspect rat
 | Near / far lift, 160 × 8 panels | 0.99993 | within 0.001 of 1 |
 | Order of $1-$ near / far drag, one chordwise panel, 40 to 320 strips | 0.98 | above 0.9 |
 
-With one chordwise panel the ratio reaches 0.996 at 320 strips. With more chordwise panels
-it also depends on their number: 0.993 at 320 × 16. **Use the far-field drag.** It depends
-much less on how the wing is cut along the chord: on this wing $e$ changes by
-$6\times10^{-4}$ from 1 to 16 chordwise panels.
+With one chordwise panel the ratio reaches 0.996 at 320 strips, and the gap closes as strips
+are added. With more chordwise panels, adding strips alone is not enough: at 4 chordwise
+panels the ratio is 0.984, 0.988 and 0.989 at 160, 320 and 640 strips, and it levels off
+about 1% low. Refining both together closes the gap: 0.987 at 160 × 8 and 0.993 at 320 × 16.
+**Use the far-field drag.** It depends much less on how the wing is cut along the chord: on
+this wing $e$ changes by $6\times10^{-4}$ from 1 to 16 chordwise panels.
 
 These figures hold for the unswept elliptic wing. On the cranked, swept wing with dihedral at
-5°, refining only the span is not enough. With 4 chordwise panels the near-field drag is
+5° the part left over is larger. With 4 chordwise panels the near-field drag is
 0.946, 0.969 and 0.974 of the far-field drag at 40, 160 and 320 strips, and 0.976 at 640 (run
 once, not in the script): it levels off about 2% low, at the error of the chordwise cut.
 Doubling the strips and the chordwise panels together closes the gap at first order:
@@ -286,16 +287,18 @@ Doubling the strips and the chordwise panels together closes the gap at first or
 
 The observed order is 0.96, and the check requires above 0.8 and the last ratio within 0.03
 of 1. The near-field lift is 0.3% above the far-field lift at 320 × 4. In 4° of sideslip the
-near-field side force is 0.82 of the far-field one. Side force at small sideslip is a product
-of two small angles, of the same order as the induced drag, and the linear model does not
-make the two agree. Side force and rolling moment change sign with sideslip to $10^{-15}$.
+near-field side force is 0.82 of the far-field one. Side force at small sideslip is a
+product of two small angles, of the same order as the induced drag, and refining the lattice
+does not make the two agree: the ratio is 0.77 at 320 × 16. Side force and rolling moment
+change sign with sideslip to $10^{-15}$.
 
 **What issue #17 asked for.** Induced drag agrees with lifting-line theory for an elliptic
 wing: $e$ is between 0.998 and 1 at aspect ratios 4 to 20. On that wing near- and far-field
-induced drag agree within 1.3% at 160 × 8 panels, and the gap shrinks at first order as the
-span is refined. On the cranked, swept wing they agree within 2% at 160 × 8, and the gap
-closes only if the chord is refined with the span. The issue also asked for the boundary-layer comparisons
-of milestone M6 to pass first. They have not all passed: chapter 10 records the open ones.
+induced drag agree within 1.3% at 160 × 8 panels. On the cranked, swept wing they agree
+within 2% at 160 × 8. Except on an unswept wing with one chordwise panel, the gap closes only
+if the chord is refined with the span. The issue also asked for the boundary-layer
+comparisons of milestone M6 to pass first. They have not all passed: chapter 10 records the
+open ones.
 
 ## What this does not show
 

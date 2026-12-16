@@ -22,9 +22,10 @@ double radians(double degrees) { return degrees*pi/180; }
 
 // Points this close to a vortex line, relative to the segment, induce nothing.
 constexpr double line_tolerance = 1e-10;
-// A strip narrower than this, relative to the largest chord, is rejected: its
-// control point would lie inside the cutoff of its own legs.
-constexpr double narrowest_strip = 1e-6;
+// A strip narrower than this, relative to the largest chord, is rejected. Near 1e-9
+// its control points approach the line cutoff of its own legs and the near-field
+// forces lose accuracy.
+constexpr double narrowest_strip = 1e-8;
 constexpr long long max_panels = 8192;
 
 double mean_line(const Wing& wing, double xi) {
@@ -88,9 +89,13 @@ struct VortexSystem {
     std::vector<Segment> wing;                    // bound and edge segments
     std::vector<std::pair<Vec3, double>> wake;    // semi-infinite, from each trailing-edge node
     Vec3 t;
-    Vec3 velocity(const Vec3& p) const {
+    // The velocity at p, leaving out wing segment `own`: a segment induces nothing on
+    // its own line, and at its own midpoint roundoff in the line test can say otherwise
+    // when the segment is short against its distance from the origin.
+    Vec3 velocity(const Vec3& p, std::size_t own = static_cast<std::size_t>(-1)) const {
         Vec3 v{};
-        for (const auto& s : wing) if (s.strength != 0) v += s.strength*segment_velocity(s.a, s.b, p);
+        for (std::size_t k = 0; k < wing.size(); ++k)
+            if (k != own && wing[k].strength != 0) v += wing[k].strength*segment_velocity(wing[k].a, wing[k].b, p);
         for (const auto& [a, g] : wake) if (g != 0) v += g*semi_infinite_velocity(a, t, p);
         return v;
     }
@@ -194,11 +199,13 @@ Lattice build_lattice(const Wing& wing, const LatticeSettings& settings) {
         for (const auto& s : wing.sections) edges.push_back(s.y);
         controls.assign(edges.size()-1, 0.5);
     }
-    double chord = 0;
-    for (const auto& s : wing.sections) chord = std::max(chord, s.chord);
+    double scale = 0;
+    for (const auto& s : wing.sections) scale = std::max(scale, s.chord);
     for (std::size_t k = 1; k < edges.size(); ++k)
-        if (!(edges[k]-edges[k-1] > narrowest_strip*chord))
-            throw std::invalid_argument("a strip is narrower than 1e-6 of the largest chord; move the sections apart");
+        if (!(edges[k]-edges[k-1] > narrowest_strip*scale))
+            throw std::invalid_argument(settings.spacing == SpanSpacing::cosine
+                ? "the tip strips are narrower than 1e-8 of the largest chord; use fewer spanwise panels"
+                : "a strip is narrower than 1e-8 of the largest chord; move the sections apart");
     Lattice lattice;
     lattice.rows = settings.chordwise;
     lattice.strips = static_cast<int>(edges.size())-1;
@@ -302,10 +309,11 @@ WingSolution solve_wing(const Lattice& lattice, double alpha_degrees, double bet
     Vec3 force{}, moment{};
     double bending = 0;
     out.pressure_jump.assign(n, 0);
-    for (const auto& s : system.wing) {
+    for (std::size_t index = 0; index < system.wing.size(); ++index) {
+        const Segment& s = system.wing[index];
         if (s.strength == 0) continue;
         const Vec3 mid = 0.5*(s.a+s.b);
-        const Vec3 f = s.strength*cross(t+system.velocity(mid), s.b-s.a);
+        const Vec3 f = s.strength*cross(t+system.velocity(mid, index), s.b-s.a);
         force += f;
         moment += cross(mid-moment_reference, f);
         if (mid[1] > 0) bending += mid[1]*f[2]-(mid[2]-root_z)*f[1];

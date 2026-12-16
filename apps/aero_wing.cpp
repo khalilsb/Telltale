@@ -2,6 +2,7 @@
 // schemas/wing.schema.json) and writes the loads at each incidence as JSON.
 #include "aero/wing.hpp"
 #include <nlohmann/json.hpp>
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -28,8 +29,11 @@ aero::LatticeSettings read_lattice(const json& j) {
     const auto& l = j["lattice"];
     auto count = [&l](const char* key, int fallback) {
         if (!l.contains(key)) return fallback;
-        if (!l[key].is_number_integer()) throw std::invalid_argument(std::string("lattice.") + key + " must be an integer");
-        return l[key].get<int>();
+        // Read as a double so that 40.0 is accepted and 2^32+8 is not wrapped to 8.
+        const double v = l[key].is_number() ? l[key].get<double>() : -1;
+        if (!(v >= 0 && v <= 8192 && v == std::floor(v)))
+            throw std::invalid_argument(std::string("lattice.") + key + " must be a whole number, at most 8192");
+        return static_cast<int>(v);
     };
     settings.chordwise = count("chordwise", settings.chordwise);
     settings.spanwise = count("spanwise", settings.spanwise);

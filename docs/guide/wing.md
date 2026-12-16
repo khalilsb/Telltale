@@ -80,8 +80,8 @@ Rounded, and cut to the third incidence and the first strip:
 - `far_field` holds lift, induced drag and side force from the Trefftz plane, as coefficients on
   the projected area. **Use these.**
 - `near_field` holds the same from the forces on the lattice. Its drag converges to the
-  far-field drag slowly, and on a swept wing only if the chordwise and spanwise panels are
-  refined together. The difference between the two shows how fine the lattice is.
+  far-field drag slowly, and in general only if the chordwise and spanwise panels are refined
+  together. The difference between the two shows how fine the lattice is.
 - `span_efficiency` is $e=C_L^2/(\pi A C_{D_i})$ from the far field.
 - `moment` holds the moments about `moment_reference`, around $x$, $y$ and $z$ by the
   right-hand rule. Roll is positive with the right wing up, pitch nose up and yaw nose left.
@@ -102,12 +102,12 @@ Rounded, and cut to the third incidence and the first strip:
   ratio 8, 40 strips of 4 panels give $e$ within 0.04% of 160 strips.
 - Chordwise panels matter for camber and the pitching moment. Four to eight are
   usually enough. One panel does not see the camber at all.
-- On swept wings refine the chord with the span. With 4 chordwise panels the near-field drag
-  of the cranked wing above stays more than 2% below the far-field drag however many strips it
-  has. Doubling both counts together closes the gap.
+- To bring the near-field drag to the far-field drag, refine the chord with the span. With 4
+  chordwise panels, adding strips alone leaves it about 1% low on an elliptic wing and more
+  than 2% low on the cranked wing above. Doubling both counts together closes the gap.
 - Keep panels from becoming much narrower in span than they are long in chord on wings with
   dihedral. With one chordwise panel and hundreds of strips, their near-field lift drifts away
-  from the far-field lift, by 0.3% at 320 strips.
+  from the far-field lift, by 0.5% at 320 strips on the cranked wing above.
 - `aero-wing` takes at most 8,192 panels, because the matrix is dense.
 
 ## Known limits

@@ -1,7 +1,9 @@
 """The independent finite-wing references in aeroflow.wing, and the wing case schema."""
 import json
 import math
+import os
 from pathlib import Path
+import subprocess
 
 import jsonschema
 import numpy as np
@@ -73,3 +75,35 @@ def test_wing_guide_lists_every_schema_field():
         names |= set((props.get("items", props))["properties"])
     missing = sorted(n for n in names if f"`{n}`" not in guide)
     assert not missing, missing
+
+
+def aero_wing():
+    # AERO_SOLVE selects the build; aero-wing sits beside it.
+    solve = Path(os.environ.get("AERO_SOLVE", ROOT/"build/msvc/Release/aero-solve.exe"))
+    path = solve.with_name(solve.name.replace("aero-solve", "aero-wing"))
+    if not path.exists():
+        pytest.skip(f"aero-wing not built at {path}")
+    return path.resolve()
+
+
+def run_lattice(lattice, folder):
+    path = folder/"wing.json"
+    path.write_text(json.dumps({"sections": [{"y": 0, "chord": 1}, {"y": 1, "chord": 1}], "alpha": 4,
+                                "lattice": lattice}), encoding="utf-8")
+    return subprocess.run([aero_wing(), "--case", path, "--out", "-"], capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("lattice", [
+    {"spanwise": 2**32+8}, {"chordwise": 2**32+1}, {"chordwise": 2**63+1},   # these once wrapped to 8, 1 and 1
+    {"chordwise": 2.5}, {"chordwise": "4"}, {"chordwise": 0}, {"spanwise": 41}, {"chordwise": 8, "spanwise": 2048}])
+def test_aero_wing_rejects_bad_panel_counts(lattice, tmp_path):
+    proc = run_lattice(lattice, tmp_path)
+    assert proc.returncode != 0
+    assert "panels" in proc.stderr or "whole number" in proc.stderr, proc.stderr
+
+
+def test_aero_wing_takes_whole_numbers_written_as_floats(tmp_path):
+    proc = run_lattice({"chordwise": 2.0, "spanwise": 10.0}, tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    geometry = json.loads(proc.stdout)["geometry"]
+    assert (geometry["chordwise"], geometry["spanwise"]) == (2, 10)

@@ -39,9 +39,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "chordwise": { "description": "Panels along each chord, evenly spaced", "type": "integer", "minimum": 1 },
-        "spanwise": { "description": "Panels across the whole span for cosine spacing; even", "type": "integer", "minimum": 2, "multipleOf": 2 },
-        "spacing": { "description": "cosine: panel edges at y = -(b/2) cos(pi k / n), finer at the tips. sections: edges at the sections and their mirror images", "enum": ["cosine", "sections"] }
+        "chordwise": { "description": "Panels along each chord, evenly spaced", "type": "integer", "minimum": 1, "maximum": 8192 },
+        "spanwise": { "description": "Panels across the whole span for cosine spacing; even", "type": "integer", "minimum": 2, "maximum": 8192, "multipleOf": 2 },
+        "spacing": { "description": "cosine: panel edges at y = -(b/2) cos(pi k / n), finer at the tips. sections: one strip between each pair of sections and their mirror images; spanwise is ignored", "enum": ["cosine", "sections"] }
       }
     },
     "alpha": {
