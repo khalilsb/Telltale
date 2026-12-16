@@ -61,7 +61,7 @@ with rough edge speeds. What happens there depends on the method:
 |---|---|
 | `one_way_thwaites` | $\delta^{\ast}$ is left empty |
 | `one_way_fixed_trip` | Stops with "Thwaites displacement fit out of range" |
-| `one_way_transition` and the strips of a wing | $H$ is held at its last value, 2.287, and the place is reported |
+| `one_way_transition` and the strips of a wing | $H$ is held at its last value, 2.287, and the place is reported. This includes the laminar part of a transition blend |
 
 Sink flow, $U_e=U_0/(1-s)$, shows what holding costs. Its $\lambda$ tends to $0.45/4=0.1125$, and
 the exact layer is known: $\delta^{\ast}=3\sqrt2\,(1-\sqrt{2/3})\sqrt{\nu/U_e'}$ and $H=2.070$. The

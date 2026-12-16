@@ -37,10 +37,11 @@ LaminarState thwaites_sample(const LaminarState& from,EdgeSample end,double x,do
     return state(from.s+x,u,q,(end.speed-from.speed)/span,nu);
 }
 
-LaminarState thwaites_segment(const LaminarState& from,EdgeSample end,double x,double nu) {
+LaminarState thwaites_segment(const LaminarState& from,EdgeSample end,double x,double nu,bool hold_shape) {
     if (!(from.speed>0)) throw std::invalid_argument("invalid Thwaites segment");
     auto p=thwaites_sample(from,end,x,nu);
     if (p.lambda<=separation_lambda) throw std::domain_error("laminar separation during transition");
+    if (!p.displacement && hold_shape && p.lambda>thwaites_fit_end_lambda) p.displacement=thwaites_fit_end_shape*p.momentum;
     if (!p.displacement) throw std::domain_error("Thwaites displacement fit out of range during transition");
     return p;
 }

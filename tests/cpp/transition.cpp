@@ -140,6 +140,18 @@ int main() try {
         check(std::abs(row.displacement/exact-1)<0.02,"sink flow: displacement thickness against the exact layer");
     }
     check(!march_transition(short_edge,nu,std::nullopt,standard,AtLaminarSeparation::fail).onset.shape_held_from,"nothing held on a plate");
+    // The same inside a blend of finite length, with the trip ahead of the held stretch and in it.
+    for (auto model:{TurbulentModel::head,TurbulentModel::energy_shear_lag})
+        for (const auto& [trip,length]:{std::pair{0.3,0.1},std::pair{0.9,0.005}}) {
+            const auto lam=march_thwaites(sink_edge,1e-6);
+            const auto first=std::find_if(lam.states.begin(),lam.states.end(),[](const LaminarState& q){return q.lambda>0.1;});
+            const auto p=march_transition(sink_edge,1e-6,trip,standard,AtLaminarSeparation::fail,length,model);
+            check(p.onset.cause==TransitionCause::trip && p.onset.shape_held_from.has_value(),"a blend past the fit runs and reports");
+            check(std::abs(*p.onset.shape_held_from-first->s)<1e-9,"held from the first state past the fit, blend or not");
+            // Early in the blend the mean shape is still nearly the held one.
+            const auto row=std::find_if(p.rows.begin(),p.rows.end(),[&](const AttachedState& r){return r.s>std::max(trip,first->s);});
+            check(row->intermittency<1 && row->shape<=2.2874+1e-4 && row->shape>1.2,"mean shape between the held and the turbulent one");
+        }
     try { march_fixed_trip(sink_edge,1e-6,0.9); check(false,"the fixed trip still requires the fit"); }
     catch (const LayerFailure&) {}
 
