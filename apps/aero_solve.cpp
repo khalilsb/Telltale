@@ -132,12 +132,12 @@ json onset_summary(const aero::SideOnset& on,const aero::AirfoilTransitionPlan& 
     json side={{"transition_cause",aero::cause_name(on.cause)},
                {"transition_s_over_c",on.s/length},{"transition_x_over_c",x_over_c(on.s)},
                {"predicted_transition_s_over_c",on.predicted ? json(*on.predicted/length) : json(nullptr)},
+               {"predicted_transition_x_over_c",on.predicted ? json(x_over_c(*on.predicted)) : json(nullptr)},
                {"laminar_separation_s_over_c",on.separation ? json(*on.separation/length) : json(nullptr)},
+               {"laminar_separation_x_over_c",on.separation ? json(x_over_c(*on.separation)) : json(nullptr)},
                {"amplification_at_transition",on.n_at_onset},
                {"amplification_clamped_at_transition",on.n_clamped_at_onset},
                {"amplification_at_laminar_separation",nullable(on.n_at_separation)}};
-    if (on.predicted) side["predicted_transition_x_over_c"]=x_over_c(*on.predicted);
-    if (on.separation) side["laminar_separation_x_over_c"]=x_over_c(*on.separation);
     if (on.trip) side["trip_s_over_c"]=*on.trip/length;
     if (on.trip_beyond_branch) side["trip_beyond_branch"]=true;
     (void)plan;

@@ -119,7 +119,7 @@ incompressible kinematic shape factor $H_k$ is just $H$.
 The correlations are fits to Falkner–Skan profiles, so they expect a Falkner–Skan $H$.
 Thwaites' method supplies $\lambda$ and a shape fit that is not exactly Falkner–Skan:
 it gives $H=2.61$ on a flat plate where Blasius has $2.591$. The rate is very sensitive to
-$H$. Near Blasius, $d\ln Re_{x,\text{tr}}/dH\approx-9$, so that 0.7% difference moves
+$H$. Near Blasius, $d\ln Re_{x,\text{tr}}/dH\approx-11$, so that 0.7% difference moves
 flat-plate transition by about 20%.
 
 The code therefore looks $H$ up in a table of exact Falkner–Skan profiles. There are three
@@ -256,10 +256,13 @@ $3.3\times10^{-8}$ of the reference, relative.
 
 ![Native march against the references](../figures/envelope-checks.png)
 
-On Howarth's edge at $\nu=10^{-6}$ the layer separates before any $N$ reaches 9: $N$ at
-separation is 3.09 with Thwaites' fit, 4.70 with the default shape and 5.23 with the
-same-$\lambda$ shape. The default holds $H$ at its separation value for the last 12% of the
-run, from $s=0.108$ to $0.123$ (shaded). That band is where the choices differ most.
+The left panel is Howarth's edge at $\nu=10^{-7}$. $N$ reaches 9 at $s=0.0866$ with the
+same-$\lambda$ shape, 0.0900 with the default and 0.1023 with Thwaites' fit, all ahead of
+separation at $s=0.1231$, where $N$ is 19.0, 17.4 and 12.6. The default holds $H$ at its
+separation value for the last 12% of the run, from $s=0.108$ to $0.123$ (shaded). That band
+is where the choices differ most. At $\nu=10^{-6}$ the layer separates before any $N$
+reaches 9: $N$ at separation is then 3.09, 4.70 and 5.23 in the same order as above
+(Thwaites' fit, default, same-$\lambda$).
 
 ### On an airfoil
 

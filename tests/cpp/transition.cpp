@@ -150,11 +150,15 @@ int main() try {
     const double nu_b=1e-5;
     const auto cut=march_transition(how,nu_b,0.1,standard,AtLaminarSeparation::fail,0.01);
     const auto separation=march_thwaites(how,nu_b).states.back().s;
-    check(cut.onset.blend_cut && std::abs(*cut.onset.blend_cut-separation)<2e-3,"blend cut near separation");
+    check(cut.onset.blend_cut && std::abs(*cut.onset.blend_cut-separation)<1e-12,"blend cut near separation");
     for (const auto& row:cut.rows)
         if (cut.onset.blend_cut && row.s>=*cut.onset.blend_cut) check(row.intermittency==1 && row.turbulent,"intermittency after the cut");
     try { march_fixed_trip(how,nu_b,0.1,0.01); check(false,"fixed trip survived the separating blend"); }
     catch (const LayerFailure&) {}
+    // A separation after the blend has ended on its own, in the same interval, cuts nothing.
+    const std::vector<EdgeSample> plateau{{0,1},{0.5,1},{1,1},{2,0.85}};
+    const auto ended=march_transition(plateau,1e-5,0.9,EnvelopeSettings{.n_critical=100},AtLaminarSeparation::transition,0.03);
+    check(ended.onset.cause==TransitionCause::trip && !ended.onset.blend_cut,"blend ended before separation");
     // A blend short enough to finish before separation is not cut.
     const auto uncut=march_transition(how,nu_b,0.1,standard,AtLaminarSeparation::fail,0.001);
     check(!uncut.onset.blend_cut,"short blend finishes");

@@ -96,5 +96,16 @@ int main() try {
             check(std::abs(aero::arc_to_x_over_c(stations(stag),1,true,arcs.upper)-x)<1e-12);
             check(std::abs(aero::arc_to_x_over_c(stations(stag),1,false,arcs.lower)-x)<1e-12);
         }
+    // The lower-side trailing edge, s = perimeter - stagnation, maps to x/c = 1 for any
+    // stagnation point, even when stagnation + s rounds past the perimeter; s clearly
+    // past the end is still rejected.
+    for (int k=1;k<400;++k) {
+        const auto at=stations(perimeter*k/400.);
+        const auto edge=aero::airfoil_edges(at,1);
+        const double end=edge.perimeter-edge.stagnation_arc;
+        check(std::abs(aero::arc_to_x_over_c(at,1,false,end)-1)<1e-12);
+        check(std::abs(aero::arc_to_x_over_c(at,1,true,edge.stagnation_arc)-1)<1e-12);
+        rejects<std::domain_error>([&]{aero::arc_to_x_over_c(at,1,false,end*(1+1e-9)+1e-9);});
+    }
     return 0;
 } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

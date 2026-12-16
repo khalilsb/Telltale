@@ -157,9 +157,12 @@ TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
                     const double mid=(lo+hi)/2;
                     if (thwaites_sample(tr.laminar,*it,mid,nu).lambda<=thwaites_separation_lambda) hi=mid; else lo=mid;
                 }
-                stop=lo;
-                tr.cut=last.s+lo;
-                blend_cut=tr.cut;
+                // A separation after the blend has ended on its own cuts nothing.
+                if (last.s+lo<tr.trip+6*tr.length) {
+                    stop=lo;
+                    tr.cut=last.s+lo;
+                    blend_cut=tr.cut;
+                }
             }
             y = advance(y,last,*it,nu,tr,stop);
             Closure c{};
@@ -266,8 +269,11 @@ double arc_to_x_over_c(std::span<const AirfoilStation> stations,int stride,bool 
     }
     x.push_back(x.front());
     const auto [lo,hi]=std::minmax_element(x.begin(),x.end());
-    const double target=edge.stagnation_arc+(upper ? -s : s);
-    if (!(s>=0 && target>=0 && target<=arc.back())) throw std::domain_error("arc length outside the contour");
+    double target=edge.stagnation_arc+(upper ? -s : s);
+    // stagnation_arc+(perimeter-stagnation_arc) can round one ulp past the end.
+    const double slack=1e-12*arc.back();
+    if (!(s>=0 && target>=-slack && target<=arc.back()+slack)) throw std::domain_error("arc length outside the contour");
+    target=std::clamp(target,0.,arc.back());
     auto k=std::upper_bound(arc.begin(),arc.end(),target)-arc.begin();
     if (k>=static_cast<std::ptrdiff_t>(arc.size())) k=arc.size()-1;
     const double at=std::lerp(x[k-1],x[k],(target-arc[k-1])/(arc[k]-arc[k-1]));

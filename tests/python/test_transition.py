@@ -108,8 +108,7 @@ def test_failure_still_reports_the_onsets(tmp_path):
     assert all(plan[s]["amplification_at_laminar_separation"] < 9 for s in ("upper", "lower"))
     case["boundary_layer"]["transition"]["at_laminar_separation"] = "transition"
     code, result = solve(case, tmp_path/"switch")
-    assert code in (0, 1)
+    assert code==0 and result["status"]=="converged"
     assert load(tmp_path/"switch/transition.json")["upper"]["transition_cause"]=="laminar_separation"
-    if code==0:
-        assert "transition_at_laminar_separation" in result["validity_flags"]
-        assert result["validity_flags"].count("transition_at_laminar_separation")==1
+    assert "transition_at_laminar_separation" in result["validity_flags"]
+    assert result["validity_flags"].count("transition_at_laminar_separation")==1
