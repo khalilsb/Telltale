@@ -358,15 +358,15 @@ reference, retaining every panel midpoint. The shifted grid moves by
 | Cells per axis | Upper centered | Upper shifted | Lower centered | Lower shifted |
 | ---: | ---: | ---: | ---: | ---: |
 | 160 | −6.28% | −6.34% | −5.69% | −5.82% |
-| 320 | −4.35% | −4.39% | −3.94% | −4.03% |
-| 640 | −3.07% | −3.10% | −2.75% | −2.82% |
+| 320 | −4.35% | −4.40% | −3.94% | −4.03% |
+| 640 | −3.07% | −3.10% | −2.76% | −2.82% |
 
 Keeping every second or fourth midpoint changed terminal θ by at most
-0.0066% and δ* by at most 0.0068% relative to stride one. Sampling the
+0.0065% and δ* by at most 0.0067% relative to stride one. Sampling the
 analytic speed on those same panel layouts, including the same stagnation
-interpolation and cusp rule, changed θ by at most 0.011% and δ* by at
-most 0.015% relative to the dense reference. At 640² the computed edge
-speed remained 0.80–0.90% high at the cusp and δ* was 3.56–4.20% low.
+interpolation and cusp rule, changed θ by at most 0.0079% and δ* by at
+most 0.011% relative to the dense reference. At 640² the computed edge
+speed remained 0.80–0.90% high at the cusp and δ* was 3.57–4.21% low.
 The larger sensitivity is to the computed outer velocity field.
 
 [Velocity, thickness and grid errors](../../docs/figures/tripped-airfoil.png)
