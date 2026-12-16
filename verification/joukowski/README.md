@@ -304,7 +304,7 @@ converged. They are kept in the [exchange archive](../archive/exchange/README.md
 The coupled campaigns below were run before
 [issue #49](https://github.com/khalilsb/Telltale/issues/49), when the layer held the last station's
 speed at the cusp instead of continuing it. Their saved results were not rerun, except the one-way
-grid study and the coupling-sensitivity table. Rerunning the `focal_nose` control at 320² with the change moved lift
+grid study and the coupling-sensitivity study with its two controls. Rerunning the `focal_nose` control at 320² with the change moved lift
 and drag by at most 1.1 × 10⁻⁶ of themselves, below every printed digit. Update counts can differ by
 a few (18 → 16 on the shifted control), and so can mass gaps near the convergence limit
 (1.1 × 10⁻⁶ → 3.0 × 10⁻⁷ on the same run).
@@ -779,7 +779,7 @@ the last of 32 wake intervals at 0.5c.
 | Grid | Updates | CL | Estimated CD |
 | --- | ---: | ---: | ---: |
 | 240² | 7 / 16 | 0.117249 / 0.116425 | 0.00783918 / 0.00783747 |
-| 320² | 11 / 18 | 0.117160 / 0.117410 | 0.00784281 / 0.00784361 |
+| 320² | 11 / 16 | 0.117160 / 0.117410 | 0.00784281 / 0.00784361 |
 | 400² | 7 / 18 | 0.117314 / 0.116902 | 0.00784537 / 0.00784605 |
 
 On 320², changing the surface equations while retaining equilibrium inlet
@@ -824,32 +824,32 @@ global mass balance separately.
 
 | Change | Updates | Max ΔCL | Max ΔCD pressure | Max ΔCD wake at 0.25c | Mass gap |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Control | 11 / 18 | — | — | — | 5.44e-7 / 1.14e-6 |
-| BL stride 1 → 2 | 8 / 11 | 3.73e-7 | 5.24e-7 | 1.04e-7 | 2.77e-7 / 1.45e-6 |
-| Domain width 10 → 12.5 | 11 / 18 | 3.38e-5 | 5.20e-7 | 7.40e-7 | 5.45e-7 / 1.14e-6 |
-| Body and wake limits 1e-4 → 1e-6 | 19 / 31 | 1.50e-7 | 2.10e-8 | 9.11e-10 | 1.19e-8 / 2.91e-9 |
-| Wake length 0.5c → 0.25c | 11 / 18 | 4.75e-6 | 9.70e-6 | 1.19e-7 | 5.54e-7 / 1.19e-6 |
+| Control | 11 / 16 | — | — | — | 5.32e-7 / 3.10e-7 |
+| BL stride 1 → 2 | 8 / 9 | 8.26e-7 | 5.24e-7 | 1.04e-7 | 2.77e-7 / 1.75e-6 |
+| Domain width 10 → 12.5 | 11 / 16 | 3.38e-5 | 5.20e-7 | 7.40e-7 | 5.34e-7 / 3.11e-7 |
+| Body and wake limits 1e-4 → 1e-6 | 19 / 23 | 5.10e-8 | 9.70e-9 | 3.33e-10 | 1.16e-8 / 1.12e-8 |
+| Wake length 0.5c → 0.25c | 11 / 16 | 4.75e-6 | 9.70e-6 | 1.19e-7 | 5.42e-7 / 3.17e-7 |
 
 With `focal_nose`:
 
 | Change | Updates | Max ΔCL | Max ΔCD pressure | Max ΔCD wake at 0.25c | Mass gap |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Control | 14 / 18 | — | — | — | 1.66e-8 / 1.12e-6 |
-| BL stride 1 → 2 | 8 / 11 | 1.23e-6 | 5.35e-7 | 2.71e-7 | 1.99e-7 / 1.41e-6 |
-| Domain width 10 → 12.5 | 14 / 18 | 3.37e-5 | 3.78e-8 | 7.45e-7 | 1.69e-8 / 1.12e-6 |
-| Body and wake limits 1e-4 → 1e-6 | 23 / 31 | 2.09e-7 | 4.82e-8 | 5.72e-8 | 8.51e-10 / 2.50e-9 |
-| Wake length 0.5c → 0.25c | 14 / 18 | 4.74e-6 | 9.53e-6 | 1.20e-7 | 7.92e-9 / 1.17e-6 |
+| Control | 14 / 16 | — | — | — | 1.90e-8 / 3.03e-7 |
+| BL stride 1 → 2 | 8 / 9 | 1.23e-6 | 5.21e-7 | 2.71e-7 | 2.00e-7 / 1.69e-6 |
+| Domain width 10 → 12.5 | 14 / 16 | 3.37e-5 | 3.74e-8 | 7.45e-7 | 1.95e-8 / 3.04e-7 |
+| Body and wake limits 1e-4 → 1e-6 | 23 / 23 | 2.10e-7 | 4.82e-8 | 5.71e-8 | 7.62e-10 / 8.34e-9 |
+| Wake length 0.5c → 0.25c | 14 / 16 | 4.74e-6 | 9.53e-6 | 1.20e-7 | 5.87e-9 / 3.08e-7 |
 
 The new fit lowers pressure drag from 0.0058 to 0.0009 but leaves every
 sensitivity at the same size. The wider domain adds 40 cells on every side, preserving the 0.03125
 cell spacing. It gives the largest lift and common-station wake drag
 changes among these four variations. Tightening the limits reduces the
-mass gap by factors of 46 and 391 with very little effect on loads.
+mass gap by factors of 46 and 28 with very little effect on loads.
 
 The shorter wake uses 16 intervals instead of 32, keeping Δs/c = 1/64.
 Comparing exit estimates mixes a change in forcing with a change in sampling
 position. The exit differences are 4.09e-6 and 3.99e-6. Sampling both
-solutions at station 16 reduces those differences to 1.19e-7 and 7.76e-8.
+solutions at station 16 reduces those differences to 1.19e-7 and 7.75e-8.
 
 #### Effect of feedback on the control
 
@@ -862,7 +862,7 @@ are separate diagnostics and should not be added.
 | --- | ---: | ---: | ---: |
 | Inviscid | 0.119253 / 0.119439 | 0.00502495 / 0.00510316 | — |
 | One-way | 0.119253 / 0.119439 | 0.00502495 / 0.00510316 | 0.00784124 / 0.00784219 |
-| Coupled | 0.117160 / 0.117410 | 0.00582876 / 0.00591757 | 0.00784677 / 0.00784752 |
+| Coupled | 0.117160 / 0.117410 | 0.00582876 / 0.00591759 | 0.00784677 / 0.00784752 |
 
 Grid placement changes coupled pressure drag by 8.88e-5 (1.52% of
 the centered value). A difference of 7.82e-5 already exists in the
@@ -941,7 +941,7 @@ though the absolute pressure forces differ substantially.
 
 | Fit | Updates | Coupled CL | Pressure CD | Pressure CD increment | Wake CD at 0.25c |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Current | 11 / 18 | 0.117160 / 0.117410 | 0.005829 / 0.005918 | 0.000804 / 0.000814 | 0.00784677 / 0.00784752 |
+| Current | 11 / 16 | 0.117160 / 0.117410 | 0.005829 / 0.005918 | 0.000804 / 0.000814 | 0.00784677 / 0.00784752 |
 | Cubic | 17 / 27 | 0.117651 / 0.117856 | 0.002316 / 0.002655 | 0.000805 / 0.000820 | 0.00785377 / 0.00785497 |
 
 The coupled pressure CD spread grows from 8.88e-5 to 3.39e-4. A smaller
