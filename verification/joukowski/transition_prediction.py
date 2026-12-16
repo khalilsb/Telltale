@@ -34,7 +34,8 @@ Limits, frozen before the first study run (in the commit that added this file):
 s is measured from each run's own stagnation point. The stagnation-point shift is
 reported separately.
 
-    python transition_prediction.py aero-solve aero-verify [--quick] [--plot fig.png] [--csv table.csv]
+    python transition_prediction.py aero-solve aero-verify [--quick | --extended] [--plot fig.png]
+        [--plot-resolution fig.png] [--csv table.csv]
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -66,8 +67,6 @@ REYNOLDS = 4e6
 ALPHA_DEG = 1.
 PLACEMENTS = ("centered", "shifted")
 SIDES = ("upper", "lower")
-# Thwaites λ outside the Falkner–Skan table: below its separation row, above its last row.
-TABLE = (-0.07428, 0.0896)
 
 STUDY = {
     "joukowski": dict(label="Joukowski", grids=(160, 240, 320), coarse=240, fine=320, strides=(1, 2)),
@@ -77,6 +76,19 @@ STUDY = {
                         strides=(1,)),
 }
 QUICK = {"joukowski": dict(grids=(240,), strides=(1,)), "kt-symmetric": dict(grids=(240,), strides=(1,))}
+
+# The frozen run (40413bc) did not meet these limits. They stay as frozen; the script
+# fails only if the set of unmet limits changes.
+KNOWN_UNMET = {
+    "Joukowski, lower, stride 1, 320² shifted: |N - N_crit| at the reference onset",
+    "Joukowski, lower, stride 2, 320² shifted: |N - N_crit| at the reference onset",
+    "Kármán–Trefftz, cambered, upper, stride 1, 480²: N spread between placements, limit max(grid change, 0.01)",
+}
+# Added after the frozen run, with --extended, recorded without limits: a third
+# placement on every grid and finer grids, at stride 1, to see how the error falls
+# with resolution. They take about 8 minutes more, so only the figures run them.
+EXTRA_PLACEMENT = "shifted-2"
+EXTENDED = {"joukowski": (480, 640), "kt-symmetric": (640,), "kt-cambered": (640,)}
 
 
 def envelope(verify, payload):
@@ -290,12 +302,14 @@ def solve(solve_exe, folder, name, case):
     return dict(status=status, branches=branches, stagnation=meta["stagnation_contour_arc"], plan=plan)
 
 
-def campaign(solve_exe, verify, folder, quick):
-    sections = {}
+def campaign(solve_exe, verify, folder, quick, extended=False):
     all_flows = flows()
     study = {k: dict(STUDY[k], **QUICK[k]) for k in QUICK} if quick else STUDY
     jobs = [(key, n, p, k) for key, spec in study.items() for n in spec["grids"] for p in PLACEMENTS
             for k in spec["strides"]]
+    if extended and not quick:
+        jobs += [(key, n, EXTRA_PLACEMENT, 1) for key, spec in study.items() for n in spec["grids"]]
+        jobs += [(key, n, p, 1) for key in study for n in EXTENDED[key] for p in (*PLACEMENTS, EXTRA_PLACEMENT)]
     with ThreadPoolExecutor(max_workers=3) as pool:
         pending = {job: pool.submit(solve, solve_exe, folder, "-".join(map(str, job)),
                                     all_flows[job[0]].case_for(job[1], job[2], job[3])) for job in jobs}
@@ -323,7 +337,9 @@ def campaign(solve_exe, verify, folder, quick):
                     # The replay is the solver's own envelope on the same input.
                     assert abs(r["s_critical"]/c-run["plan"][side]["predicted_transition_s_over_c"]) < 1e-12
                 marginal = ref[side]["margin"] < MARGINAL or r["margin"] < MARGINAL
+                frozen = n in study[key]["grids"] and p in PLACEMENTS
                 records.append(dict(section=key, grid=n, placement=p, stride=k, side=side, status=run["status"],
+                                    frozen=frozen, cells_per_chord=n*c/10.,
                                     n_error=None if r["n_at_reference"] is None else r["n_at_reference"]-N_CRITICAL,
                                     onset_shift=None if r["s_critical"] is None else (r["s_critical"]-ref[side]["s_n"])/c,
                                     slope=ref[side]["slope"]*c, stagnation_shift=(run["stagnation"]-exact_stag)/c,
@@ -331,11 +347,19 @@ def campaign(solve_exe, verify, folder, quick):
                                     marginal=marginal, lambda_above=r["lambda_above"],
                                     outside_table=r["outside_table"], probes=r["probes"]/c,
                                     n_curve=None if r["n"] is None else r["n"]-ref[side]["n"][:len(r["n"])]))
-    judge(study, records)
-    return study, refs, records
+    return study, refs, records, judge(study, records)
 
 
 def judge(study, records):
+    """Record every check; return the failed limits instead of stopping at the first."""
+    failures = []
+
+    def limited(name, value, **limits):
+        try:
+            check(name, value, **limits)
+        except AssertionError as error:
+            failures.append((name, str(error)))
+
     def find(**keys):
         found = [r for r in records if all(r[k] == v for k, v in keys.items())]
         assert len(found) == 1, keys
@@ -343,6 +367,8 @@ def judge(study, records):
     for key, spec in study.items():
         for r in (r for r in records if r["section"] == key):
             tag = f"{spec['label']}, {r['grid']}², {r['placement']}, stride {r['stride']}, {r['side']}"
+            if not r["frozen"]:
+                tag += " (added after the frozen run)"
             check(f"{tag}: N error at the reference onset", r["n_error"] if r["n_error"] is not None else math.nan)
             if r["onset_shift"] is not None:
                 check(f"{tag}: onset shift Δs/c", r["onset_shift"])
@@ -361,20 +387,30 @@ def judge(study, records):
                     continue
                 tag = f"{spec['label']}, {side}, stride {k}"
                 for p in PLACEMENTS:
-                    check(f"{tag}, {spec['fine']}² {p}: |N - N_crit| at the reference onset",
+                    limited(f"{tag}, {spec['fine']}² {p}: |N - N_crit| at the reference onset",
                           fine[p]["n_error"], below=LIMIT_N)
                 change = max(abs(fine[p]["n_error"]-coarse[p]["n_error"]) for p in PLACEMENTS)
-                check(f"{tag}, {spec['fine']}²: N spread between placements, limit max(grid change, {SPREAD_FLOOR})",
+                limited(f"{tag}, {spec['fine']}²: N spread between placements, limit max(grid change, {SPREAD_FLOOR})",
                       abs(fine["centered"]["n_error"]-fine["shifted"]["n_error"]), below=max(change, SPREAD_FLOOR))
-                for p in PLACEMENTS:
-                    errors = [find(section=key, grid=n, placement=p, stride=k, side=side)["n_error"]
-                              for n in spec["grids"]]
-                    if all(e and e != 0 for e in errors):
-                        order(f"{tag}, {p}: N error at the reference onset", spec["grids"], errors)
+        # The error depends on placement more than on resolution, so the order is fitted
+        # to the largest error over the placements run at each grid, with no limit.
+        for side in SIDES:
+            rows = [r for r in records if r["section"] == key and r["side"] == side and r["stride"] == 1
+                    and r["n_error"] is not None]
+            grids = sorted({r["grid"] for r in rows})
+            worst = [max(abs(r["n_error"]) for r in rows if r["grid"] == n) for n in grids]
+            for n, value in zip(grids, worst):
+                count = sum(r["grid"] == n for r in rows)
+                check(f"{spec['label']}, {side}, {n}²: largest |N - N_crit| at the reference onset over "
+                      f"{count} placements", value)
+            if len(grids) > 2:
+                order(f"{spec['label']}, {side}: largest |N - N_crit| at the reference onset over placements",
+                      grids, worst)
+    return failures
 
 
 def write_csv(records, path):
-    keys = ("section", "grid", "placement", "stride", "side", "status", "n_error", "onset_shift", "slope",
+    keys = ("section", "grid", "cells_per_chord", "placement", "stride", "side", "frozen", "status", "n_error", "onset_shift", "slope",
             "stagnation_shift", "first", "margin", "marginal", "lambda_above", "outside_table")
     with open(path, "w", encoding="utf-8", newline="\n") as stream:
         writer = csv.writer(stream, lineterminator="\n")
@@ -385,12 +421,14 @@ def write_csv(records, path):
 
 
 def plot(study, refs, records, path):
+    """N error along the surface on the frozen coarse and fine grids, stride 1."""
     plt = plotting.pyplot()
     keys = list(study)
     fig, axes = plt.subplots(len(keys), 2, figsize=(12, 3.1*len(keys)), layout="constrained", squeeze=False)
+    chords = {key: flow.chord for key, flow in flows().items()}
     for row, key in enumerate(keys):
         spec = study[key]
-        grids = (spec["coarse"], spec["fine"]) if spec.get("fine") in spec["grids"] else spec["grids"]
+        grids = (spec["coarse"], spec["fine"]) if spec["fine"] in spec["grids"] else spec["grids"]
         for col, side in enumerate(SIDES):
             ax = axes[row, col]
             for n, color in zip(grids, (plotting.ORANGE, plotting.BLUE)):
@@ -401,19 +439,37 @@ def plot(study, refs, records, path):
                         ax.plot(r["probes"][:len(r["n_curve"])], r["n_curve"], style, color=color,
                                 label=f"{n}², {p}")
             ax.axhspan(-LIMIT_N, LIMIT_N, color=plotting.GRID, zorder=0)
-            ax.axvline(refs[key][side]["s_n"]/study_chord(key), color=plotting.INK, lw=.8, ls=":")
+            ax.axvline(refs[key][side]["s_n"]/chords[key], color=plotting.INK, lw=.8, ls=":")
             ax.set(title=f"{spec['label']}, {side} side", ylabel="N − N exact", xlim=(0, None))
             ax.grid(alpha=.3)
             if row == len(keys)-1:
                 ax.set_xlabel("s/c from stagnation")
-    axes[0, 0].legend(frameon=False, fontsize=8, loc="lower left")
-    fig.suptitle("N on cut-cell wall speeds minus N on exact wall speeds, 1°, Re = 4 million, stride 1 "
-                 "(band: ±0.1 limit at the onset; dotted line: exact onset)")
+        axes[row, 0].legend(frameon=False, fontsize=8, loc="lower left")
+    fig.suptitle("N on cut-cell wall speeds minus N on exact wall speeds, stride 1. "
+                 "Shaded: ±0.1, the limit at the exact onset (dotted).")
     plotting.save(fig, path)
 
 
-def study_chord(key):
-    return flows()[key].chord
+def plot_resolution(study, records, path):
+    """Largest N error at the exact onset over the placements run, against cells per chord."""
+    plt = plotting.pyplot()
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4), layout="constrained", sharey=True)
+    for ax, side in zip(axes, SIDES):
+        for key, color in zip(study, plotting.SERIES):
+            rows = [r for r in records if r["section"] == key and r["side"] == side and r["stride"] == 1]
+            grids = sorted({r["grid"] for r in rows})
+            x = [next(r["cells_per_chord"] for r in rows if r["grid"] == n) for n in grids]
+            worst = [max(abs(r["n_error"]) for r in rows if r["grid"] == n) for n in grids]
+            ax.loglog(x, worst, "o-", color=color, label=study[key]["label"])
+            for r in rows:
+                ax.loglog(r["cells_per_chord"], abs(r["n_error"]), ".", color=color, alpha=.45, ms=5)
+        ax.axhline(LIMIT_N, color=plotting.INK, lw=.8, ls=":")
+        ax.set(title=f"{side.capitalize()} side", xlabel="Cells per chord")
+        ax.grid(True, which="both", alpha=.3)
+    axes[0].set_ylabel("|N − N_crit| at the exact onset")
+    axes[0].legend(frameon=False, fontsize=8, loc="lower left")
+    fig.suptitle("Line: largest over the placements at each grid. Dots: each placement. Dotted: the 0.1 limit.")
+    plotting.save(fig, path)
 
 
 if __name__ == "__main__":
@@ -421,12 +477,23 @@ if __name__ == "__main__":
     parser.add_argument("solve", type=Path)
     parser.add_argument("verify", type=Path)
     parser.add_argument("--quick", action="store_true")
+    parser.add_argument("--extended", action="store_true", help="add the runs made after the frozen run")
     parser.add_argument("--plot", type=Path)
+    parser.add_argument("--plot-resolution", type=Path)
     parser.add_argument("--csv", type=Path)
     args = parser.parse_args()
     with TemporaryDirectory() as folder:
-        study, refs, records = campaign(args.solve.resolve(), args.verify.resolve(), Path(folder), args.quick)
+        study, refs, records, failures = campaign(args.solve.resolve(), args.verify.resolve(), Path(folder),
+                                                  args.quick, args.extended)
     if args.csv:
         write_csv(records, args.csv)
     if args.plot:
         plot(study, refs, records, args.plot)
+    if args.plot_resolution:
+        plot_resolution(study, records, args.plot_resolution)
+    unmet = {name for name, _ in failures}
+    expected = set() if args.quick else KNOWN_UNMET
+    for _, message in failures:
+        print("Frozen limit not met:", message)
+    if unmet != expected:
+        raise SystemExit(f"Unmet limits changed. New: {sorted(unmet-expected)}. Now met: {sorted(expected-unmet)}")

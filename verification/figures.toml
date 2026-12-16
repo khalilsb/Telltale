@@ -120,6 +120,14 @@ args = ["{solve}", "--plot", "{figures}/free-transition.png"]
 makes = ["free-transition.png"]
 
 [[figure]]
+name = "transition-prediction"
+topic = "layer"
+script = "joukowski/transition_prediction.py"
+args = ["{solve}", "{verify}", "--extended", "--plot", "{figures}/transition-prediction.png", "--plot-resolution", "{figures}/transition-resolution.png", "--csv", "{figures}/tables/transition-prediction.csv"]
+makes = ["transition-prediction.png", "transition-resolution.png"]
+tables = { "transition-prediction.csv" = "verification/joukowski/transition-prediction.csv" }
+
+[[figure]]
 name = "attached-channel"
 topic = "layer"
 script = "attached/channel.py"
