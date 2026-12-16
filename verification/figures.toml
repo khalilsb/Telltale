@@ -380,7 +380,7 @@ tables = { "naca0012-xfoil.csv" = "verification/airfoil/naca0012-xfoil.csv" }
 
 [[figure]]
 name = "shape-rules"
-topic = "transition"
+topic = "layer"
 script = "airfoil/shape_rules.py"
 args = ["{verify}", "--csv", "{figures}/tables/shape-rules.csv", "--plot", "{figures}/shape-rules.png"]
 makes = ["shape-rules.png"]
