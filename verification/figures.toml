@@ -1,6 +1,6 @@
 # How to regenerate every published figure and results table.
 #
-# args    {solve} {verify}  native executables
+# args    {solve} {verify} {wing}  native executables
 #         {build}           saved campaigns (read only)
 #         {copy}            temporary copy of the directory named by `copy`,
 #                           for scripts that write into the directory they read
@@ -20,6 +20,7 @@ field = "Mesh and field"
 theory = "Theory diagrams"
 guide = "User guide"
 validation = "Comparison with measurements"
+wing = "Finite wings"
 decision = "Design decisions"
 
 [[figure]]
@@ -383,6 +384,13 @@ script = "airfoil/nlf0416.py"
 args = ["{verify}", "--held-back", "--csv", "{figures}/tables/nlf0416-held-back.csv", "--plot", "{figures}/nlf0416-held-back.png"]
 makes = ["nlf0416-held-back.png"]
 tables = { "nlf0416-held-back.csv" = "verification/airfoil/nlf0416-held-back.csv" }
+
+[[figure]]
+name = "wing-lifting-line"
+topic = "wing"
+script = "wing/lifting_line.py"
+args = ["{wing}", "--plot", "{figures}"]
+makes = ["wing-lattice.png", "wing-elliptic.png", "wing-lift-slope.png"]
 
 [[figure]]
 name = "amrex-trial"

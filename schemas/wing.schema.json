@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://telltale.local/schemas/wing.schema.json",
+  "title": "Telltale finite-wing case (aero-wing)",
+  "description": "A wing as a vortex lattice. Axes: x downstream, y to the right tip, z up. Lengths in any consistent unit; the free-stream speed is 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sections", "alpha"],
+  "properties": {
+    "sections": {
+      "description": "Sections of the right half-wing, from the root (y = 0) to the tip, with y increasing. The left half is their mirror image. Between sections every quantity varies linearly with y.",
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["y", "chord"],
+        "properties": {
+          "y": { "description": "Span position", "type": "number", "minimum": 0 },
+          "x_leading": { "description": "Leading-edge position downstream. Optional, default 0", "type": "number" },
+          "z": { "description": "Leading-edge height; dihedral is z rising with y. Optional, default 0", "type": "number" },
+          "chord": { "description": "Chord; zero is allowed only at the tip", "type": "number", "minimum": 0 },
+          "twist": { "description": "Incidence in degrees, nose up positive, about the leading edge. Optional, default 0", "type": "number" }
+        }
+      }
+    },
+    "camber": {
+      "description": "NACA four-digit mean line, the same on every section. Optional, default flat",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maximum"],
+      "properties": {
+        "maximum": { "description": "Maximum camber / chord, such as 0.02 for a NACA 24xx", "type": "number" },
+        "position": { "description": "Its position / chord, such as 0.4 for a NACA 24xx. Optional, default 0.4", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }
+      }
+    },
+    "lattice": {
+      "description": "Panels. Optional, default 4 chordwise and 40 spanwise with cosine spacing",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "chordwise": { "description": "Panels along each chord, evenly spaced", "type": "integer", "minimum": 1, "maximum": 8192 },
+        "spanwise": { "description": "Panels across the whole span for cosine spacing; even", "type": "integer", "minimum": 2, "maximum": 8192, "multipleOf": 2 },
+        "spacing": { "description": "cosine: panel edges at y = -(b/2) cos(pi k / n), finer at the tips. sections: one strip between each pair of sections and their mirror images; spanwise is ignored", "enum": ["cosine", "sections"] }
+      }
+    },
+    "alpha": {
+      "description": "Incidence in degrees, one value or a list",
+      "oneOf": [ { "type": "number" }, { "type": "array", "items": { "type": "number" }, "minItems": 1 } ]
+    },
+    "beta": { "description": "Sideslip in degrees, positive with the free stream towards -y (from the right tip to the left). Optional, default 0", "type": "number" },
+    "moment_reference": { "description": "Point the moments are taken about. Optional, default [0, 0, 0]", "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "circulation": { "description": "Prescribed circulation per panel, row by row from the leading edge, each row from the left tip. Skips the solve; needs a single alpha. Optional", "type": "array", "items": { "type": "number" } },
+    "panels": { "description": "Also write every panel: position, normal, area, bound vortex, circulation and pressure jump. Optional, default false", "type": "boolean" }
+  }
+}

@@ -28,16 +28,18 @@ flowchart LR
         D["Compressible flow<br/>without a body"]
         H["Predicted transition<br/>one way"]
         F["Comparison with<br/>experiments"]
+        J["Finite wing<br/>vortex lattice"]
     end
     subgraph Planned
         E["Compressible flow<br/>around a body"]
         G["Adaptive grid"]
-        I["Finite wings"]
+        I["Finite wing<br/>3D field"]
     end
     A --> E
     B --> H --> F
     A --> G
     G --> I
+    J --> I
 ```
 
 **Telltale has been compared with two experiments** ([chapter 10](theory/10-validation.md)).
@@ -62,6 +64,7 @@ guide/install
 guide/first-case
 guide/own-airfoil
 guide/coupled-runs
+guide/wing
 guide/case-file
 guide/results
 guide/troubleshooting
@@ -82,6 +85,7 @@ theory/07-viscous-wake
 theory/08-coupling
 theory/09-verification
 theory/10-validation
+theory/11-finite-wings
 ```
 
 ```{toctree}
