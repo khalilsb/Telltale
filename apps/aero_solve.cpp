@@ -145,6 +145,10 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
                            : aero::Airfoil{base,0.,0.,int(g.at("points").size()),wake_angle};
     if(!mapped) c.points=g.at("points").get<std::vector<aero::Point>>();
     c.free_air=j.at("domain").at("farfield")=="free_air";
+    if(j.at("grid").contains("refined_region")) {
+        const auto& region=j.at("grid").at("refined_region");
+        c.refined=aero::RefinedRegion{region.at("lower"),region.at("upper")};
+    }
     if(check && !mapped) throw std::invalid_argument("reconstruction audit requires a Joukowski case");
     const auto fit_name=j.at("solver").value("wall_velocity_fit",std::string("focal_nose"));
     const std::map<std::string,aero::WallFit> fits{
@@ -299,6 +303,10 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
         diagnostics["analytic_circulation"]=res.exact_circulation;
         diagnostics["cp_rms"]=res.cp_rms;
     } else diagnostics["trailing_edge_angle_deg"]=res.trailing_angle*180/std::numbers::pi;
+    if(c.refined) {
+        diagnostics["refined_cells"]=res.refined_cells;
+        diagnostics["interface_mass_imbalance"]=res.interface_imbalance;
+    }
     if(c.free_air) {
         diagnostics["farfield_updates"]=res.farfield_updates;
         diagnostics["farfield_change"]=res.farfield_change;
@@ -386,6 +394,7 @@ int main(int argc,char** argv) try {
     if(check) throw std::invalid_argument("reconstruction audit requires an airfoil case");
     if(j.contains("wall_normal_speed")) throw std::invalid_argument("panel wall_normal_speed requires an airfoil case");
     if(j.at("solver").contains("wall_velocity_fit")) throw std::invalid_argument("wall_velocity_fit requires an airfoil case");
+    if(j.at("grid").contains("refined_region")) throw std::invalid_argument("refined_region requires an airfoil case");
     if(j.contains("boundary_layer") || (j.contains("wake") && j.at("wake").contains("displacement")))
         throw std::invalid_argument("boundary layer and wake displacement require an airfoil case");
     aero::Cylinder c{base.nx,base.ny,base.max_iterations,base.lower,base.upper,

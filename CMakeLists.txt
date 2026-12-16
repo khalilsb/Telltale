@@ -3,6 +3,15 @@ project(Telltale LANGUAGES CXX)
 add_library(aeroflow src/potential.cpp src/transpiration.cpp src/cut_graph.cpp
   src/cylinder.cpp src/airfoil.cpp src/laminar.cpp src/fixed_trip.cpp src/viscous_wake.cpp
   src/wake_transport.cpp)
+# Refined grids need a 2D AMReX with embedded boundaries and linear solvers.
+option(TELLTALE_AMREX "Build the refined grid on AMReX" OFF)
+if(TELLTALE_AMREX)
+  find_package(AMReX 26.12 REQUIRED COMPONENTS 2D EB LSOLVERS)
+  target_sources(aeroflow PRIVATE src/nested_grid_amrex.cpp)
+  target_link_libraries(aeroflow PRIVATE AMReX::amrex)
+else()
+  target_sources(aeroflow PRIVATE src/nested_grid_none.cpp)
+endif()
 target_compile_features(aeroflow PUBLIC cxx_std_20)
 target_include_directories(aeroflow PUBLIC include)
 add_executable(aero-verify apps/verify.cpp)
@@ -72,6 +81,10 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/ladson.py" $<TARGET_FILE:aero-solve> --held-back)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
+    if(TELLTALE_AMREX)
+      add_test(NAME refined-region COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/refined_grid.py" $<TARGET_FILE:aero-solve>)
+    endif()
     add_test(NAME cylinder-refinement COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/cylinder/sweep.py" $<TARGET_FILE:aero-solve>)
   endif()

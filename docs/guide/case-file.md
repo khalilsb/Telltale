@@ -106,7 +106,7 @@ Every field below is required unless marked optional.
 
 | Field | Value | Meaning |
 |---|---|---|
-| `angle_deg` | number, at least -60, at most 60 | Direction of the circulation cut behind the trailing edge. Results should not depend on it. |
+| `angle_deg` | number, at least -60, at most 60 | Direction of the circulation cut behind the trailing edge. Results should not depend on it. Not used with `grid.refined_region`. |
 | `displacement` (optional) | section | See below. |
 
 ## `wake.displacement`
@@ -134,6 +134,14 @@ Every field below is required unless marked optional.
 |---|---|---|
 | `cells` | 2 values, each integer, at least 8 | Number of cells in x and y. |
 | `translation_fraction` | 2 values, each number | Shift of the body relative to the grid, in cells. Use it to test sensitivity to grid placement. |
+| `refined_region` (optional) | section | Rectangle in which the cells are halved. It must hold the whole airfoil. The chord line must lie on a grid line, and the cell counts must be even. Needs a build with AMReX. See below. |
+
+## `grid.refined_region`
+
+| Field | Value | Meaning |
+|---|---|---|
+| `lower` | 2 values, each number | Lower left corner. Moved outward to the next grid line. |
+| `upper` | 2 values, each number | Upper right corner. Moved outward to the next grid line. |
 
 ## `solver`
 
@@ -147,8 +155,9 @@ Every field below is required unless marked optional.
 ## Rules between fields
 
 - An airfoil case needs `wake`. A cylinder case must not have one.
-- `solver.wall_velocity_fit` and `boundary_layer` apply to airfoils only.
-- `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil for now.
+- `solver.wall_velocity_fit`, `grid.refined_region` and `boundary_layer` apply to airfoils only.
+- `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil for now, and a grid
+  without `refined_region`.
 - An airfoil given by points has no exact flow, so `domain.farfield` cannot be `analytic`.
 - `one_way_fixed_trip` needs exactly one of `boundary_layer.trip_s_over_c` and
   `boundary_layer.trip_x_over_c`. Neither is allowed for `one_way_thwaites`, and the same goes

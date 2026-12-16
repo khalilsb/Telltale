@@ -15,7 +15,8 @@ as Telltale code. Do not rewrite in Rust.**
 Four conditions come with it:
 
 1. The wake's jump in potential must not reach a refined boundary. Fading it out first
-   works, but the fade tried here is still too coarse to use as it is.
+   works, but the fade tried here is still too coarse to use as it is. *Since solved without a
+   fade: see [what came next](#what-came-next).*
 2. The refined region must contain the whole body.
 3. A sharp trailing edge must lie on a grid plane of the coarsest level, as it already must
    in Telltale.
@@ -239,20 +240,22 @@ if AMReX is rejected.
 
 ## Not tested
 
-- The 2D build of AMReX, or any airfoil
+- The 2D build of AMReX, or any airfoil (since done, see below)
 - A wake that does not lie on a grid plane, or circulation that varies along the span
 - Flow through the wall, which the boundary-layer coupling needs
 - Compressible flow
 - Geometry from an STL file or a spline
 - More than eight processes, Linux, or a GPU
 
-## Next steps
+## What came next
 
-Start [the refined grid](https://github.com/khalilsb/Telltale/issues/15) with the 2D build of
-AMReX and repeat a Telltale airfoil on one level. Lift and pressure should match the present
-solver. Then add the refined region and settle the fade before anything else, checking that
-lift stays within the grid error. If no fade is accurate enough, write our own solver step at
-the refined boundary, the second option above. The present solver stays as the reference.
+[The refined grid](https://github.com/khalilsb/Telltale/issues/15) now runs in 2D with this
+library. It needed neither the fade nor our own solver step. A smooth vortex sheet inside
+the airfoil carries the whole jump and is known exactly, so AMReX solves only a continuous remainder.
+[Chapter 3](../theory/03-lift.md#refined-region) derives it and compares lift with uniform grids.
+
+A wing needs the same idea in 3D: a known flow whose vortex sheet has the circulation of each
+span position. That has not been tried. The fade remains the fallback.
 
 To repeat this trial, see the
 [prototype's README](https://github.com/khalilsb/Telltale/blob/main/prototypes/amrex-sphere/README.md).

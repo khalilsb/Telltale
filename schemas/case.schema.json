@@ -116,7 +116,7 @@
       "additionalProperties": false,
       "required": ["angle_deg"],
       "properties": {
-        "angle_deg": {"description": "Direction of the circulation cut behind the trailing edge. Results should not depend on it.", "type": "number", "minimum": -60, "maximum": 60},
+        "angle_deg": {"description": "Direction of the circulation cut behind the trailing edge. Results should not depend on it. Not used with `grid.refined_region`.", "type": "number", "minimum": -60, "maximum": 60},
         "displacement": {
           "type": "object", "additionalProperties": false,
           "required": ["length_over_c","normal_speed"],
@@ -165,7 +165,17 @@
           "minItems": 2,
           "maxItems": 2
         },
-        "translation_fraction": { "description": "Shift of the body relative to the grid, in cells. Use it to test sensitivity to grid placement.", "$ref": "#/$defs/vector2" }
+        "translation_fraction": { "description": "Shift of the body relative to the grid, in cells. Use it to test sensitivity to grid placement.", "$ref": "#/$defs/vector2" },
+        "refined_region": {
+          "description": "Rectangle in which the cells are halved. It must hold the whole airfoil. The chord line must lie on a grid line, and the cell counts must be even. Needs a build with AMReX.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["lower", "upper"],
+          "properties": {
+            "lower": { "description": "Lower left corner. Moved outward to the next grid line.", "$ref": "#/$defs/vector2" },
+            "upper": { "description": "Upper right corner. Moved outward to the next grid line.", "$ref": "#/$defs/vector2" }
+          }
+        }
       }
     },
     "solver": {
@@ -209,6 +219,7 @@
                        {"required": ["wake"], "properties": {"wake": {"required": ["displacement"]}}}]},
       "then": {"properties": {
         "geometry": {"properties": {"kind": {"const": "symmetric_joukowski"}}},
+        "grid": {"not": {"required": ["refined_region"]}},
         "physics": {"properties": {"flow_model": {"const": "incompressible_potential"},
                                    "viscous_interaction": {"const": false}}}
       }}
@@ -223,6 +234,7 @@
         "domain": {"properties": {"farfield": {"enum": ["analytic","free_air","uniform_plus_circulation"]}}}
       }},
       "else": {"not": {"required": ["wake"]}, "properties": {
+        "grid": {"not": {"required": ["refined_region"]}},
         "solver": {"not": {"required": ["wall_velocity_fit"]}},
         "domain": {"properties": {"farfield": {"enum": ["analytic","uniform_dirichlet"]}}}
       }}

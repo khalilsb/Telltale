@@ -239,8 +239,9 @@ plots alongside the scalar convergence history.
    compressible laminar/turbulent closures—this choice must be made as a whole,
    not by mixing unrelated correlations.
 4. ~~Compare lifting backends before choosing one.~~ Dropped: [AMReX was chosen](decisions/refined-grid.md).
-5. Demonstrate a conservative coarse/fine interface crossing the wake.
+5. ~~Demonstrate a conservative coarse/fine interface crossing the wake.~~ Done for one refined
+   region ([chapter 3](theory/03-lift.md#refined-region)).
 
 AMReX has been tried on a sphere, a wake jump and thin edges. The
-[decision page](decisions/refined-grid.md) adopts it for step 5 and for the finite wing. PETSc becomes useful when the
+[decision page](decisions/refined-grid.md) adopts it for step 5, which now runs on it, and for the finite wing. PETSc becomes useful when the
 coupled residual and block preconditioner exist.
