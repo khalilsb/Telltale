@@ -139,7 +139,7 @@ changes fastest. $H$ is interpolated linearly. A fresh solve at row midpoints di
 at most $2\times10^{-5}$.
 
 Outside the table $H$ is held at its end value, and the gain in $N$ made there is reported
-as `amplification_clamped`. With the default choice the separation end is
+separately (`n_clamped`). With the default choice the separation end is
 $\lambda=-0.0743$, so between that and Thwaites' separation at $-0.09$ the shape is held
 at $4.03$. An onset reached mostly inside that band is set by the clamp, not the
 correlations.
@@ -190,6 +190,76 @@ from the user. The XFOIL manual suggests 9 for an average wind tunnel and 10 to 
 clean one. Mack's relation $N_{\text{crit}}=-8.43-2.4\ln T_u$, with $T_u$ as a fraction,
 gives 7.2 at $T_u=0.15\%$. It holds only for $T_u$ above about 0.1%. Mack's 1977 report
 was not consulted directly; the relation is from van Ingen (AIAA 2008-3830, eq. 30).
+
+![DAMPL correlations and the three shape choices](../figures/envelope-model.png)
+
+### What the method gives on simple flows
+
+For a power-law edge $U_e=Cs^m$, Thwaites' layer is self-similar: $\lambda=0.45m/(1+5m)$
+and $H$ are constant, and $Re_\theta^2=c^2Re_x$ with $c^2=0.45/(1+5m)$. Then
+$\theta\,dRe_\theta/ds=c^2(1+m)/2$, and $N$ grows linearly in $Re_\theta$ once past the ramp:
+
+$$
+\frac{dN}{dRe_\theta}=K f(r),\qquad K=\frac{2A(\hat H)\,(dN/dRe_\theta)}{(1+m)\,c^2} .
+$$
+
+This closed form, derived for this project, gives the onset without any march.
+
+| Flat plate, $N=9$ | Onset $Re_x$ |
+|---|---|
+| Default shape ($H=2.5911$) | $3.09\times10^6$ |
+| Falkner–Skan $H$ at the same $\lambda$ | $3.09\times10^6$ |
+| Thwaites' fit ($H=2.61$) | $2.50\times10^6$ |
+| Default shape, $N=7.2$ and $N=11$ | $2.22\times10^6$ and $4.22\times10^6$ |
+| Schubauer and Skramstad, transition region (low turbulence) | $2.8$ to $3.9\times10^6$ |
+
+With the default shape, $N$ at $Re_x=2.8\times10^6$ and $3.9\times10^6$ is 8.43 and 10.47.
+van Ingen's full (not envelope) $e^N$ calculation on the exact Blasius profile gives 8.22
+and 10.30 there. These are consistency checks, not validation: $N_{\text{crit}}=9$ was
+itself calibrated on flat-plate data of this kind.
+
+In wedge flows the comparison can be made with exact Falkner–Skan profiles, whose
+$\theta$ and $H$ are known exactly. Over $-0.19\le\beta\le1$, Thwaites' layer with the
+default shape puts the onset at 0.998 to 1.107 times the exact $Re_x$. The remaining
+difference comes from Thwaites' $\theta$. With the same-$\lambda$ shape the ratio is 0.52 to
+1.01, and with Thwaites' fit 0.31 to 2.48. That is why the default is the wedge mapping.
+These are model errors of a similarity flow. They say nothing about non-similar flows,
+where every mapping is a heuristic.
+
+![Flat plate and wedge flows](../figures/envelope-plate.png)
+
+### Verification
+
+`verification/attached/envelope.py` compares the native march with
+`envelope_reference.py`. That file was written separately, from the XFOIL source and the
+equations above, without the native code.
+
+| Check | Largest difference | Limit |
+|---|---|---|
+| `DAMPL` against the separate transcription, 101 points, 20 in the ramp | $3.9\times10^{-15}$ relative | $10^{-12}$ |
+| Shape lookup, three choices, 650 values of $\lambda$ | $4.4\times10^{-16}$ | $10^{-13}$ |
+| Flat plate and stagnation flow, onset against the closed form, two station sets | $5.8\times10^{-12}$ relative | $10^{-9}$ |
+| Same, $N$ above the ramp | $3.4\times10^{-11}$ | $10^{-9}$ |
+| Howarth $U=1-s$, separation point $1-2.2^{-1/6}$ | $8.7\times10^{-15}$ | $10^{-12}$ |
+| Howarth, $N$ at separation against split quadrature | $8.5\times10^{-11}$ | $10^{-8}$ |
+| Howarth, onset against a tight `solve_ivp` march | $2.3\times10^{-10}$ relative | $10^{-8}$ |
+
+Speed is linear between stations, so Thwaites' $\theta$ is exact on a flat plate, at a
+stagnation point and on Howarth's edge. Station spacing changes nothing there, and the
+checks above test only the quadrature and the bookkeeping. On curved edges the
+piecewise-linear speed is an approximation. On $U_e=2\sin s$ and $U_e=se^{-s}$, the
+largest error in $N$ before the onset falls at second order: observed orders 1.98 and
+1.97 with Thwaites' fit, 2.13 and 1.93 with the default shape, over 400 to 6400
+intervals. The table's linear interpolation puts kinks in $H(\lambda)$ at every row, which
+makes the default shape converge less regularly. With 6400 intervals the onset is within
+$3.3\times10^{-8}$ of the reference, relative.
+
+![Native march against the references](../figures/envelope-checks.png)
+
+On Howarth's edge at $\nu=10^{-6}$ the layer separates before any $N$ reaches 9: $N$ at
+separation is 3.09 with Thwaites' fit, 4.70 with the default shape and 5.23 with the
+same-$\lambda$ shape. The default holds $H$ at its separation value for the last 12% of the
+run, from $s=0.108$ to $0.123$ (shaded). That band is where the choices differ most.
 
 ## Turbulent: Head's method
 
@@ -263,6 +333,8 @@ stations therefore does not reduce accuracy within an interval.
 | Falkner–Skan shape table | `src/falkner_skan_table.hpp`, from `verification/attached/falkner_skan_table.py` |
 | Energy and shear-lag closures | `src/turbulent.hpp` |
 | Falkner–Skan comparison | `verification/attached/similarity.py` |
+| Envelope march against independent references | `verification/attached/envelope.py`, `envelope_reference.py` |
+| Onset rule and trip, plumbing checks | `tests/cpp/transition.cpp` |
 | Independent ODE integration | `verification/attached/channel.py`, `transition.py`, `surface_transport.py` |
 
 ## Sources

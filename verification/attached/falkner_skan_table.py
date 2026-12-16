@@ -22,6 +22,9 @@ import sys
 import numpy as np
 from scipy.integrate import simpson, solve_bvp
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"python"))
+from aeroflow.checks import check  # noqa: E402
+
 ROWS = 600           # rows, from separation (τ = 0) to the strongest wedge
 TAU_MAX = 1.67       # β ≈ 1.957, Thwaites λ_T ≈ 0.0896
 BETA_MAX = 1.957
@@ -119,7 +122,16 @@ def main():
     committed = read(args.check)
     worst = np.max(abs(committed-data)/np.maximum(1,abs(data)))
     print(f"largest relative difference from a fresh solve: {worst:.2e}")
-    return 0 if worst<=1e-8 else 1
+    # Linear interpolation between rows, against profiles solved halfway.
+    gap = 0.
+    for k in (0,1,2,5,10,20,40,80,120,160,200,250,300,350,400,450,500,550,598):
+        midpoint,_ = row((data[k,0]+data[k+1,0])/2,None if k>100 else row(.05)[1])
+        for column in (2,3):
+            gap = max(gap,abs(np.interp(midpoint[column],committed[:,column],committed[:,4])-midpoint[4]))
+    print(f"largest interpolation error in H at row midpoints: {gap:.2e}")
+    check("Falkner–Skan table: largest relative change on regeneration",worst,below=1e-8)
+    check("Falkner–Skan table: largest interpolation error in H",gap,below=5e-5)
+    return 0
 
 
 if __name__=="__main__":

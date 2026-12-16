@@ -106,6 +106,13 @@ args = ["{verify}", "--plot", "{figures}/falkner-skan.png"]
 makes = ["falkner-skan.png"]
 
 [[figure]]
+name = "envelope"
+topic = "layer"
+script = "attached/envelope.py"
+args = ["{verify}", "--plot", "{figures}"]
+makes = ["envelope-model.png", "envelope-plate.png", "envelope-checks.png"]
+
+[[figure]]
 name = "attached-channel"
 topic = "layer"
 script = "attached/channel.py"

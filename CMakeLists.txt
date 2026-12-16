@@ -60,6 +60,11 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/channel.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME falkner-skan COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/similarity.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME envelope-amplification COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/envelope.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME falkner-skan-table COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/falkner_skan_table.py"
+      --check "${CMAKE_CURRENT_SOURCE_DIR}/src/falkner_skan_table.hpp")
     add_test(NAME joukowski-fixed-trip COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/tripped.py" $<TARGET_FILE:aero-solve> $<TARGET_FILE:aero-verify> --quick)
     add_test(NAME moving-endpoint-flux COMMAND "${Python3_EXECUTABLE}"
