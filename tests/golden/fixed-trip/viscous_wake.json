@@ -1,21 +1,21 @@
 {
   "density": 1.0,
-  "drag_wake_momentum": 0.007966054885282476,
+  "drag_wake_momentum": 0.007966048903561333,
   "freestream_speed": 1.0,
   "inlet": {
-    "displacement_thickness": 0.03139489420224366,
-    "edge_speed": 0.9198620400081408,
-    "mass_defect": 0.028878971426715604,
-    "momentum_defect": 0.017825719955720735,
-    "momentum_thickness": 0.021066950997292524,
-    "shape_factor": 1.4902438519118624
+    "displacement_thickness": 0.03139427859645691,
+    "edge_speed": 0.9198659651383685,
+    "mass_defect": 0.02887852838095266,
+    "momentum_defect": 0.017825606628917513,
+    "momentum_thickness": 0.021066637277721213,
+    "shape_factor": 1.4902368224499492
   },
-  "inlet_momentum_coefficient": 0.00883919997804334,
-  "lower_edge_speed": 0.919214495678206,
+  "inlet_momentum_coefficient": 0.008839143782934305,
+  "lower_edge_speed": 0.919218770056225,
   "mass_defect_residual": 0.0,
   "method": "squire_young_at_trailing_edge",
   "momentum_defect_residual": 0.0,
   "reference_area": 4.033333333333333,
   "unit_span": true,
-  "upper_edge_speed": 0.9204093940663796
+  "upper_edge_speed": 0.9204130227370539
 }

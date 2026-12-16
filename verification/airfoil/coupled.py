@@ -194,7 +194,7 @@ def plot(rows, path):
     tails.axvline(NACA["tail"], color=plotting.MUTED, lw=1, ls="--")
     tails.text(NACA["tail"]*1.03, .4, "other panels", fontsize=8, color=plotting.MUTED)
     tails.set(xlabel="Length of the panels at the trailing edge / length of a side", ylabel="Part of the inviscid lift lost (%)",
-              title="2°: shorter panels at the edge", ylim=(0, 8), xticks=TAILS, xticklabels=[f"{t:g}" for t in TAILS])
+              title="2°: shorter panels at the edge", ylim=(0, 9), xticks=TAILS, xticklabels=[f"{t:g}" for t in TAILS])
     tails.minorticks_off()
     tails.legend(frameon=False, fontsize=8, loc="lower left")
     for ax in (lost, drag, changes, tails):

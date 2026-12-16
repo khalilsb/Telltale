@@ -139,7 +139,7 @@ approximate.
 ## Couple the layer and the outer flow
 
 A one-way run has the inviscid lift. A coupled run includes what the boundary layer takes off it, about
-7% for NACA 0012 at 4° and 4 million. Write the case with longer panels at the tail, then start the driver:
+8% for NACA 0012 at 4° and 4 million. Write the case with longer panels at the tail, then start the driver:
 
 ```powershell
 aero airfoil naca0012 --alpha 4 --panels 512 --tail-panel 0.004 --out naca0012.json

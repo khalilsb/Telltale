@@ -48,11 +48,12 @@ def mapped_layer(verify,case,side,n,stride=None):
         cut = np.flatnonzero(values>=0)[0]
         stag = np.interp(0.,values[cut-1:cut+1],centers[cut-1:cut+1])
         if side=="upper":
-            s = np.r_[0.,stag-centers[:cut][::-1],stag]
-            u = np.r_[0.,-values[:cut][::-1],-values[0]]
+            s,u,end = np.r_[0.,stag-centers[:cut][::-1]],np.r_[0.,-values[:cut][::-1]],stag
         else:
-            s = np.r_[0.,centers[cut:]-stag,edges[-1]-stag]
-            u = np.r_[0.,values[cut:],values[-1]]
+            s,u,end = np.r_[0.,centers[cut:]-stag],np.r_[0.,values[cut:]],edges[-1]-stag
+        # The trailing edge continues the last two stations in a straight line, as in airfoil_trip_edges.
+        line = u[-1]+(u[-1]-u[-2])*(end-s[-1])/(s[-1]-s[-2])
+        s,u = np.r_[s,end],np.r_[u,line if line>0 else u[-1]]
     data = dict(stations=s.tolist(),speed=(flow["speed"]*u).tolist(),trip=TRIP*c,
                 density=flow["density"],kinematic_viscosity=flow["dynamic_viscosity"]/flow["density"])
     proc = subprocess.run([verify,"--fixed-trip"],input=json.dumps(data),capture_output=True,text=True)

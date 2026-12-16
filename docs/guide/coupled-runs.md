@@ -29,7 +29,7 @@ python verification/joukowski/attached_feedback.py `
 
 It runs the airfoil of `verification/joukowski/fixed-trip.json` (1°, Reynolds number
 4 million) at two grid placements side by side. Expect 14 updates on the centered grid and
-18 on the shifted one. The output folder must be new.
+16 on the shifted one. The output folder must be new.
 
 ## An airfoil with a sharp trailing edge
 
@@ -44,7 +44,7 @@ The command above is for the Joukowski airfoil, whose trailing edge is a cusp. F
 | `--start-fit focal_nose` | The first 4 solves use a smoother speed. On the correct one the uncoupled layer may separate at the edge |
 | `--wake-intervals` | At least 1.5 cells each: up to 20 at 160² and 40 at 320² for a wake of half a chord in the default box |
 
-The lift of such a run depends on the tail panel. On NACA 0012 it falls by another 1% of itself between 0.004 and
+The lift of such a run depends on the tail panel. On NACA 0012 at 320² it loses another 0.4% of the inviscid lift between 0.004 and
 0.001 ([chapter 8](../theory/08-coupling.md#what-the-lift-loss-depends-on)). Tails of 0.002 and shorter need
 a finished run to start from:
 
@@ -52,8 +52,8 @@ a finished run to start from:
 attached_feedback.py … build/my-finer-run … --wall-fit focal_edges --start-from build/my-coupled-run
 ```
 
-NACA 0012 at 6 million converges from 0° to 4° in 12 to 19 updates with a trip at $x/c=0.05$. At 320² that takes
-2 to 4 minutes per run.
+NACA 0012 at 6 million converges from 0° to 4° in 13 to 19 updates with a trip at $x/c=0.05$. At 320² that takes
+2 to 5 minutes per run.
 
 ## Options
 

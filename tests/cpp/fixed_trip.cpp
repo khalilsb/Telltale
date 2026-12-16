@@ -6,11 +6,13 @@
 #include <numbers>
 #include <vector>
 #include <iostream>
+#include <source_location>
 #include <stdexcept>
+#include <string>
 
 namespace {
-void check(bool ok) {
-    if (!ok) throw std::runtime_error("fixed-trip interface check failed");
+void check(bool ok,std::source_location where=std::source_location::current()) {
+    if (!ok) throw std::runtime_error("fixed-trip interface check failed at line "+std::to_string(where.line()));
 }
 template<class Error, class F> void rejects(F f) {
     try { f(); } catch (const Error&) { return; }
@@ -124,5 +126,69 @@ int main() try {
         rejects<std::domain_error>([&]{aero::arc_to_x_over_c(at,1,false,end*(1+1e-9)+1e-9);});
     }
     check(overshoots>0);  // the rounding case is exercised
+
+    // The trailing-edge sample continues the last two samples in a straight line.
+    // On a speed that falls steeply within 0.01 of the edge, as at a sharp
+    // trailing edge, only the last two kept samples give the stored speed, at
+    // every stride.
+    auto curved=stations(perimeter/2+1e-9);
+    {
+        double s=0;
+        for (auto& p:curved) {
+            const double length=2*std::hypot(p.position[0]-p.panel_start[0],p.position[1]-p.panel_start[1]);
+            const double d=(s+length/2-perimeter/2)/perimeter;
+            p.ut=std::copysign(1-0.2*std::exp(-(0.5-std::abs(d))*perimeter/0.01),d);
+            s+=length;
+        }
+    }
+    for (int stride:{1,2,3}) {
+        const auto edge=aero::airfoil_trip_edges(curved,stride);
+        for (const auto* branch:{&edge.upper,&edge.lower}) {
+            const auto n=branch->size();
+            const auto& end=(*branch)[n-1];
+            auto line=[&](std::size_t i,std::size_t j) {
+                const auto& a=(*branch)[i];
+                const auto& b=(*branch)[j];
+                return b.speed+(b.speed-a.speed)*(end.s-b.s)/(b.s-a.s);
+            };
+            check(std::abs(end.speed-line(n-3,n-2))<1e-13);
+            check(std::abs(end.speed-line(n-4,n-3))>1e-6 && std::abs(end.speed-line(n-4,n-2))>1e-6);
+            check(std::abs(end.speed-(*branch)[n-2].speed)>1e-6);
+        }
+        // The kept samples next to the edge are the midpoints of panels 0 and `stride`.
+        auto length=[&](int k) {
+            const auto& p=curved[k];
+            return 2*std::hypot(p.position[0]-p.panel_start[0],p.position[1]-p.panel_start[1]);
+        };
+        double ahead=length(0)/2;
+        for (int k=1;k<stride;++k) ahead+=length(k);
+        ahead+=length(stride)/2;
+        const auto& a=edge.upper[edge.upper.size()-3];
+        const auto& b=edge.upper[edge.upper.size()-2];
+        check(std::abs(edge.upper.back().s-b.s-length(0)/2)<1e-12 && std::abs(b.s-a.s-ahead)<1e-12);
+    }
+    // Speeds that fall linearly along the contour keep falling to the edge.
+    auto falling=stations(perimeter/2+1e-9);
+    double along=0;
+    for (auto& p:falling) {
+        const double length=2*std::hypot(p.position[0]-p.panel_start[0],p.position[1]-p.panel_start[1]);
+        p.ut=std::copysign(1.5-std::abs(along+length/2-perimeter/2)/perimeter,along+length/2-perimeter/2);
+        along+=length;
+    }
+    const auto ends=aero::airfoil_trip_edges(falling,1);
+    for (const auto* branch:{&ends.upper,&ends.lower}) {
+        const auto& a=(*branch)[branch->size()-3];
+        const auto& b=(*branch)[branch->size()-2];
+        const auto& end=branch->back();
+        check(end.speed<b.speed && std::abs(end.speed-(b.speed+(b.speed-a.speed)*(end.s-b.s)/(b.s-a.s)))<1e-12);
+    }
+    check(std::abs(ends.upper.back().speed-1)<1e-9 && std::abs(ends.lower.back().speed-1)<1e-9);
+    check(ends.upper.back().s==ends.stagnation_arc);
+    // A fall too steep to continue to the edge holds the last speed.
+    auto steep=falling;
+    steep.front().ut=-1e-3;
+    steep.back().ut=1e-3;
+    const auto held=aero::airfoil_trip_edges(steep,1);
+    check(held.upper.back().speed==1e-3 && held.lower.back().speed==1e-3);
     return 0;
 } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

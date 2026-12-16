@@ -74,6 +74,10 @@ def configure_grid(case,n,placement,padding):
     return size
 
 
+# Relaxation of the first updates after a starting fit gives way to the final one.
+SWITCH_WEIGHT, SWITCH_STEPS = .25, 4
+
+
 def remap(speeds,old,new):
     """Speeds on new panels with the same flow through each part of the contour. `old` and `new` are panel lengths."""
     old,new = (np.r_[0,np.cumsum(x)]/np.sum(x) for x in (old,new))
@@ -148,7 +152,7 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
             report["shear_initialization"] = cfg["shear_initialization"]
     final_fit = case["solver"]["wall_velocity_fit"]
     if start_fit:
-        report.update(start_fit=start_fit,start_steps=start_steps)
+        report.update(start_fit=start_fit,start_steps=start_steps,switch_weight=SWITCH_WEIGHT,switch_steps=SWITCH_STEPS)
     if start_from is not None:
         report["start_from"] = str(start_from)
     stable = raw_stable = 0
@@ -244,12 +248,15 @@ def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,d
         if stable>=3:
             report["status"] = "criteria_met" if raw_stable>=3 else "filtered_only"
             break
+        # Right after the switch the wall speed at a sharp edge changes most, and full steps
+        # can overshoot until the layer leaves the attached model (issue #49).
+        weight = SWITCH_WEIGHT if start_fit and start_steps<=i<start_steps+SWITCH_STEPS else report["weight"]
         if wake_intervals:
             mixed = mix(np.r_[applied,wake_applied],np.r_[target-applied,wake_target-wake_applied],
-                        report["weight"],memory,depth)
+                        weight,memory,depth)
             applied,wake_applied = mixed[:len(lengths)],mixed[len(lengths):]
         else:
-            applied = mix(applied,target-applied,report["weight"],memory,depth)
+            applied = mix(applied,target-applied,weight,memory,depth)
     report["message"] = describe(report)
     (out/"history.json").write_text(json.dumps(report,indent=2,allow_nan=False))
     return report
@@ -384,7 +391,7 @@ if __name__=="__main__":
     case = json.loads(args.case.read_text(encoding="utf-8")) if args.case else baseline()
     case.setdefault("boundary_layer",dict(method="one_way_fixed_trip",trip_s_over_c=.1))
     case["solver"].setdefault("wall_velocity_fit","focal_nose")
-    if case["boundary_layer"]["method"]!="one_way_fixed_trip":
+    if case["boundary_layer"].get("method")!="one_way_fixed_trip":
         parser.error("coupled runs need the method one_way_fixed_trip in the case file")
     if args.trip is not None or args.trip_x is not None:
         for key in ("trip_s_over_c","trip_x_over_c"):

@@ -44,7 +44,7 @@ flowchart LR
 
 **Telltale has been compared with three experiments** ([chapter 10](theory/10-validation.md)).
 For NACA 0012 its drag is within 7% of Ladson's measurements up to 4°. With the layer fed back to the
-outer flow, its lift slope is 5% above the measured one, and runs at 6° and above stop. On the NLF(1)-0416, with edge speeds from a
+outer flow, its lift slope is 4% above the measured one, and runs at 6° and above stop. On the NLF(1)-0416, with edge speeds from a
 panel method, predicted transition on the upper surface is a median 0.035c downstream of
 the measured bracket on the 11 scored held-back points, outside the 0.025c set beforehand.
 On a rectangular NACA 0012 wing the vortex lattice's section load has a median error of 6%,
