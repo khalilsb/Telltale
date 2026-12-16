@@ -1,0 +1,159 @@
+#include "aero/wing_layer.hpp"
+#include "aero/viscous_wake.hpp"
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <exception>
+#include <numbers>
+#include <stdexcept>
+#include <thread>
+
+namespace aero {
+namespace {
+constexpr double degrees = 180/std::numbers::pi;
+double norm(const Vec3& v) { return std::sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]); }
+double dot(const Vec3& a, const Vec3& b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+Vec3 minus(const Vec3& a, const Vec3& b) { return {a[0]-b[0], a[1]-b[1], a[2]-b[2]}; }
+
+void march_side(StripSide& side, double nu, const StripLayerSettings& settings) {
+    const auto trip = settings.trip ? std::optional(side.flow.arc_at(*settings.trip)) : std::nullopt;
+    const auto plan = plan_onset(side.flow.edge, nu, trip, settings.envelope);
+    side.onset = plan.onset;
+    side.onset_x = side.flow.x_at(plan.onset.s);
+    auto branch = continue_onset(side.flow.edge, nu, plan, settings.at_separation, settings.transition_length, settings.model);
+    side.onset = branch.onset;
+    side.rows = std::move(branch.rows);
+}
+
+// The section flow at the strip's lift, both layers, and the drag; or why not.
+void march_strip(StripLayer& strip, const SectionFlow& section, const StripLayerSettings& settings) {
+    strip.section_alpha = section.alpha_for(strip.lift);
+    std::string at;
+    try {
+        if (!strip.section_alpha) throw std::domain_error("the section cannot carry this lift");
+        auto sides = section.sides(*strip.section_alpha, settings.drag_station);
+        strip.upper.flow = std::move(sides.upper);
+        strip.lower.flow = std::move(sides.lower);
+        const double nu = 1/strip.reynolds;
+        // March both sides even if the first fails, so that each can be looked at.
+        for (auto* side : {&strip.upper, &strip.lower}) {
+            at = side == &strip.upper ? "upper" : "lower";
+            try {
+                march_side(*side, nu, settings);
+            } catch (const LayerFailure& e) {
+                if (!strip.failure) strip.failure = StripFailure{at, e.what(), side->flow.x_at(e.s)};
+            }
+        }
+        at.clear();
+        if (!strip.failure) {
+            auto exit = [](const StripSide& side) {
+                const auto& p = side.rows.back();
+                return LayerExit{p.speed, p.momentum, p.displacement};
+            };
+            strip.drag = extrapolated_wake_drag(join_wake(exit(strip.upper), exit(strip.lower), 1), 1, 1);
+        }
+    } catch (const std::domain_error& e) {
+        strip.failure = StripFailure{at, e.what(), std::nullopt};
+    }
+}
+
+// Calls work(0) to work(count - 1) on as many threads as the machine has. Each call
+// owns its own result, so the answer does not depend on the number of threads.
+template <class Work> void in_parallel(int count, Work work) {
+    const int threads = std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 1, std::max(count, 1));
+    std::atomic<int> next{0};
+    std::vector<std::exception_ptr> errors(threads);
+    {
+        std::vector<std::jthread> pool;
+        for (int t = 0; t < threads; ++t)
+            pool.emplace_back([&, t] {
+                try {
+                    for (int k = next++; k < count; k = next++) work(k);
+                } catch (...) {
+                    errors[t] = std::current_exception();
+                }
+            });
+    }
+    for (const auto& e : errors) if (e) std::rethrow_exception(e);
+}
+}  // namespace
+
+WingLayers march_strips(const Lattice& lattice, const WingSolution& solution,
+                        const SectionFlow& section, const StripLayerSettings& settings) {
+    if (solution.beta != 0) throw std::invalid_argument("boundary-layer strips need beta = 0");
+    if (!(settings.reynolds > 0 && std::isfinite(settings.reynolds))) throw std::invalid_argument("the Reynolds number must be positive");
+    if (!(settings.drag_station >= 0.8 && settings.drag_station < 1)) throw std::invalid_argument("the drag station must be at least 0.8 and below 1");
+    if (settings.trip && !(*settings.trip > 0 && *settings.trip < settings.drag_station))
+        throw std::invalid_argument("the trip must lie between the nose and the drag station");
+    const int n = lattice.strips, rows = lattice.rows;
+    // The quarter-chord line across each strip, and the strip's width square to the stream direction x.
+    std::vector<Vec3> quarter(n+1), line(n);
+    for (int k = 0; k <= n; ++k) {
+        const Vec3 &a = lattice.node(0, k), &b = lattice.node(rows, k);
+        for (int d = 0; d < 3; ++d) quarter[k][d] = a[d]+0.25*(b[d]-a[d]);
+    }
+    std::vector<double> width(n);
+    for (int j = 0; j < n; ++j) {
+        line[j] = minus(quarter[j+1], quarter[j]);
+        width[j] = std::hypot(line[j][1], line[j][2]);
+    }
+    auto circulation = [&](int j) { return j < 0 || j >= n ? 0. : solution.strips[j].circulation; };
+    // Shed vorticity per unit width at edge k: the change of circulation between strip centres.
+    auto shed = [&](int k) {
+        const double across = 0.5*((k > 0 ? width[k-1] : 0)+(k < n ? width[k] : 0));
+        return std::abs(circulation(k)-circulation(k-1))/across;
+    };
+
+    WingLayers out;
+    double total_area = 0;
+    for (int j = 0; j < n; ++j) {
+        StripLayer strip;
+        strip.strip = j;
+        strip.y = solution.strips[j].y;
+        strip.chord = solution.strips[j].chord;
+        strip.area = strip.chord*width[j]/lattice.area;
+        strip.reynolds = settings.reynolds*strip.chord/lattice.mean_chord;
+        strip.lift = 2*circulation(j)/strip.chord;
+        strip.sweep = std::atan(std::abs(line[j][0])/width[j])*degrees;
+        strip.spanwise_speed = 0.5*std::max(shed(j), shed(j+1));
+
+        auto flag = [&](const char* name) { strip.flags.emplace_back(name); };
+        if (0.5*lattice.span-std::abs(strip.y) < StripLimits::tip*lattice.mean_chord) flag("tip");
+        bool root = false, kink = false;
+        for (int k = 1; k < n; ++k) {
+            const double cosine = dot(line[k-1], line[k])/(norm(line[k-1])*norm(line[k]));
+            if (std::acos(std::clamp(cosine, -1., 1.))*degrees <= StripLimits::kink_angle) continue;
+            if (std::abs(strip.y-quarter[k][1]) < StripLimits::kink*strip.chord || j == k-1 || j == k)
+                (2*k == n ? root : kink) = true;
+        }
+        if (root) flag("root");
+        if (kink) flag("kink");
+        if (strip.sweep > StripLimits::sweep) flag("sweep");
+        if (strip.spanwise_speed > StripLimits::spanwise) flag("spanwise_flow");
+        total_area += strip.area;
+        if (!strip.flags.empty()) out.doubtful_area += strip.area;
+
+        out.strips.push_back(std::move(strip));
+    }
+
+    in_parallel(n, [&](int j) { march_strip(out.strips[j], section, settings); });
+
+    for (auto& strip : out.strips) {
+        auto flag = [&](const char* name) { strip.flags.emplace_back(name); };
+        auto any = [&](auto test) {
+            return (strip.upper.onset && test(*strip.upper.onset)) || (strip.lower.onset && test(*strip.lower.onset));
+        };
+        if (any([](const SideOnset& o) { return o.cause == TransitionCause::laminar_separation; })) flag("laminar_separation");
+        if (any([](const SideOnset& o) { return o.cause == TransitionCause::trailing_edge; })) flag("laminar_to_drag_station");
+        if (strip.drag) {
+            out.marched_drag += *strip.drag*strip.area;
+            out.marched_area += strip.area;
+        }
+    }
+    const bool complete = std::all_of(out.strips.begin(), out.strips.end(), [](const StripLayer& s) { return s.drag.has_value(); });
+    if (complete) out.drag = out.marched_drag;
+    out.marched_area = complete ? 1 : out.marched_area/total_area;
+    out.doubtful_area /= total_area;
+    return out;
+}
+}  // namespace aero

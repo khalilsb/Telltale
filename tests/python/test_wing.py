@@ -70,9 +70,10 @@ def test_wing_guide_lists_every_schema_field():
     schema = json.loads((ROOT/"schemas/wing.schema.json").read_text(encoding="utf-8"))
     guide = (ROOT/"docs/guide/wing.md").read_text(encoding="utf-8")
     names = set(schema["properties"])
-    for block in ("sections", "camber", "lattice"):
-        props = schema["properties"][block]
-        names |= set((props.get("items", props))["properties"])
+    layer = schema["properties"]["boundary_layer"]
+    for block in [*(schema["properties"][n] for n in ("sections", "camber", "lattice")), layer,
+                  layer["properties"]["transition"]]:
+        names |= set((block.get("items", block))["properties"])
     missing = sorted(n for n in names if f"`{n}`" not in guide)
     assert not missing, missing
 
@@ -107,3 +108,88 @@ def test_aero_wing_takes_whole_numbers_written_as_floats(tmp_path):
     assert proc.returncode == 0, proc.stderr
     geometry = json.loads(proc.stdout)["geometry"]
     assert (geometry["chordwise"], geometry["spanwise"]) == (2, 10)
+
+
+LAYER = {"section_thickness": .12, "reynolds": 3e6, "trip_x_over_c": .05}
+PLAIN = {"sections": [{"y": 0, "chord": 1}, {"y": 2, "chord": 1}], "lattice": {"chordwise": 2, "spanwise": 8}}
+
+
+def strips(case, layer=LAYER, alpha=2.):
+    point = wing.run(aero_wing(), dict(case, alpha=alpha, boundary_layer=layer))["points"][0]
+    return point, point["boundary_layer"]
+
+
+def test_strips_add_up_to_the_wing():
+    point, layer = strips(PLAIN)
+    assert len(layer["strips"]) == 8
+    assert sum(s["area_fraction"] for s in layer["strips"]) == pytest.approx(1, abs=1e-12)
+    assert layer["profile_drag"] == pytest.approx(
+        sum(s["profile_drag"]*s["area_fraction"] for s in layer["strips"]), rel=1e-12)
+    assert layer["total_drag"] == pytest.approx(layer["profile_drag"]+point["far_field"]["drag"], rel=1e-12)
+    assert layer["marched"] == {"profile_drag": layer["profile_drag"], "area_fraction": 1}
+    left, right = layer["strips"][:4], layer["strips"][:3:-1]
+    for a, b in zip(left, right):
+        assert a["profile_drag"] == pytest.approx(b["profile_drag"], rel=1e-9)
+        assert a["flags"] == b["flags"]
+
+
+def test_layers_leave_the_inviscid_loads_alone():
+    point, _ = strips(PLAIN)
+    bare = wing.run(aero_wing(), dict(PLAIN, alpha=2.))["points"][0]
+    del point["boundary_layer"]
+    assert point == bare
+
+
+def test_flags_mark_tip_root_kink_and_sweep():
+    unswept = strips(PLAIN, alpha=0.)[1]["strips"]
+    assert {f for s in unswept for f in s["flags"]} <= {"tip"}
+    cranked = {"sections": [{"y": 0, "chord": 1}, {"y": 2, "chord": 1, "x_leading": 2}, {"y": 4, "chord": 1, "x_leading": 2}],
+               "lattice": {"chordwise": 2, "spanwise": 24}}
+    layer = strips(cranked, alpha=0.)[1]
+    by_y = {round(s["y"], 3): set(s["flags"]) for s in layer["strips"] if s["y"] > 0}
+    ys = sorted(by_y)
+    assert "root" in by_y[ys[0]] and "sweep" in by_y[ys[0]]
+    assert "tip" in by_y[ys[-1]] and "sweep" not in by_y[ys[-1]]
+    assert all(("kink" in by_y[y]) for y in ys if abs(y-2) < .4)
+    assert not any("kink" in by_y[y] for y in ys if abs(y-2) > .9)
+    flagged = sum(s["area_fraction"] for s in layer["strips"] if set(s["flags"]) & {"tip", "root", "kink", "sweep", "spanwise_flow"})
+    total = sum(s["area_fraction"] for s in layer["strips"])
+    assert layer["doubtful_area_fraction"] == pytest.approx(flagged/total, rel=1e-12)
+
+
+def test_spanwise_flow_is_half_the_shed_vorticity():
+    case = {"sections": [{"y": k, "chord": 1} for k in range(3)], "lattice": {"chordwise": 1, "spacing": "sections"},
+            "circulation": [.1, .3, .3, .1]}
+    s = strips(case, alpha=0.)[1]["strips"]
+    assert s[1]["spanwise_speed"] == pytest.approx(.1)        # (0.3 - 0.1) over one chord, halved
+    assert s[0]["spanwise_speed"] == pytest.approx(.1)        # 0.1 over the half strip to the tip gives the same
+    assert s[1]["lift_coefficient"] == pytest.approx(.6)
+
+
+def test_failed_strip_withholds_the_total():
+    policy = {k: v for k, v in LAYER.items() if k != "trip_x_over_c"}
+    policy.update(reynolds=3e5, transition={"at_laminar_separation": "fail"})
+    _, layer = strips(PLAIN, policy)
+    assert layer["profile_drag"] is None and layer["total_drag"] is None
+    failed = [s for s in layer["strips"] if s["failure"]]
+    assert failed and all(s["profile_drag"] is None for s in failed)
+    assert all(s["failure"]["side"] in ("upper", "lower") and 0 < s["failure"]["x_over_c"] < 1
+               and "laminar separation" in s["failure"]["reason"] for s in failed)
+
+
+def test_lift_beyond_the_section_is_a_failure_not_a_crash():
+    case = {"sections": [{"y": k, "chord": 1} for k in range(3)], "lattice": {"chordwise": 1, "spacing": "sections"},
+            "circulation": [.1, 5., 5., .1]}
+    s = strips(case, alpha=0.)[1]["strips"]
+    assert s[1]["failure"]["reason"] == "the section cannot carry this lift" and s[1]["section_alpha"] is None
+    assert s[0]["failure"] is None
+
+
+@pytest.mark.parametrize("case,layer,message", [
+    ({"beta": 3}, {}, "beta"), ({}, {"reynolds": 0}, "Reynolds"), ({}, {"section_thickness": 0}, "thickness"),
+    ({}, {"trip_x_over_c": .99}, "trip"), ({}, {"section_panels": 401}, "even"), ({}, {"section_panels": 2**32+400}, "even"),
+    ({}, {"drag_station_x_over_c": 1}, "station"), ({}, {"turbulent_model": "other"}, "turbulent_model"),
+    ({}, {"transition_length_over_c": -1}, "length"), ({}, {"transition": {"n_critical": 0}}, "amplification")])
+def test_aero_wing_rejects_bad_layers(case, layer, message):
+    with pytest.raises(RuntimeError, match=message):
+        wing.run(aero_wing(), {**PLAIN, "alpha": 2., **case, "boundary_layer": {**LAYER, **layer}})

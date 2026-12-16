@@ -1,0 +1,15 @@
+{
+  "sections": [
+    {"y": 0, "x_leading": 0, "z": 0, "chord": 1.6, "twist": 0},
+    {"y": 5.5, "x_leading": 0.15, "z": 0.2, "chord": 1.0, "twist": -2}
+  ],
+  "camber": {"maximum": 0.02, "position": 0.4},
+  "lattice": {"chordwise": 6, "spanwise": 40},
+  "alpha": [0, 2, 4, 6],
+  "moment_reference": [0.33, 0, 0],
+  "boundary_layer": {
+    "section_thickness": 0.12,
+    "reynolds": 3e6,
+    "trip_x_over_c": 0.05
+  }
+}

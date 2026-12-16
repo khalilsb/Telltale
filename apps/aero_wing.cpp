@@ -1,6 +1,7 @@
 // aero-wing: a finite wing as a vortex lattice. Reads a wing case (see
 // schemas/wing.schema.json) and writes the loads at each incidence as JSON.
 #include "aero/wing.hpp"
+#include "aero/wing_layer.hpp"
 #include <nlohmann/json.hpp>
 #include <cmath>
 #include <fstream>
@@ -43,6 +44,89 @@ aero::LatticeSettings read_lattice(const json& j) {
     return settings;
 }
 
+aero::StripLayerSettings read_layer(const json& b) {
+    aero::StripLayerSettings s;
+    s.thickness = b.at("section_thickness").get<double>();
+    s.reynolds = b.at("reynolds").get<double>();
+    if (b.contains("section_panels")) {
+        const double v = b["section_panels"].is_number() ? b["section_panels"].get<double>() : 0;
+        if (!(v >= 20 && v <= 2000 && v == std::floor(v)))
+            throw std::invalid_argument("boundary_layer.section_panels must be an even number from 20 to 2000");
+        s.section_panels = static_cast<int>(v);
+    }
+    if (b.contains("trip_x_over_c")) s.trip = b["trip_x_over_c"].get<double>();
+    s.transition_length = b.value("transition_length_over_c", 0.);
+    s.drag_station = b.value("drag_station_x_over_c", s.drag_station);
+    const std::string model = b.value("turbulent_model", std::string("head"));
+    if (model == "energy_shear_lag") s.model = aero::TurbulentModel::energy_shear_lag;
+    else if (model != "head") throw std::invalid_argument("boundary_layer.turbulent_model must be head or energy_shear_lag");
+    if (!b.contains("transition")) return s;
+    const auto& t = b["transition"];
+    s.envelope.n_critical = t.value("n_critical", s.envelope.n_critical);
+    const std::string shape = t.value("amplification_shape", std::string("falkner_skan_wedge"));
+    if (shape == "falkner_skan_lambda") s.envelope.shape = aero::AmplificationShape::falkner_skan_lambda;
+    else if (shape == "thwaites_fit") s.envelope.shape = aero::AmplificationShape::thwaites_fit;
+    else if (shape != "falkner_skan_wedge")
+        throw std::invalid_argument("boundary_layer.transition.amplification_shape must be falkner_skan_wedge, falkner_skan_lambda or thwaites_fit");
+    const std::string policy = t.value("at_laminar_separation", std::string("transition"));
+    if (policy == "fail") s.at_separation = aero::AtLaminarSeparation::fail;
+    else if (policy != "transition")
+        throw std::invalid_argument("boundary_layer.transition.at_laminar_separation must be transition or fail");
+    return s;
+}
+
+json optional(const std::optional<double>& v) { return v ? json(*v) : json(nullptr); }
+
+json side_json(const aero::StripSide& side, bool with_stations) {
+    json out{{"transition_x_over_c", nullptr}, {"transition_cause", nullptr}};
+    if (side.onset) {
+        out["transition_x_over_c"] = side.onset_x;
+        out["transition_cause"] = aero::cause_name(side.onset->cause);
+    }
+    if (!side.rows.empty()) {
+        const auto& end = side.rows.back();
+        out["end"] = {{"speed", end.speed}, {"theta", end.momentum}, {"delta_star", end.displacement}, {"H", end.shape}};
+    }
+    if (!with_stations) return out;
+    json edge{{"s", json::array()}, {"x", side.flow.x}, {"speed", json::array()}};
+    for (const auto& e : side.flow.edge) {
+        edge["s"].push_back(e.s);
+        edge["speed"].push_back(e.speed);
+    }
+    out["edge"] = edge;
+    json layer{{"x", json::array()}, {"s", json::array()}, {"theta", json::array()}, {"delta_star", json::array()},
+               {"cf", json::array()}, {"intermittency", json::array()}};
+    for (const auto& r : side.rows) {
+        layer["x"].push_back(side.flow.x_at(r.s));
+        layer["s"].push_back(r.s);
+        layer["theta"].push_back(r.momentum);
+        layer["delta_star"].push_back(r.displacement);
+        layer["cf"].push_back(optional(r.cf));
+        layer["intermittency"].push_back(r.intermittency);
+    }
+    out["layer"] = layer;
+    return out;
+}
+
+json layers_json(const aero::WingLayers& layers, double induced, bool with_stations) {
+    json strips = json::array();
+    for (const auto& s : layers.strips) {
+        json failure = nullptr;
+        if (s.failure) failure = {{"side", s.failure->side.empty() ? json(nullptr) : json(s.failure->side)},
+                                  {"x_over_c", s.failure->x ? json(*s.failure->x) : json(nullptr)},
+                                  {"reason", s.failure->reason}};
+        strips.push_back({{"y", s.y}, {"chord", s.chord}, {"area_fraction", s.area}, {"reynolds", s.reynolds},
+                          {"lift_coefficient", s.lift}, {"section_alpha", optional(s.section_alpha)},
+                          {"sweep", s.sweep}, {"spanwise_speed", s.spanwise_speed},
+                          {"upper", side_json(s.upper, with_stations)}, {"lower", side_json(s.lower, with_stations)},
+                          {"profile_drag", optional(s.drag)}, {"flags", s.flags}, {"failure", failure}});
+    }
+    return {{"profile_drag", optional(layers.drag)},
+            {"total_drag", layers.drag ? json(induced+*layers.drag) : json(nullptr)},
+            {"marched", {{"profile_drag", layers.marched_drag}, {"area_fraction", layers.marched_area}}},
+            {"doubtful_area_fraction", layers.doubtful_area}, {"strips", strips}};
+}
+
 json forces(const aero::WingForces& f) { return {{"lift", f.lift}, {"drag", f.drag}, {"side", f.side}}; }
 
 json run(const json& j) {
@@ -65,6 +149,14 @@ json run(const json& j) {
         prescribed = j["circulation"].get<std::vector<double>>();
     }
     const bool with_panels = j.value("panels", false);
+    std::optional<aero::StripLayerSettings> layer;
+    std::optional<aero::SectionFlow> section;
+    bool with_stations = false;
+    if (j.contains("boundary_layer")) {
+        layer = read_layer(j["boundary_layer"]);
+        with_stations = j["boundary_layer"].value("stations", false);
+        section.emplace(aero::naca_section(wing.camber, wing.camber_position, layer->thickness, layer->section_panels));
+    }
     json points = json::array();
     for (double alpha : alphas) {
         const auto s = prescribed
@@ -89,6 +181,7 @@ json run(const json& j) {
             }
             point["panels"] = panels;
         }
+        if (layer) point["boundary_layer"] = layers_json(aero::march_strips(lattice, s, *section, *layer), cd, with_stations);
         points.push_back(point);
     }
     return {{"schema_version", "1.0"},

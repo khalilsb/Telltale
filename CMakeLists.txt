@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(Telltale LANGUAGES CXX)
 add_library(aeroflow src/potential.cpp src/transpiration.cpp src/cut_graph.cpp
   src/cylinder.cpp src/airfoil.cpp src/laminar.cpp src/fixed_trip.cpp src/transition.cpp src/viscous_wake.cpp
-  src/wake_transport.cpp src/wing.cpp)
+  src/wake_transport.cpp src/wing.cpp src/section.cpp src/wing_layer.cpp)
 # Refined grids need a 2D AMReX with embedded boundaries and linear solvers.
 option(TELLTALE_AMREX "Build the refined grid on AMReX" OFF)
 if(TELLTALE_AMREX)
@@ -14,6 +14,8 @@ else()
 endif()
 target_compile_features(aeroflow PUBLIC cxx_std_20)
 target_include_directories(aeroflow PUBLIC include)
+find_package(Threads REQUIRED)
+target_link_libraries(aeroflow PUBLIC Threads::Threads)
 add_executable(aero-verify apps/verify.cpp)
 target_link_libraries(aero-verify PRIVATE aeroflow)
 find_path(NLOHMANN_INCLUDE_DIR nlohmann/json.hpp
@@ -110,6 +112,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/semispan.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME semispan-wing-held-back COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/semispan.py" $<TARGET_FILE:aero-wing> --held-back)
+    add_test(NAME wing-strips COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/strips.py" $<TARGET_FILE:aero-wing> $<TARGET_FILE:aero-verify>)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
     if(TELLTALE_AMREX)

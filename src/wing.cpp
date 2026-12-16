@@ -1,4 +1,5 @@
 #include "aero/wing.hpp"
+#include "dense.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -127,34 +128,6 @@ VortexSystem vortex_system(const Lattice& lattice, std::span<const double> gamma
         system.wake.push_back({lattice.node(rows, k), strength});
     }
     return system;
-}
-
-// Dense LU with partial pivoting; b is overwritten by the solution.
-void solve_dense(std::vector<double>& a, std::vector<double>& b) {
-    const std::size_t n = b.size();
-    double largest = 0;
-    for (double v : a) largest = std::max(largest, std::abs(v));
-    for (std::size_t k = 0; k < n; ++k) {
-        std::size_t pivot = k;
-        for (std::size_t r = k+1; r < n; ++r) if (std::abs(a[r*n+k]) > std::abs(a[pivot*n+k])) pivot = r;
-        if (!(std::abs(a[pivot*n+k]) > 1e-12*largest)) throw std::runtime_error("singular vortex-lattice matrix");
-        if (pivot != k) {
-            for (std::size_t c = 0; c < n; ++c) std::swap(a[k*n+c], a[pivot*n+c]);
-            std::swap(b[k], b[pivot]);
-        }
-        const double inv = 1/a[k*n+k];
-        for (std::size_t r = k+1; r < n; ++r) {
-            const double f = a[r*n+k]*inv;
-            if (f == 0) continue;
-            for (std::size_t c = k+1; c < n; ++c) a[r*n+c] -= f*a[k*n+c];
-            b[r] -= f*b[k];
-        }
-    }
-    for (std::size_t k = n; k-- > 0;) {
-        double s = b[k];
-        for (std::size_t c = k+1; c < n; ++c) s -= a[k*n+c]*b[c];
-        b[k] = s/a[k*n+k];
-    }
 }
 
 Vec3 lift_direction(const Vec3& t) { return unit(cross(t, Vec3{0, 1, 0})); }
@@ -294,7 +267,7 @@ WingSolution solve_wing(const Lattice& lattice, double alpha_degrees, double bet
             }
         }
         for (int p = 0; p < n; ++p) gamma[p] = -dot(t, lattice.panels[p].normal);
-        solve_dense(a, gamma);
+        detail::solve_dense(a, gamma, "singular vortex-lattice matrix");
     }
 
     WingSolution out;
