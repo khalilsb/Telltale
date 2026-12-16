@@ -29,7 +29,7 @@ python verification/joukowski/attached_feedback.py `
 
 It runs the airfoil of `verification/joukowski/fixed-trip.json` (1°, Reynolds number
 4 million) at two grid placements side by side. Expect 14 updates on the centered grid and
-18 on the shifted one. The output folder must be new.
+16 on the shifted one. The output folder must be new.
 
 ## An airfoil with a sharp trailing edge
 
@@ -53,7 +53,7 @@ attached_feedback.py … build/my-finer-run … --wall-fit focal_edges --start-f
 ```
 
 NACA 0012 at 6 million converges from 0° to 4° in 13 to 19 updates with a trip at $x/c=0.05$. At 320² that takes
-2 to 4 minutes per run.
+2 to 5 minutes per run.
 
 ## Options
 
