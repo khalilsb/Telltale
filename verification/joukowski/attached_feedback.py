@@ -77,8 +77,8 @@ def configure_grid(case,n,placement,padding):
 def chain(solve,verify,root,n,placement,width_cells,steps,transition_length=0.,depth=0,
           wake_intervals=0,wake_length=.5,wake_decay=.05,surface_transport=False,equilibrium=False,
           stride=1,padding=0,tolerance=1.e-4,wall_fit=None,replay_from=None,align_wake=False,
-          alpha=None,trip=None):
-    case = baseline()
+          alpha=None,trip=None,case=None):
+    case = baseline() if case is None else json.loads(json.dumps(case))
     if alpha is not None:
         case["freestream"]["angle_of_attack_deg"] = alpha
     if trip is not None:

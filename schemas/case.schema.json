@@ -233,7 +233,7 @@
       "if": {"anyOf": [{"required": ["wall_normal_speed"]},
                        {"required": ["wake"], "properties": {"wake": {"required": ["displacement"]}}}]},
       "then": {"properties": {
-        "geometry": {"properties": {"kind": {"const": "symmetric_joukowski"}}},
+        "geometry": {"properties": {"kind": {"enum": ["symmetric_joukowski", "airfoil_points"]}}},
         "grid": {"not": {"required": ["refined_region"]}},
         "physics": {"properties": {"flow_model": {"const": "incompressible_potential"},
                                    "viscous_interaction": {"const": false}}}

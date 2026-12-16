@@ -340,8 +340,83 @@ double focal_velocity(const std::vector<Segment>& panels,std::size_t index,const
 // measured from the upper wall. Only m=1 has infinite speed at the edge. Fit a
 // constant and the first modes to the cells in reach. `sheet` is the potential
 // jump across the cut, upper minus lower.
+// Sources on the walls and on the wake near a trailing edge of finite angle.
+// zeta = (r/h)^k exp(i k a), with a the angle from the upper wall through the fluid,
+// opens the corner to a half plane with both walls on its real axis. A source there
+// has the potential of itself and its mirror image. Subtracting that potential leaves
+// a field that the source-free modes of `edge_singularity` can fit.
+class EdgeSources {
+public:
+    EdgeSources(const Section& section,double h)
+        : te(section.te),h(h),k(pi/(tau-section.trailing_angle)),
+          wall(std::arg(section.panels.front().b-section.panels.front().a)) {}
+
+    // A straight stretch of wall from distance r0 to r1 along it, blowing `speed` into the fluid.
+    void add_wall(bool upper,double r0,double r1,double speed) {
+        const double a=upper ? 0. : pi/k;
+        stretch([&](double t){return std::polar(std::lerp(r0,r1,t)/h,a);},(r1-r0)/h,r0/h,r1/h,speed);
+    }
+    // A straight stretch of wake that gives off `speed` per unit length, both sides together.
+    void add_wake(Z from,Z to,double speed) {
+        auto corner=[&](double t){const Z z=(from+(to-from)*t-te)/h;return std::polar(std::abs(z),wall-std::arg(z));};
+        stretch(corner,std::abs(to-from)/h,std::abs(from-te)/h,std::abs(to-te)/h,speed);
+    }
+    static constexpr double reach=30.; // cells. What lies farther is smooth over the fit
+
+    double potential(Z scaled) const {
+        const Z at=open(std::polar(std::abs(scaled),wall-std::arg(scaled)));
+        double sum=0;
+        for(const auto& p:pieces) sum+=p.strength*(mean_log(at-p.a,at-p.b)+mean_log(at-std::conj(p.a),at-std::conj(p.b)));
+        return sum;
+    }
+    // Coefficient of the singular mode Re(zeta) in that potential.
+    double singular() const { return edge_coefficient; }
+
+private:
+    struct Piece { Z a,b; double strength; };
+    std::vector<Piece> pieces;
+    double edge_coefficient=0,te,h,k,wall;
+
+    // From (r/h) exp(i a) to zeta. The angle runs from 0 to 2 pi, past the cut of std::arg.
+    Z open(Z corner) const {
+        const double r=std::abs(corner);
+        if(r==0.) return 0.;
+        double a=std::arg(corner);
+        if(a<-1e-9) a+=tau;
+        return std::polar(std::pow(r,k),k*a);
+    }
+    // Mean of log|u| on the straight segment from a to b.
+    static double mean_log(Z a,Z b) {
+        if(std::abs(b-a)<1e-14) return std::log(std::abs(a));
+        auto term=[](Z u,Z l){return u==Z{} ? Z{} : u*l;};
+        const Z la=a==Z{} ? Z{} : std::log(a);
+        const Z lb=b==Z{} ? Z{} : (a==Z{} ? std::log(b) : la+std::log(b/a));
+        return ((term(b,lb)-term(a,la))/(b-a)).real()-1.;
+    }
+    template<class Corner> void stretch(Corner corner,double length,double r0,double r1,double speed) {
+        if(!(length>0) || speed==0.) return;
+        // Equal steps of r^k resolve the edge, where zeta changes fastest.
+        constexpr double step=.05;
+        const double t0=std::pow(r0,k),t1=std::pow(r1,k);
+        const int n=std::max(1,int(std::ceil(std::abs(t1-t0)/step)));
+        double previous=0;
+        Z a=open(corner(0));
+        for(int i=1;i<=n;++i) {
+            const double f=i==n ? 1. : std::abs(t1-t0)<1e-12 ? double(i)/n
+                : (std::pow(std::lerp(t0,t1,double(i)/n),1/k)-r0)/(r1-r0);
+            const Z b=open(corner(f));
+            const double part=(f-previous)*length;
+            pieces.push_back({a,b,speed*h*part/tau});
+            // log|zeta-s| = log|s| - Re(zeta/s) + ...: the mean of 1/s, exact where s starts at the edge.
+            const Z inverse=a==Z{} ? 1./(b*(1.-k)) : std::log(b/a)/(b-a);
+            edge_coefficient-=2*pieces.back().strength*inverse.real();
+            a=b; previous=f;
+        }
+    }
+};
+
 double edge_singularity(const Section& section,const Grid& g,const std::vector<double>& phi,
-                        const std::vector<SolidInterval>& columns,double sheet) {
+                        const std::vector<SolidInterval>& columns,double sheet,const EdgeSources* sources=nullptr) {
     constexpr int modes=6,terms=modes+1;
     constexpr double reach=5.5;
     const double k=pi/(tau-section.trailing_angle);
@@ -353,14 +428,15 @@ double edge_singularity(const Section& section,const Grid& g,const std::vector<d
         if(r>=reach || (g.centre(i,j).imag()>columns[i].lo && g.centre(i,j).imag()<columns[i].hi)) continue;
         double basis[terms]{1.};
         for(int m=1;m<=modes;++m) basis[m]=std::pow(r,m*k)*std::cos(m*k*(wall-std::arg(z)));
-        const double weight=smoothstep(reach-r)/(1.+r*r),value=phi[j*g.nx+i]+(z.imag()<0 ? sheet : 0.);
+        const double weight=smoothstep(reach-r)/(1.+r*r),value=phi[j*g.nx+i]+(z.imag()<0 ? sheet : 0.)
+                                                                -(sources ? sources->potential(z) : 0.);
         for(int a=0;a<terms;++a) {
             for(int b=0;b<terms;++b) mat[a][b]+=weight*basis[a]*basis[b];
             mat[a][terms]+=weight*basis[a]*value;
         }
     }
     eliminate(mat,terms);
-    return mat[1][terms]/g.h;
+    return (mat[1][terms]+(sources ? sources->singular() : 0.))/g.h;
 }
 
 // Interpolate tangential velocity to the horizontal seam. Use the transpose
@@ -544,6 +620,33 @@ struct WakeLine {
     }
 };
 
+// The panels and wake intervals within reach of the trailing edge. `path` is empty for a horizontal wake.
+EdgeSources sources_at_edge(const Airfoil& c,const Section& section,const Grid& g,const std::vector<Z>& path) {
+    EdgeSources sources(section,g.h);
+    const double limit=EdgeSources::reach*g.h;
+    const auto& panels=section.panels;
+    if(!c.wall_normal_speed.empty()) {
+        const int n=int(panels.size()),nose=int(section.nose);
+        for(const bool upper:{true,false}) {
+            double r=0;
+            for(int i=0;i<(upper ? nose : n-nose) && r<limit;++i) {
+                const int p=upper ? i : n-1-i;
+                const double end=r+std::abs(panels[p].b-panels[p].a);
+                sources.add_wall(upper,r,end,c.wall_normal_speed[p]);
+                r=end;
+            }
+        }
+    }
+    const std::size_t count=c.wake_normal_speed.size();
+    for(std::size_t i=0;i<count;++i) {
+        const double ds=c.viscous_wake_length/count;
+        const Z a=path.empty() ? Z(section.te+i*ds,0.) : path[i],b=path.empty() ? Z(section.te+(i+1)*ds,0.) : path[i+1];
+        if(std::abs(a-section.te)>=limit) break;
+        sources.add_wake(a,b,c.wake_normal_speed[i]);
+    }
+    return sources;
+}
+
 void apply_wall_flux(const Airfoil& c,const Grid& g,const std::vector<Segment>& panels,
                      std::vector<detail::Row>& rows,LiftingResult& result) {
     if(c.wall_normal_speed.empty()) return;
@@ -650,8 +753,6 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
     const bool mapped=c.points.empty();
     if(!mapped && (c.analytic_farfield || check_reconstruction))
         throw std::invalid_argument("an airfoil given by points has no exact flow");
-    if(!mapped && !(c.wall_normal_speed.empty() && c.wake_normal_speed.empty()))
-        throw std::invalid_argument("displacement needs a Joukowski airfoil for now");
     const Section section=mapped ? joukowski_section(c) : point_section(c.points);
     const auto& panels=section.panels;
     const double te=section.te,le=section.le;
@@ -784,8 +885,11 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
     // sqrt(s)*v to s=0, eliminating its linear term.
     out.trailing_angle=section.trailing_angle;
     int i=int(std::upper_bound(g.x.begin(),g.x.end(),te)-g.x.begin());
+    const auto edge_sources=mapped || (c.wall_normal_speed.empty() && c.wake_normal_speed.empty())
+        ? std::optional<EdgeSources>{} : sources_at_edge(c,section,g,path.nodes);
     auto kutta=[&](const std::vector<double>& field,double sheet,bool forced) {
-        if(!mapped) return edge_singularity(section,g,field,columns,sheet);
+        if(!mapped) return edge_singularity(section,g,field,columns,sheet,
+                                            forced && edge_sources ? &*edge_sources : nullptr);
         auto sample=[&](int col) {
             int north=g.seam*nx+col;
             const double slope=(field[north]-field[north-nx]-sheet)/

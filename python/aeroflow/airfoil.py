@@ -27,7 +27,11 @@ def mapped(angle, geometry):
 
 
 def polygon(case):
+    """Closed wall vertices from the trailing edge over the upper side and back."""
     geom = case["geometry"]
+    if geom["kind"] == "airfoil_points":
+        vertices = [complex(x, y) for x, y in geom["points"]]
+        return vertices+vertices[:1]
     n = geom["panels"]
     vertices = [mapped(math.tau*i/n, geom) for i in range(n+1)]
     vertices[-1] = vertices[0]
