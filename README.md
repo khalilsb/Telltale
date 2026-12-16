@@ -24,7 +24,7 @@ plotting are in Python.
 | Lift | Wake jump with a discrete Kutta condition, for cusped and finite-angle trailing edges. NACA 0012 lift within 0.1% of a panel method |
 | Outer boundary | Free air in a small box, within 4 × 10⁻⁵ of the exact boundary |
 | Boundary layer | Laminar, then turbulent from a fixed trip, on both surfaces |
-| Two-way coupling | Joukowski airfoil from 0° to 5°, and [NACA 0012](docs/theory/10-validation.md#naca-0012-with-displacement-feedback) from 0° to 4°, on two grid placements. Closes about half of the lift gap to Ladson's data |
+| Two-way coupling | Joukowski airfoil from 0° to 5°, and [NACA 0012](docs/theory/10-validation.md#naca-0012-with-displacement-feedback) from 0° to 4°, on two grid placements. Closes about two thirds of the lift gap to Ladson's data |
 | Viscous wake | Energy and shear transport along a straight or flow-aligned wake |
 | [Finite wing](docs/guide/wing.md) | Vortex lattice with sweep, taper, dihedral, twist and camber: span loads, induced drag, moments. Elliptic wings: span efficiency within 0.2% of lifting-line theory. Boundary layers on each strip add [profile drag](docs/theory/12-wing-strips.md), with doubtful strips flagged |
 
@@ -37,7 +37,7 @@ Current limits:
   estimated viscous drag of 0.008. See
   [leading-edge reconstruction](docs/theory/05-leading-edge.md).
 - Three comparisons with experiments so far (see theory chapter 10). NACA 0012 against Ladson's
-  data: drag is within 7% up to 4°, and the coupled lift slope is 5% high. NLF(1)-0416 transition against
+  data: drag is within 7% up to 4°, and the coupled lift slope is 4% high. NLF(1)-0416 transition against
   Somers' data, on panel-method speeds: on the 11 scored held-back points, where N reaches
   N_crit first, the upper-surface onset is a median 0.035c downstream of the measured
   bracket, outside the 0.025c tolerance frozen before the run. Too few lower-surface points

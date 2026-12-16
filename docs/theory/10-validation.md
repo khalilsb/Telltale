@@ -124,25 +124,27 @@ All 23 force points were run again with the layer's displacement fed back to the
 ([chapter 8](08-coupling.md#a-trailing-edge-of-finite-angle)). The points and their split are
 unchanged, but every one of them had been seen by then, so this is development, not a held-back
 test. The settings came from convergence and from exact flows. They were committed before a coupled load was
-compared with a measured one, and did not change afterwards.
+compared with a measured one, and did not change afterwards. The model did change once afterwards: the layer's
+speed at the trailing edge was corrected (issue #49). The numbers below are from after that, with those from before
+in brackets.
 
 ![Lift error and drag of the one-way and the coupled model](../figures/ladson-coupled.png)
 
 | | Inviscid or one way | Coupled | Ladson |
 |---|---:|---:|---:|
-| Lift slope per degree, with Prandtl–Glauert | 0.122 | 0.114 | 0.109 |
-| Drag error, 17 points, mean | −2.1% | −2.5% | |
+| Lift slope per degree, with Prandtl–Glauert | 0.122 | 0.113 (0.114) | 0.109 |
+| Drag error, 17 points, mean | −2.2% (−2.1%) | −2.6% (−2.5%) | |
 
-- **Coupling closes 58% of the gap in lift slope, with panels of 0.004 at the edge.** The coupled slope is still 5% above the measured
-  one. Lift errors range from −0.020 to +0.030. Part of that is an offset: the measured lift is zero at
+- **Coupling closes 66% (58%) of the gap in lift slope, with panels of 0.004 at the edge.** The coupled slope is still 4% (5%)
+  above the measured one. Lift errors range from −0.016 to +0.026 (−0.020 to +0.030). Part of that is an offset: the measured lift is zero at
   about +0.07°.
-- **Drag barely changes.** Each point moves by less than 1%, and the model stays about 2.5% low.
+- **Drag barely changes.** Each point moves by less than 1%, and the model stays about 2.6% low.
 - **The six points at 6° and 8° still stop** in the one-way start, with laminar separation ahead of the trip.
 
-What makes up the remaining 5% is not known. Candidates are the turbulent closures near the trailing edge, the
-wake, which here runs straight for half a chord, and the tunnel. Resolution at the edge accounts for at least one
-point of it: the panels there were fixed at 0.004 before the comparison, and at 2° shorter ones take
-another 1% off the lift, which would close about two thirds of the gap ([chapter 8](08-coupling.md#what-the-lift-loss-depends-on)). The table of every point is
+What makes up the remaining 4% is not known. Candidates are the turbulent closures near the trailing edge, the
+wake, which here runs straight for half a chord, and the tunnel. Resolution at the edge accounts for part of it: the
+panels there were fixed at 0.004 before the comparison, and at 2° shorter ones take up to another 0.4% off the lift
+([chapter 8](08-coupling.md#what-the-lift-loss-depends-on)). The table of every point is
 `verification/airfoil/ladson-coupled.csv`.
 
 ## NACA 0012 with predicted transition

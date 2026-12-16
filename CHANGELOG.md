@@ -30,10 +30,10 @@ a minor version may change case files or results.
   The Kutta condition there now allows for wall blowing and wake sources, checked against exact flows
   ([chapter 3](docs/theory/03-lift.md#sources-at-the-edge)). The new wall fit `focal_edges` gives the speed at such an
   edge to 1% of the free stream, against 5 to 8% before ([chapter 4](docs/theory/04-wall-speed.md#at-a-trailing-edge-of-finite-angle)).
-  NACA 0012 converges from 0° to 4° on two grid positions, and with panels of 0.004 at the edge its lift slope moves 58%
+  NACA 0012 converges from 0° to 4° on two grid positions, and with panels of 0.004 at the edge its lift slope moves 66%
   of the way from the inviscid to Ladson's ([chapter 10](docs/theory/10-validation.md#naca-0012-with-displacement-feedback)). `aero airfoil` has `--tail-panel`, and
   the coupling driver has `--case`, `--trip-x`, `--start-fit`, `--start-steps` and `--start-from`. The lift lost to the layer
-  still grows by about a point when the panels at the edge shrink from 0.004 to 0.001 of a side
+  still grows by 0.4 points when the panels at the edge shrink from 0.004 to 0.001 of a side
   ([chapter 8](docs/theory/08-coupling.md#what-the-lift-loss-depends-on)).
 - NACA 0012 with predicted transition ([chapter 10](docs/theory/10-validation.md#naca-0012-with-predicted-transition)).
   Ladson's three points at 6° now run at 320² cells, but their drag depends on the grid, and at 560² they stop. His
@@ -100,6 +100,14 @@ a minor version may change case files or results.
 
 ### Fixed
 
+- The boundary layer's speed at the trailing edge now continues its last two stations in a straight
+  line. It used to repeat the last one, which on a sharp trailing edge starved the last panel of
+  blowing in coupled runs ([chapter 6](docs/theory/06-boundary-layers.md#stations), issue #49).
+  `end_speed` in `boundary_layer.json` is now `extrapolated`. On cusped and default-panel cases
+  results move by at most 2e-5 of themselves; coupled results on sharp edges change: NACA 0012 loses
+  7.3% of its lift instead of 6.3%, and its lift slope against Ladson's closes 66% of the gap instead of
+  58% ([chapter 10](docs/theory/10-validation.md#naca-0012-with-displacement-feedback)). The coupling driver takes smaller steps for four updates after the starting
+  fit gives way, because full steps there now overshoot.
 - `one_way_transition` no longer stops with "Thwaites displacement fit out of range" on a side
   that stays laminar into a strongly accelerating trailing edge. The shape factor is held at the
   end of the fit, and the case is flagged `laminar_shape_held_above_fit`

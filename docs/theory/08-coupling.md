@@ -239,7 +239,12 @@ and three things are needed for that:
 2. **The wall speed must be right at the edge.** The fit `focal_edges` does this
    ([chapter 4](04-wall-speed.md#at-a-trailing-edge-of-finite-angle)).
 3. **The first solves need a gentler speed.** Without displacement, the correct speed can make the layer separate.
-   The first four solves use `focal_nose`, which smooths the fall. They do not count towards convergence.
+   The first four solves use `focal_nose`, which smooths the fall. They do not count towards convergence, and the
+   four updates after them take steps of half the usual size, because the speed at the edge changes most there.
+
+The layer's speed at the trailing edge continues its last two stations in a straight line
+([chapter 6](06-boundary-layers.md#stations)). Until issue #49 it repeated the last one, and the results below
+changed when that was fixed.
 
 ![Lift loss and drag of NACA 0012, and their sensitivity](../figures/coupled-sharp-edge.png)
 
@@ -247,29 +252,29 @@ NACA 0012 at a Reynolds number of 6 million, trip at $x/c=0.05$, 320², mean of 
 
 | Incidence | Inviscid lift | Coupled lift | Lift lost | Wake drag × 10⁴ | Updates |
 |---:|---:|---:|---:|---:|---:|
-| 0° | −0.0004 | −0.0002 | — | 78.7 | 12 / 14 |
-| 1° | 0.1205 | 0.1132 | 6.1% | 78.9 | 14 / 14 |
-| 2° | 0.2414 | 0.2264 | 6.2% | 79.4 | 14 / 14 |
-| 3° | 0.3621 | 0.3394 | 6.3% | 80.4 | 15 / 14 |
-| 4° | 0.4828 | 0.4522 | 6.3% | 81.7 | 15 / 14 |
-| 5° | 0.6033 | 0.5646 | 6.4% | 83.5 | 17 / 15 |
+| 0° | −0.0004 | −0.0001 | — | 78.7 | 16 / 16 |
+| 1° | 0.1205 | 0.1120 | 7.1% | 78.9 | 15 / 17 |
+| 2° | 0.2414 | 0.2240 | 7.2% | 79.4 | 17 / 17 |
+| 3° | 0.3621 | 0.3359 | 7.2% | 80.4 | 18 / 18 |
+| 4° | 0.4828 | 0.4475 | 7.3% | 81.7 | 18 / 18 |
+| 5° | 0.6033 | 0.5588 | 7.4% | 83.4 | 19 / 19 |
 
-- **The lift does not depend on the grid.** It moves by at most 0.0003 between positions, and by at most 0.0008 between 160² and
-  320². At 160² the run at 5° does not converge.
-- **The loss is three times that of the cusped airfoil.** The layers thicken more ahead of the 16° edge, and the
+- **The lift hardly depends on the grid.** It moves by at most 0.0003 between positions, and by at most 0.0002 between 160² and
+  320². At 160² the study stops at 4°.
+- **The loss is four times that of the cusped airfoil.** The layers thicken more ahead of the 16° edge, and the
   upper one thickens more than the lower.
 
 ### What the lift loss depends on
 
-Each row changes one setting of the 2° run at 160². The base run loses 6.3%.
+Each row changes one setting of the 2° run at 160². The base run loses 7.3%.
 
 | Change | Lift lost | Comment |
 |---|---:|---|
-| 768 panels instead of 512 | 6.3% | |
-| Wake of 0.25 or 0.7 chords instead of 0.5 | 6.3% | |
-| Box of 5 chords instead of 2.5 | 6.3% | |
-| 8 starting solves instead of 4 | 6.3% | |
-| Wall fit `focal_nose` throughout | 3.8% / 5.1% | The two grid positions disagree |
+| 768 panels instead of 512 | 7.3% | |
+| Wake of 0.25 or 0.7 chords instead of 0.5 | 7.3% | |
+| Box of 5 chords instead of 2.5 | 7.3% | |
+| 8 starting solves instead of 4 | 7.3% | |
+| Wall fit `focal_nose` throughout | 4.6% / 6.2% | The two grid positions disagree |
 | Panels of 0.002 at the edge | stops | No attached solution right after the starting solves |
 
 **The length of the panels at the edge is the one setting that matters.** A run with short panels can be
@@ -277,16 +282,16 @@ started from a finished run with longer ones (`--start-from`). Then it converges
 
 | Panels at the edge / length of a side | 0.006 | 0.004 | 0.003 | 0.002 | 0.0015 | 0.001 |
 |---|---:|---:|---:|---:|---:|---:|
-| Lift lost, 160², centered | 5.9% | 6.4% | 6.6% | 6.9% | 7.1% | 7.4% |
-| Lift lost, 320², centered | 5.9% | 6.3% | 6.5% | 6.8% | 6.9% | 7.1% |
+| Lift lost, 160², centered | 7.2% | 7.4% | 7.6% | 7.7% | 7.8% | 8.1% |
+| Lift lost, 320², centered | 7.1% | 7.3% | 7.4% | 7.5% | 7.6% | 7.7% |
 
-The loss keeps growing as the panels shrink, by about one point from 0.004 to 0.001, and it has not settled. Drag
-does not have this problem. It moves by less than 0.1%.
+The loss still grows as the panels shrink: by 0.4 points from 0.004 to 0.001 at 320², and by 0.7 at 160². It has
+not settled, so read the 7.3% as 7 to 8%. Drag moves by less than 0.03%.
 
-A likely cause is the layer's last station. It takes the speed of the last panel's midpoint, although the
-speed still falls from there to the edge, so the last panel gets too little blowing. In a trial build that extrapolates the speed,
-the loss goes from 7.2% at 0.006 to 8.1% at 0.001. Both versions seem to head for about 8%, so read the 6.3% as 6 to 8%.
-[Issue #49](https://github.com/khalilsb/Telltale/issues/49) has the numbers.
+With the speed at the edge held, as before issue #49, the loss grew twice as fast, from 5.9% to 7.1% at 320².
+The last panel then got too little blowing and the next ones too much, in a zigzag that died out over a few
+panels. Continuing the speed removes the zigzag. What remains comes from the steep fall of the wall speed
+itself.
 
 The layers explain the length that matters. At the edge their displacement thickness is 0.006 chords on the upper
 side and 0.004 on the lower, so panels of 0.004 are as long as the layers are thick. Much shorter
@@ -299,9 +304,9 @@ The same driver must give the results above when the Joukowski airfoil is given 
 
 | Wall | Lift, centered / shifted | Wake drag × 10⁴ | Updates |
 |---|---:|---:|---:|
-| Map, `focal_nose` | 0.1175 / 0.1174 | 78.99 / 78.98 | 14 / 18 |
-| Same points, `focal_nose` | 0.1174 / 0.1181 | 78.99 / 78.98 | 14 / 18 |
-| 0.004 panels at the cusp, `focal_edges` | 0.1172 / 0.1175 | 79.02 / 79.02 | 8 / 8 |
+| Map, `focal_nose` | 0.1175 / 0.1174 | 78.99 / 78.98 | 14 / 16 |
+| Same points, `focal_nose` | 0.1174 / 0.1181 | 78.99 / 78.98 | 14 / 16 |
+| 0.004 panels at the cusp, `focal_edges` | 0.1168 / 0.1170 | 79.02 / 79.02 | 8 / 8 |
 
 Lift agrees to 0.6% and drag to 0.05%. Most of the lift difference is already in the inviscid solution, because points and
 map use different fits for the Kutta condition.
