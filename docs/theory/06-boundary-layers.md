@@ -32,7 +32,7 @@ $C_f$, so each model adds closure relations fitted to data.
 
 The outer flow gives the wall speed in the middle of each panel. The stations of the march are those
 midpoints, every `station_stride`th, plus the stagnation point, where $U_e=0$, and the trailing edge.
-No panel ends there, so the speed at the edge, $s_{te}$, continues the last two stations in a straight line:
+No panel midpoint lies there, so the speed at the edge, $U_e(s_{te})$, continues the last two stations in a straight line:
 
 $$
 U_{e}(s_{te})=U_N+\left(U_N-U_{N-1}\right)\frac{s_{te}-s_N}{s_N-s_{N-1}} .
@@ -40,10 +40,11 @@ $$
 
 If that is not positive, which takes a very steep fall over very long panels, $U_N$ is kept. Until
 [issue #49](https://github.com/khalilsb/Telltale/issues/49) the speed was held at $U_N$ always. On a cusp
-this hardly mattered, because the speed there changes slowly: the stored Joukowski results moved by at
-most $2\times10^{-5}$ of themselves. At a sharp trailing edge, where the speed falls steeply, the held
-speed left the last panel without its share of displacement growth, and coupled runs then blew through
-the panels at the edge in a zigzag ([chapter 8](08-coupling.md#what-the-lift-loss-depends-on)).
+with the default panels this hardly mattered, because the speed there changes slowly: the stored
+Joukowski results moved by at most $2\times10^{-5}$ of themselves. With panels of 0.004 at the cusp the
+coupled lift fell by 0.3%. At a sharp trailing edge, where the speed falls steeply, the held
+speed left the last panel without its share of displacement growth, and the blowing through the panels
+at the edge then zigzagged ([chapter 8](08-coupling.md#what-the-lift-loss-depends-on)).
 
 ![Closure relations](../figures/theory/closures.png)
 

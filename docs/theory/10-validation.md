@@ -124,9 +124,10 @@ All 23 force points were run again with the layer's displacement fed back to the
 ([chapter 8](08-coupling.md#a-trailing-edge-of-finite-angle)). The points and their split are
 unchanged, but every one of them had been seen by then, so this is development, not a held-back
 test. The settings came from convergence and from exact flows. They were committed before a coupled load was
-compared with a measured one, and did not change afterwards. The model did change once afterwards: the layer's
-speed at the trailing edge was corrected (issue #49). The numbers below are from after that, with those from before
-in brackets.
+compared with a measured one. Two things changed afterwards, both in issue #49: the layer's
+speed at the trailing edge was corrected, and the four updates after the starting fit gives way take smaller
+steps. The step size changes the path, not the converged answer. The numbers below are from after the change, with
+those from before in brackets.
 
 ![Lift error and drag of the one-way and the coupled model](../figures/ladson-coupled.png)
 
@@ -143,7 +144,7 @@ in brackets.
 
 What makes up the remaining 4% is not known. Candidates are the turbulent closures near the trailing edge, the
 wake, which here runs straight for half a chord, and the tunnel. Resolution at the edge accounts for part of it: the
-panels there were fixed at 0.004 before the comparison, and at 2° shorter ones take up to another 0.4% off the lift
+panels there were fixed at 0.004 before the comparison, and at 2° panels of 0.001 take another 0.4% off the lift, a loss that has not settled
 ([chapter 8](08-coupling.md#what-the-lift-loss-depends-on)). The table of every point is
 `verification/airfoil/ladson-coupled.csv`.
 

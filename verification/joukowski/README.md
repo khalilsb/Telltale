@@ -301,6 +301,14 @@ and the endpoint treatment matter when choosing relaxation for iteration.
 The 5° laminar feedback experiments that came before these runs never
 converged. They are kept in the [exchange archive](../archive/exchange/README.md).
 
+The coupled campaigns below were run before
+[issue #49](https://github.com/khalilsb/Telltale/issues/49), when the layer held the last station's
+speed at the cusp instead of continuing it. Their saved results were not rerun, except the one-way
+grid study and the coupling-sensitivity table. Rerunning the `focal_nose` control at 320² with the change moved lift
+and drag by at most 1.1 × 10⁻⁶ of themselves, below every printed digit. Update counts can differ by
+a few (18 → 16 on the shifted control), and so can mass gaps near the convergence limit
+(1.1 × 10⁻⁶ → 3.0 × 10⁻⁷ on the same run).
+
 ### One-way fixed-trip airfoil
 
 The [input case](fixed-trip.json) specifies 1° incidence, chord Reynolds

@@ -259,22 +259,22 @@ NACA 0012 at a Reynolds number of 6 million, trip at $x/c=0.05$, 320², mean of 
 | 4° | 0.4828 | 0.4475 | 7.3% | 81.7 | 18 / 18 |
 | 5° | 0.6033 | 0.5588 | 7.4% | 83.4 | 19 / 19 |
 
-- **The lift hardly depends on the grid.** It moves by at most 0.0003 between positions, and by at most 0.0002 between 160² and
+- **The lift hardly depends on the grid.** It moves by at most 0.0003 between positions, and by at most 0.0003 between 160² and
   320². At 160² the study stops at 4°.
 - **The loss is four times that of the cusped airfoil.** The layers thicken more ahead of the 16° edge, and the
   upper one thickens more than the lower.
 
 ### What the lift loss depends on
 
-Each row changes one setting of the 2° run at 160². The base run loses 7.3%.
+Each row changes one setting of the 2° run at 160². The base run loses 7.34%.
 
 | Change | Lift lost | Comment |
 |---|---:|---|
-| 768 panels instead of 512 | 7.3% | |
-| Wake of 0.25 or 0.7 chords instead of 0.5 | 7.3% | |
-| Box of 5 chords instead of 2.5 | 7.3% | |
-| 8 starting solves instead of 4 | 7.3% | |
-| Wall fit `focal_nose` throughout | 4.6% / 6.2% | The two grid positions disagree |
+| 768 panels instead of 512 | 7.35% | |
+| Wake of 0.25 or 0.7 chords instead of 0.5 | 7.36% / 7.34% | |
+| Box of 5 chords instead of 2.5 | 7.34% | |
+| 8 starting solves instead of 4 | 7.34% | |
+| Wall fit `focal_nose` throughout | 4.61% / 6.17% | The two grid positions disagree |
 | Panels of 0.002 at the edge | stops | No attached solution right after the starting solves |
 
 **The length of the panels at the edge is the one setting that matters.** A run with short panels can be
@@ -308,8 +308,9 @@ The same driver must give the results above when the Joukowski airfoil is given 
 | Same points, `focal_nose` | 0.1174 / 0.1181 | 78.99 / 78.98 | 14 / 16 |
 | 0.004 panels at the cusp, `focal_edges` | 0.1168 / 0.1170 | 79.02 / 79.02 | 8 / 8 |
 
-Lift agrees to 0.6% and drag to 0.05%. Most of the lift difference is already in the inviscid solution, because points and
-map use different fits for the Kutta condition.
+Lift agrees to 0.6% and drag to 0.05%. For the same points, the difference is already in the inviscid solution, because points and
+map use different fits for the Kutta condition. With panels of 0.004 at the cusp the inviscid lifts agree to 0.05% on the centered
+grid, and the coupled lift is 0.6% lower there: the layer takes more off with short panels at the edge, as on NACA 0012.
 
 ## Code and checks
 

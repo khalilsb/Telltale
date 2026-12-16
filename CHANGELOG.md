@@ -103,8 +103,9 @@ a minor version may change case files or results.
 - The boundary layer's speed at the trailing edge now continues its last two stations in a straight
   line. It used to repeat the last one, which on a sharp trailing edge starved the last panel of
   blowing in coupled runs ([chapter 6](docs/theory/06-boundary-layers.md#stations), issue #49).
-  `end_speed` in `boundary_layer.json` is now `extrapolated`. On cusped and default-panel cases
-  results move by at most 2e-5 of themselves; coupled results on sharp edges change: NACA 0012 loses
+  `end_speed` in `boundary_layer.json` is now `extrapolated`. On the Joukowski airfoil with its default
+  panels results move by at most 2e-5 of themselves, and with panels of 0.004 at its cusp the coupled
+  lift falls by 0.3%. Coupled results on sharp edges change: NACA 0012 loses
   7.3% of its lift instead of 6.3%, and its lift slope against Ladson's closes 66% of the gap instead of
   58% ([chapter 10](docs/theory/10-validation.md#naca-0012-with-displacement-feedback)). The coupling driver takes smaller steps for four updates after the starting
   fit gives way, because full steps there now overshoot.
