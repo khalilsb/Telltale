@@ -45,7 +45,7 @@ Closure closure(State y, double u, double nu) {
 struct Transition {
     double trip, length;
     LaminarState laminar;
-    bool transport;
+    bool transport,hold_shape;
     double cut = std::numeric_limits<double>::infinity();
 
     double gamma(double s) const {
@@ -77,13 +77,13 @@ State advance(State y, EdgeSample a, EdgeSample b, double nu,const Transition& t
             // During transition the turbulent component evolves at the mean
             // theta. Weight only H and Cf in the common momentum balance.
             Closure mean{0,wall.h,wall.cf};
-            if (g<1) mean=tr.blend(mean,thwaites_segment(tr.laminar,b,std::min(x,span),nu),g,nu);
+            if (g<1) mean=tr.blend(mean,thwaites_segment(tr.laminar,b,std::min(x,span),nu,tr.hold_shape),g,nu);
             return State{mean.cf/2-(2+mean.h)*z.theta*gradient/u,
                          wall.hs*((wall.h-1)*gradient/u+(wall.dissipation(ct)-wall.cf/2)/z.theta),
                          wall.shear.log_rate(ct,gradient/u)};
         }
         auto c = closure(z,u,nu);
-        if (g<1) c=tr.blend(c,thwaites_segment(tr.laminar,b,std::min(x,span),nu),g,nu);
+        if (g<1) c=tr.blend(c,thwaites_segment(tr.laminar,b,std::min(x,span),nu,tr.hold_shape),g,nu);
         const auto [h1,h,cf] = c;
         return State{cf/2-(2+h)*z.theta*gradient/u, u*0.0306*std::pow(h1-3.,-0.6169)};
     };
@@ -116,13 +116,19 @@ TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
                                TurbulentModel model,TripOptions options) {
     const double trip=laminar.back().s;
     std::vector<AttachedState> result;
-    for (const auto& p:laminar) {
+    std::optional<double> held_from;
+    for (auto p:laminar) {
+        if (!p.displacement && options.hold_shape_above_fit && p.lambda>thwaites_fit_end_lambda) {
+            p.displacement=thwaites_fit_end_shape*p.momentum;
+            if (!held_from) held_from=p.s;
+        }
         if (!p.displacement) throw LayerFailure("Thwaites displacement fit out of range",{},p.s);
         const double h = p.momentum>0 ? *p.displacement/p.momentum : 2.61;
         result.push_back({p.s,p.speed,p.momentum,*p.displacement,h,thwaites_cf(p,nu),false,0.});
     }
     auto& start = result.back();
-    Transition tr{trip,length,laminar.back(),model==TurbulentModel::energy_shear_lag};
+    Transition tr{trip,length,laminar.back(),model==TurbulentModel::energy_shear_lag,
+                  options.hold_shape_above_fit};
     State y{start.momentum,0};
     if (tr.transport) {
         const double re=start.speed*y.theta/nu;
@@ -172,7 +178,8 @@ TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
             } else c=closure(y,it->speed,nu);
             const double g=tr.gamma(it->s);
             if (g<1) {
-                tr.laminar=thwaites_segment(tr.laminar,*it,it->s-last.s,nu);
+                tr.laminar=thwaites_segment(tr.laminar,*it,it->s-last.s,nu,tr.hold_shape);
+                if (tr.laminar.lambda>thwaites_fit_end_lambda && !held_from) held_from=it->s;
                 tr.laminar.s=it->s;
                 c=tr.blend(c,tr.laminar,g,nu);
             }
@@ -188,7 +195,7 @@ TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
         }
         last = *it;
     }
-    return {std::move(result),blend_cut};
+    return {std::move(result),blend_cut,held_from};
 }
 }
 

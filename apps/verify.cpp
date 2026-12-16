@@ -147,7 +147,8 @@ nlohmann::json onset_json(const aero::SideOnset& on) {
             {"separation",optional(on.separation)},{"trip",optional(on.trip)},
             {"trip_beyond_branch",on.trip_beyond_branch},{"n_at_onset",on.n_at_onset},
             {"n_clamped_at_onset",on.n_clamped_at_onset},{"n_at_separation",optional(on.n_at_separation)},
-            {"intermittency_at_end",on.intermittency_at_end},{"blend_cut",optional(on.blend_cut)}};
+            {"intermittency_at_end",on.intermittency_at_end},{"blend_cut",optional(on.blend_cut)},
+            {"shape_held_from",optional(on.shape_held_from)}};
 }
 
 // Predicted transition on a supplied edge: the onset, then the attached rows.

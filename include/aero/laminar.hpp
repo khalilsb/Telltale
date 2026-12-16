@@ -18,11 +18,15 @@ struct LaminarBranch {
 // Speed is piecewise linear over strictly increasing downstream arc length.
 LaminarBranch march_thwaites(std::span<const EdgeSample> edge, double nu);
 // Sample a downstream linear segment, including its right-hand gradient at x=0.
-LaminarState thwaites_segment(const LaminarState& from, EdgeSample end, double x, double nu);
+// With hold_shape, a state past the displacement fit (lambda > 0.1) keeps the fit's last shape factor.
+LaminarState thwaites_segment(const LaminarState& from, EdgeSample end, double x, double nu, bool hold_shape = false);
 // The same sample without the separation and shape-fit checks. lambda may
 // lie beyond -0.09 and displacement may be empty.
 LaminarState thwaites_sample(const LaminarState& from, EdgeSample end, double x, double nu);
 inline constexpr double thwaites_separation_lambda = -0.09;
+// The displacement fit ends at lambda = 0.1. This is its shape factor there.
+inline constexpr double thwaites_fit_end_lambda = 0.1;
+inline constexpr double thwaites_fit_end_shape = 2.61-3.75*0.1+5.24*0.1*0.1;
 std::optional<double> thwaites_cf(const LaminarState& p, double nu);
 
 struct AirfoilEdges {

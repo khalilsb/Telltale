@@ -162,6 +162,7 @@ WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolu
         };
         if (any([](const SideOnset& o) { return o.cause == TransitionCause::laminar_separation; })) flag("laminar_separation");
         if (any([](const SideOnset& o) { return o.cause == TransitionCause::trailing_edge; })) flag("laminar_to_drag_station");
+        if (any([](const SideOnset& o) { return o.shape_held_from.has_value(); })) flag("laminar_shape_held");
         if (strip.drag) {
             out.marched_drag += *strip.drag*strip.area;
             out.marched_area += strip.area;

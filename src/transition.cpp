@@ -270,7 +270,7 @@ PredictedBranch continue_onset(std::span<const EdgeSample> edge,double nu,const 
     detail::TripBranch branch;
     try {
         branch=detail::continue_after_trip(edge,nu,plan.laminar,abrupt ? 0. : length,model,
-                                           {.cut_blend_at_laminar_separation=true});
+                                           {.cut_blend_at_laminar_separation=true,.hold_shape_above_fit=true});
     } catch (const LayerFailure&) {
         throw;
     } catch (const std::domain_error& e) {
@@ -278,6 +278,7 @@ PredictedBranch continue_onset(std::span<const EdgeSample> edge,double nu,const 
     }
     out.rows=std::move(branch.rows);
     out.onset.blend_cut=branch.blend_cut;
+    out.onset.shape_held_from=branch.shape_held_from;
     out.onset.intermittency_at_end=out.rows.back().intermittency;
     const double last=plan.envelope.laminar.states.back().s;
     const auto shape=plan.envelope.settings.shape;
