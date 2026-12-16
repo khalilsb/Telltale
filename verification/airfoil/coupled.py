@@ -4,9 +4,10 @@ Three groups of runs, all with displacement feedback on the wall and along the w
 
 - NACA 0012 from 0 to 5 degrees, Reynolds number 6 million, trip at x/c = 0.05, on two grid positions.
 - The same at 2 degrees with other panels, wakes, boxes and wall fits, one change at a time.
-- The Joukowski airfoil of theory chapter 8, from its map and from its points.
+- The Joukowski airfoil of theory chapter 8: from its map, from the same panels given as points,
+  and from fewer points with the wall fit for sharp edges.
 
-    python coupled.py aero-solve [--quick] [--csv table.csv]
+    python coupled.py aero-solve [--quick] [--csv table.csv] [--plot fig.png]
 
 `--quick` keeps the 160-cell runs of the first and last group, for CTest.
 """
@@ -21,8 +22,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 import _aeroflow  # noqa: F401
-from aeroflow import coordinates
-from aeroflow.airfoil import baseline, polygon
+from aeroflow import coordinates, plotting
+from aeroflow.airfoil import baseline, mapped, polygon
 from aeroflow.checks import check
 
 sys.path.append(str(Path(__file__).resolve().parents[1]/"joukowski"))
@@ -34,7 +35,7 @@ PLACEMENTS = ("centered", "shifted")
 NACA = dict(panels=512, tail=.004, box=2.5, fit="focal_edges", start_fit="focal_nose", start_steps=4, wake_length=.5)
 CHANGES = {"as above": {}, "tail panel 0.002": dict(tail=.002), "tail panel 0.001": dict(tail=.001),
            "tail panel 0.006": dict(tail=.006), "768 panels": dict(panels=768, tail=.003),
-           "wake 0.25 chords": dict(wake_length=.25), "wake 1 chord": dict(wake_length=1.),
+           "wake 0.25 chords": dict(wake_length=.25), "wake 0.7 chords": dict(wake_length=.7),
            "box 5 chords": dict(box=5.), "8 starting solves": dict(start_steps=8),
            "wall fit focal_nose": dict(fit="focal_nose", start_fit=None)}
 
@@ -54,17 +55,33 @@ def naca(exe, root, label, alpha, cells, placement, **change):
                  surface_transport=True, case=case, start_fit=o["start_fit"], start_steps=o["start_steps"])
 
 
-def joukowski(exe, root, label, cells, placement, points):
-    """The 1 degree case of chapter 8, from the map or from the same contour as points."""
+def spaced(geometry, count, tail):
+    """The mapped contour with panels that get no shorter than `tail` of each side near the cusp."""
+    fine = np.linspace(0, math.pi, 100001)
+    wall = np.array([mapped(t, geometry) for t in fine])
+    arc = np.r_[0, np.cumsum(abs(np.diff(wall)))]
+    arc /= arc[-1]
+    at = np.interp(np.linspace(0, math.pi, count//2+1), fine, arc)
+    first = 1+int(np.argmax(np.diff(at) >= tail))
+    at = np.r_[np.linspace(0, at[first], 1+round(at[first]/tail)), at[first+1:]]
+    upper = [mapped(t, geometry) for t in np.interp(at, arc, fine)]
+    return np.array([*upper, *np.conj(upper[1:-1])[::-1]]), len(at)-1
+
+
+def joukowski(exe, root, label, cells, placement, wall):
+    """The 1 degree case of chapter 8 from its map, or with its wall given as points."""
     case = baseline()
-    fit = "focal_nose"
     case["domain"]["farfield"] = "free_air"
-    if points:
-        fit = "focal_edges"
-        wall = np.array(polygon(case)[:-1])
-        case["geometry"] = dict(kind="airfoil_points", center=case["geometry"]["center"], wall_tag="airfoil",
-                                points=[[float(p.real), float(p.imag)] for p in wall])
-        case["geometry"]["points"][0][1] = case["geometry"]["points"][len(wall)//2][1] = 0.
+    fit = "focal_edges" if wall == "fewer points" else "focal_nose"
+    if wall != "map":
+        shape = case["geometry"]
+        if wall == "same points":
+            contour, nose = np.array(polygon(case)[:-1]), shape["panels"]//2
+        else:
+            contour, nose = spaced(shape, 512, .004)
+        points = [[float(p.real), float(p.imag)] for p in contour]
+        points[0][1] = points[nose][1] = 0.
+        case["geometry"] = dict(kind="airfoil_points", center=shape["center"], wall_tag="airfoil", points=points)
     folder = root/label.replace(" ", "-")
     folder.mkdir(parents=True)
     return chain(exe, None, folder, cells, placement, 0., 45, transition_length=.01, depth=16, wake_intervals=cells//10,
@@ -77,8 +94,8 @@ def run(exe, root, quick):
             for p in PLACEMENTS if cells == 320 or alpha < 5]
     if not quick:
         jobs += [("change", name, 160, p, naca, (2.,), change) for name, change in CHANGES.items() for p in PLACEMENTS]
-    jobs += [("joukowski", "points" if points else "map", cells, p, joukowski, (), dict(points=points))
-             for cells in ((160,) if quick else (320,)) for points in (False, True) for p in PLACEMENTS]
+    jobs += [("joukowski", wall, cells, p, joukowski, (), dict(wall=wall))
+             for cells in ((160,) if quick else (320,)) for wall in ("map", "same points", "fewer points") for p in PLACEMENTS]
 
     def one(job):
         group, name, cells, placement, solve, first, options = job
@@ -118,9 +135,43 @@ def record(rows):
     for cells in sorted({r["cells"] for r in rows if r["group"] == "joukowski"}):
         for placement in PLACEMENTS:
             here = {r["name"]: r for r in rows if (r["group"], r["cells"], r["placement"]) == ("joukowski", cells, placement)}
-            for key, limit in (("lift", .01), ("drag", .002)):
-                check(f"Coupled Joukowski airfoil, {cells} cells, {placement}: {key} from points / from the map - 1",
-                      here["points"][key]/here["map"][key]-1, below=limit)
+            for name in ("same points", "fewer points"):
+                # On 160 cells the uncoupled lifts already differ by up to 1.5%: the two edges have their own Kutta fits.
+                for key, limit in (("lift", .02 if cells < 320 else .01), ("drag", .002)):
+                    check(f"Coupled Joukowski airfoil, {cells} cells, {placement}: {key} from {name} / from the map - 1",
+                          here[name][key]/here["map"][key]-1, below=limit)
+
+
+def plot(rows, path):
+    plt = plotting.pyplot()
+    fig, (lost, drag, changes) = plt.subplots(1, 3, figsize=(14, 4.8), layout="constrained", width_ratios=(1, 1, 1.15))
+    marks = {"centered": "o", "shifted": "D"}
+    colors = {160: plotting.ORANGE, 320: plotting.BLUE}
+    for cells, color in colors.items():
+        for placement, mark in marks.items():
+            some = [r for r in rows if (r["group"], r["cells"], r["placement"]) == ("incidence", cells, placement)]
+            alpha = np.array([float(r["name"].split()[0]) for r in some])
+            lift, inviscid = (np.array([r[k] for r in some]) for k in ("lift", "inviscid_lift"))
+            style = dict(marker=mark, ms=5, lw=1.2, color=color, mfc=color if placement == "centered" else "white")
+            up = alpha > 0
+            lost.plot(alpha[up], 100*(1-lift/inviscid)[up], label=f"{cells}², {placement}", **style)
+            drag.plot(alpha, [1e4*r["drag"] for r in some], **style)
+    lost.set(xlabel="Incidence (degrees)", ylabel="Part of the inviscid lift lost (%)", title="Lift lost to the layer", ylim=(0, None))
+    drag.set(xlabel="Incidence (degrees)", ylabel="Wake drag coefficient × 10⁴", title="Drag")
+    lost.legend(frameon=False, fontsize=8, loc="lower right")
+    names = list(CHANGES)
+    for k, name in enumerate(names):
+        for placement, mark in marks.items():
+            r = next(r for r in rows if (r["group"], r["name"], r["placement"]) == ("change", name, placement))
+            if r["status"] == "criteria_met":
+                changes.plot(100*(1-r["lift"]/r["inviscid_lift"]), k, mark, ms=6, color=plotting.ORANGE,
+                             mfc=plotting.ORANGE if placement == "centered" else "white")
+    changes.set(yticks=range(len(names)), yticklabels=names, xlabel="Part of the inviscid lift lost (%)",
+                title="2°, 160²: one change at a time", xlim=(0, None))
+    changes.invert_yaxis()
+    for ax in (lost, drag, changes):
+        ax.grid(True)
+    plotting.save(fig, path)
 
 
 def main():
@@ -129,6 +180,7 @@ def main():
     parser.add_argument("out", type=Path, nargs="?", help="new folder for the runs; a temporary one when omitted")
     parser.add_argument("--quick", action="store_true", help="only the 160-cell runs that CTest needs")
     parser.add_argument("--csv", type=Path)
+    parser.add_argument("--plot", type=Path, help="needs the full study")
     args = parser.parse_args()
     with TemporaryDirectory() as scratch:
         rows = run(args.solve.resolve(), args.out or Path(scratch), args.quick)
@@ -137,6 +189,8 @@ def main():
             out = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
             out.writeheader()
             out.writerows([{k: f"{v:.6g}" if isinstance(v, float) else v for k, v in r.items()} for r in rows])
+    if args.plot:
+        plot(rows, args.plot)
     record(rows)
 
 

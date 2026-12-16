@@ -185,6 +185,41 @@ def record(rows):
                           **({"below": .02} if fit == "focal_edges" else {}))
 
 
+def plot(rows, curves, path):
+    plt = plotting.pyplot()
+    fig, (left, middle, right) = plt.subplots(1, 3, figsize=(14, 4.6), layout="constrained")
+    names = {"focal_nose": ("focal_nose (default)", plotting.ORANGE, "o"), "focal_edges": ("focal_edges", plotting.BLUE, "D")}
+    section, kind = "16° edge", "wall and wake"
+    body, _, exact = curves[section, kind, 320, "shifted", "focal_edges"]
+    on = body.upper & (body.distance < .12)
+    x = 100*body.distance[on]
+    left.plot(x, -exact[on], color=plotting.INK, label="Exact")
+    for fit, (name, color, mark) in names.items():
+        left.plot(x, -curves[section, kind, 320, "shifted", fit][1][on], mark, ms=3.5, color=color, label=name)
+        for cells, line in ((160, "--"), (320, "-")):
+            _, found, exact = curves[section, kind, cells, "shifted", fit]
+            middle.semilogy(x, 100*abs(found-exact)[on], line, color=color, lw=1.4, label=f"{name}, {cells}²")
+    left.set(xlabel="Distance from the trailing edge (% chord)", ylabel="Wall speed / free stream",
+             title="Upper side, blowing on the wall and wake, 320²")
+    middle.set(xlabel="Distance from the trailing edge (% chord)", ylabel="Error in wall speed (% of free stream)",
+               title="The error on two grids")
+    kinds = ("none", "wall", "wall and wake")
+    for k, name in enumerate(SECTIONS):
+        for j, sources in enumerate(kinds):
+            for cells, filled in ((160, False), (320, True)):
+                some = [100*abs(r["relative_error"]) for r in rows if r["fit"] == "focal_edges"
+                        and (r["section"], r["sources"], r["cells"]) == (name, sources, cells)]
+                color = plotting.SERIES[k]
+                right.plot([j+.2*(k-1)+(.05 if filled else -.05)]*len(some), some, "o", ms=5, color=color,
+                           mfc=color if filled else "white", label=name if filled and j == 0 else None)
+    right.set(xticks=range(3), xticklabels=("No sources", "Wall", "Wall and wake"), ylabel="Error in circulation (%)",
+              title="Circulation: open 160², filled 320²", ylim=(0, None))
+    for ax in (left, middle, right):
+        ax.grid(True)
+        ax.legend(frameon=False, fontsize=8)
+    plotting.save(fig, path)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("solve", type=Path, help="aero-solve")
@@ -202,6 +237,8 @@ def main():
             out = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
             out.writeheader()
             out.writerows([{k: f"{v:.6g}" if isinstance(v, float) else v for k, v in r.items()} for r in rows])
+    if args.plot:
+        plot(rows, curves, args.plot)
     record(rows)
 
 

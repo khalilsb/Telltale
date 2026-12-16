@@ -371,6 +371,30 @@ makes = []
 tables = { "ladson-free-transition.csv" = "verification/airfoil/ladson-free-transition.csv" }
 
 [[figure]]
+name = "ladson-coupled"
+topic = "validation"
+script = "airfoil/ladson.py"
+args = ["{solve}", "--coupled", "--csv", "{figures}/tables/ladson-coupled.csv", "--plot", "{figures}/ladson-coupled.png"]
+makes = ["ladson-coupled.png"]
+tables = { "ladson-coupled.csv" = "verification/airfoil/ladson-coupled.csv" }
+
+[[figure]]
+name = "edge-sources"
+topic = "outer"
+script = "airfoil/edge_sources.py"
+args = ["{solve}", "--csv", "{figures}/tables/edge-sources.csv", "--plot", "{figures}/edge-sources.png"]
+makes = ["edge-sources.png"]
+tables = { "edge-sources.csv" = "verification/airfoil/edge-sources.csv" }
+
+[[figure]]
+name = "coupled-sharp-edge"
+topic = "coupling"
+script = "airfoil/coupled.py"
+args = ["{solve}", "--csv", "{figures}/tables/coupled.csv", "--plot", "{figures}/coupled-sharp-edge.png"]
+makes = ["coupled-sharp-edge.png"]
+tables = { "coupled.csv" = "verification/airfoil/coupled.csv" }
+
+[[figure]]
 name = "naca0012-xfoil"
 topic = "validation"
 script = "airfoil/naca0012_xfoil.py"

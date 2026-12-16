@@ -24,20 +24,20 @@ plotting are in Python.
 | Lift | Wake jump with a discrete Kutta condition, for cusped and finite-angle trailing edges. NACA 0012 lift within 0.1% of a panel method |
 | Outer boundary | Free air in a small box, within 4 × 10⁻⁵ of the exact boundary |
 | Boundary layer | Laminar, then turbulent from a fixed trip, on both surfaces |
-| Two-way coupling | Converged at 1° incidence, Re 4 million, on two grid placements |
+| Two-way coupling | Joukowski airfoil from 0° to 5°, and [NACA 0012](docs/theory/10-validation.md#naca-0012-with-displacement-feedback) from 0° to 4°, on two grid placements. Closes about half of the lift gap to Ladson's data |
 | Viscous wake | Energy and shear transport along a straight or flow-aligned wake |
 | [Finite wing](docs/guide/wing.md) | Vortex lattice with sweep, taper, dihedral, twist and camber: span loads, induced drag, moments. Elliptic wings: span efficiency within 0.2% of lifting-line theory. Boundary layers on each strip add [profile drag](docs/theory/12-wing-strips.md), with doubtful strips flagged |
 
 Current limits:
 
-- Flow around a body is incompressible, on a uniform grid. Coupled runs need the Joukowski airfoil.
+- Flow around a body is incompressible, and coupled runs need a uniform grid.
 - Finite wings are an inviscid vortex lattice with no thickness, separate from the
   field solver. Their boundary layers add drag and do not change the lift.
 - Inviscid pressure drag should be zero. At 320² and 1° it is 0.0002 or less, against an
   estimated viscous drag of 0.008. See
   [leading-edge reconstruction](docs/theory/05-leading-edge.md).
 - Three comparisons with experiments so far (see theory chapter 10). NACA 0012 against Ladson's
-  data: drag is within 6% up to 4°, and lift is inviscid. NLF(1)-0416 transition against
+  data: drag is within 7% up to 4°, and the coupled lift slope is 5% high. NLF(1)-0416 transition against
   Somers' data, on panel-method speeds: on the 11 scored held-back points, where N reaches
   N_crit first, the upper-surface onset is a median 0.035c downstream of the measured
   bracket, outside the 0.025c tolerance frozen before the run. Too few lower-surface points
@@ -45,7 +45,7 @@ Current limits:
   the vortex lattice's section load has a median error of 6%, nearly always too high, outside
   the 5% tolerance frozen before the run. The largest error in the scored runs is 15.5%. It is
   larger at lower speed, for reasons not yet known.
-- Coupled runs converge from 0° to 5° with a trip at 5% chord. With the trip at 10%, the 5°
+- Coupled runs on the Joukowski airfoil converge from 0° to 5° with a trip at 5% chord. With the trip at 10%, the 5°
   run stops with laminar separation in transition. Predicted transition
   (`one_way_transition`) works one way only: coupled runs still need a trip, and a layer that
   separates before the trip cannot be run. Earlier attempts to couple through

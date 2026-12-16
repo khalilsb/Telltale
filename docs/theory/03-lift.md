@@ -173,6 +173,56 @@ Near it the speed falls only as $r^{2k-1}$, which is $r^{0.05}$ for 16°, so mos
 happens inside the last cell. The computed pressure misses it
 ([results](#check-against-exact-sections)).
 
+### Sources at the edge
+
+A boundary layer acts on the outer flow as blowing through the wall and as sources along the wake
+([chapter 8](08-coupling.md)). Both are strongest near the trailing edge. The modes above have no
+sources in them, so fitting them alone would mistake part of the blowing for flow around the edge.
+
+The coordinate
+
+$$
+\zeta=\left(\frac rh\right)^{k}e^{ika}
+$$
+
+opens the corner to a half plane with both walls on its real axis. There a source of strength $m$ at
+$\zeta_0$, and its mirror image, have the potential
+
+$$
+\phi_s=\frac m{2\pi}\Bigl(\ln|\zeta-\zeta_0|+\ln|\zeta-\overline{\zeta_0}|\Bigr)
+$$
+
+with no flow through the walls. A panel or a wake interval is a row of such sources, and its
+potential is a closed formula. Near the edge
+
+$$
+\phi_s=\text{const}+S\,\mathrm{Re}\,\zeta+\dots,\qquad S=-\frac m\pi\,\mathrm{Re}\frac1{\zeta_0} ,
+$$
+
+so the sources have a singular part of their own. The solver subtracts $\phi_s$ of every panel and
+interval within $30h$, fits the modes to what is left, and sets the sum to zero:
+
+$$
+C_1(\phi-\phi_s)+\frac S{h^k}=0 .
+$$
+
+The flow about a Kármán–Trefftz section with such sources is known exactly, because a source beside a
+circle has an image too. `verification/airfoil/edge_sources.py` blows up to 5.5% of the free-stream speed
+through the last part of the wall, and draws fluid in along the wake, as a coupled run does:
+
+| Largest error in circulation, three grid positions | 160² | 320² |
+|---|---:|---:|
+| Without sources | 0.27% | 0.15% |
+| Sources on the wall, with or without the wake, corrected as above | 0.22% | 0.12% |
+| The same without the correction | 3.2% | 2.5% |
+
+The sections have edges of 16°, with and without camber, and of 1°. The sources change the
+circulation by far more than these errors.
+
+![Wall speed and circulation with sources at the trailing edge](../figures/edge-sources.png)
+
+The first two plots belong to [chapter 4](04-wall-speed.md#at-a-trailing-edge-of-finite-angle).
+
 ## Outer boundary for free air
 
 The grid ends a few chords from the airfoil. The potential on its edge must be that of an
@@ -421,6 +471,7 @@ shifted grid.
 | Exact flow | `src/airfoil.cpp` (`potential_basis`), `verification/joukowski/focal_nose.py` (`Airfoil`) |
 | Jump bookkeeping and Kutta condition | `src/airfoil.cpp` (`branch_offset`, `solve_airfoil`) |
 | Polygon checks, finite-angle Kutta fit | `src/airfoil.cpp` (`point_section`, `edge_singularity`) |
+| Sources at a finite-angle edge | `src/airfoil.cpp` (`EdgeSources`), `verification/airfoil/edge_sources.py` |
 | Free-air boundary | `src/airfoil.cpp` (`Multipoles`, `measure` in `solve_airfoil`) |
 | Refined region | `src/airfoil.cpp` (`refined_case`, `Carrier`), `src/nested_grid_amrex.cpp` |
 | Refined against uniform grids | `verification/airfoil/refined_grid.py` |

@@ -1,0 +1,24 @@
+set,grit,alpha,measured_lift,inviscid_lift,lift,lift_error,corrected_lift_error,measured_drag,one_way_drag,drag,relative_drag_error,updates,message
+development,80 grit,-4.04,-0.4417,-0.487892,-0.45684,-0.0151398,-0.0203676,0.00871,0.00822868,0.00817816,-0.0610613,15,converged after 15 updates
+development,80 grit,-2.14,-0.2385,-0.258596,-0.242383,-0.00388294,-0.00665664,0.008,0.00798132,0.00795331,-0.00583579,14,converged after 14 updates
+development,80 grit,-0.05,-0.0126,-0.00604339,-0.0056664,0.0069336,0.00686876,0.00809,0.00788571,0.007867,-0.027565,12,converged after 12 updates
+development,80 grit,2.05,0.2125,0.247725,0.232201,0.0197012,0.0223584,0.00816,0.00797342,0.00794617,-0.0262045,14,converged after 14 updates
+development,80 grit,4.04,0.4316,0.487892,0.45684,0.0252398,0.0304676,0.00823,0.00822868,0.00817816,-0.00629937,15,converged after 15 updates
+held back,80 grit,6.09,0.6546,nan,nan,nan,nan,0.00885,nan,nan,nan,0,"stopped in the one-way solve, boundary layer: upper side, 0.0756 chords from stagnation: laminar separation before or at trip"
+held back,80 grit,8.3,0.8873,nan,nan,nan,nan,0.0105,nan,nan,nan,0,"stopped in the one-way solve, boundary layer: upper side, 0.0573 chords from stagnation: laminar separation before or at trip"
+held back,120 grit,-4.01,-0.4466,-0.484275,-0.453463,-0.00686275,-0.0120519,0.00843,0.00822357,0.00817349,-0.0304288,15,converged after 15 updates
+held back,120 grit,-2.12,-0.2425,-0.25618,-0.24012,0.00237954,-0.000368275,0.00789,0.00797953,0.0079517,0.00781996,14,converged after 14 updates
+held back,120 grit,-0.01,-0.012,-0.00120865,-0.00113326,0.0108667,0.0108538,0.00811,0.00788566,0.00786695,-0.0299687,12,converged after 12 updates
+held back,120 grit,0.01,-0.0122,0.00120865,0.00113326,0.0133333,0.0133462,0.00804,0.00788566,0.00786695,-0.0215232,12,converged after 12 updates
+held back,120 grit,2.15,0.2236,0.259804,0.243514,0.0199141,0.0227008,0.00823,0.00798222,0.00795413,-0.0335205,14,converged after 14 updates
+held back,120 grit,4.11,0.4397,0.496331,0.464718,0.0250181,0.0303361,0.00879,0.00824074,0.0081892,-0.0683506,15,converged after 15 updates
+held back,120 grit,6.01,0.6487,nan,nan,nan,nan,0.00842,nan,nan,nan,0,"stopped in the one-way solve, boundary layer: upper side, 0.0781 chords from stagnation: laminar separation before or at trip"
+held back,120 grit,8.08,0.8701,nan,nan,nan,nan,0.00995,nan,nan,nan,0,"stopped in the one-way solve, boundary layer: upper side, 0.0574 chords from stagnation: laminar separation before or at trip"
+held back,180 grit,-3.99,-0.4363,-0.481864,-0.451211,-0.0149112,-0.0200746,0.00871,0.00822019,0.00817039,-0.0619527,15,converged after 15 updates
+held back,180 grit,-1.98,-0.2213,-0.23927,-0.224281,-0.00298098,-0.00554753,0.00792,0.00796751,0.00794083,0.00263024,14,converged after 14 updates
+held back,180 grit,-0.03,-0.0115,-0.00362599,-0.00339983,0.00810017,0.00806126,0.00803,0.00788568,0.00786697,-0.0203028,12,converged after 12 updates
+held back,180 grit,0.04,-0.0013,0.0048347,0.00453312,0.00583312,0.00588499,0.00811,0.00788569,0.00786698,-0.0299652,12,converged after 12 updates
+held back,180 grit,2,0.2213,0.241686,0.226544,0.00524399,0.00783644,0.00814,0.00796918,0.00794234,-0.0242828,14,converged after 14 updates
+held back,180 grit,4.06,0.4365,0.490303,0.459091,0.0225909,0.0278445,0.00814,0.00823211,0.00818129,0.00507256,15,converged after 15 updates
+held back,180 grit,6.09,0.6558,nan,nan,nan,nan,0.00851,nan,nan,nan,0,"stopped in the one-way solve, boundary layer: upper side, 0.0756 chords from stagnation: laminar separation before or at trip"
+held back,180 grit,8.09,0.8689,nan,nan,nan,nan,0.00985,nan,nan,nan,0,"stopped in the one-way solve, boundary layer: upper side, 0.0574 chords from stagnation: laminar separation before or at trip"

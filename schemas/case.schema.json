@@ -93,7 +93,7 @@
     },
     "wall_normal_speed": {
       "type": "array", "minItems": 32, "maxItems": 16384, "items": {"type": "number"},
-      "description": "One constant body-to-fluid normal speed per Joukowski panel in surface.csv order. Not yet available for `airfoil_points`."
+      "description": "One constant body-to-fluid normal speed per airfoil panel in surface.csv order."
     },
     "boundary_layer": {
       "type": "object", "additionalProperties": false,

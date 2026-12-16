@@ -217,6 +217,30 @@ def coupled(exe, root, cells, placement="centered"):
     return rows
 
 
+def plot_coupled(rows, path):
+    plt = plotting.pyplot()
+    fig, (lift, drag) = plt.subplots(1, 2, figsize=(12, 4.8), layout="constrained")
+    beta = math.sqrt(1-LADSON_MACH**2)
+    ran = [r for r in rows if r["updates"]]
+    alpha = np.array([r["alpha"] for r in ran])
+    lift.axhline(0, color=plotting.MUTED, lw=.8)
+    for key, color, name in (("inviscid_lift", plotting.ORANGE, "One way"), ("lift", plotting.BLUE, "Coupled")):
+        lift.plot(alpha, [r[key]/beta-r["measured_lift"] for r in ran], "o", ms=5, color=color, label=name)
+    lift.set(xlabel="Incidence (degrees)", ylabel="Model − measured lift coefficient", title="Lift error, with Prandtl–Glauert")
+    for grit, mark in (("80 grit", "o"), ("120 grit", "s"), ("180 grit", "^")):
+        some = [r for r in ran if r["grit"] == grit]
+        drag.plot([r["alpha"] for r in some], [1e4*r["measured_drag"] for r in some], mark, mfc="none", color=plotting.MUTED,
+                  ms=6, label=f"Ladson, {grit}")
+    order = np.argsort(alpha)
+    for key, color, name in (("one_way_drag", plotting.ORANGE, "One way"), ("drag", plotting.BLUE, "Coupled")):
+        drag.plot(alpha[order], 1e4*np.array([r[key] for r in ran])[order], "-", color=color, lw=1.5, label=name)
+    drag.set(xlabel="Incidence (degrees)", ylabel="Drag coefficient × 10⁴", title="Drag")
+    for ax in (lift, drag):
+        ax.grid(True)
+        ax.legend(frameon=False, fontsize=8)
+    plotting.save(fig, path)
+
+
 def coupled_checks(rows):
     for name in ("development", "held back"):
         mine = [r for r in rows if r["set"] == name]
@@ -390,6 +414,8 @@ if __name__ == "__main__":
                 writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
                 writer.writeheader()
                 writer.writerows([{k: f"{v:.6g}" if isinstance(v, float) else v for k, v in r.items()} for r in rows])
+        if args.plot:
+            plot_coupled(rows, args.plot)
         coupled_checks(rows)
         raise SystemExit
     if args.free_transition:

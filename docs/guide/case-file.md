@@ -27,7 +27,7 @@ Every field below is required unless marked optional.
 | `freestream` | section | See below. |
 | `reference` | section | See below. |
 | `geometry` | section | See below. |
-| `wall_normal_speed` (optional) | list of numbers, 32 to 16384 long | One constant body-to-fluid normal speed per Joukowski panel in surface.csv order. Not yet available for `airfoil_points`. |
+| `wall_normal_speed` (optional) | list of numbers, 32 to 16384 long | One constant body-to-fluid normal speed per airfoil panel in surface.csv order. |
 | `boundary_layer` (optional) | section | See below. |
 | `wake` (optional) | section | See below. |
 | `domain` | section | See below. |
@@ -159,14 +159,15 @@ Every field below is required unless marked optional.
 | `nonlinear_tolerance` | number, above 0 | Largest allowed mass residual in any cell. |
 | `mass_balance_tolerance` | number, above 0 | Largest allowed net mass imbalance. |
 | `max_iterations` | integer, at least 1 | Iteration limit for each linear solve. |
-| `wall_velocity_fit` (optional) | `"original"`, `"tapered"`, `"tapered_shared_nose"`, `"cubic_nose"`, `"constrained_cubic_nose"`, `"focal_nose"` | How wall speed is recovered from cell potentials. The default, `focal_nose`, is the most accurate near the leading edge. The others reproduce earlier results. |
+| `wall_velocity_fit` (optional) | `"original"`, `"tapered"`, `"tapered_shared_nose"`, `"cubic_nose"`, `"constrained_cubic_nose"`, `"focal_nose"`, `"focal_edges"` | How wall speed is recovered from cell potentials. The default, `focal_nose`, is the most accurate near the leading edge. `focal_edges` adds the same care at a trailing edge of finite angle, for `airfoil_points`. The others reproduce earlier results. |
 
 ## Rules between fields
 
 - An airfoil case needs `wake`. A cylinder case must not have one.
 - `solver.wall_velocity_fit`, `grid.refined_region` and `boundary_layer` apply to airfoils only.
-- `wall_normal_speed` and `wake.displacement` need the Joukowski airfoil for now, and a grid
-  without `refined_region`.
+- `wall_normal_speed` and `wake.displacement` need an airfoil and, for now, a grid without
+  `refined_region`.
+- The wall fit `focal_edges` needs `airfoil_points`.
 - An airfoil given by points has no exact flow, so `domain.farfield` cannot be `analytic`.
 - `one_way_fixed_trip` needs exactly one of `boundary_layer.trip_s_over_c` and
   `boundary_layer.trip_x_over_c`. `one_way_transition` takes at most one of them. Neither is
