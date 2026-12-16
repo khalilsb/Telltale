@@ -272,7 +272,7 @@ Where the finite-difference layer reaches a given $N$, the rules give:
 | `thwaites_fit` | 9.1 (7.3 to 10.0) | −0.001c (−0.028 to +0.123) |
 
 **The default rule overpredicts $N$ by about 30% on these airfoils, and puts transition about
-0.04c too far upstream for a given $N_{\text{crit}}$.** The shift is largest, 0.07c to 0.10c, on NLF(1)-0416 at a lift
+0.04c too far upstream for a given $N_{\text{crit}}$.** At 6 and 9 the shift is largest, 0.07c to 0.10c, on NLF(1)-0416 at a lift
 coefficient of −0.3, where $N$ grows slowly over a long stretch. In three more cases the default
 reaches 9 and the finite-difference layer stops near separation before that, so the rule turns a separation
 into a natural transition.
