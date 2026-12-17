@@ -206,17 +206,22 @@ def plot(results, path):
 
 def closure_errors(results):
     """Relative error of the Falkner–Skan H and Cf Re_theta at the reference layer's own H*,
-    over every station of every case, and the record of their sizes."""
+    at the first station where the reference reaches each level of N: where a two-equation
+    method would set the onset."""
     h_err, f_err = [], []
     for curves in results:
-        _, _, h, _, _, _, energy, friction, _ = curves["exact"]
-        h_err.append(two_equation_reference.at(energy, 2)/h-1)
-        f_err.append(two_equation_reference.at(energy, 4)/friction-1)
-    h_err, f_err = np.concatenate(h_err), np.concatenate(f_err)
-    for name, err in (("H", h_err), ("Cf Re_theta", f_err)):
-        check(f"Shape rules, reference layer: Falkner–Skan {name} at its H*, relative error, largest", float(abs(err).max()))
-        check(f"Shape rules, reference layer: Falkner–Skan {name} at its H*, relative error, median of |error|",
-              float(np.median(abs(err))))
+        _, n, h, _, _, _, energy, friction, _ = curves["exact"]
+        for level in LEVELS:
+            if n[-1] < level:
+                continue
+            k = int(np.argmax(n >= level))
+            h_err.append(two_equation_reference.at(energy[k], 2)/h[k]-1)
+            f_err.append(two_equation_reference.at(energy[k], 4)/friction[k]-1)
+    for name, err in (("H", np.array(h_err)), ("Cf Re_theta", np.array(f_err))):
+        label = f"Shape rules, reference layer at N = 3, 6 and 9: Falkner–Skan {name} at its H*, relative error"
+        check(f"{label}, median", float(np.median(err)))
+        check(f"{label}, lowest", float(err.min()))
+        check(f"{label}, highest", float(err.max()))
     return h_err, f_err
 
 
