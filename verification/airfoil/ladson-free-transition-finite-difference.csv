@@ -1,0 +1,47 @@
+transition_length,grit,alpha,measured_drag,drag,relative_drag_error,upper_transition,upper_cause,lower_transition,lower_cause,failure
+0.01,80 grit,-4.04,0.00871,0.00822632,-0.055532,0.05,trip,0.05,trip,
+0.01,80 grit,-2.14,0.008,0.00798082,-0.00239767,0.05,trip,0.05,trip,
+0.01,80 grit,-0.05,0.00809,0.00788572,-0.0252504,0.05,trip,0.05,trip,
+0.01,80 grit,2.05,0.00816,0.00797296,-0.0229211,0.05,trip,0.05,trip,
+0.01,80 grit,4.04,0.00823,0.00822632,-0.000447547,0.05,trip,0.05,trip,
+0.01,80 grit,6.09,0.00885,nan,nan,0.0302164,laminar_separation,0.05,trip,"upper side, 0.0641 chords from stagnation: laminar separation before predicted transition (N = 6.16, N_crit = 9)"
+0.01,80 grit,8.3,0.0105,nan,nan,0.0141485,laminar_separation,0.05,trip,"upper side, 0.0562 chords from stagnation: laminar separation before predicted transition (N = 3.26, N_crit = 9)"
+0.01,120 grit,-4.01,0.00843,0.00822126,-0.0247617,0.05,trip,0.05,trip,
+0.01,120 grit,-2.12,0.00789,0.00797904,0.0112857,0.05,trip,0.05,trip,
+0.01,120 grit,-0.01,0.00811,0.00788567,-0.0276603,0.05,trip,0.05,trip,
+0.01,120 grit,0.01,0.00804,0.00788567,-0.0191947,0.05,trip,0.05,trip,
+0.01,120 grit,2.15,0.00823,0.00798171,-0.0301686,0.05,trip,0.05,trip,
+0.01,120 grit,4.11,0.00879,0.00823826,-0.0627686,0.05,trip,0.05,trip,
+0.01,120 grit,6.01,0.00842,nan,nan,0.0315167,laminar_separation,0.05,trip,"upper side, 0.0652 chords from stagnation: laminar separation before predicted transition (N = 6.39, N_crit = 9)"
+0.01,120 grit,8.08,0.00995,nan,nan,0.0149933,laminar_separation,0.05,trip,"upper side, 0.0561 chords from stagnation: laminar separation before predicted transition (N = 3.39, N_crit = 9)"
+0.01,180 grit,-3.99,0.00871,0.00821791,-0.0564973,0.05,trip,0.05,trip,
+0.01,180 grit,-1.98,0.00792,0.00796709,0.00594574,0.05,trip,0.05,trip,
+0.01,180 grit,-0.03,0.00803,0.00788569,-0.0179712,0.05,trip,0.05,trip,
+0.01,180 grit,0.04,0.00811,0.00788571,-0.0276565,0.05,trip,0.05,trip,
+0.01,180 grit,2,0.00814,0.00796875,-0.0210384,0.05,trip,0.05,trip,
+0.01,180 grit,4.06,0.00814,0.00822971,0.0110208,0.05,trip,0.05,trip,
+0.01,180 grit,6.09,0.00851,nan,nan,0.0302164,laminar_separation,0.05,trip,"upper side, 0.0641 chords from stagnation: laminar separation before predicted transition (N = 6.16, N_crit = 9)"
+0.01,180 grit,8.09,0.00985,nan,nan,0.0149357,laminar_separation,0.05,trip,"upper side, 0.056 chords from stagnation: laminar separation before predicted transition (N = 3.38, N_crit = 9)"
+0,80 grit,-4.04,0.00871,0.00831737,-0.0450779,0.05,trip,0.05,trip,
+0,80 grit,-2.14,0.008,0.00805205,0.00650618,0.05,trip,0.05,trip,
+0,80 grit,-0.05,0.00809,0.00794993,-0.0173141,0.05,trip,0.05,trip,
+0,80 grit,2.05,0.00816,0.00804361,-0.0142634,0.05,trip,0.05,trip,
+0,80 grit,4.04,0.00823,0.00831737,0.0106162,0.05,trip,0.05,trip,
+0,80 grit,6.09,0.00885,nan,nan,0.0302164,laminar_separation,0.05,trip,"upper side, 0.0641 chords from stagnation: laminar separation before predicted transition (N = 6.16, N_crit = 9)"
+0,80 grit,8.3,0.0105,nan,nan,0.0141485,laminar_separation,0.05,trip,"upper side, 0.0562 chords from stagnation: laminar separation before predicted transition (N = 3.26, N_crit = 9)"
+0,120 grit,-4.01,0.00843,0.00831187,-0.0140134,0.05,trip,0.05,trip,
+0,120 grit,-2.12,0.00789,0.00805014,0.0202969,0.05,trip,0.05,trip,
+0,120 grit,-0.01,0.00811,0.00794988,-0.0197441,0.05,trip,0.05,trip,
+0,120 grit,0.01,0.00804,0.00794988,-0.0112095,0.05,trip,0.05,trip,
+0,120 grit,2.15,0.00823,0.00805301,-0.0215055,0.05,trip,0.05,trip,
+0,120 grit,4.11,0.00879,0.00833038,-0.0522889,0.05,trip,0.05,trip,
+0,120 grit,6.01,0.00842,nan,nan,0.0315167,laminar_separation,0.05,trip,"upper side, 0.0652 chords from stagnation: laminar separation before predicted transition (N = 6.39, N_crit = 9)"
+0,120 grit,8.08,0.00995,nan,nan,0.0149933,laminar_separation,0.05,trip,"upper side, 0.0561 chords from stagnation: laminar separation before predicted transition (N = 3.39, N_crit = 9)"
+0,180 grit,-3.99,0.00871,0.00830822,-0.0461284,0.05,trip,0.05,trip,
+0,180 grit,-1.98,0.00792,0.0080373,0.0148108,0.05,trip,0.05,trip,
+0,180 grit,-0.03,0.00803,0.00794989,-0.00997593,0.05,trip,0.05,trip,
+0,180 grit,0.04,0.00811,0.00794991,-0.01974,0.05,trip,0.05,trip,
+0,180 grit,2,0.00814,0.00803908,-0.0123978,0.05,trip,0.05,trip,
+0,180 grit,4.06,0.00814,0.00832106,0.0222438,0.05,trip,0.05,trip,
+0,180 grit,6.09,0.00851,nan,nan,0.0302164,laminar_separation,0.05,trip,"upper side, 0.0641 chords from stagnation: laminar separation before predicted transition (N = 6.16, N_crit = 9)"
+0,180 grit,8.09,0.00985,nan,nan,0.0149357,laminar_separation,0.05,trip,"upper side, 0.056 chords from stagnation: laminar separation before predicted transition (N = 3.38, N_crit = 9)"
