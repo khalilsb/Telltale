@@ -37,7 +37,8 @@ exact family, with a finite trailing-edge angle and camber, checks airfoils give
 With `"kind": "airfoil_points"` the wall is a closed polygon. It starts at the trailing edge,
 runs over the upper side to the nose and returns along the lower side. The trailing edge and
 the nose lie on $y=0$, so that line divides the two sides inside the body and carries the cut
-behind it.
+behind it. A section whose sides cross that line is given its nose by index instead and solved
+[turned about its trailing edge](#sides-that-cross-the-chord-line).
 
 Three things that the Joukowski map supplies are then missing. Each needs a replacement.
 
@@ -57,7 +58,8 @@ x(s),\ y(s)\ \text{cubic on each interval, with continuous}\ x'',\ y'' .
 $$
 
 At the two ends of the loop the third derivative is made continuous at the neighbouring point, so
-no slope has to be assumed at the tail. The nose is the point where the curve crosses $y=0$. On a
+no slope has to be assumed at the tail. The nose is the point where the curve crosses $y=0$, or,
+if the curve crosses that line more than once, the point farthest from the trailing edge. On a
 side of length $\ell$ the panel ends sit at
 
 $$
@@ -139,6 +141,11 @@ frame of the case. They would need turning too, so they are refused for now
 ([issue #54](https://github.com/khalilsb/Telltale/issues/54)). A refined region is also refused whenever the sides are
 given by index, because its carrier flow puts its jump on $y=0$ from nose to trailing edge, which then
 need not lie inside the body.
+
+The one-way boundary layer works in the frame: it splits the sides at stagnation and reads positions
+after they are turned back. On NLF(1)-0416 at $c_l$ = 0 and 0.8, the onset of `one_way_transition`
+matches the replay of the same edge speeds through `aero-verify` to $10^{-4}$ chord, with the same
+cause, on both sides (`nlf0416_surface.py`).
 
 The turn helps only where $y=0$ ends up between the walls. A grid line that meets the wall four
 times, as on a section whose lower side curls back, or two walls closer than a cell with $y=0$
@@ -574,8 +581,9 @@ Pressure agrees on both sides, and its RMS error falls by more than half with ea
 cell. Outside the compared band the difference is larger: up to 0.01 on the upper side at 97% chord,
 and more within 2% of the nose and at the edge itself, where the speed changes fastest. Lift is
 low by a nearly constant amount at every incidence: a shift of the zero-lift angle by 0.023° at 128
-cells per chord and 0.012° at 256. It keeps falling, to 0.005° at 512. This is the first-order
-circulation error of the [exact sections](#check-against-exact-sections). The circulation limit was
+cells per chord and 0.012° at 256. It keeps falling, to 0.005° at 512. This is consistent with the
+first-order circulation error on the [exact sections](#check-against-exact-sections), though those
+were checked only at 5°, where the same offset is a small part of the lift. The circulation limit was
 frozen as a relative error, and a constant offset in $c_l$ is a large relative error at low lift.
 It is not met at $c_l$ = 0, 0.4 and 0.8. Those twelve values are recorded as not met, and the
 check fails if one moves or comes within its limit. At $c_l$ = 0 the relative error is undefined, so

@@ -36,7 +36,7 @@ import numpy as np
 import _aeroflow  # noqa: F401
 from aeroflow import coordinates, plotting
 from aeroflow import checks
-from nlf0416 import DATA, Section, onset
+from nlf0416 import DATA, N_CRITICAL, SHAPE, Section, onset
 
 LIFTS = (0., .4, .8, 1.2)
 CELLS = {128: 320, 256: 640, 512: 1280}  # cells per chord: cells across the 2.5-chord box
@@ -148,7 +148,33 @@ def study(solver, verify, root, finer=False):
     return rows, runs, section, alphas
 
 
-def record(rows):
+def layer_in_frame(solver, verify, root, runs, alphas, reynolds=3e6):
+    """The solver's own one-way transition in the turned frame, against the replay of its speeds.
+
+    The layer splits the sides at stagnation and measures x in the case frame. A wrong side or a
+    position left in the turned frame would move the onset far from the replay's."""
+    out = []
+    for cl in (0., .8):
+        name = f"nlf0416-layer-cl{cl:g}"
+        case = coordinates.case(coordinates.load(DATA/"nlf0416.dat"), name, alpha=alphas[cl], cells=CELLS[128])
+        free = case["freestream"]
+        free["dynamic_viscosity"] = free["density"]*free["speed"]*case["reference"]["length"]/reynolds
+        case["boundary_layer"] = dict(method="one_way_transition", transition=dict(
+            n_critical=N_CRITICAL, amplification_shape=SHAPE, at_laminar_separation="transition"))
+        config, folder = root/f"{name}.json", root/name
+        config.write_text(json.dumps(case), encoding="utf-8")
+        proc = subprocess.run([str(solver), "--case", str(config), "--out", str(folder)], capture_output=True, text=True)
+        layer = json.loads((folder/"boundary_layer.json").read_text(encoding="utf-8")) if not proc.returncode else {}
+        run = runs[cl, 128, "centered"]
+        for side in ("upper", "lower"):
+            replay = onset(verify, branches(run)[side], reynolds) if "failure" not in run else dict(x=math.nan, cause="")
+            mine = layer.get(side, {})
+            out.append(dict(cl=cl, side=side, x=mine.get("transition_x_over_c", math.nan), replay=replay["x"],
+                            same_cause=mine.get("transition_cause") == replay["cause"]))
+    return out
+
+
+def record(rows, layers=()):
     """Record every check, then fail once if any limit was not met."""
     failures = []
 
@@ -201,6 +227,10 @@ def record(rows):
             for side in ("upper", "lower"):
                 check(f"NLF(1)-0416 cut cells, cl {cl:g}, {p}: Cp RMS at 128 per chord over that at 256, {side} side",
                       pair[128][f"cp_rms_{side}"]/pair[256][f"cp_rms_{side}"], above=1.)
+    for r in layers:
+        name = f"NLF(1)-0416 cut cells, cl {r['cl']:g}, one-way transition at Re 3M in the turned frame, {r['side']} side"
+        check(f"{name}: onset x/c less that of the replayed speeds", r["x"]-r["replay"], below=1e-4)
+        check(f"{name}: same cause as the replay, 1 = yes", float(r["same_cause"]), reference=1., below=.5)
     if failures:
         raise AssertionError("; ".join(failures))
 
@@ -250,6 +280,7 @@ def main():
     args = parser.parse_args()
     with TemporaryDirectory() as tmp:
         rows, runs, section, alphas = study(args.solver.resolve(), args.verify.resolve(), Path(tmp), args.finer)
+        layers = layer_in_frame(args.solver.resolve(), args.verify.resolve(), Path(tmp), runs, alphas)
     for r in rows:
         if r["failure"]:
             print(f"cl {r['cl']:g} {r['cells_per_chord']} {r['placement']}: {r['failure']}")
@@ -264,7 +295,7 @@ def main():
             out.writerows([{k: f"{v:.6g}" if isinstance(v, float) else v for k, v in r.items()} for r in rows])
     if args.plot:
         plot(runs, section, alphas, args.plot)
-    record(rows)
+    record(rows, layers)
 
 
 if __name__ == "__main__":

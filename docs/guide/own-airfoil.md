@@ -175,7 +175,7 @@ can too.
 
 - When the sides cross the line from nose to tail, as on NACA 6412 or NLF(1)-0416, `aero airfoil`
   takes the nose to be the point farthest from the trailing edge and writes the case in the
-  trailing-edge frame. Such a case cannot yet take a coupled boundary layer, a refined region or
+  trailing-edge frame. Such a case takes a one-way boundary layer, but not yet a coupled one, a refined region or
   `--field` ([issue #54](https://github.com/khalilsb/Telltale/issues/54)).
 - Only four-digit NACA sections are built in. Use a file for others.
 - NACA 0012 is the only section here compared with lift measurements ([chapter 10](../theory/10-validation.md)).
