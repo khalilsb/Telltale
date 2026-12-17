@@ -243,6 +243,14 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     aero::Airfoil c=mapped ? aero::Airfoil{base,g.at("map_scale"),g.at("circle_offset"),g.at("panels"),wake_angle}
                            : aero::Airfoil{base,0.,0.,int(g.at("points").size()),wake_angle};
     if(!mapped) c.points=g.at("points").get<std::vector<aero::Point>>();
+    if(!mapped && g.contains("nose_index")) {
+        c.nose_index=g.at("nose_index").get<int>();
+        if(c.nose_index<0) throw std::invalid_argument("nose_index must not be negative");
+    }
+    if(!mapped && g.value("frame",std::string("chord"))=="trailing_edge_bisector")
+        c.frame=aero::AirfoilFrame::trailing_edge_bisector;
+    else if(!mapped && g.value("frame",std::string("chord"))!="chord")
+        throw std::invalid_argument("expected geometry.frame chord or trailing_edge_bisector");
     c.free_air=j.at("domain").at("farfield")=="free_air";
     if(j.at("grid").contains("refined_region")) {
         const auto& region=j.at("grid").at("refined_region");
@@ -433,6 +441,8 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
         diagnostics["analytic_circulation"]=res.exact_circulation;
         diagnostics["cp_rms"]=res.cp_rms;
     } else diagnostics["trailing_edge_angle_deg"]=res.trailing_angle*180/std::numbers::pi;
+    if(c.frame==aero::AirfoilFrame::trailing_edge_bisector)
+        diagnostics["frame_angle_deg"]=res.frame_angle*180/std::numbers::pi;
     if(c.refined) {
         diagnostics["refined_cells"]=res.refined_cells;
         diagnostics["interface_mass_imbalance"]=res.interface_imbalance;

@@ -159,7 +159,12 @@ can too.
 
 - Start at the trailing edge, go over the upper side to the nose and back along the lower side.
 - Do not repeat the trailing edge at the end.
-- The trailing edge and one nose point lie on $y=0$, upper points above it, lower points below.
+- The trailing edge lies on $y=0$. So does one nose point, with upper points above the line and
+  lower points below it.
+- If the sides cross that line, as on a section with aft camber, give the index of the nose point
+  instead as `nose_index`, add `"frame": "trailing_edge_bisector"`, and run the points
+  counterclockwise. The solver then turns the section about its trailing edge for the solve and
+  returns everything in your frame ([chapter 3](../theory/03-lift.md#sides-that-cross-the-chord-line)).
 - Each pair of neighbours becomes one flat panel. Use several hundred, closer together at the nose
   and the tail.
 - `center` places the origin of your points in the box.
@@ -168,7 +173,9 @@ can too.
 
 ## Limits for now
 
-- The lower side must stay below the line from nose to tail. Strongly cambered sections such as
-  NACA 6412 are refused with a message that says where they cross it.
+- When the sides cross the line from nose to tail, as on NACA 6412 or NLF(1)-0416, `aero airfoil`
+  takes the nose to be the point farthest from the trailing edge and writes the case in the
+  trailing-edge frame. Such a case takes a one-way boundary layer, but not yet a coupled one, a refined region or
+  `--field` ([issue #54](https://github.com/khalilsb/Telltale/issues/54)).
 - Only four-digit NACA sections are built in. Use a file for others.
 - NACA 0012 is the only section here compared with lift measurements ([chapter 10](../theory/10-validation.md)).

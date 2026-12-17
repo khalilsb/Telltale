@@ -105,12 +105,14 @@ def base_case(cells, shift, alpha_deg):
     return case
 
 
-def section_run(exe, root, label, section, cells, placement, alpha_deg=5., panels=1024):
+def section_run(exe, root, label, section, cells, placement, alpha_deg=5., panels=1024, frame=None):
     pts, theta = section.points(panels)
     case = base_case(cells, SHIFTS[placement], alpha_deg)
     case["reference"].update(length=4., area=4.)
     case["geometry"] = dict(kind="airfoil_points", center=[0, 0], points=pts, wall_tag="wall")
-    result, diag, surface = solve(exe, root, f"{label}-{cells}-{placement}", case)
+    if frame:
+        case["geometry"].update(nose_index=panels//2, frame=frame)
+    result, diag, surface = solve(exe, root, f"{label}-{cells}-{placement}-{frame or 'given'}", case)
     alpha = math.radians(alpha_deg)
     exact = section.circulation(alpha)
     cp = np.array([float(r["cp"]) for r in surface])
@@ -122,8 +124,9 @@ def section_run(exe, root, label, section, cells, placement, alpha_deg=5., panel
     body = (x > .02) & (x < .95)
     rms = lambda mask: float(np.sqrt((length*error**2)[mask].sum()/length[mask].sum()))
     return dict(gamma_error=(diag["circulation"]-exact)/exact, cp_rms=rms(body), cp_all=rms(x >= 0),
-                trailing=float(1-x[abs(error) > .05].min()), drag=result["coefficients"]["drag_pressure"],
-                angle=diag["trailing_edge_angle_deg"], x=x, cp=cp, exact=cp-error, updates=diag["farfield_updates"])
+                trailing=float(1-x[(abs(error) > .05) & (x > .5)].min()), drag=result["coefficients"]["drag_pressure"],
+                angle=diag["trailing_edge_angle_deg"], x=x, cp=cp, exact=cp-error, updates=diag["farfield_updates"],
+                frame=diag.get("frame_angle_deg"))
 
 
 def midpoints(surface, pts, diag):
@@ -164,6 +167,32 @@ def far_field(exe, root):
 
 
 SECTIONS = {"symmetric": Section(16.), "cambered": Section(16., camber=.05)}
+# Like NLF(1)-0416 at its tail: a 6° wedge drooped 12° by camber, so its lower side rises above the
+# chord line and both walls leave the trailing edge above it. Solved turned about the trailing edge.
+DROOPED = Section(6., thickness=.12, camber=.12)
+
+
+def drooped(exe, root):
+    rows = {(n, p): section_run(exe, root, "drooped", DROOPED, n, p, frame="trailing_edge_bisector")
+            for n in (160, 320) for p in ("centered", "shifted")}
+    check("drooped section: frame angle (degrees)", rows[320, "centered"]["frame"], reference=12.03, below=.05)
+    for (n, p), row in rows.items():
+        name = f"drooped 6° section, 12% camber, {n}², {p}, 5°, trailing-edge frame"
+        check(f"{name}: circulation, relative", row["gamma_error"], below=5e-3 if n == 160 else 2.5e-3)
+        check(f"{name}: Cp RMS error from 2% to 95% chord", row["cp_rms"], below=6e-3 if n == 160 else 2e-3)
+        check(f"{name}: chord fraction at the trailing edge with Cp error above 0.05", row["trailing"],
+              below=.01 if n == 160 else .005)
+        check(f"{name}: pressure drag, exact 0", row["drag"], below=1e-3)
+    order("drooped section, shifted, trailing-edge frame: Cp RMS error from 2% to 95% chord", (160, 320),
+          [rows[n, "shifted"]["cp_rms"] for n in (160, 320)])
+    # In the chord frame both walls leave the edge above y = 0: refused, not wrong.
+    try:
+        section_run(exe, root, "drooped", DROOPED, 160, "centered", frame="chord")
+        refused = 0
+    except RuntimeError as error:
+        refused = int("trailing_edge_bisector turns the section" in str(error))
+    check("drooped section in the chord frame: refused with a pointer to the trailing-edge frame, 1 = yes",
+          refused, reference=1, below=.5)
 
 
 def experiment(exe, root):
@@ -182,6 +211,7 @@ def experiment(exe, root):
             check(f"{name}: pressure drag, exact 0", row["drag"], below=1e-3)
         order(f"{label} section, shifted: Cp RMS error from 2% to 95% chord", (160, 320),
               [rows[n, "shifted"]["cp_rms"] for n in (160, 320)])
+    drooped(exe, root)
 
 
 def plot(exe, root, path):

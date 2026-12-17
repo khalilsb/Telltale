@@ -134,6 +134,9 @@ if(BUILD_TESTING)
     add_test(NAME nlf0416-transition-held-back-finite-difference COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416.py" $<TARGET_FILE:aero-verify> --held-back
       --shape finite_difference)
+    add_test(NAME nlf0416-cut-cells COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416_surface.py" $<TARGET_FILE:aero-solve>
+      $<TARGET_FILE:aero-verify>)
     add_test(NAME wing-lifting-line COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/lifting_line.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME semispan-wing COMMAND "${Python3_EXECUTABLE}"

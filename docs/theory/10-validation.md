@@ -281,7 +281,7 @@ of a laminar bubble.
 
 | Setting | Value |
 |---|---|
-| Edge speed | The panel method `aeroflow.panel`, 1,600 panels, not the cut-cell solver. The cut-cell solver cannot take this section yet, because its lower surface rises above the chord line aft of x/c ≈ 0.80 ([issue #33](https://github.com/khalilsb/Telltale/issues/33)) |
+| Edge speed | The panel method `aeroflow.panel`, 1,600 panels. The cut-cell solver takes this section turned about its trailing edge, because its lower surface rises above the chord line aft of x/c ≈ 0.80; [chapter 3](03-lift.md#nlf1-0416-in-the-cut-cell-solver) compares its edge speeds with these |
 | Lift | Each bracket runs at the angle where the inviscid lift equals its measured $c_l$ |
 | Layer | Each side, from stagnation to the trailing edge, replayed through `aero-verify --transition` |
 | Envelope | $N_{\text{crit}} = 9$, shape `falkner_skan_wedge`, `at_laminar_separation: transition`, no trip |
@@ -396,7 +396,9 @@ lift: at zero lift the inviscid angle is about 0.7° lower than the measured one
 lower angle the pressure peak near the upper leading edge is weaker, the layer is more
 stable, and $N$ grows more slowly. This is the likely cause of the downstream bias. It has
 not been measured, because the code cannot yet
-couple this section ([issue #33](https://github.com/khalilsb/Telltale/issues/33), then
+couple this section. The cut-cell solver now takes it turned about its trailing edge
+([chapter 3](03-lift.md#nlf1-0416-in-the-cut-cell-solver)), but not yet with a coupled boundary
+layer ([issue #54](https://github.com/khalilsb/Telltale/issues/54), then
 [issue #34](https://github.com/khalilsb/Telltale/issues/34)).
 
 A later check made the bias larger, not smaller. On these edge speeds the default shape rule puts a
@@ -614,9 +616,10 @@ flat. This station was left out of the tolerance beforehand.
 - Coupled lift at 6° and above. The laminar layer separates ahead of the trip there, before the first update.
 - Compressibility beyond a correction factor. See [issue #9](https://github.com/khalilsb/Telltale/issues/9).
 - NACA 0012 from 6° with a fixed trip, and above 6° with predicted transition, as explained above.
-- Predicted transition on the solver's own wall speeds for a real section. The NLF(1)-0416
-  speeds come from the panel method, because the cut-cell solver cannot take that section
-  yet ([issue #33](https://github.com/khalilsb/Telltale/issues/33)).
+- Predicted transition on the solver's own wall speeds, scored against measurements. The
+  NLF(1)-0416 brackets are scored on panel-method speeds. The cut-cell solver now takes the
+  section, and [chapter 3](03-lift.md#nlf1-0416-in-the-cut-cell-solver) reports how far its
+  speeds move the onset, but the brackets have not been rescored on them.
 - Transition that moves with the coupled solution. The onset here is one way, on inviscid
   speeds ([issue #34](https://github.com/khalilsb/Telltale/issues/34)).
 - Laminar bubbles. The model switches to turbulent at laminar separation, so where the real

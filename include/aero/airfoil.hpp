@@ -4,6 +4,9 @@
 #include <vector>
 
 namespace aero {
+// `trailing_edge_bisector` solves with the section turned about its trailing edge
+// until the bisector of the two walls there is horizontal, and turns the results back.
+enum class AirfoilFrame { chord, trailing_edge_bisector };
 enum class WallFit { original, tapered, tapered_shared_nose, cubic_nose, constrained_cubic_nose, focal_nose, focal_edges };
 struct RefinedRegion { Point lower, upper; }; // same axes as the box
 struct Airfoil : EmbeddedCase {
@@ -19,6 +22,11 @@ struct Airfoil : EmbeddedCase {
     // the upper side to the nose and back below. The trailing edge is not
     // repeated. Only it and the nose lie on y=0. No exact reference exists.
     std::vector<Point> points;
+    // Index of the nose in `points`. When given, the sides are the points before and
+    // after it, and neither side has to keep to one side of y=0. Only the trailing
+    // edge must lie on y=0, with the wake cut leaving it along +x.
+    int nose_index{-1};
+    AirfoilFrame frame{AirfoilFrame::chord};
     bool free_air{}; // fit the far-field multipoles to the solution
     // Halve the cells in this region. It must hold the whole body. Needs AMReX.
     std::optional<RefinedRegion> refined;
@@ -65,6 +73,7 @@ struct LiftingResult {
     int farfield_updates{};
     double farfield_change{}; // last change of the free-air boundary potential
     double trailing_angle{};
+    double frame_angle{}; // radians the section was turned by for the solve, counterclockwise
     double interface_imbalance{}; // bound on the largest, over the coarse cells around a refined region: base plus |circulation| times unit
     int refined_cells{};
     std::vector<double> wake_edge_speed;

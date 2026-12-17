@@ -98,5 +98,6 @@ The mesh around the airfoil at 320 × 320 cells:
 | Matrix rows and conjugate gradients | `src/cut_graph.cpp` |
 | Circle intersections and the cylinder case | `src/cylinder.cpp` |
 | Airfoil polygon intersections and chord line | `src/airfoil.cpp` (`grid`, `intersect_line`, `open_length`) |
+| Sections turned about the trailing edge | `src/airfoil.cpp` (`solve_airfoil`, `point_section`, `SightLine`) |
 | Refinement and placement sweep | `verification/cylinder/sweep.py` |
 | Wall-flux ownership by cell | `python/aeroflow/airfoil.py` (`check_ownership`) |

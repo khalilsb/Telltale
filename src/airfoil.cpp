@@ -6,6 +6,7 @@
 #include <complex>
 #include <numbers>
 #include <stdexcept>
+#include <string>
 
 namespace aero {
 namespace {
@@ -19,6 +20,10 @@ struct Section {
     std::size_t nose;
     double le,te;
     double trailing_angle=0.; // between the two sides at the trailing edge
+    // Sides by index: the sides may cross y=0, and a grid line runs through the
+    // leftmost vertex at height `front_y`.
+    bool by_index=false;
+    double front_y=0.;
 };
 
 // Symmetric generating circle passes through zeta=1. Insert the cusp and
@@ -39,20 +44,33 @@ Section joukowski_section(const Airfoil& c) {
 }
 // `theta` runs from 0 to pi over the upper side and to 2 pi over the lower
 // side, in proportion to arc length.
-Section point_section(const std::vector<Point>& points) {
+Section point_section(const std::vector<Point>& points,int nose_index=-1) {
     const std::size_t n=points.size();
     auto at=[&](std::size_t k) { return Z(points[k%n][0],points[k%n][1]); };
     Section s{};
     for(const auto& p:points) if(!std::isfinite(p[0]) || !std::isfinite(p[1]))
         throw std::invalid_argument("nonfinite airfoil point");
     if(points[0][1]!=0.) throw std::invalid_argument("airfoil trailing edge must lie on y=0");
-    for(std::size_t k=1;k<n;++k) {
+    if(nose_index>=0) {
+        if(std::size_t(nose_index)>=n) throw std::invalid_argument("nose_index outside the points");
+        s.nose=std::size_t(nose_index);
+        s.by_index=true;
+        std::size_t front=0;
+        for(std::size_t k=1;k<n;++k) if(points[k][0]<points[front][0]) front=k;
+        s.front_y=points[front][1];
+    } else for(std::size_t k=1;k<n;++k) {
         const double y=points[k][1];
         if(y==0. && s.nose==0) { s.nose=k; continue; }
         if(!(s.nose==0 ? y>0. : y<0.)) throw std::invalid_argument(
             "airfoil points must run over the upper side, one nose point on y=0, then the lower side");
     }
     if(s.nose<8 || n-s.nose<8) throw std::invalid_argument("expected at least eight panels per side");
+    if(s.by_index) {
+        double area=0;
+        for(std::size_t k=0;k<n;++k) area+=points[k][0]*points[(k+1)%n][1]-points[(k+1)%n][0]*points[k][1];
+        if(!(area>0)) throw std::invalid_argument("airfoil points given with nose_index must run counterclockwise: "
+                                                  "over the upper side to the nose, then back along the lower side");
+    }
     s.le=at(s.nose).real(); s.te=at(0).real();
     if(!(s.te>s.le)) throw std::invalid_argument("airfoil nose must lie upstream of the trailing edge");
     double length[2]{};
@@ -105,7 +123,11 @@ SolidInterval intersect_line(const std::vector<Segment>& panels,double line,bool
     }
     if(crossings.empty()) return {};
     if(crossings.size()!=2) throw std::domain_error("unresolved airfoil slice");
-    return {std::min(crossings[0],crossings[1]),std::max(crossings[0],crossings[1])};
+    const double lo=std::min(crossings[0],crossings[1]),hi=std::max(crossings[0],crossings[1]);
+    // A line that only touches a vertex, as at a nose that lies on a grid line, holds no solid.
+    // Rounding can leave such a touch a hair off the face's end, where it would split the face.
+    if(hi-lo<=1e-12*std::max({1.,std::abs(lo),std::abs(hi)})) return {};
+    return {lo,hi};
 }
 // Potential basis for the remote boundary and the optional exact-field replay.
 // The vortex sits at `vortex`, on the chord line. Analytic fields ignore it.
@@ -136,7 +158,7 @@ struct Grid {
     double h;
     Z centre(int i,int j) const {return {(x[i]+x[i+1])/2,(y[j]+y[j+1])/2};}
 };
-Grid grid(const Airfoil& c) {
+Grid grid(const Airfoil& c,std::optional<double> front_y={}) {
     Grid g{};
     for(int d=0;d<2;++d) {
         auto& faces=d?g.y:g.x;
@@ -148,6 +170,15 @@ Grid grid(const Airfoil& c) {
     }
     // One extra Cartesian line resolves the two sides of sub-cell-thick
     // trailing-edge panels even after a fractional-cell body translation.
+    // With sides by index the nose may lie off the seam. A second line through the
+    // leftmost vertex then keeps a short slice of the nose from lying inside one face.
+    if(front_y && std::abs(*front_y)>1e-9*g.h) {
+        auto line=std::lower_bound(g.y.begin(),g.y.end(),*front_y);
+        if(line==g.y.end() || line==g.y.begin()) throw std::invalid_argument("airfoil outside box");
+        if(std::abs(*line-*front_y)<1e-9*g.h) *line=*front_y;
+        else if(std::abs(*(line-1)-*front_y)<1e-9*g.h) *(line-1)=*front_y;
+        else g.y.insert(line,*front_y);
+    }
     auto seam=std::lower_bound(g.y.begin(),g.y.end(),0.);
     if(seam==g.y.end() || seam==g.y.begin()) throw std::invalid_argument("airfoil outside box");
     if(std::abs(*seam)<1e-9*g.h) *seam=0;
@@ -190,6 +221,38 @@ void eliminate(double (&mat)[Rows][Cols],int count) {
     }
 }
 
+// Whether the straight path from a fluid point to a point on panel `self` leaves the
+// fluid or crosses the wake cut, the ray y=0 behind the trailing edge. A sample is on the
+// same potential branch and the same side of the body only if it does neither.
+struct SightLine {
+    const std::vector<Segment>& panels;
+    double te;
+    std::vector<std::size_t> near; // panels that can block, gathered for one target
+    void gather(std::size_t self,Z target,double radius) {
+        near.clear();
+        for(std::size_t p=0;p<panels.size();++p) {
+            if(p==self) continue;
+            const Z a=panels[p].a,b=panels[p].b;
+            if(std::min(a.real(),b.real())>target.real()+radius || std::max(a.real(),b.real())<target.real()-radius ||
+               std::min(a.imag(),b.imag())>target.imag()+radius || std::max(a.imag(),b.imag())<target.imag()-radius) continue;
+            near.push_back(p);
+        }
+    }
+    static double cross(Z u,Z v) { return u.real()*v.imag()-u.imag()*v.real(); }
+    bool blocked(Z from,Z to) const {
+        if((from.imag()<0)!=(to.imag()<0)) {
+            const double x=from.real()+(to.real()-from.real())*(0-from.imag())/(to.imag()-from.imag());
+            if(x>te) return true;
+        }
+        for(const auto p:near) {
+            const Z a=panels[p].a,b=panels[p].b;
+            const double d1=cross(b-a,from-a),d2=cross(b-a,to-a),d3=cross(to-from,a-from),d4=cross(to-from,b-from);
+            if(((d1>0)!=(d2>0)) && ((d3>0)!=(d4>0))) return true;
+        }
+        return false;
+    }
+};
+
 // Nose fits reach full strength at 5% chord and end at 10%.
 double nose_blend(double x_over_c) { return smoothstep((0.10-x_over_c)/0.05); }
 
@@ -198,8 +261,9 @@ double nose_blend(double x_over_c) { return smoothstep((0.10-x_over_c)/0.05); }
 double surface_velocity(const Segment& panel,const Grid& g,const std::vector<double>& phi,
                         const std::vector<SolidInterval>& columns,double curvature,
                         WallFit fit,double leading_x,double chord,double normal_speed,
-                        std::vector<NoseSample>* trace=nullptr) {
+                        std::vector<NoseSample>* trace=nullptr,SightLine* sight=nullptr,std::size_t self=0) {
     Z mid=(panel.a+panel.b)/2., tangent=(panel.b-panel.a)/std::abs(panel.b-panel.a);
+    if(sight) sight->gather(self,mid,4.*g.h);
     Z normal=tangent*Z(0,-1);
     // Blend velocities over 5-10% chord to avoid a jump in the BL edge speed.
     const bool constrained=fit==WallFit::constrained_cubic_nose;
@@ -219,7 +283,8 @@ double surface_velocity(const Segment& panel,const Grid& g,const std::vector<dou
             // branch. There the shared fit may use it from either nose panel.
             const bool shared=(fit==WallFit::tapered_shared_nose || cubic)
                               && z.real()<leading_x;
-            if(n<0 || std::norm(offset)>12.25 || (!shared && z.imag()*mid.imag()<0) ||
+            const bool other=sight ? sight->blocked(z,mid) : !shared && z.imag()*mid.imag()<0;
+            if(n<0 || std::norm(offset)>12.25 || other ||
                (z.imag()>columns[i].lo && z.imag()<columns[i].hi)) continue;
             double weight=1/(1+std::norm(offset));
             if(fit!=WallFit::original)
@@ -819,7 +884,8 @@ struct Carrier {
 };
 }
 
-LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,AirfoilField* field) {
+namespace {
+LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,AirfoilField* field) {
     detail::NestedLayout layout{};
     const bool nested=whole.refined.has_value();
     const Airfoil c=nested ? refined_case(whole,layout) : whole;
@@ -828,18 +894,36 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
          c.area>0 && c.length>0 && c.residual_tol>0 && c.balance_tol>0) ||
        c.panels<32 || c.panels>16384 || (c.points.empty() ? c.panels%2!=0 : c.points.size()!=std::size_t(c.panels)) || std::abs(c.wake_angle)>pi/3 ||
        c.max_iterations<1) throw std::invalid_argument("unsupported Joukowski case parameters");
-    Grid g=grid(c);
+    const bool mapped=c.points.empty();
+    const Section section=mapped ? joukowski_section(c) : point_section(c.points,c.nose_index);
+    // The refined region's carrier flow puts its jump on y=0 from the nose to the trailing
+    // edge, which must then lie inside the body. Sides given by index need not keep it there.
+    if(nested && section.by_index)
+        throw std::invalid_argument("a refined region needs the chord on y=0 inside the airfoil; give the points without nose_index");
+    Grid g=grid(c,section.by_index ? std::optional<double>(section.front_y) : std::nullopt);
+    if(section.by_index) {
+        // The Kutta fit reads the cells within 5.5 cells of the edge and puts those below y=0 on
+        // the lower side, as do the seam and the cut. Near the edge each wall must keep to its side.
+        constexpr double reach=6.5;
+        const Z tip(section.te,0.);
+        for(std::size_t k=1;k<c.points.size();++k) {
+            const Z p(c.points[k][0],c.points[k][1]);
+            if(k==section.nose || std::abs(p-tip)>=reach*g.h) continue;
+            if(k<section.nose ? !(p.imag()>0.) : !(p.imag()<0.)) throw std::invalid_argument(
+                "airfoil points given with nose_index must keep the upper side above y=0 and the lower side below "
+                "it within 6.5 cells of the trailing edge; geometry.frame trailing_edge_bisector turns the section "
+                "so that they do, and a finer grid shortens that stretch");
+        }
+    }
     // `grid` adds a line at the chord unless one is within 1e-9 fine cells. The
     // nested grid has none to add, so its rows would no longer match.
     if(nested && g.ny!=c.ny)
         throw std::invalid_argument("with a refined region the chord line must lie on a coarse grid line");
     const int nx=g.nx,ny=g.ny,size=nx*ny;
-    const bool mapped=c.points.empty();
     const bool focal_edges=c.wall_fit==WallFit::focal_edges;
     if(mapped && focal_edges) throw std::invalid_argument("focal_edges needs an airfoil given by points");
     if(!mapped && (c.analytic_farfield || check_reconstruction))
         throw std::invalid_argument("an airfoil given by points has no exact flow");
-    const Section section=mapped ? joukowski_section(c) : point_section(c.points);
     const auto& panels=section.panels;
     const double te=section.te,le=section.le;
     // Far-field terms are centred on the chord. The Joukowski airfoil keeps
@@ -1143,13 +1227,14 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
     }
     const bool focal=c.wall_fit==WallFit::focal_nose || focal_edges;
     const NoseFocus focus=focal ? nose_focus(section) : NoseFocus{};
+    SightLine sight{panels,te,{}};
     // `speeds` is empty for the exact field, whose wall is impermeable.
     auto wall_speed=[&](std::size_t index,const std::vector<double>& field,double kappa,
                         const std::vector<double>& speeds,std::vector<NoseSample>* trace=nullptr) {
         const auto& panel=panels[index];
         const double un=speeds.empty()?0.:speeds[index];
         const double aft=surface_velocity(panel,g,field,columns,kappa,
-            focal?WallFit::tapered_shared_nose:c.wall_fit,le,te-le,un,trace);
+            focal?WallFit::tapered_shared_nose:c.wall_fit,le,te-le,un,trace,section.by_index ? &sight : nullptr,index);
         const Z mid=(panel.a+panel.b)/2.;
         if(focal_edges) {
             // Within three cells of the trailing edge, and fading out by six.
@@ -1201,6 +1286,52 @@ LiftingResult solve_airfoil(const Airfoil& whole,bool check_reconstruction,Airfo
     out.cp_rms=std::sqrt(out.cp_rms/perimeter);
     out.lift=fy*std::cos(c.alpha)-fx*std::sin(c.alpha);
     out.drag=fx*std::cos(c.alpha)+fy*std::sin(c.alpha);
+    return out;
+}
+}
+
+LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilField* field) {
+    if(c.frame==AirfoilFrame::chord) {
+        if(c.nose_index<0) return solve_in_frame(c,check_reconstruction,field);
+        try { return solve_in_frame(c,check_reconstruction,field); }
+        catch(const std::domain_error& e) {
+            const std::string what=e.what();
+            if(what.find("airfoil slice")==std::string::npos && what.find("fluid intervals")==std::string::npos) throw;
+            throw std::domain_error(what+". If both walls of a thin, drooped trailing edge cross one grid line here, "
+                                    "geometry.frame trailing_edge_bisector keeps them apart");
+        }
+    }
+    if(c.points.empty() || c.nose_index<0)
+        throw std::invalid_argument("the trailing_edge_bisector frame needs points and nose_index");
+    if(!c.wall_normal_speed.empty() || !c.wake_normal_speed.empty() || !c.wake_y.empty() ||
+       c.refined || field || check_reconstruction)
+        throw std::invalid_argument("the trailing_edge_bisector frame does not yet take wall or wake speeds, "
+                                    "a refined region or a field export");
+    const std::size_t n=c.points.size();
+    if(n<16) throw std::invalid_argument("expected at least eight panels per side");
+    auto at=[&](std::size_t k) { return Z(c.points[k][0],c.points[k][1]); };
+    const Z te=at(0);
+    if(!(std::abs(at(1)-te)>0) || !(std::abs(at(n-1)-te)>0)) throw std::invalid_argument("repeated airfoil point");
+    // Both walls run from the trailing edge into the body; their mean direction is the bisector.
+    const Z walls=(at(1)-te)/std::abs(at(1)-te)+(at(n-1)-te)/std::abs(at(n-1)-te);
+    if(!(std::abs(walls)>0)) throw std::invalid_argument("the trailing-edge walls must not point apart");
+    const double turn=-std::arg(-walls); // turns the bisector onto the -x axis
+    if(std::abs(turn)>pi/4) throw std::invalid_argument("the trailing-edge bisector is more than 45 degrees off the chord");
+    const Z spin=std::polar(1.,turn),pivot=te+Z(c.center[0],c.center[1]);
+    Airfoil turned=c;
+    turned.frame=AirfoilFrame::chord;
+    for(std::size_t k=1;k<n;++k) {
+        const Z p=te+(at(k)-te)*spin;
+        turned.points[k]={p.real(),p.imag()};
+    }
+    turned.alpha=c.alpha+turn;
+    const Z origin=pivot+(Z(c.origin[0],c.origin[1])-pivot)*spin;
+    turned.origin={origin.real(),origin.imag()};
+    LiftingResult out=solve_in_frame(turned,false,nullptr);
+    const Z back=std::conj(spin);
+    auto undo=[&](Point& p) { const Z q=pivot+(Z(p[0],p[1])-pivot)*back; p={q.real(),q.imag()}; };
+    for(auto& s:out.surface) { undo(s.position); undo(s.panel_start); }
+    out.frame_angle=turn;
     return out;
 }
 }

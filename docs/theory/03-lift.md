@@ -37,7 +37,8 @@ exact family, with a finite trailing-edge angle and camber, checks airfoils give
 With `"kind": "airfoil_points"` the wall is a closed polygon. It starts at the trailing edge,
 runs over the upper side to the nose and returns along the lower side. The trailing edge and
 the nose lie on $y=0$, so that line divides the two sides inside the body and carries the cut
-behind it.
+behind it. A section whose sides cross that line is given its nose by index instead and solved
+[turned about its trailing edge](#sides-that-cross-the-chord-line).
 
 Three things that the Joukowski map supplies are then missing. Each needs a replacement.
 
@@ -57,7 +58,8 @@ x(s),\ y(s)\ \text{cubic on each interval, with continuous}\ x'',\ y'' .
 $$
 
 At the two ends of the loop the third derivative is made continuous at the neighbouring point, so
-no slope has to be assumed at the tail. The nose is the point where the curve crosses $y=0$. On a
+no slope has to be assumed at the tail. The nose is the point where the curve crosses $y=0$, or,
+if the curve crosses that line more than once, the point farthest from the trailing edge. On a
 side of length $\ell$ the panel ends sit at
 
 $$
@@ -78,6 +80,80 @@ first term: $r/c=\tfrac12(5t\cdot0.2969)^2$, or 0.0159 at 12% thickness. The spl
 0.2%.
 
 [Your own airfoil](../guide/own-airfoil.md) shows how the error depends on the points in the file.
+
+### Sides that cross the chord line
+
+The line $y=0$ is a line of the grid. It carries the cut behind the trailing edge, and the vertical
+faces of the cells end on it. Near the trailing edge the two walls are closer together than a cell.
+There $y=0$ must run between them, so that each face crosses one wall. If both walls cross the same
+face, the face holds two pieces of fluid, one above the body and one below, and a cell has one
+unknown for both.
+
+A section with aft camber breaks this. On NLF(1)-0416 the lower side rises above the chord line
+from 80% chord to the trailing edge, so both walls leave the edge above $y=0$ (middle panel below).
+Such points are refused: the sides cannot be told apart by the sign of $y$, and the seam, the
+cut and the Kutta fit all take $y=0$ just ahead of the edge to lie inside the body.
+
+![NLF(1)-0416 as given and turned about its trailing edge](../figures/theory/turned-frame.png)
+
+**The turn.** With `"frame": "trailing_edge_bisector"` the solver turns the section about its
+trailing edge $z_{te}$ until the bisector of the edge angle lies along $-x$. With $\mathbf t_u$ and
+$\mathbf t_l$ the unit vectors from the edge along the first and the last panel,
+
+$$
+\delta=-\arg\!\big(-(\mathbf t_u+\mathbf t_l)\big),\qquad
+z'=z_{te}+(z-z_{te})\,e^{i\delta},\qquad \alpha'=\alpha+\delta .
+$$
+
+The flow is turned with the section, so nothing changes in the problem itself. The solve then runs as
+before on $z'$ and $\alpha'$. Speeds, $C_p$, $\Gamma$, $c_l$ and $c_d$ do not depend on the frame,
+and the moment is taken about the given origin turned with the section. Surface positions are turned
+back by $-\delta$ before they are written. `diagnostics.json` reports $\delta$ as `frame_angle_deg`;
+it is 12.84° for NLF(1)-0416. A turn larger than 45° is refused.
+
+On the bisector the edge angle is split evenly about $y=0$, so the two walls leave the edge on
+opposite sides of the line. [The Kutta fit](#kutta-condition-at-a-finite-angle) measures angles
+from the upper wall, with the branch of the angle on $-x$ from the edge. In this frame that branch
+runs along the bisector, inside the body, just as it does for a section whose chord is its
+bisector. The fit needs no change.
+
+**The nose by index.** After the turn the nose of a cambered section lies well off $y=0$: at
+$y=-0.22c$ for NLF(1)-0416. The sides are then no longer told apart by the sign of $y$. The case
+gives the nose by its index instead (`nose_index`): points $0$ to $n$ run over the upper side from
+the trailing edge to the nose, and the rest return along the lower side. The points must run
+counterclockwise. In the frame of the solve, within 6.5 cells of the edge, the upper side must lie
+above $y=0$ and the lower side below it: the Kutta fit reads the cells within 5.5 cells of the
+edge and puts those below $y=0$ on the lower side, as the seam and the cut do. A section that
+breaks this is refused, wherever the grid falls. The turned frame meets it unless the grid is
+very coarse; on NLF(1)-0416 the upper side first dips below $y=0$ at 82% chord, so it needs
+more than about 36 cells per chord. `aero airfoil` takes the nose to be the point farthest from the trailing edge when
+the contour crosses the line through the trailing edge more than once.
+
+Two further changes follow from the nose being off the line.
+
+- A second horizontal grid line runs through the leftmost point. Without it, a horizontal face near
+  the tip of the nose could cross the wall twice.
+- [The wall speed](04-wall-speed.md) is fitted from fluid cells near the wall point, leaving out
+  cells beyond the opposite side of the airfoil. That side used to be the sign of $y$. With sides by
+  index, a cell counts only if the straight path from its center to the wall point crosses neither
+  the cut behind the edge nor any wall panel within $4h$.
+
+**What the frame refuses.** The coupled boundary layer (`wall_normal_speed`, `wake_normal_speed`),
+the wake line `wake_y`, refined regions, `--field` and `check_reconstruction` are all given in the
+frame of the case. They would need turning too, so they are refused for now
+([issue #54](https://github.com/khalilsb/Telltale/issues/54)). A refined region is also refused whenever the sides are
+given by index, because its carrier flow puts its jump on $y=0$ from nose to trailing edge, which then
+need not lie inside the body.
+
+The one-way boundary layer works in the frame: it splits the sides at stagnation and reads positions
+after they are turned back. On NLF(1)-0416 at $c_l$ = 0 and 0.8, the onset of `one_way_transition`
+matches the replay of the same edge speeds through `aero-verify` to $10^{-4}$ chord, with the same
+cause, on both sides (`nlf0416_surface.py`).
+
+The turn helps only where $y=0$ ends up between the walls. A grid line that meets the wall four
+times, as on a section whose lower side curls back, or two walls closer than a cell with $y=0$
+outside them, still needs cells split into pieces with one unknown each
+([issue #55](https://github.com/khalilsb/Telltale/issues/55)).
 
 ## Jump across the cut
 
@@ -413,6 +489,7 @@ Limits for now:
 
 - One region with one halving. It must hold the whole airfoil with five small cells to spare.
 - The chord line must lie on a line of the large grid, and the cell counts must be even.
+- Not for sections given with `nose_index` ([issue #54](https://github.com/khalilsb/Telltale/issues/54)).
 - With a very blunt nose the sheet starts at 2% chord instead of the nose's focus.
 - No displacement flux, so coupled boundary-layer runs need a uniform grid. One-way boundary
   layers work.
@@ -466,6 +543,62 @@ in the figure it stops falling near $5\times10^{-4}$. A symmetric section on a c
 looks better than it should, because the grid then shares the symmetry. Quote the error of a
 shifted grid.
 
+A third section checks [the turned frame](#sides-that-cross-the-chord-line): $\tau=6°$ with 12%
+camber, so that both walls leave the edge above the chord line. The solver turns it by 12.03°.
+In the chord frame it is refused.
+
+| Drooped section, at 5° | 160 × 160 | 320 × 320 |
+|---|---:|---:|
+| Circulation error, largest | 0.15% | 0.06% |
+| RMS error in $C_p$, 2 to 95% chord | 0.0052 | 0.0014 |
+| Chord at the trailing edge with $C_p$ error above 0.05 | 0.5% | 0.2% |
+| Pressure drag coefficient (exact value 0) | 0.0008 | 0.0001 |
+
+The limits are those of the two 16° sections, and all are met. The $C_p$ error on the shifted
+grid falls at order 1.8.
+
+## NLF(1)-0416 in the cut-cell solver
+
+NLF(1)-0416 is the section of the [transition comparison](10-validation.md#nlf1-0416-transition).
+Its lower side rises above the chord line aft of 80% chord, so it runs
+[turned about its trailing edge](#sides-that-cross-the-chord-line), by 12.84°. With no exact flow
+for it, the reference is the panel method of chapter 10 with 1,600 panels. Each run is at the
+incidence where the panel method gives $c_l$ = 0, 0.4, 0.8 or 1.2, so both solve the same
+inviscid problem. The cut-cell solver receives the 1,024 points of `aero airfoil`. The panel method
+on those same points gives the reference lift to within $4\times10^{-6}$, so the two share the
+geometry.
+
+![NLF(1)-0416 pressure in the cut-cell solver against the panel method](../figures/nlf0416-surface.png)
+
+| Cells per chord | 128 | 256 | 512 |
+|---|---:|---:|---:|
+| RMS error in $C_p$, 2 to 95% chord, largest over sides | 0.0024 | 0.0010 | 0.0004 |
+| $c_l$ less the panel method's | −0.0026 to −0.0030 | −0.0014 to −0.0016 | −0.0006 |
+| Limit on $C_p$ RMS, frozen before the first run | 0.003, met | 0.0015, met | |
+| Limit on circulation, relative, frozen before the first run | 0.3%, met at $c_l$ = 1.2 only | 0.15%, met at $c_l$ = 1.2 only | |
+
+The 128 and 256 columns cover four lifts and two grid positions. The 512 column covers $c_l$ = 0 and
+0.8 at one position (`--finer`, about 15 minutes, not part of `aero verify`).
+
+Pressure agrees on both sides, and its RMS error falls by more than half with each halving of the
+cell. Outside the compared band the difference is larger: up to 0.01 on the upper side at 97% chord,
+and more within 2% of the nose and at the edge itself, where the speed changes fastest. Lift is
+low by a nearly constant amount at every incidence: a shift of the zero-lift angle by 0.023° at 128
+cells per chord and 0.012° at 256. It keeps falling, to 0.005° at 512. This is consistent with the
+first-order circulation error on the [exact sections](#check-against-exact-sections), though those
+were checked only at 5°, where the same offset is a small part of the lift. The circulation limit was
+frozen as a relative error, and a constant offset in $c_l$ is a large relative error at low lift.
+It is not met at $c_l$ = 0, 0.4 and 0.8. Those twelve values are recorded as not met, and the
+check fails if one moves or comes within its limit. At $c_l$ = 0 the relative error is undefined, so
+there the limit was held to the allowance at $c_l$ = 0.4.
+
+The edge speeds also feed the [transition onset](09-verification.md#predicted-transition-on-cut-cell-wall-speeds)
+at a Reynolds number of 1 to 4 million, with no limit set. Over the 16 runs, two sides and four
+Reynolds numbers, transition comes from the same cause on both sets of speeds every time
+(amplification or laminar separation). The onset moves by at most 0.006 chord, except on the lower
+side at $c_l$ = 0, where it moves by up to 0.039 chord at 128 cells per chord and 0.021 at 256. The transition comparison in chapter 10 still uses the panel method's
+speeds.
+
 ## Code and checks
 
 | Part | Location |
@@ -479,4 +612,7 @@ shifted grid.
 | Refined against uniform grids | `verification/airfoil/refined_grid.py` |
 | Kármán–Trefftz sections, outer boundary | `verification/airfoil/karman_trefftz.py` |
 | Coordinate files, spline, NACA sections | `python/aeroflow/coordinates.py`, `verification/airfoil/coordinate_import.py` |
+| Turned frame, nose by index, sight lines | `src/airfoil.cpp` (`solve_airfoil`, `point_section`, `SightLine`, `grid`) |
+| Drooped exact section in the turned frame | `verification/airfoil/karman_trefftz.py` (`drooped`) |
+| NLF(1)-0416 against the panel method | `verification/airfoil/nlf0416_surface.py` |
 | Refinement, cut rotation, symmetry, domain size | `verification/joukowski/sweep.py` |

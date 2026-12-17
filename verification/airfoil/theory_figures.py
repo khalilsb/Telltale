@@ -47,6 +47,42 @@ def trailing_edge():
     return fig
 
 
+def turned_frame():
+    """NLF(1)-0416 as given and turned about its trailing edge, with the grid lines at 128 per chord."""
+    from aeroflow import coordinates
+    from nlf0416 import DATA
+    pts = np.array(coordinates.case(coordinates.load(DATA/"nlf0416.dat"), "frame")["geometry"]["points"])
+    z = pts[:, 0]+1j*pts[:, 1]
+    walls = (z[1]-z[0])/abs(z[1]-z[0])+(z[-1]-z[0])/abs(z[-1]-z[0])
+    turn = -np.angle(-walls)
+    turned = z[0]+(z-z[0])*np.exp(1j*turn)
+    h = 1/128
+    fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.3), layout="constrained", width_ratios=(1.5, 1, 1))
+    fig.suptitle(f"NLF(1)-0416 turned about its trailing edge by {math.degrees(turn):.2f}°, "
+                 "so that the grid line y = 0 runs between its walls where they are closer than a cell")
+    ax = axes[0]
+    ax.fill(z.real, z.imag, color=plotting.GRID, ec=plotting.MUTED, lw=1, label="As given")
+    ax.plot(*np.c_[turned.real, turned.imag][np.r_[:len(z), 0]].T, color=plotting.BLUE, lw=1.6, label="Turned")
+    ax.axhline(0, color=plotting.INK, lw=.8, ls="--")
+    ax.plot(z[0].real, z[0].imag, "o", color=plotting.INK, ms=4)
+    ax.annotate("trailing edge", (1, 0), (.72, .13), fontsize=8, color=plotting.INK,
+                arrowprops=dict(arrowstyle="-", color=plotting.MUTED, lw=.8))
+    ax.text(-.02, .015, "y = 0", fontsize=8, color=plotting.INK, ha="right")
+    ax.set(xlim=(-.1, 1.08), ylim=(-.3, .2), aspect="equal", xlabel="x/c", ylabel="y/c", title="Whole section")
+    ax.legend(frameon=False, loc="lower right")
+    for ax, w, color, title in ((axes[1], z, plotting.MUTED, "As given: both walls above y = 0"),
+                                (axes[2], turned, plotting.BLUE, "Turned: one wall on each side of y = 0")):
+        for x in np.arange(.78, 1.02, h):
+            ax.axvline(x, color=plotting.GRID, lw=.6, zorder=0)
+        ax.axhline(0, color=plotting.INK, lw=1, ls="--")
+        ax.fill(w.real, w.imag, color=plotting.GRID, alpha=.7, lw=0)
+        ax.plot(*np.c_[w.real, w.imag][np.r_[:len(w), 0]].T, color=color, lw=1.6)
+        ax.set(xlim=(.8, 1.01), ylim=(-.035, .055), xlabel="x/c", title=title)
+    axes[1].set_ylabel("y/c")
+    axes[2].text(.805, .049, "vertical lines: grid at 128 cells per chord", fontsize=7, color=plotting.MUTED)
+    return fig
+
+
 def outer_boundary(exe, root):
     errors, pressure = {"uniform_plus_circulation": [], "free_air": []}, {}
     for chords in CHORDS:
@@ -93,5 +129,6 @@ if __name__ == "__main__":
     parser.add_argument("out", type=Path)
     args = parser.parse_args()
     plotting.save(trailing_edge(), args.out/"trailing-edge.png")
+    plotting.save(turned_frame(), args.out/"turned-frame.png")
     with TemporaryDirectory() as tmp:
         plotting.save(outer_boundary(args.executable.resolve(), Path(tmp)), args.out/"outer-boundary.png")

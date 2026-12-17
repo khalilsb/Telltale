@@ -7,6 +7,16 @@ a minor version may change case files or results.
 
 ### Added
 
+- Sections whose sides cross the chord line, such as NLF(1)-0416 and NACA 6412, in the cut-cell
+  solver ([chapter 3](docs/theory/03-lift.md#sides-that-cross-the-chord-line)). `aero airfoil`
+  gives their nose by index (`nose_index`) and asks for `"frame": "trailing_edge_bisector"`. The
+  solver then turns the section about its trailing edge until the edge's bisector is horizontal,
+  and turns the results back. An exact drooped Kármán–Trefftz section checks it. On NLF(1)-0416
+  the pressure is within the limits frozen before the first run, with RMS errors of 0.0024 and
+  0.0010 at 128 and 256 cells per chord. The lift is low by a nearly constant 0.0028 and 0.0015,
+  which converges, but misses the frozen relative limit below $c_l$ = 1.2; those values are
+  recorded as not met. One-way boundary layers run in this frame. Coupling, refined regions and
+  `--field` are refused in it for now (#54).
 - A finite wing as a vortex lattice: `aero-wing`, with sweep, taper, dihedral, twist and a
   NACA mean line ([chapter 11](docs/theory/11-finite-wings.md), [guide](docs/guide/wing.md)).
   It gives span loads, near- and far-field forces, moments and root bending. Elliptic wings
