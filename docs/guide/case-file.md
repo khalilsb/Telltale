@@ -108,7 +108,7 @@ Every field below is required unless marked optional.
 | Field | Value | Meaning |
 |---|---|---|
 | `n_critical` (optional) | number, above 0 | Amplification N at which transition starts. The default is 9, XFOIL's value for an average wind tunnel; 10 to 12 suits a clean one. |
-| `amplification_shape` (optional) | `"falkner_skan_wedge"`, `"falkner_skan_lambda"`, `"thwaites_fit"` | Shape factor fed to the growth rate. `falkner_skan_wedge` (default) is the Falkner–Skan H of the wedge with the same Thwaites lambda; `falkner_skan_lambda` is the Falkner–Skan H at the same lambda; `thwaites_fit` is the march's own fit. |
+| `amplification_shape` (optional) | `"falkner_skan_wedge"`, `"falkner_skan_lambda"`, `"thwaites_fit"`, `"finite_difference"` | Shape factor fed to the growth rate. `falkner_skan_wedge` (default) is the Falkner–Skan H of the wedge with the same Thwaites lambda; `falkner_skan_lambda` is the Falkner–Skan H at the same lambda; `thwaites_fit` is the march's own fit. These three follow the local pressure gradient; on airfoils the first two put transition too far forward, and `thwaites_fit` is right at the median only by chance. `finite_difference` takes H and theta from a finite-difference laminar layer, which carries its history (theory chapter 6), and adds about half a second per side. |
 | `at_laminar_separation` (optional) | `"fail"`, `"transition"` | What to do when the layer separates before N reaches `n_critical`. `fail` (default) stops the case; `transition` switches to turbulent flow there. |
 
 ## `wake`

@@ -81,9 +81,10 @@ with the trailing-edge state.
 | `transition_cause` | `amplification` ($N$ reached $N_{\text{crit}}$), `trip`, `laminar_separation` or `trailing_edge` (none of them before the end) |
 | `transition_s_over_c`, `transition_x_over_c` | Where the layer switches, as distance from stagnation and as chordwise position |
 | `predicted_transition_s_over_c`, `predicted_transition_x_over_c` | Where $N$ reaches $N_{\text{crit}}$. Null if it does not before separation or the trailing edge. |
-| `laminar_separation_s_over_c`, `laminar_separation_x_over_c` | Where $\lambda$ reaches $-0.09$. Null if it does not. |
+| `laminar_separation_s_over_c`, `laminar_separation_x_over_c` | Where $\lambda$ reaches $-0.09$, or with `amplification_shape: finite_difference` where the finite-difference layer ends, if that is earlier. Null if neither happens. |
+| `finite_difference_separation_s_over_c`, `finite_difference_separation_x_over_c` | With `finite_difference` only: where that layer separates, if it does before the trailing edge, even past Thwaites' separation ([chapter 6](../theory/06-boundary-layers.md#a-laminar-layer-with-history)). |
 | `amplification_at_transition`, `amplification_at_laminar_separation` | $N$ at those points. The second shows how close the race between them was. |
-| `amplification_clamped_at_transition` | The part of $N$ gained where $H$ was held at a table end. A large value means the clamp, not the correlation, set the onset. |
+| `amplification_clamped_at_transition` | The part of $N$ gained where $H$ was held at a table end. A large value means the clamp, not the correlation, set the onset. Always 0 with `finite_difference`, which takes $H$ from its own layer. |
 | `trip_s_over_c`, `trip_beyond_branch` | The trip on this side, if given; `true` if it lies past the trailing edge and was ignored |
 
 `boundary_layer.json` also has `intermittency_at_trailing_edge`, below 1 when the blend has not

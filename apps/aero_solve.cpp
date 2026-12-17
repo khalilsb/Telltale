@@ -138,6 +138,10 @@ json onset_summary(const aero::SideOnset& on,const aero::AirfoilTransitionPlan& 
                {"amplification_at_transition",on.n_at_onset},
                {"amplification_clamped_at_transition",on.n_clamped_at_onset},
                {"amplification_at_laminar_separation",nullable(on.n_at_separation)}};
+    if (on.difference_separation) {
+        side["finite_difference_separation_s_over_c"]=*on.difference_separation/length;
+        side["finite_difference_separation_x_over_c"]=x_over_c(*on.difference_separation);
+    }
     if (on.trip) side["trip_s_over_c"]=*on.trip/length;
     if (on.trip_beyond_branch) side["trip_beyond_branch"]=true;
     (void)plan;
@@ -306,13 +310,7 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
             if(!(transition.envelope.n_critical>0 && std::isfinite(transition.envelope.n_critical)))
                 throw std::invalid_argument("expected positive transition.n_critical");
             transition.shape_name=tr.value("amplification_shape",transition.shape_name);
-            const std::map<std::string,aero::AmplificationShape> shapes{
-                {"falkner_skan_wedge",aero::AmplificationShape::falkner_skan_wedge},
-                {"falkner_skan_lambda",aero::AmplificationShape::falkner_skan_lambda},
-                {"thwaites_fit",aero::AmplificationShape::thwaites_fit}};
-            const auto shape=shapes.find(transition.shape_name);
-            if(shape==shapes.end()) throw std::invalid_argument("unknown transition.amplification_shape");
-            transition.envelope.shape=shape->second;
+            transition.envelope.shape=aero::amplification_shape_from(transition.shape_name);
             transition.separation_name=tr.value("at_laminar_separation",transition.separation_name);
             if(transition.separation_name=="transition") transition.at_separation=aero::AtLaminarSeparation::transition;
             else if(transition.separation_name!="fail")

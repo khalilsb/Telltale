@@ -371,6 +371,15 @@ makes = []
 tables = { "ladson-free-transition.csv" = "verification/airfoil/ladson-free-transition.csv" }
 
 [[figure]]
+name = "ladson-free-transition-finite-difference"
+topic = "validation"
+script = "airfoil/ladson.py"
+args = ["{solve}", "--free-transition", "--shape", "finite_difference", "--csv",
+        "{figures}/tables/ladson-free-transition-finite-difference.csv"]
+makes = []
+tables = { "ladson-free-transition-finite-difference.csv" = "verification/airfoil/ladson-free-transition-finite-difference.csv" }
+
+[[figure]]
 name = "ladson-coupled"
 topic = "validation"
 script = "airfoil/ladson.py"
@@ -403,11 +412,21 @@ makes = ["naca0012-xfoil.png"]
 tables = { "naca0012-xfoil.csv" = "verification/airfoil/naca0012-xfoil.csv" }
 
 [[figure]]
+name = "naca0012-xfoil-finite-difference"
+topic = "validation"
+script = "airfoil/naca0012_xfoil.py"
+args = ["{verify}", "{wing}", "--shape", "finite_difference", "--csv", "{figures}/tables/naca0012-xfoil-finite-difference.csv",
+        "--plot", "{figures}/naca0012-xfoil-finite-difference.png"]
+makes = ["naca0012-xfoil-finite-difference.png"]
+tables = { "naca0012-xfoil-finite-difference.csv" = "verification/airfoil/naca0012-xfoil-finite-difference.csv" }
+
+[[figure]]
 name = "shape-rules"
 topic = "layer"
 script = "airfoil/shape_rules.py"
-args = ["{verify}", "--csv", "{figures}/tables/shape-rules.csv", "--plot", "{figures}/shape-rules.png"]
-makes = ["shape-rules.png"]
+args = ["{verify}", "--csv", "{figures}/tables/shape-rules.csv", "--plot", "{figures}/shape-rules.png",
+        "--closures", "{figures}/shape-closures.png"]
+makes = ["shape-rules.png", "shape-closures.png"]
 tables = { "shape-rules.csv" = "verification/airfoil/shape-rules.csv" }
 
 [[figure]]
@@ -432,6 +451,24 @@ script = "airfoil/nlf0416.py"
 args = ["{verify}", "--held-back", "--csv", "{figures}/tables/nlf0416-held-back.csv", "--plot", "{figures}/nlf0416-held-back.png"]
 makes = ["nlf0416-held-back.png"]
 tables = { "nlf0416-held-back.csv" = "verification/airfoil/nlf0416-held-back.csv" }
+
+[[figure]]
+name = "nlf0416-development-finite-difference"
+topic = "validation"
+script = "airfoil/nlf0416.py"
+args = ["{verify}", "--shape", "finite_difference", "--csv", "{figures}/tables/nlf0416-development-finite-difference.csv",
+        "--plot", "{figures}/nlf0416-development-finite-difference.png"]
+makes = ["nlf0416-development-finite-difference.png"]
+tables = { "nlf0416-development-finite-difference.csv" = "verification/airfoil/nlf0416-development-finite-difference.csv" }
+
+[[figure]]
+name = "nlf0416-held-back-finite-difference"
+topic = "validation"
+script = "airfoil/nlf0416.py"
+args = ["{verify}", "--held-back", "--shape", "finite_difference", "--csv",
+        "{figures}/tables/nlf0416-held-back-finite-difference.csv", "--plot", "{figures}/nlf0416-held-back-finite-difference.png"]
+makes = ["nlf0416-held-back-finite-difference.png"]
+tables = { "nlf0416-held-back-finite-difference.csv" = "verification/airfoil/nlf0416-held-back-finite-difference.csv" }
 
 [[figure]]
 name = "wing-lifting-line"

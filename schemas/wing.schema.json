@@ -67,7 +67,7 @@
           "additionalProperties": false,
           "properties": {
             "n_critical": { "description": "Amplification N at which transition starts. Optional, default 9", "type": "number", "exclusiveMinimum": 0 },
-            "amplification_shape": { "description": "Shape factor fed to the growth rate, as in aero-solve. Optional, default falkner_skan_wedge", "enum": ["falkner_skan_wedge", "falkner_skan_lambda", "thwaites_fit"] },
+            "amplification_shape": { "description": "Shape factor fed to the growth rate, as in aero-solve. Optional, default falkner_skan_wedge", "enum": ["falkner_skan_wedge", "falkner_skan_lambda", "thwaites_fit", "finite_difference"] },
             "at_laminar_separation": { "description": "transition (default): switch to turbulent flow there and flag the strip. fail: report the strip as failed. The default differs from aero-solve, which fails", "enum": ["transition", "fail"] }
           }
         },

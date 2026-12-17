@@ -76,11 +76,7 @@ aero::StripLayerSettings read_layer(const json& b) {
     const auto& t = b["transition"];
     only_keys(t, "boundary_layer.transition", {"n_critical", "amplification_shape", "at_laminar_separation"});
     s.envelope.n_critical = t.value("n_critical", s.envelope.n_critical);
-    const std::string shape = t.value("amplification_shape", std::string("falkner_skan_wedge"));
-    if (shape == "falkner_skan_lambda") s.envelope.shape = aero::AmplificationShape::falkner_skan_lambda;
-    else if (shape == "thwaites_fit") s.envelope.shape = aero::AmplificationShape::thwaites_fit;
-    else if (shape != "falkner_skan_wedge")
-        throw std::invalid_argument("boundary_layer.transition.amplification_shape must be falkner_skan_wedge, falkner_skan_lambda or thwaites_fit");
+    s.envelope.shape = aero::amplification_shape_from(t.value("amplification_shape", std::string("falkner_skan_wedge")));
     const std::string policy = t.value("at_laminar_separation", std::string("transition"));
     if (policy == "fail") s.at_separation = aero::AtLaminarSeparation::fail;
     else if (policy != "transition")

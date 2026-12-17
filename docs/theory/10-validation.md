@@ -222,7 +222,8 @@ against XFOIL's 0.69c. The laminar layer was solved there by finite differences 
 At the same incidence the lift differs too: the inviscid lift slope is 12.8% above XFOIL's.
 How the 0.13c at zero lift divides between these causes, and whether others such as XFOIL's own laminar
 closure take part, has not been measured. That needs the coupling of
-[issue #34](https://github.com/khalilsb/Telltale/issues/34).
+[issue #34](https://github.com/khalilsb/Telltale/issues/34). A rerun with a laminar layer that removes
+the first cause is [below](#naca-0012-beside-xfoil).
 
 ## NLF(1)-0416 transition
 
@@ -401,7 +402,82 @@ couple this section ([issue #33](https://github.com/khalilsb/Telltale/issues/33)
 A later check made the bias larger, not smaller. On these edge speeds the default shape rule puts a
 given $N$ about 0.04c too far upstream
 ([chapter 6](06-boundary-layers.md#the-shape-rules-on-an-airfoil)). That error acts in the opposite direction to the bias seen here,
-so it does not explain the bias. How large the bias would be with a better laminar layer has not been measured.
+so it does not explain the bias. With a better laminar layer the bias is larger again, and most
+upper-surface onsets become laminar separation
+([below](#with-a-laminar-layer-with-history)).
+
+## With a laminar layer with history
+
+The NACA 0012 and NLF(1)-0416 comparisons above were frozen with the default shape rule, which
+overpredicts $N$ on airfoils by about 30% ([chapter 6](06-boundary-layers.md#the-shape-rules-on-an-airfoil)).
+[Issue #45](https://github.com/khalilsb/Telltale/issues/45) added `amplification_shape: finite_difference`, a laminar layer
+whose $N$ is within 5% of a finite-difference reference
+([chapter 6](06-boundary-layers.md#a-laminar-layer-with-history)), and all three comparisons were run again with
+it. Every point had been seen before, so these runs are development quality. They describe the model and
+have no limits. Nothing else was changed: the edge speeds, $N_{\text{crit}}=9$, the trips and the scoring rules
+are the frozen ones.
+
+### NLF(1)-0416
+
+![Development set, with the finite-difference layer](../figures/nlf0416-development-finite-difference.png)
+
+![Held-back set, with the finite-difference layer](../figures/nlf0416-held-back-finite-difference.png)
+
+| Set | Surface | Brackets | Amplification first | Separation first | Scored | Median $\lvert d\rvert$ | Max $\lvert d\rvert$ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Development | Upper | 41 | 16 (21) | 25 (20) | 15 (19) | 0.088 (0.046) | 0.244 (0.229) |
+| Development | Lower | 37 | 3 (5) | 34 (32) | 1 (3) | 0.048 (0) | 0.048 (0.046) |
+| Held back | Upper | 29 | 2 (12) | 27 (17) | 2 (11) | 0.078 (0.035) | 0.100 (0.068) |
+| Held back | Lower | 33 | 3 (4) | 30 (29) | 1 (1) | 0.059 (0.002) | 0.059 (0.002) |
+
+The frozen run's values are in brackets. The jump in $c_l$ on the lower surface is still
+inside, or consistent with, the measured range at all four Reynolds numbers. The tables are
+`verification/airfoil/nlf0416-development-finite-difference.csv` and `nlf0416-held-back-finite-difference.csv`.
+
+**Transition moves aft, as #45 expected.** $N$ now grows more slowly, so it reaches 9 later. On the upper
+surface every scored onset is now downstream of its bracket, where before all but a few were: by 0.088c at the
+median in the development set, against 0.046c. The rule hid about half of the bias.
+
+**Most upper-surface onsets are now laminar separation.** The layer separates before $N$ reaches 9 at 25 of
+the 41 development brackets and 27 of the 29 held-back ones. Where that happens, the switch lands inside the
+bracket at the median in both sets, with 8 and 7 inside and the rest spread either side. A laminar bubble from
+separation to transition would put the measured transition at or just behind the separation point, and the model
+has none.
+
+So on this section the better laminar layer does not bring natural transition closer to the measurements. It
+makes the upper surface separation-driven, and the bias in the onsets that remain larger. The cause suggested
+above, the inviscid lift and pressure, is untouched by it.
+
+### NACA 0012 beside XFOIL
+
+![Transition and drag on NACA 0012 beside XFOIL, with the finite-difference layer](../figures/naca0012-xfoil-finite-difference.png)
+
+| Compared at the same | Points | Median difference in $x_{\text{tr}}$ | Range |
+|---|---:|---:|---|
+| Incidence | 20 (60) of 126 | −0.071c (−0.115c) | −0.073c to −0.066c |
+| Lift | 22 (64) of 126 | −0.028c (−0.097c) | −0.042c to −0.020c |
+
+The frozen run's values are in brackets. The strips of the drag polar use the same layer. Where
+$N$ reaches 9, transition is now 0.028c upstream of XFOIL's at the same lift, at the median,
+against 0.097c. But fewer points reach 9 with 0.3 in hand: on the upper side only from 2.25° to
+4.75° at the same lift, and the mirror image on the lower side. At lower lift the layer separates
+first near mid-chord, and at higher lift near the nose. At zero lift it separates at 0.596c with $N$ at
+8.1, where XFOIL has transition at 0.687c. That is the second cause above, the one-way edge speed,
+and the better layer cannot remove it. At the same lift the drag is higher than XFOIL's by 8.2% at the
+median within ±3°, against 14%, and by 3.2% beyond. Over the whole polar the median is 4.9%, from
+−0.9% to +8.9%. The table is `verification/airfoil/naca0012-xfoil-finite-difference.csv`.
+
+### Ladson's points with predicted transition
+
+| Transition length | Points that ran | Mean drag error | Range |
+|---|---:|---:|---|
+| 0.01c | 17 (20) | −2.2% (−1.2%) | −6.3% to +1.1% |
+| 0 | 17 (20) | −1.2% (−0.2%) | −5.2% to +2.2% |
+
+The frozen run's values are in brackets. Up to 4° the drag changes by less than 0.001%, because the trip at 0.05c comes first on
+both sides. **The points at 6° stop again**, three at each transition length. The upper layer now separates at $x/c=0.030$ with $N=6.2$,
+where the default rule had reached 9. Without `at_laminar_separation: transition` a laminar separation stops the
+run, as it does at 8°. The table is `verification/airfoil/ladson-free-transition-finite-difference.csv`.
 
 ## The NACA 0012 semispan wing
 

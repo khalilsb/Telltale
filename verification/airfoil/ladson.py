@@ -8,7 +8,8 @@ is run once, with `--held-back`, after every setting here is frozen.
 
 `--free-transition` runs every force point again with predicted transition ahead of the trip
 (#38). All of them had been seen by then, so that run is development, not held back, and it
-has its own table.
+has its own table. `--shape finite_difference` repeats it with the finite-difference layer
+feeding the rate (#45), in a table of its own, without the grid study.
 
 `--coupled` repeats the same points with the displacement of the layer fed back to the outer
 flow (#27). The points and the split are the same, but all of them had been seen by then. Its
@@ -108,12 +109,18 @@ def solve(exe, root, name, alpha, reynolds, cells):
     return result, records(folder/"surface.csv")
 
 
-def run_free(exe, root, name, alpha, length, cells):
+SHAPE = "falkner_skan_wedge"     # the shape of the frozen free-transition run
+SHAPES = ("falkner_skan_wedge", "falkner_skan_lambda", "thwaites_fit", "finite_difference")
+
+
+def run_free(exe, root, name, alpha, length, cells, shape=SHAPE):
     """One run with transition predicted ahead of the trip: the result and the transition output."""
     case = coordinates.case(coordinates.load("naca0012"), name, alpha=alpha, cells=cells)
     case["freestream"]["dynamic_viscosity"] = 1/LADSON_RE
     case["boundary_layer"] = dict(method="one_way_transition", trip_x_over_c=TRIP,
                                   transition_length_over_c=length, turbulent_model="energy_shear_lag")
+    if shape != SHAPE:
+        case["boundary_layer"]["transition"] = dict(amplification_shape=shape)
     path = root/f"{name}.json"
     path.write_text(json.dumps(case, indent=1), encoding="utf-8")
     subprocess.run([exe, "--case", path, "--out", root/name], capture_output=True, text=True)
@@ -122,15 +129,16 @@ def run_free(exe, root, name, alpha, length, cells):
     return result, json.loads(found.read_text(encoding="utf-8")) if found.exists() else {}
 
 
-def free_transition(exe, root, cells):
+def free_transition(exe, root, cells, shape=SHAPE):
     """Every force point with transition predicted ahead of the trip, with the frozen
     transition length and with none. A layer that separates first still stops the run."""
     root.mkdir(parents=True, exist_ok=True)
     points = force_points(False)+force_points(True)
+    tag = "" if shape == SHAPE else f"-{shape}"
 
     def one(job):
         alpha, length = job
-        return run_free(exe, root, f"free-a{alpha:+.2f}-L{length:g}", alpha, length, cells)
+        return run_free(exe, root, f"free{tag}-a{alpha:+.2f}-L{length:g}", alpha, length, cells, shape)
 
     jobs = [(a, length) for length in (TRANSITION, 0.) for a in sorted({p["alpha"] for p in points})]
     with ThreadPoolExecutor(4) as pool:
@@ -168,9 +176,11 @@ def free_transition_grids(exe, root, alpha=6.09):
             check(f"{name}: " + ("drag" if drag is not None else "stopped, 1 = yes"), 1 if drag is None else drag)
 
 
-def free_transition_checks(rows):
+def free_transition_checks(rows, shape=SHAPE):
     for length in (TRANSITION, 0.):
         name = f"NACA 0012 against Ladson, predicted transition ahead of the trip, transition length {length:g}c"
+        if shape != SHAPE:
+            name += f", {shape}"
         mine = [r for r in rows if r["transition_length"] == length]
         error = np.array([r["relative_drag_error"] for r in mine if not r["failure"]])
         check(f"{name}: points", len(mine))
@@ -398,6 +408,7 @@ if __name__ == "__main__":
     parser.add_argument("--free-transition", action="store_true",
                         help="all force points with transition predicted ahead of the trip (development)")
     parser.add_argument("--coupled", action="store_true", help="all force points with displacement feedback (development)")
+    parser.add_argument("--shape", default=SHAPE, choices=SHAPES, help="amplification shape of the free-transition run")
     parser.add_argument("--cells", type=int, default=320)
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--plot", type=Path)
@@ -420,8 +431,9 @@ if __name__ == "__main__":
         raise SystemExit
     if args.free_transition:
         with TemporaryDirectory() as scratch:
-            rows = free_transition(args.solve.resolve(), args.out or Path(scratch), args.cells)
-            free_transition_grids(args.solve.resolve(), args.out or Path(scratch))
+            rows = free_transition(args.solve.resolve(), args.out or Path(scratch), args.cells, args.shape)
+            if args.shape == SHAPE:
+                free_transition_grids(args.solve.resolve(), args.out or Path(scratch))
         for r in rows:
             print(f"L {r['transition_length']:.2f} {r['grit']:8} {r['alpha']:+6.2f}  drag {r['drag']:.5f} vs {r['measured_drag']:.5f} "
                   f"({100*r['relative_drag_error']:+.1f}%)  upper {r['upper_transition']:.4f} {r['upper_cause']}, "
@@ -431,7 +443,7 @@ if __name__ == "__main__":
                 writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
                 writer.writeheader()
                 writer.writerows([{k: f"{v:.6g}" if isinstance(v, float) else v for k, v in r.items()} for r in rows])
-        free_transition_checks(rows)
+        free_transition_checks(rows, args.shape)
         raise SystemExit
     with TemporaryDirectory() as scratch:
         rows, pressures = run(args.solve.resolve(), args.out or Path(scratch), args.held_back, args.cells)

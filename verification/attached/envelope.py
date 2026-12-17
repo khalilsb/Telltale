@@ -155,6 +155,27 @@ def onset_re_x(m, c2, h, n_crit=N_CRIT):
     return R*R/c2
 
 
+def finite_difference_layer(exe):
+    """The finite-difference layer on power-law edges U = s^m, against the closed form with the
+    exact Falkner–Skan theta and H (#45). The plate and stagnation flow are similar from the
+    start. For other m the piecewise-linear edge starts as stagnation flow on its first
+    interval, and the layer relaxes to the wedge downstream."""
+    for m in (0., 1., .1, .3, .6):
+        theta,_,h,_ = similarity(m,16.)
+        exact = onset_re_x(m,theta**2,h)
+        nu = 0.5**(1+m)/exact                     # onset at s = 0.5
+        for n in (200,800):
+            s,u = edge(n,1.,lambda s: s**m if m else np.ones_like(s))
+            out = native(exe,stations=s.tolist(),speed=u.tolist(),kinematic_viscosity=nu,
+                         amplification_shape="finite_difference")
+            onset = out["s_critical"]**(1+m)/nu
+            last = out["difference"][-1]
+            label = f"finite_difference, m = {m:g}, {n} intervals"
+            check(f"{label}: onset Re_x against the exact Falkner–Skan profile, relative",onset/exact-1,
+                  below=2e-3 if m in (0.,1.) else 1e-2)
+            check(f"{label}: H at s = 1 less the Falkner–Skan H",last["shape"]-h,below=2e-3)
+
+
 def wedges():
     """Model error: Thwaites' layer with each shape against exact Falkner–Skan profiles."""
     betas = np.array([-0.19,-0.18,-0.16,-0.14,-0.12,-0.10,-0.07,-0.05,-0.025,0.,0.05,0.1,0.2,0.3,0.5,0.75,1.])
@@ -295,6 +316,7 @@ if __name__=="__main__":
     closures(exe)
     exact_edges(exe)
     howarth_rows = howarth(exe)
+    finite_difference_layer(exe)
     smooth = smooth_edges(exe)
     betas,ratios = wedges()
     plate = flat_plate()
