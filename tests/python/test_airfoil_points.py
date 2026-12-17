@@ -1,4 +1,5 @@
 """Airfoils given by points: accepted shapes run, badly ordered ones are refused."""
+import cmath
 import csv
 import json
 import math
@@ -8,7 +9,7 @@ import subprocess
 import numpy as np
 import pytest
 
-from aeroflow.airfoil import mapped
+from aeroflow.airfoil import check_ownership, mapped, polygon, solve_frame
 from test_golden import ROOT, executable
 
 
@@ -107,6 +108,83 @@ def test_a_turned_section_gives_the_loads_of_the_original(tmp_path):
     mids = [((a[0]+b[0])/2, (a[1]+b[1])/2) for a, b in zip(up, up[1:]+up[:1])]
     assert max(abs(float(r["x"])-m[0])+abs(float(r["y"])-m[1]) for r, m in zip(rows[1], mids)) < 1e-12
     assert [r["side"] for r in rows[1]] == ["upper"]*nose+["lower"]*(len(pts)-nose)
+
+
+def table(path):
+    with path.open(encoding="utf-8", newline="") as stream:
+        return [{k: float(v) for k, v in r.items() if k != "side" and v} for r in csv.DictReader(stream)]
+
+
+def drooped(pts, slope=.15):
+    """Camber that is zero at the nose and the tail and turns the tail down by `slope`."""
+    return [[x, y+slope*(2-x)*(x+2)/4] for x, y in pts]
+
+
+@pytest.mark.parametrize("shape, aligned", [("turned", False), ("turned", True), ("drooped", False)],
+                         ids=["straight-wake", "wake-heights", "nose-off-the-line"])
+def test_the_frame_carries_wall_and_wake_speeds(tmp_path, shape, aligned):
+    """Wall and wake speeds are normal to their panel or wake interval, so they pass into the turned
+    solve unchanged, and the wake leaves the edge along the bisector. The run must match the same
+    section turned beforehand and solved in the chord frame, to the solver's tolerance, in every file
+    the coupled loop reads, and the native wall pieces must lie in the cells the Python audit gives them.
+
+    The turned section comes back with its nose on y = 0. The drooped one does not, so the grid
+    gains a line through its nose, which the audit must rebuild too."""
+    pts = turned(points(), -15.) if shape == "turned" else drooped(points())
+    wake = dict(length_over_c=.5, method="prescribed_shape_decay", decay_length_over_c=.5,
+                normal_speed=[2e-3*(1-k/8) for k in range(8)])
+    if aligned:
+        wake["y_over_c"] = [-.002*(k+1)**1.5 for k in range(8)]
+    walls = [1e-3*math.sin(math.tau*(k+.5)/len(pts))**2 for k in range(len(pts))]
+
+    def case_for(points_, alpha, **geometry):
+        case = json.loads((ROOT/"examples/airfoil.json").read_text(encoding="utf-8"))
+        case["freestream"]["angle_of_attack_deg"] = alpha
+        case["reference"].update(length=4., area=4., moment_origin=[pts[0][0]+.03, -.01])  # the pivot
+        case["geometry"] = dict(kind="airfoil_points", center=[.03, -.01], points=points_, wall_tag="wall",
+                                nose_index=len(pts)//2, **geometry)
+        case["grid"]["cells"] = [100, 100]
+        case["domain"]["farfield"] = "free_air"
+        case["wake"]["displacement"] = wake
+        case["wall_normal_speed"] = walls
+        return case
+
+    framed = case_for(pts, -11. if shape == "turned" else -4., frame="trailing_edge_bisector")
+    solve, lines = solve_frame(framed, polygon(framed))
+    assert len(lines[1]) == 101+(shape == "drooped")+1  # the seam, and a line through the nose
+    plain = case_for([[z.real, z.imag] for z in solve[:-1]], None)
+    delta = math.degrees(cmath.phase((solve[1]-solve[0])/(complex(*pts[1])-solve[0])))
+    plain["freestream"]["angle_of_attack_deg"] = framed["freestream"]["angle_of_attack_deg"]+delta
+    outs = []
+    for name, case in (("framed", framed), ("plain", plain)):
+        (tmp_path/name).mkdir()
+        config, out = tmp_path/name/"case.json", tmp_path/name/"out"
+        config.write_text(json.dumps(case), encoding="utf-8")
+        proc = subprocess.run([executable(), "--case", config, "--out", out], capture_output=True, text=True)
+        assert proc.returncode == 0, proc.stderr
+        outs.append(out)
+    diag = json.loads((outs[0]/"diagnostics.json").read_text(encoding="utf-8"))
+    assert diag["frame_angle_deg"] == pytest.approx(delta, abs=1e-12)
+    assert diag["frame_pivot"] == pytest.approx([pts[0][0]+.03, -.01], abs=1e-15)
+    check_ownership(framed, polygon(framed), outs[0], diag)
+    loads = [json.loads((o/"result.json").read_text(encoding="utf-8"))["coefficients"] for o in outs]
+    assert loads[0].keys() == loads[1].keys()
+    for key in loads[1]:
+        assert loads[0][key] == pytest.approx(loads[1][key], rel=1e-7, abs=1e-10), key
+    files = ["prescribed_wall_flux.csv"]+(["wake_path.csv", "wake_deposits.csv"] if aligned else [])
+    for name in files:
+        a, b = (table(o/name) for o in outs)
+        assert len(a) == len(b) > 0
+        for x, y in zip(a, b):
+            assert x == pytest.approx(y, rel=1e-7, abs=1e-10), name
+    surface = [table(o/"surface.csv") for o in outs]
+    for x, y in zip(*surface):
+        for key in ("tangential_speed", "cp"):
+            assert x[key] == pytest.approx(y[key], rel=1e-7, abs=1e-8)
+    wakes = [json.loads((o/"viscous_wake.json").read_text(encoding="utf-8")) for o in outs]
+    assert wakes[0]["drag_wake_momentum"] == pytest.approx(wakes[1]["drag_wake_momentum"], rel=1e-7)
+    for x, y in zip(*(w["downstream"]["stations"] for w in wakes)):
+        assert x["target_normal_speed"] == pytest.approx(y["target_normal_speed"], rel=1e-7, abs=1e-10)
 
 
 @pytest.mark.parametrize("dy", [1e-16, -1e-16])

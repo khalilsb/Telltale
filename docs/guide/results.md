@@ -115,8 +115,8 @@ With `one_way_transition`, `result.json` may carry these flags: `transition_at_l
 | `viscous_wake.json` | Trip and both sides reach the trailing edge | Wake inlet state, stations and drag |
 | `field.csv`, `mesh.json` | `--field` | Potential, velocity and pressure in every cell, and the grid. With `grid.refined_region`, only the cells inside it. |
 | `reconstruction.csv`, `leading_stencils.csv`, `nose_stencil.csv` | `--check-reconstruction` | Wall speeds recovered from exact potentials, and the cells used |
-| `prescribed_wall_flux.csv` | `wall_normal_speed` is given | Flux through each wall piece |
-| `wake_path.csv`, `wake_deposits.csv` | `wake.displacement` is given | Wake line and the sources placed on it |
+| `prescribed_wall_flux.csv` | `wall_normal_speed` is given | Flux through each wall piece. With `"frame": "trailing_edge_bisector"` the cells are those of the turned solve |
+| `wake_path.csv`, `wake_deposits.csv` | `wake.displacement` is given | Wake line and the sources placed on it. With `"frame": "trailing_edge_bisector"` in the turned frame, which `frame_angle_deg` and `frame_pivot` in `diagnostics.json` give |
 
 ## How much should I trust it?
 

@@ -1303,10 +1303,10 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
     }
     if(c.points.empty() || c.nose_index<0)
         throw std::invalid_argument("the trailing_edge_bisector frame needs points and nose_index");
-    if(!c.wall_normal_speed.empty() || !c.wake_normal_speed.empty() || !c.wake_y.empty() ||
-       c.refined || field || check_reconstruction)
-        throw std::invalid_argument("the trailing_edge_bisector frame does not yet take wall or wake speeds, "
-                                    "a refined region or a field export");
+    // Wall and wake speeds need no turn: each is a speed normal to its panel or wake interval.
+    // The wake, straight or given by its heights, leaves the edge along the bisector.
+    if(c.refined || field || check_reconstruction)
+        throw std::invalid_argument("the trailing_edge_bisector frame does not yet take a refined region or a field export");
     const std::size_t n=c.points.size();
     if(n<16) throw std::invalid_argument("expected at least eight panels per side");
     auto at=[&](std::size_t k) { return Z(c.points[k][0],c.points[k][1]); };
@@ -1332,6 +1332,7 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
     auto undo=[&](Point& p) { const Z q=pivot+(Z(p[0],p[1])-pivot)*back; p={q.real(),q.imag()}; };
     for(auto& s:out.surface) { undo(s.position); undo(s.panel_start); }
     out.frame_angle=turn;
+    out.frame_pivot={pivot.real(),pivot.imag()};
     return out;
 }
 }

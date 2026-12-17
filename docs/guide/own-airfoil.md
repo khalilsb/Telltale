@@ -164,7 +164,10 @@ can too.
 - If the sides cross that line, as on a section with aft camber, give the index of the nose point
   instead as `nose_index`, add `"frame": "trailing_edge_bisector"`, and run the points
   counterclockwise. The solver then turns the section about its trailing edge for the solve and
-  returns everything in your frame ([chapter 3](../theory/03-lift.md#sides-that-cross-the-chord-line)).
+  returns the surface and the loads in your frame
+  ([chapter 3](../theory/03-lift.md#sides-that-cross-the-chord-line)). The wake leaves the edge along
+  the bisector of the two walls, and the wake and wall-flux files stay in the turned frame, whose
+  angle and pivot `diagnostics.json` gives.
 - Each pair of neighbours becomes one flat panel. Use several hundred, closer together at the nose
   and the tail.
 - `center` places the origin of your points in the box.
@@ -175,7 +178,7 @@ can too.
 
 - When the sides cross the line from nose to tail, as on NACA 6412 or NLF(1)-0416, `aero airfoil`
   takes the nose to be the point farthest from the trailing edge and writes the case in the
-  trailing-edge frame. Such a case takes a one-way boundary layer, but not yet a coupled one, a refined region or
-  `--field` ([issue #54](https://github.com/khalilsb/Telltale/issues/54)).
+  trailing-edge frame. Such a case takes a one-way or a [coupled](coupled-runs.md) boundary layer,
+  but not yet a refined region or `--field` ([issue #54](https://github.com/khalilsb/Telltale/issues/54)).
 - Only four-digit NACA sections are built in. Use a file for others.
 - NACA 0012 is the only section here compared with lift measurements ([chapter 10](../theory/10-validation.md)).

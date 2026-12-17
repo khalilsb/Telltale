@@ -15,8 +15,15 @@ a minor version may change case files or results.
   the pressure is within the limits frozen before the first run, with RMS errors of 0.0024 and
   0.0010 at 128 and 256 cells per chord. The lift is low by a nearly constant 0.0028 and 0.0015,
   which converges, but misses the frozen relative limit below $c_l$ = 1.2; those values are
-  recorded as not met. One-way boundary layers run in this frame. Coupling, refined regions and
+  recorded as not met. One-way boundary layers run in this frame. Refined regions and
   `--field` are refused in it for now (#54).
+- Coupled boundary layers on sections turned about their trailing edge (#54,
+  [chapter 3](docs/theory/03-lift.md#nlf1-0416-coupled)). Wall and wake speeds pass into the turned
+  solve unchanged, and the wake leaves the edge along the bisector of its walls. The wake and
+  wall-flux files stay in the turned frame; `diagnostics.json` adds `frame_pivot`. NLF(1)-0416 at
+  a Reynolds number of 6 million, tripped at $x/c$ = 0.05, converges in 15 to 18 updates and loses
+  16% of its one-way lift at 0°; the part lost falls as $Re^{-0.17}$ up to 96 million. An exact
+  drooped Kármán–Trefftz section with wall and wake sources checks the frame.
 - A finite wing as a vortex lattice: `aero-wing`, with sweep, taper, dihedral, twist and a
   NACA mean line ([chapter 11](docs/theory/11-finite-wings.md), [guide](docs/guide/wing.md)).
   It gives span loads, near- and far-field forces, moments and root bending. Elliptic wings
@@ -119,6 +126,10 @@ a minor version may change case files or results.
 
 ### Fixed
 
+- The coupled loop's audit of wall pieces (`aeroflow.airfoil.check_ownership`, and
+  `wall_transfer.wall_pieces`) now rebuilds the grid line that the solver adds through the leftmost
+  point when the nose is given by index. Without it, coupling such a section would have failed the
+  audit (#54).
 - The boundary layer's speed at the trailing edge now continues its last two stations in a straight
   line. It used to repeat the last one, which on a sharp trailing edge starved the last panel of
   blowing in coupled runs ([chapter 6](docs/theory/06-boundary-layers.md#stations), issue #49).

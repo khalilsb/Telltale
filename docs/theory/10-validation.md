@@ -395,11 +395,10 @@ boundary layer decambers the section, so the real section needs a higher angle f
 lift: at zero lift the inviscid angle is about 0.7° lower than the measured one. At the
 lower angle the pressure peak near the upper leading edge is weaker, the layer is more
 stable, and $N$ grows more slowly. This is the likely cause of the downstream bias. It has
-not been measured, because the code cannot yet
-couple this section. The cut-cell solver now takes it turned about its trailing edge
-([chapter 3](03-lift.md#nlf1-0416-in-the-cut-cell-solver)), but not yet with a coupled boundary
-layer ([issue #54](https://github.com/khalilsb/Telltale/issues/54), then
-[issue #34](https://github.com/khalilsb/Telltale/issues/34)).
+not been measured. The cut-cell solver now couples this section turned about its trailing edge
+([chapter 3](03-lift.md#nlf1-0416-coupled)), but only with a fixed trip. The onsets here need
+transition that moves with the coupled solution
+([issue #34](https://github.com/khalilsb/Telltale/issues/34)).
 
 A later check made the bias larger, not smaller. On these edge speeds the default shape rule puts a
 given $N$ about 0.04c too far upstream

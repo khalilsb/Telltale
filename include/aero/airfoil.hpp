@@ -74,6 +74,9 @@ struct LiftingResult {
     double farfield_change{}; // last change of the free-air boundary potential
     double trailing_angle{};
     double frame_angle{}; // radians the section was turned by for the solve, counterclockwise
+    // The point it was turned about: the trailing edge, in the case's coordinates. Wake stations,
+    // wake deposits and wall pieces stay in the solve frame, which this angle and point give.
+    Point frame_pivot{};
     double interface_imbalance{}; // bound on the largest, over the coarse cells around a refined region: base plus |circulation| times unit
     int refined_cells{};
     std::vector<double> wake_edge_speed;

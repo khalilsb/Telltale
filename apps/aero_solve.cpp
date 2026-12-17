@@ -441,8 +441,10 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
         diagnostics["analytic_circulation"]=res.exact_circulation;
         diagnostics["cp_rms"]=res.cp_rms;
     } else diagnostics["trailing_edge_angle_deg"]=res.trailing_angle*180/std::numbers::pi;
-    if(c.frame==aero::AirfoilFrame::trailing_edge_bisector)
+    if(c.frame==aero::AirfoilFrame::trailing_edge_bisector) {
         diagnostics["frame_angle_deg"]=res.frame_angle*180/std::numbers::pi;
+        diagnostics["frame_pivot"]=res.frame_pivot;
+    }
     if(c.refined) {
         diagnostics["refined_cells"]=res.refined_cells;
         diagnostics["interface_mass_imbalance"]=res.interface_imbalance;

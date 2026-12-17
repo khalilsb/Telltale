@@ -138,12 +138,43 @@ Two further changes follow from the nose being off the line.
   index, a cell counts only if the straight path from its center to the wall point crosses neither
   the cut behind the edge nor any wall panel within $4h$.
 
-**What the frame refuses.** The coupled boundary layer (`wall_normal_speed`, `wake_normal_speed`),
-the wake line `wake_y`, refined regions, `--field` and `check_reconstruction` are all given in the
-frame of the case. They would need turning too, so they are refused for now
-([issue #54](https://github.com/khalilsb/Telltale/issues/54)). A refined region is also refused whenever the sides are
-given by index, because its carrier flow puts its jump on $y=0$ from nose to trailing edge, which then
-need not lie inside the body.
+**Wall and wake speeds.** A coupled boundary layer acts through two lists of speeds
+([chapter 8](08-coupling.md)): one per panel through the wall (`wall_normal_speed`) and one per
+interval along the wake (`wake.displacement.normal_speed`). Each is a speed normal to its own panel
+or interval, positive into the fluid, and the turn keeps the panels in their order. So both pass
+into the turned solve unchanged:
+
+$$
+v_n'=v_n ,\qquad m_k'=m_k .
+$$
+
+The wake starts at the trailing edge, which the turn leaves in place, and runs along $+x$ of the
+solve. In the frame of the case that is the extension of the bisector, which is where the dividing
+streamline leaves an edge of finite angle. Its intervals have the same lengths in either frame. A
+wake given by its heights (`y_over_c`, the aligned wake of
+[chapter 8](08-coupling.md)) has them measured from that line, and its path comes back in the same
+frame, so the loop that aligns it needs no change. Three files are written in the frame of the
+solve, because they belong to its cells: `wake_path.csv` and `wake_deposits.csv` (positions,
+velocities and rows of the wake) and `prescribed_wall_flux.csv` (the cell of each piece of wall).
+`diagnostics.json` gives the angle as `frame_angle_deg` and the point turned about, the trailing
+edge, as `frame_pivot` $z_p$. A station of `wake_path.csv`, at `x_aft_over_c` $=\xi$ and `y_over_c`
+$=\eta$ in chords from the trailing edge, lies at $z=z_p+c\,(\xi+i\eta)\,e^{-i\delta}$ in the frame
+of the case, and its velocity is $(u+iv)\,e^{-i\delta}$.
+The coupled loop checks each piece of wall against the cells it was given to, and does this in the
+frame of the solve too (`aeroflow.airfoil.solve_frame`).
+
+Two checks show the speeds arrive where they should. The same section, turned beforehand and solved
+in the chord frame at $\alpha+\delta$, gives the same loads, wall pieces, wake path and wake drag to
+the solver's tolerance (`tests/python/test_airfoil_points.py`). And
+[the exact flow with sources](#sources-at-the-edge) on the drooped Kármán–Trefftz section, solved
+turned, keeps its circulation within 0.18%, with the exact wake laid along the bisector. Laid along
+the chord instead, its tilted wake would move the exact circulation by 2.4%.
+
+**What the frame refuses.** Refined regions and `--field` are given in the frame of the case and
+are refused for now ([issue #54](https://github.com/khalilsb/Telltale/issues/54)). A refined region is
+also refused whenever the sides are given by index, because its carrier flow puts its jump on $y=0$
+from nose to trailing edge, which then need not lie inside the body. `check_reconstruction` needs the
+exact flow of the Joukowski airfoil, so it never applies to points.
 
 The one-way boundary layer works in the frame: it splits the sides at stagnation and reads positions
 after they are turned back. On NLF(1)-0416 at $c_l$ = 0 and 0.8, the onset of `one_way_transition`
@@ -293,7 +324,8 @@ through the last part of the wall, and draws fluid in along the wake, as a coupl
 | The same without the correction, in a build with it switched off | 3.2% | 2.5% |
 | Tilted wake alone, corrected | 0.39% | 0.24% |
 
-The sections have edges of 16°, with and without camber, and of 1°. The sources change the
+The sections have edges of 16°, with and without camber, and of 1°, and one of 6° drooped by 12%
+camber, solved [turned about its trailing edge](#sides-that-cross-the-chord-line). The sources change the
 circulation by far more than these errors. A straight wake hardly changes it, so the last row uses a wake that
 rises by a fifth of its length, with sources of a tenth of the free-stream speed.
 
@@ -599,6 +631,53 @@ Reynolds numbers, transition comes from the same cause on both sets of speeds ev
 side at $c_l$ = 0, where it moves by up to 0.039 chord at 128 cells per chord and 0.021 at 256. The transition comparison in chapter 10 still uses the panel method's
 speeds.
 
+## NLF(1)-0416 coupled
+
+The same section, turned about its trailing edge, runs with its boundary layer fed back on the wall
+and along the wake ([chapter 8](08-coupling.md)), as NACA 0012 does in
+[A trailing edge of finite angle](08-coupling.md#a-trailing-edge-of-finite-angle): trip at
+$x/c=0.05$, 512 panels with 0.004 of a side at the edge, `focal_edges` after four starting solves
+with `focal_nose`, a wake of half a chord. The coupled lift has no exact value to meet. What it must
+do is come back to the one-way lift as the layer thins. A turbulent layer's displacement thickness
+goes about as $Re^{-1/5}$, and so should the part of the lift it takes away:
+
+$$
+1-\frac{c_l}{c_{l,\text{one-way}}}\;\propto\;Re^{\,n},\qquad n\approx-\tfrac15 .
+$$
+
+The limits were frozen before the first run of the check: every run converges; the lift moves by
+less than 0.003 between two grid positions, as for NACA 0012; the part lost falls at each fourfold
+rise of the Reynolds number; and the fitted exponent lies between −0.3 and −0.1.
+
+![NLF(1)-0416 coupled: the lift lost against Reynolds number and grid](../figures/nlf0416-coupled.png)
+
+At a Reynolds number of 6 million, mean of two grid positions:
+
+| Incidence | Cells | One-way lift | Coupled lift | Lift lost | Wake drag × 10⁴ | Updates |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0° | 160² | 0.5576 | 0.4673 | 16.2% | 87.9 | 18 / 18 |
+| 0° | 320² | 0.5553 | 0.4639 | 16.5% | 88.0 | 18 / 17 |
+| −2° | 160² | 0.3122 | 0.2323 | 25.6% | 86.0 | 18 / 18 |
+| −2° | 320² | 0.3105 | 0.2298 | 26.0% | 86.1 | 17 / 17 |
+
+The lift moves by at most 0.0009 between positions. From 160² to 320² it falls by 0.0034 at 0° and
+0.0024 at −2°, mostly because the one-way lift falls by 0.002.
+
+| Reynolds number | 6 million | 24 million | 96 million | Exponent |
+|---|---:|---:|---:|---:|
+| Lift lost, 0°, 160² | 16.2% | 12.8% | 10.3% | −0.166 |
+| Lift lost, −2°, 160² | 25.7% | 20.1% | 16.0% | −0.171 |
+
+All twelve runs converge, in 15 to 18 updates. The coupled lift returns towards the one-way lift as
+expected, a little more slowly than $Re^{-1/5}$.
+
+The layer takes away nearly the same lift at both incidences, 0.090 and 0.080, about twice what it
+takes from NACA 0012 (0.04 at 5°). It acts mostly as a loss of camber, and NLF(1)-0416 carries much of
+its camber near the trailing edge, where the layers are thickest. With free transition the laminar
+layers would be thinner and the loss smaller; that needs transition that moves with the coupled
+solution ([issue #34](https://github.com/khalilsb/Telltale/issues/34)). Nothing here is compared with
+measurements.
+
 ## Code and checks
 
 | Part | Location |
@@ -615,4 +694,6 @@ speeds.
 | Turned frame, nose by index, sight lines | `src/airfoil.cpp` (`solve_airfoil`, `point_section`, `SightLine`, `grid`) |
 | Drooped exact section in the turned frame | `verification/airfoil/karman_trefftz.py` (`drooped`) |
 | NLF(1)-0416 against the panel method | `verification/airfoil/nlf0416_surface.py` |
+| Wall and wake speeds in the turned frame | `src/airfoil.cpp` (`solve_airfoil`), `python/aeroflow/airfoil.py` (`solve_frame`), `tests/python/test_airfoil_points.py` |
+| NLF(1)-0416 coupled | `verification/airfoil/nlf0416_coupled.py`, table `nlf0416-coupled.csv` |
 | Refinement, cut rotation, symmetry, domain size | `verification/joukowski/sweep.py` |

@@ -5,22 +5,19 @@ import math
 
 import numpy as np
 
-from .airfoil import polygon, records
+from .airfoil import polygon, records, solve_frame
 from .coupling import displacement_mass_flow, wall_flux_from_mass_defect
 
 
 def wall_pieces(case, center):
-    """Split the polygon at Cartesian faces in body coordinates, including the wake seam."""
-    vertices = polygon(case)
-    grid = [np.linspace(lo-c, hi-c, count+1) for lo, hi, c, count in
-            zip(case["domain"]["lower"], case["domain"]["upper"], center, case["grid"]["cells"])]
-    # Mirror the native airfoil grid's insertion or snapping of the y=0 line.
-    y = grid[1]
-    closest = np.argmin(abs(y))
-    if abs(y[closest]) < 1e-9*max(axis[1]-axis[0] for axis in grid):
-        y[closest] = 0.
-    else:
-        grid[1] = np.sort(np.append(y, 0.))
+    """Split the polygon at the native grid's faces, in the frame it is solved in.
+
+    The faces include the wake seam at y=0 and, with the nose given by index, the line through
+    the leftmost vertex. Cell indices are those of the solve frame.
+    """
+    case = dict(case, geometry=dict(case["geometry"], center=list(center)))
+    vertices, grid = solve_frame(case, polygon(case))
+    grid = [np.array(axis) for axis in grid]
     ends, owners, arc = [0.], [], 0.
     for panel, (a,b) in enumerate(zip(vertices,vertices[1:])):
         delta = b-a
