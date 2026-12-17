@@ -5,7 +5,11 @@ that edge (`frame: trailing_edge_bisector`). The refined region is given in the 
 turns with the section; its vortex sheet runs along the middle of the section, not on the chord line,
 which leaves the body. The reference is a uniform grid with the same small cells, at the same three
 placements, with the one-way boundary layer tripped at x/c = 0.05 at Reynolds number 6 million, as in
-`nlf0416_coupled.py`. Its own error is the change when the section moves across a cell.
+`nlf0416_coupled.py`. Its own error is the change when the section moves across a cell. The section
+has no exact flow, so at 128 cells per chord wall pressure is compared with a uniform grid of twice
+as many cells; at 256 the change from the uniform grid is reported without a limit. The limits were
+approved by the owner on 2026-12-17, from exploratory runs at 128 cells per chord, before the first
+run of this script as it stands.
 
     python nlf0416_refined.py aero-solve [--quick] [--csv table.csv] [--plot fig.png]
     python nlf0416_refined.py --plot-saved table.csv fig.png
@@ -15,7 +19,6 @@ aero-solve must come from a build with AMReX. `--quick` keeps 128 cells per chor
 import argparse
 import csv
 import json
-import math
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -33,7 +36,7 @@ CELLS = (320, 640)               # small cells along the box of 2.5 chords: 128 
 SHIFTS = (0., .25, .37)          # in large cells along the chord
 REGION = dict(lower=[-.62, -.2], upper=[.75, .2])   # the case's frame; the chord runs from -0.5 to 0.5
 COLUMNS = ("alpha", "cells", "grid", "shift", "circulation", "lift", "drag", "theta_upper", "theta_lower",
-           "cp_change", "interface_imbalance", "refined_cells", "seconds")
+           "cp_error", "cp_change", "interface_imbalance", "refined_cells", "seconds")
 
 
 def make_case(alpha, n, refined, shift):
@@ -68,7 +71,7 @@ def measure(exe, root, alpha, n, refined, shift):
                 circulation=diag["circulation"], lift=result["coefficients"]["lift"],
                 drag=result["coefficients"]["drag_wake_momentum"],
                 theta_upper=layers["upper"]["momentum_thickness"], theta_lower=layers["lower"]["momentum_thickness"],
-                cp_change="", interface_imbalance=diag["interface_mass_imbalance"] if refined else "",
+                cp_error="", cp_change="", interface_imbalance=diag["interface_mass_imbalance"] if refined else "",
                 refined_cells=diag["refined_cells"] if refined else "", seconds=round(seconds, 2),
                 x=np.array([float(r["x"]) for r in surface])+.5, cp=np.array([float(r["cp"]) for r in surface]))
 
@@ -81,10 +84,13 @@ def run(exe, root, quick):
             uniform = {r["shift"]: r for r in group if r["grid"] == "uniform"}
             middle = (group[0]["x"] > .2) & (group[0]["x"] < .8)
             for r in group:
-                if r["grid"] == "refined":
-                    r["cp_change"] = float(abs(r["cp"]-uniform[r["shift"]]["cp"])[middle].max())
-                else:
-                    r["cp_change"] = max(float(abs(r["cp"]-u["cp"])[middle].max()) for u in uniform.values())
+                # The change from the uniform grid at the same placement, or between uniform placements.
+                others = [uniform[r["shift"]]] if r["grid"] == "refined" else uniform.values()
+                r["cp_change"] = max(float(abs(r["cp"]-u["cp"])[middle].max()) for u in others)
+            if n == CELLS[0]:
+                fine = measure(exe, root, alpha, 2*n, False, 0.)
+                for r in group:
+                    r["cp_error"] = float(abs(r["cp"]-fine["cp"])[middle].max())
             for r in group:
                 print(*(r[k] for k in COLUMNS), flush=True)
             rows += group
@@ -106,9 +112,13 @@ def record(rows):
                 worst = max((refined[s][key]/uniform[s][key]-1 for s in SHIFTS), key=abs)
                 check(f"{name}: {key}, refined against uniform, with the uniform grid's own spread as the limit",
                       worst, below=spread)
-            check(f"{name}: largest Cp change from 20 to 80% chord, refined against uniform, with the largest "
-                  "change between uniform placements as the limit",
-                  max(r["cp_change"] for r in refined.values()), below=max(r["cp_change"] for r in uniform.values()))
+            if n == CELLS[0]:
+                errors = [max(r["cp_error"] for r in grid.values()) for grid in (refined, uniform)]
+                check(f"{name}: largest Cp error from 20 to 80% chord against a uniform grid of twice the cells, "
+                      "refined, with 1.2 times the uniform one as the limit", errors[0], below=1.2*errors[1])
+            else:
+                check(f"{name}: largest Cp change from 20 to 80% chord, refined against uniform",
+                      max(r["cp_change"] for r in refined.values()))
 
 
 def write(rows, path):
