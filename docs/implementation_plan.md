@@ -209,8 +209,8 @@ converged two-way results side by side.
   The cut-cell solver now takes NLF(1)-0416, turned about its trailing edge (issue #33). Its
   pressure is within 0.0024 and 0.0010 RMS of the panel method at 128 and 256 cells per chord.
   Its lift is low by a converging 0.0028 and 0.0015, outside the frozen relative limit below
-  $c_l$ = 1.2. It now runs coupled in that frame with a fixed trip (issue #54); refined regions
-  and `--field` there are the rest of #54, and cells holding two pieces of fluid are issue #55.
+  $c_l$ = 1.2. It now runs coupled in that frame with a fixed trip, and exports its field (issue
+  #54); refined regions there are the rest of #54, and cells holding two pieces of fluid are issue #55.
 - Run Ladson NACA 0012 fixed/free transition and Somers NLF(1)-0416, with
   development and holdout conditions frozen before model calibration.
 

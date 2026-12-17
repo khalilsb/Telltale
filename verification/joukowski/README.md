@@ -1164,7 +1164,9 @@ $solve = "build/msvc/Release/aero-solve.exe"
 ```
 
 * `mesh.json` contains physical face coordinates, actual cell counts,
-  the counterclockwise body polygon and circulation.
+  the counterclockwise body polygon and circulation. For a section solved
+  turned about its trailing edge these are in the turned frame, and
+  `frame_angle_deg` and `frame_pivot` give the turn.
 * `field.csv` has zero-based indices, physical center coordinates,
   active and fluid-center flags, west and south open fractions,
   potential, x and y velocities and Cₚ. The outermost east and north

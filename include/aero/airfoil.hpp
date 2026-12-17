@@ -59,9 +59,15 @@ struct FieldCell {
     bool active, fluid_center, has_velocity;
     double potential, u, v, cp;
 };
+// The grid of the solve and its cells. A section solved turned about its trailing edge keeps
+// them in the turned frame, with the body: a point z there is pivot + (z - pivot) e^{-i angle}
+// in the frame of the case, and a velocity w is w e^{-i angle}.
 struct AirfoilField {
     std::vector<double> x_faces, y_faces;
     std::vector<FieldCell> cells; // x varies fastest
+    std::vector<Point> body; // wall vertices in the frame of the grid
+    double frame_angle{}; // radians, counterclockwise; zero in the chord frame
+    Point frame_pivot{};
 };
 struct LiftingResult {
     bool converged{};

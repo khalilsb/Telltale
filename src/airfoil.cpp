@@ -1150,6 +1150,8 @@ LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,Airf
         field->y_faces=g.y;
         for(auto& x:field->x_faces) x+=c.center[0];
         for(auto& y:field->y_faces) y+=c.center[1];
+        field->body.clear();
+        for(const auto& panel:panels) field->body.push_back({panel.a.real()+c.center[0],panel.a.imag()+c.center[1]});
         field->cells.assign(size,FieldCell{});
         // Recover gradients from the same open links and branch jumps as
         // the circulation integral. A covered face contributes no sample.
@@ -1305,8 +1307,9 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
         throw std::invalid_argument("the trailing_edge_bisector frame needs points and nose_index");
     // Wall and wake speeds need no turn: each is a speed normal to its panel or wake interval.
     // The wake, straight or given by its heights, leaves the edge along the bisector.
-    if(c.refined || field || check_reconstruction)
-        throw std::invalid_argument("the trailing_edge_bisector frame does not yet take a refined region or a field export");
+    // The field stays on the grid of the solve, in the turned frame, with the turn given.
+    if(c.refined)
+        throw std::invalid_argument("the trailing_edge_bisector frame does not yet take a refined region");
     const std::size_t n=c.points.size();
     if(n<16) throw std::invalid_argument("expected at least eight panels per side");
     auto at=[&](std::size_t k) { return Z(c.points[k][0],c.points[k][1]); };
@@ -1327,7 +1330,8 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
     turned.alpha=c.alpha+turn;
     const Z origin=pivot+(Z(c.origin[0],c.origin[1])-pivot)*spin;
     turned.origin={origin.real(),origin.imag()};
-    LiftingResult out=solve_in_frame(turned,false,nullptr);
+    LiftingResult out=solve_in_frame(turned,check_reconstruction,field);
+    if(field) { field->frame_angle=turn; field->frame_pivot={pivot.real(),pivot.imag()}; }
     const Z back=std::conj(spin);
     auto undo=[&](Point& p) { const Z q=pivot+(Z(p[0],p[1])-pivot)*back; p={q.real(),q.imag()}; };
     for(auto& s:out.surface) { undo(s.position); undo(s.panel_start); }

@@ -304,7 +304,7 @@ name = "theory-lift"
 topic = "theory"
 script = "airfoil/theory_figures.py"
 args = ["{solve}", "{figures}/theory"]
-makes = ["theory/trailing-edge.png", "theory/turned-frame.png", "theory/outer-boundary.png"]
+makes = ["theory/trailing-edge.png", "theory/turned-frame.png", "theory/turned-field.png", "theory/outer-boundary.png"]
 
 [[figure]]
 name = "refined-grid"
