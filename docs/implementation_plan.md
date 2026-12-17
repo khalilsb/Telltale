@@ -203,6 +203,9 @@ converged two-way results side by side.
   0.035c against a frozen 0.025c, so it is not met, and the lower surface has too few
   scored brackets (1) to judge. The NACA 0012 free-transition record and the XFOIL comparison
   (issue #38) are done. They showed that the default shape rule overpredicts $N$ on airfoils (issue #45).
+  A finite-difference laminar layer, `amplification_shape: finite_difference`, gives $N$ within 5%
+  of the reference on those airfoils (issue #45). It is not the default. Rerun with it, the
+  NLF(1)-0416 upper-surface bias grows and most upper-surface onsets become laminar separation.
 - Run Ladson NACA 0012 fixed/free transition and Somers NLF(1)-0416, with
   development and holdout conditions frozen before model calibration.
 

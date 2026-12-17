@@ -97,6 +97,15 @@ a minor version may change case files or results.
   mass at the edge, and the wake can leave through it without changing lift
   ([chapter 3](docs/theory/03-lift.md#refined-region)). It needs a build with AMReX
   (`-DTELLTALE_AMREX=ON`) and does not work with coupled runs yet.
+- `transition.amplification_shape: finite_difference`, a laminar layer with history for the
+  growth rate ([chapter 6](docs/theory/06-boundary-layers.md#a-laminar-layer-with-history)).
+  It solves Prandtl's equations by finite differences on the edge speeds, and its $N$ is within
+  5% of the reference layer on 20 airfoil cases (within 0.6% at $N$ = 6 and 9), against 30% high
+  for the default rule. A two-equation method with exact Falkner–Skan closures, as in XFOIL, is
+  still 12% high, because the airfoil profiles leave the Falkner–Skan family. The default is
+  unchanged. Rerun with the new layer, the NLF(1)-0416 and NACA 0012 comparisons move
+  transition aft and make most NLF(1)-0416 upper-surface onsets laminar separation; Ladson's
+  points at 6° stop again ([chapter 10](docs/theory/10-validation.md#with-a-laminar-layer-with-history)).
 
 ### Fixed
 

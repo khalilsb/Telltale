@@ -120,7 +120,7 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
 | `turbulent_model` | `head` (default) or `energy_shear_lag` |
 | `transition` | Settings of the predicted transition, as in [aero-solve](case-file.md) |
 | `n_critical` | Amplification $N$ at which transition starts. Default 9 |
-| `amplification_shape` | Shape factor fed to the growth rate. Default `falkner_skan_wedge` |
+| `amplification_shape` | Shape factor fed to the growth rate, as in aero-solve: `falkner_skan_wedge` (default), `falkner_skan_lambda`, `thwaites_fit` or `finite_difference` |
 | `at_laminar_separation` | `transition` (default): switch there and flag the strip. `fail`: report the strip as failed. `aero-solve` fails by default |
 | `drag_station_x_over_c` | Where the layers end and the drag is taken. Further forward, strips march to a higher lift, and the drag is a few percent lower. Default 0.98 |
 | `section_panels` | Panels on the section. Default 400 |
