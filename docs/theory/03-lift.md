@@ -188,11 +188,12 @@ solver's tolerance (`tests/python/test_airfoil_points.py`).
 
 ![The field of NLF(1)-0416 as written, and turned back with the turn in mesh.json](../figures/theory/turned-field.png)
 
-**What the frame refuses.** A refined region is given in the frame of the case and is refused for
-now ([issue #54](https://github.com/khalilsb/Telltale/issues/54)). It is also refused whenever the
-sides are given by index, because its carrier flow puts its jump on $y=0$ from nose to trailing edge,
-which then need not lie inside the body. `check_reconstruction` needs the exact flow of the
-Joukowski airfoil, so it never applies to points.
+**A refined region.** It is given in the frame of the case and turns with the section, about the
+same point; its vortex sheet runs along the middle of the section
+([below](#a-sheet-along-the-middle-of-the-section)).
+
+**What the frame refuses.** `check_reconstruction` needs the exact flow of the Joukowski airfoil, so
+it never applies to points.
 
 The one-way boundary layer works in the frame: it splits the sides at stagnation and reads positions
 after they are turned back. On NLF(1)-0416 at $c_l$ = 0 and 0.8, the onset of `one_way_transition`
@@ -495,6 +496,101 @@ pressure as $5/2$, and circulation within 0.03%.
 Lift alone did not reveal the fault of the point vortex. A picture of the flow did, so the
 checks now include wall pressure and a thin section.
 
+### A sheet along the middle of the section
+
+When the sides are given by index, $y=0$ from the nose to the trailing edge need not lie inside the
+body: on a cambered or turned section it leaves through a wall, and the sheet's jump would lie in the
+fluid. The sheet then runs along the middle of the section, as a chain of straight pieces from the
+trailing edge $z_0$ to the front $z_m$:
+
+$$
+z_k=x_k+\tfrac{i}{2}\left(y_-(x_k)+y_+(x_k)\right),\qquad
+x_k=x_\text{te}-(x_\text{te}-x_\text{front})\,\frac{k}{8},\quad k=1\ldots8,
+$$
+
+where $y_\pm(x)$ are the highest and lowest points where the vertical line through $x$ meets the
+wall, and $z_0$ is the trailing edge. A piece that crosses a wall is halved, at the middle of the
+slice halfway along it, until no piece does. Near a cusped trailing edge that adds a piece or two.
+
+Each piece $j$ carries the part of the unit circulation that one straight sheet of the same length
+would give that part of its length. With $s$ the distance along the chain from the trailing edge,
+$S$ its length and $Q=1-2s/S$,
+
+$$
+\Gamma_j=\frac{\displaystyle\int_{Q_j}^{Q_{j-1}}(1-Q^2)^{5/2}\,dQ}{\displaystyle\int_{-1}^{1}(1-Q^2)^{5/2}\,dQ},
+\qquad \sum_j\Gamma_j=1 .
+$$
+
+With $Q=\sin\theta$ the integrand is $\cos^6\theta$, which integrates in closed form. Along the piece
+the strength has the same shape $(1-q^2)^{5/2}$ in the piece's own coordinate $q$, so the series $L$
+above gives its potential $\phi_j$ and stream function $\psi_j$.
+
+A piece's own jump continues beyond its downstream end, along its line, through the fluid. It has to
+be moved onto the path the cut should take: back along the chain inside the body to the trailing
+edge, then along the wake. Let $R_j$ be the polygon between the piece's line beyond its end and that
+path, and $n_j(z)$ its winding number about $z$. Then
+
+$$
+\phi_v=\sum_j\Gamma_j\left[\phi_j(z)-n_j(z)\right],\qquad \psi_v=\sum_j\Gamma_j\,\psi_j(z) .
+$$
+
+Crossing the piece's line beyond its end from its left to its right, $\phi_j$ drops by one, and so
+does $n_j$, since that line is an edge of $R_j$. So $\phi_v$ is continuous there, and inside $R_j$ the
+potential is shifted by one jump, which puts the jump of piece $j$ on the path. Where the line runs
+along the path, as through earlier pieces on the same line, $R_j$ has no area there and shifts
+nothing. The shifts are constants, so the velocity and $\psi_v$, and with them the wall flux above,
+are unchanged. The single straight sheet is the chain with one piece; it is still used when the
+sides are not given by index, as in the table above.
+
+On a section whose middle line bends, as on an aft-loaded one, the line beyond an aft piece can cross
+the wake behind the trailing edge. Beyond the crossing $R_j$ lies on the other side of the line and
+winds the other way, $n_j=-1$, which is the shift needed there. The parity of crossings, tried first,
+gives $+1$ there and leaves a jump in the fluid: on the cambered section of the table below with 8
+pieces, lift up to 0.20% from the uniform grid's and a wall $C_p$ error up to three times as large.
+A second version set the sign by looking beside the end of each piece, and dropped the shift where the
+piece's line runs back over earlier pieces, as on a plate with straight walls. A cut in the wrong
+place leaves the velocity alone and only changes the values the sheet gives the box; on a plate
+tilted 3° about its trailing edge that moved the circulation by 0.06%
+(`tests/python/test_refined_region.py` now separates the two).
+
+![The sheet as a chain along the middle of NLF(1)-0416, its potential, and each piece's share](../figures/theory/refined-chain.png)
+
+The figure's potential is computed apart from the solver, in `refined_grid.py`, from the same nose
+focus, stations, halving and shares. There it is compared across the line of every piece beyond its
+end, 2×10⁻⁸ chord apart, in the fluid, and must not jump by more than 10⁻⁵; across the wake it must
+jump by one. The NLF(1)-0416 chain and the tilted plate pass. The sections given by points in the
+table above, given their noses by index, get the chain of 8 pieces, and it meets every limit there
+against the same uniform grids; `refined_grid.py` checks both ways. The Joukowski airfoil is mapped,
+not given by points, so it always has the straight sheet. Given the index, a uniform grid adds a line through the
+leftmost vertex, which on the cambered section lies two vertices from the nose, off $y=0$, and
+moves its circulation by up to 0.19% at 160: more than its own spread, so it is not the reference.
+The refined grids add no such line.
+
+| Section given by points, nose by index, 5° | Small cells along the box | Circulation, largest difference | Limit | Lift, largest difference | Limit | Largest $C_p$ error, 20–80% chord, refined | Uniform |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 16° edge, symmetric | 160 | 0.015% | 0.025% | 0.046% | 0.096% | 0.0038 | 0.0037 |
+| 16° edge, symmetric | 320 | 0.005% | 0.009% | 0.019% | 0.029% | 0.0010 | 0.0013 |
+| 16° edge, cambered | 160 | 0.014% | 0.036% | 0.025% | 0.033% | 0.0036 | 0.0040 |
+| 16° edge, cambered | 320 | 0.007% | 0.021% | 0.006% | 0.029% | 0.0013 | 0.0017 |
+| 4° edge, 4% thick | 160 | 0.073% | 0.186% | 0.054% | 0.097% | 0.0013 | 0.0023 |
+| 4° edge, 4% thick | 320 | 0.035% | 0.072% | 0.030% | 0.053% | 0.0005 | 0.0008 |
+
+The symmetric section at 160 has a $C_p$ error 2% above the uniform grid's, as with the straight
+sheet, inside the limit of 1.2 times.
+
+**Turned about the trailing edge.** The region is given in the frame of the case. In the
+[trailing-edge bisector frame](#sides-that-cross-the-chord-line) its four corners $z_c$ turn with
+the section, about the same point $z_p$:
+
+$$
+z_c'=z_p+(z_c-z_p)\,e^{i\delta},
+$$
+
+and the solve takes the smallest box on lines of the large grid that holds them. That box, in the
+solve frame, is `refined_region_solved` in `diagnostics.json`. Solved so, a turned section gives the
+loads of the same section turned beforehand and solved in the chord frame with that box, to the
+solver's tolerance (`tests/python/test_refined_region.py`).
+
 ### Result
 
 The reference is a uniform grid that is fine everywhere. Both grids place the airfoil alike on
@@ -539,7 +635,8 @@ Limits for now:
 
 - One region with one halving. It must hold the whole airfoil with five small cells to spare.
 - The chord line must lie on a line of the large grid, and the cell counts must be even.
-- Not for sections given with `nose_index` ([issue #54](https://github.com/khalilsb/Telltale/issues/54)).
+- AMReX's cut cells hold one piece of wall per face. Where a thin trailing edge meets a face more than
+  twice, the run is refused: on NLF(1)-0416 at 64 small cells per chord, though not at 128.
 - With a very blunt nose the sheet starts at 2% chord instead of the nose's focus.
 - No displacement flux, so coupled boundary-layer runs need a uniform grid. One-way boundary
   layers work.
@@ -705,8 +802,10 @@ measurements.
 | Polygon checks, finite-angle Kutta fit | `src/airfoil.cpp` (`point_section`, `edge_singularity`) |
 | Sources at a finite-angle edge | `src/airfoil.cpp` (`EdgeSources`), `verification/airfoil/edge_sources.py` |
 | Free-air boundary | `src/airfoil.cpp` (`Multipoles`, `measure` in `solve_airfoil`) |
-| Refined region | `src/airfoil.cpp` (`refined_case`, `Carrier`), `src/nested_grid_amrex.cpp` |
+| Refined region | `src/airfoil.cpp` (`refined_case`, `Carrier`, `mid_line_carrier`), `src/nested_grid_amrex.cpp` |
 | Refined against uniform grids | `verification/airfoil/refined_grid.py` |
+| NLF(1)-0416 turned, refined against uniform | `verification/airfoil/nlf0416_refined.py` |
+| Refined region in the turned frame | `tests/python/test_refined_region.py` |
 | Kármán–Trefftz sections, outer boundary | `verification/airfoil/karman_trefftz.py` |
 | Coordinate files, spline, NACA sections | `python/aeroflow/coordinates.py`, `verification/airfoil/coordinate_import.py` |
 | Turned frame, nose by index, sight lines | `src/airfoil.cpp` (`solve_airfoil`, `point_section`, `SightLine`, `grid`) |

@@ -452,6 +452,7 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     }
     if(c.refined) {
         diagnostics["refined_cells"]=res.refined_cells;
+        diagnostics["refined_region_solved"]={{"lower",res.refined_box[0]},{"upper",res.refined_box[1]}};
         diagnostics["interface_mass_imbalance"]=res.interface_imbalance;
     }
     if(c.free_air) {

@@ -310,8 +310,8 @@ makes = ["theory/trailing-edge.png", "theory/turned-frame.png", "theory/turned-f
 name = "refined-grid"
 topic = "outer"
 script = "airfoil/refined_grid.py"
-args = ["--rows", "verification/airfoil/refined-grid.csv", "--csv", "{figures}/tables/refined-grid.csv", "--plot", "{figures}/refined-grid.png", "--theory", "{figures}/theory/refined-split.png", "--flow", "{figures}/refined-flow.png"]
-makes = ["refined-grid.png", "refined-flow.png", "theory/refined-split.png"]
+args = ["--rows", "verification/airfoil/refined-grid.csv", "--csv", "{figures}/tables/refined-grid.csv", "--plot", "{figures}/refined-grid.png", "--theory", "{figures}/theory/refined-split.png", "--flow", "{figures}/refined-flow.png", "--chain", "{figures}/theory/refined-chain.png"]
+makes = ["refined-grid.png", "refined-flow.png", "theory/refined-split.png", "theory/refined-chain.png"]
 tables = { "refined-grid.csv" = "verification/airfoil/refined-grid.csv" }
 
 [[figure]]
@@ -467,6 +467,13 @@ script = "airfoil/nlf0416_coupled.py"
 args = ["{solve}", "--csv", "{figures}/tables/nlf0416-coupled.csv", "--plot", "{figures}/nlf0416-coupled.png"]
 makes = ["nlf0416-coupled.png"]
 tables = { "nlf0416-coupled.csv" = "verification/airfoil/nlf0416-coupled.csv" }
+
+[[figure]]
+name = "nlf0416-refined"
+topic = "outer"
+script = "airfoil/nlf0416_refined.py"
+args = ["--plot-saved", "verification/airfoil/nlf0416-refined.csv", "{figures}/nlf0416-refined.png"]
+makes = ["nlf0416-refined.png"]
 
 [[figure]]
 name = "nlf0416-development-finite-difference"

@@ -871,20 +871,122 @@ Airfoil refined_case(const Airfoil& c,detail::NestedLayout& layout) {
 // divides two edge strengths, and the grid's relative error in both cancels only
 // if the grid computes both. A point vortex is smooth there too, but it sits so
 // close to the wall of a thin airfoil that it spoils the pressure beside it.
+//
+// The sheet may also be a chain of straight pieces from the nose to the trailing edge, for a section
+// whose chord line leaves the body. Each piece carries part of the unit circulation, with the same
+// strength (1-q^2)^(5/2) along it. A piece's own jump continues beyond its downstream end along the
+// piece. `region` is bounded by that line and the path the cut must take instead: along the chain,
+// inside the body, to the trailing edge and then along +x. Where the region winds once about a point,
+// the potential there is shifted by one jump, which moves the jump onto that path. The winding number
+// keeps this right where the piece's line crosses the cut behind the edge: beyond the crossing the
+// region lies on the other side of the line and winds the other way. Where the line runs along the
+// path, as through earlier pieces on the same line, the region has no area and shifts nothing.
 struct Carrier {
-    double middle,half;
-    Z log_map(Z z) const {
-        const Z q=(z-middle)/half,w=q+std::sqrt(q-1.)*std::sqrt(q+1.),v=1./(w*w);
+    struct Piece {
+        Z middle, along; // middle of the piece, unit vector from its front to its downstream end
+        double half, weight;
+        std::vector<Z> region; // closed polygon
+    };
+    std::vector<Piece> pieces;
+    // `chain` runs from the trailing edge to the front of the sheet.
+    explicit Carrier(const std::vector<Z>& chain) {
+        const std::size_t m=chain.size()-1;
+        double length=0.;
+        for(std::size_t k=0;k<m;++k) length+=std::abs(chain[k+1]-chain[k]);
+        // Each piece's share is the integral of (1-Q^2)^(5/2) over its part of the whole sheet,
+        // with Q from 1 at the trailing edge to -1 at the front, as for a single straight sheet.
+        auto cumulative=[](double Q) {
+            const double t=std::asin(std::clamp(Q,-1.,1.));
+            // integral of cos^6 t dt = 5t/16 + 15 sin2t/64 + 3 sin4t/64 + sin6t/192
+            return 5*t/16+15*std::sin(2*t)/64+3*std::sin(4*t)/64+std::sin(6*t)/192;
+        };
+        const Z te=chain[0];
+        const double far=1e6*length;
+        double s=0.;
+        for(std::size_t k=1;k<=m;++k) {
+            const Z end=chain[k-1],front=chain[k];
+            const double piece=std::abs(end-front);
+            const double weight=m==1 ? 1. : (cumulative(1-2*s/length)-cumulative(1-2*(s+piece)/length))/(5*pi/16);
+            s+=piece;
+            Piece p{(front+end)/2.,(end-front)/piece,piece/2,weight};
+            // The piece's own jump runs from `end` along `along`; the cut runs back along the chain to
+            // the trailing edge, then along +x.
+            p.region={end,end+far*p.along,te+far};
+            for(std::size_t j=0;j+1<k;++j) p.region.push_back(chain[j]);
+            pieces.push_back(std::move(p));
+        }
+    }
+    // A single straight sheet from `front` to the trailing edge.
+    Carrier(Z front,Z te) : Carrier(std::vector<Z>{te,front}) {}
+    static int winding(const std::vector<Z>& polygon,Z z) {
+        int turns=0;
+        for(std::size_t i=0;i<polygon.size();++i) {
+            const Z a=polygon[i]-z,b=polygon[(i+1)%polygon.size()]-z;
+            const double side=a.real()*b.imag()-a.imag()*b.real();
+            if(a.imag()<=0 && b.imag()>0 && side>0) ++turns;
+            else if(a.imag()>0 && b.imag()<=0 && side<0) --turns;
+        }
+        return turns;
+    }
+    static Z log_map(const Piece& p,Z z) {
+        const Z q=(z-p.middle)*std::conj(p.along)/p.half,w=q+std::sqrt(q-1.)*std::sqrt(q+1.),v=1./(w*w);
         double angle=std::arg(w);
         if(angle<0) angle+=tau;
         return Z(std::log(std::abs(w)),angle)+v*(.75+v*(-.15+v/60.));
     }
-    double potential(Z z) const { return .5-log_map(z).imag()/tau; }
-    double stream(Z z) const { return log_map(z).real()/tau; }
+    static double bare(const Piece& p,Z z) { return .5-log_map(p,z).imag()/tau; }
+    double potential(Z z) const {
+        double sum=0.;
+        // Across the piece's own line beyond its end, `bare` drops by one from its left to its right,
+        // and the region's winding number, crossing that edge alone, drops by one too.
+        for(const auto& p:pieces) sum+=p.weight*(bare(p,z)-winding(p.region,z));
+        return sum;
+    }
+    double stream(Z z) const {
+        double sum=0.;
+        for(const auto& p:pieces) sum+=p.weight*log_map(p,z).real()/tau;
+        return sum;
+    }
 };
 }
 
 namespace {
+// A chain of `pieces` straight pieces along the middle of the section: from the trailing edge, through
+// the middles of vertical slices of the body, to the point of the middle line at x = front. Each piece
+// must lie inside the body.
+Carrier mid_line_carrier(const std::vector<Segment>& panels,double front,double te,int pieces) {
+    if(pieces<1) throw std::invalid_argument("the sheet needs at least one piece");
+    auto middle=[&](double x) {
+        const SolidInterval solid=intersect_line(panels,x,true);
+        if(!(solid.hi>solid.lo)) throw std::domain_error("the refined region's sheet found no body at a slice");
+        return Z(x,(solid.lo+solid.hi)/2);
+    };
+    // A piece that crosses a wall leaves the body; its ends may touch only at the trailing edge.
+    auto crosses=[&](Z a,Z b) {
+        const Z d=b-a;
+        for(const auto& panel:panels) {
+            const Z e=panel.b-panel.a,f=panel.a-a;
+            const double den=d.real()*e.imag()-d.imag()*e.real();
+            if(den==0.) continue;
+            const double t=(f.real()*e.imag()-f.imag()*e.real())/den,u=(f.real()*d.imag()-f.imag()*d.real())/den;
+            if(t>1e-9 && t<1-1e-9 && u>=0 && u<=1) return true;
+        }
+        return false;
+    };
+    // Even pieces from the trailing edge to the front; a piece that leaves the body is halved, as
+    // often as it takes, so a curved or cusped mean line keeps its sheet inside.
+    std::vector<Z> chain{Z(te,0.)};
+    for(int k=1;k<=pieces;++k) chain.push_back(middle(te-(te-front)*k/pieces));
+    for(std::size_t k=0;k+1<chain.size();) {
+        if(!crosses(chain[k],chain[k+1])) { ++k; continue; }
+        if(chain.size()>std::size_t(pieces)*64) throw std::domain_error(
+            "the refined region's sheet along the middle of the section leaves the body; give more points "
+            "near the trailing edge, or check that the sides do not cross");
+        chain.insert(chain.begin()+std::ptrdiff_t(k)+1,middle((chain[k].real()+chain[k+1].real())/2));
+    }
+    return Carrier(chain);
+}
+
 LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,AirfoilField* field) {
     detail::NestedLayout layout{};
     const bool nested=whole.refined.has_value();
@@ -896,11 +998,16 @@ LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,Airf
        c.max_iterations<1) throw std::invalid_argument("unsupported Joukowski case parameters");
     const bool mapped=c.points.empty();
     const Section section=mapped ? joukowski_section(c) : point_section(c.points,c.nose_index);
-    // The refined region's carrier flow puts its jump on y=0 from the nose to the trailing
-    // edge, which must then lie inside the body. Sides given by index need not keep it there.
-    if(nested && section.by_index)
-        throw std::invalid_argument("a refined region needs the chord on y=0 inside the airfoil; give the points without nose_index");
-    Grid g=grid(c,section.by_index ? std::optional<double>(section.front_y) : std::nullopt);
+    // With sides by index the chord line need not lie inside the body, so the refined region's
+    // carrier flow lies along the middle of the section instead (`mid_line_carrier`). Its grids are
+    // AMReX's, which hold no extra line through the nose; the faces below are not solved there.
+    Grid g=grid(c,section.by_index && !nested ? std::optional<double>(section.front_y) : std::nullopt);
+    // A face that crosses the wall twice has two pieces of fluid, which the uniform grid cannot hold.
+    // The refined grids do not use these faces to solve, only to sum the circulation and the field.
+    auto open=[&](SolidInterval solid,double a,double b) {
+        if(nested && solid.hi>solid.lo && a<solid.lo && solid.hi<b) return b-a-(solid.hi-solid.lo);
+        return open_length(solid,a,b);
+    };
     if(section.by_index) {
         // The Kutta fit reads the cells within 5.5 cells of the edge and puts those below y=0 on
         // the lower side, as do the seam and the cut. Near the edge each wall must keep to its side.
@@ -971,10 +1078,10 @@ LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,Airf
             // Continue boundary data to the adjacent cell's local trace.
             bc1[k]+=weight*(value[1]+gauge[k]);
         };
-        if(i) link(k-1,open_length(xs[i],g.y[j],g.y[j+1])/
+        if(i) link(k-1,open(xs[i],g.y[j],g.y[j+1])/
                    (z.real()-g.centre(i-1,j).real()),rows[k].west,0);
         else bc({g.x[i],z.imag()},2*dy/dx);
-        if(j) link(k-nx,open_length(ys[j],g.x[i],g.x[i+1])/
+        if(j) link(k-nx,open(ys[j],g.x[i],g.x[i+1])/
                    (z.imag()-g.centre(i,j-1).imag()),rows[k].south,
                    j==g.seam && g.x[i+1]>te && g.x[i]>le);
         else bc({z.real(),g.y[j]},2*dx/dy);
@@ -1010,6 +1117,7 @@ LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,Airf
         for(const auto& panel:panels) layout.body.push_back({panel.a.real(),panel.a.imag()});
         nest=detail::make_nested_grid(layout);
         out.refined_cells=size;
+        out.refined_box={Point{c.lower[0],c.lower[1]},Point{c.upper[0],c.upper[1]}};
     }
     double interface_base=0.,interface_unit=0.;
     auto balance=[&](const detail::NestedSolve& s,double limit,double& mismatch) {
@@ -1037,11 +1145,12 @@ LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,Airf
     if(nested) {
         // The carrier flow holds the whole jump. The grids only see the rest,
         // which is continuous where the wake leaves the refined region.
-        // Any point of the chord between nose and trailing edge is inside the
-        // airfoil. A very blunt or flat nose puts the focus outside, or nowhere.
+        // With sides found from y=0, any point of the chord between nose and trailing edge is
+        // inside the airfoil. With sides by index the chord may leave the body, so the sheet runs
+        // along the middle of the section. A very blunt or flat nose puts the focus outside, or nowhere.
         double front=nose_focus(section).point.real();
         if(!(front>le && front<le+.25*(te-le))) front=le+.02*(te-le);
-        const Carrier carrier{(te+front)/2,(te-front)/2};
+        const Carrier carrier=section.by_index ? mid_line_carrier(panels,front,te,8) : Carrier(Z(front,0.),Z(te,0.));
         vortex=balance(nest->solve([&](double x,double y) {
             return potential_basis({x,y},c,c.analytic_farfield,far_centre)[1]-carrier.potential({x,y});
         },[&](double x,double y) { return carrier.stream({x,y}); },
@@ -1165,10 +1274,10 @@ LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,Airf
             auto& cell=field->cells[k];
             const Z z=g.centre(col,j);
             const double dx=g.x[col+1]-g.x[col],dy=g.y[j+1]-g.y[j];
-            const double west=open_length(xs[col],g.y[j],g.y[j+1])/dy;
-            const double east=open_length(xs[col+1],g.y[j],g.y[j+1])/dy;
-            const double south=open_length(ys[j],g.x[col],g.x[col+1])/dx;
-            const double north=open_length(ys[j+1],g.x[col],g.x[col+1])/dx;
+            const double west=open(xs[col],g.y[j],g.y[j+1])/dy;
+            const double east=open(xs[col+1],g.y[j],g.y[j+1])/dy;
+            const double south=open(ys[j],g.x[col],g.x[col+1])/dx;
+            const double north=open(ys[j+1],g.x[col],g.x[col+1])/dx;
             cell.open_west=west;
             cell.open_south=south;
             cell.active=west+east+south+north>0;
@@ -1308,8 +1417,6 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
     // Wall and wake speeds need no turn: each is a speed normal to its panel or wake interval.
     // The wake, straight or given by its heights, leaves the edge along the bisector.
     // The field stays on the grid of the solve, in the turned frame, with the turn given.
-    if(c.refined)
-        throw std::invalid_argument("the trailing_edge_bisector frame does not yet take a refined region");
     const std::size_t n=c.points.size();
     if(n<16) throw std::invalid_argument("expected at least eight panels per side");
     auto at=[&](std::size_t k) { return Z(c.points[k][0],c.points[k][1]); };
@@ -1328,6 +1435,17 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
         turned.points[k]={p.real(),p.imag()};
     }
     turned.alpha=c.alpha+turn;
+    // A refined region is a box of the case. Its cells must be lines of the turned grid, so it
+    // becomes the smallest box of that grid that holds it turned with the section.
+    if(c.refined) {
+        Point lower{INFINITY,INFINITY},upper{-INFINITY,-INFINITY};
+        for(const double x:{c.refined->lower[0],c.refined->upper[0]}) for(const double y:{c.refined->lower[1],c.refined->upper[1]}) {
+            const Z corner=pivot+(Z(x,y)-pivot)*spin;
+            lower={std::min(lower[0],corner.real()),std::min(lower[1],corner.imag())};
+            upper={std::max(upper[0],corner.real()),std::max(upper[1],corner.imag())};
+        }
+        turned.refined=RefinedRegion{lower,upper};
+    }
     const Z origin=pivot+(Z(c.origin[0],c.origin[1])-pivot)*spin;
     turned.origin={origin.real(),origin.imag()};
     LiftingResult out=solve_in_frame(turned,check_reconstruction,field);

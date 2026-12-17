@@ -105,7 +105,7 @@ With `one_way_transition`, `result.json` may carry these flags: `transition_at_l
 | `wall_mass_flux`, `viscous_wake_mass_flux`, `farfield_mass_flux` | Mass entering through each boundary |
 | `analytic_circulation`, `cp_rms` | Exact circulation and pressure error. Joukowski airfoil only. |
 | `trailing_edge_angle_deg` | Angle between the last panels. Airfoil given by points only. |
-| `refined_cells`, `interface_mass_imbalance` | Cells in the refined region, and a bound on the largest mass error of a large cell around it. With `grid.refined_region` only. |
+| `refined_cells`, `interface_mass_imbalance`, `refined_region_solved` | Cells in the refined region, a bound on the largest mass error of a large cell around it, and the box solved: the region widened to lines of the large grid, in the solve frame. With `"frame": "trailing_edge_bisector"` that box holds the region turned with the section. With `grid.refined_region` only. |
 | `farfield_updates`, `farfield_change` | Passes of the `free_air` boundary, and the last change in its potential |
 
 ## Other files

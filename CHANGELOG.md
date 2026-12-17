@@ -15,8 +15,7 @@ a minor version may change case files or results.
   the pressure is within the limits frozen before the first run, with RMS errors of 0.0024 and
   0.0010 at 128 and 256 cells per chord. The lift is low by a nearly constant 0.0028 and 0.0015,
   which converges, but misses the frozen relative limit below $c_l$ = 1.2; those values are
-  recorded as not met. One-way boundary layers run in this frame. Refined regions are refused
-  in it for now (#54).
+  recorded as not met. One-way boundary layers run in this frame.
 - Coupled boundary layers on sections turned about their trailing edge (#54,
   [chapter 3](docs/theory/03-lift.md#nlf1-0416-coupled)). Wall and wake speeds pass into the turned
   solve unchanged, and the wake leaves the edge along the bisector of its walls. The wake and
@@ -24,6 +23,14 @@ a minor version may change case files or results.
   a Reynolds number of 6 million, tripped at $x/c$ = 0.05, converges in 15 to 18 updates and loses
   16% of its one-way lift at 0°; the part lost falls as $Re^{-0.17}$ up to 96 million. An exact
   drooped Kármán–Trefftz section with wall and wake sources checks the frame.
+- Refined regions on sections given with `nose_index`, and turned about their trailing edge (#54,
+  [chapter 3](docs/theory/03-lift.md#a-sheet-along-the-middle-of-the-section)). The vortex sheet
+  that carries the wake's jump runs along the middle of the section as a chain of straight pieces,
+  halved where one leaves the body; each piece's jump is moved onto the wake by a winding number.
+  The region turns with the section, and `diagnostics.json` gives the box solved as
+  `refined_region_solved`. NLF(1)-0416 with a one-way layer matches the uniform grid within its own
+  placement spread at 128 and 256 cells per chord. AMReX's refusal of a face the wall meets more
+  than twice now says to use more cells.
 - `--field` on sections turned about their trailing edge (#54). The grid, body and velocities
   stay in the turned frame, and `mesh.json` adds `frame_angle_deg` and `frame_pivot`, which turn
   them back ([chapter 3](docs/theory/03-lift.md#sides-that-cross-the-chord-line)).

@@ -85,6 +85,8 @@ struct LiftingResult {
     Point frame_pivot{};
     double interface_imbalance{}; // bound on the largest, over the coarse cells around a refined region: base plus |circulation| times unit
     int refined_cells{};
+    // Corners of the refined region solved, widened to coarse lines, in the solve frame.
+    std::array<Point,2> refined_box{};
     std::vector<double> wake_edge_speed;
     std::vector<WakeStation> wake_stations;
     std::vector<WakeDeposit> wake_deposits;

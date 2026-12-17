@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <string>
 
 namespace aero::detail {
 namespace {
@@ -117,7 +118,17 @@ public:
         // Each level takes its geometry from the shape. Deriving the coarse one
         // from the fine cells can fail even for smooth bodies.
         const Body body(in.body);
-        EB2::Build(EB2::makeShop(body),geom.back(),levels-1,levels-1+30,4,false);
+        try {
+            EB2::Build(EB2::makeShop(body),geom.back(),levels-1,levels-1+30,4,false);
+        } catch(const std::exception& e) {
+            // AMReX holds one wall piece per face. Where a thin edge meets a face more than twice,
+            // as on large cells at a cusped trailing edge, it stops; covering those cells instead
+            // would change the body without a word.
+            if(std::string(e.what()).find("more than 2 cuts")!=std::string::npos) throw std::domain_error(
+                "the refined region's grid meets the wall more than twice on one face, as at a thin "
+                "trailing edge on large cells; use more cells");
+            throw;
+        }
         for(int l=0;l<levels;++l)
             factory.push_back(makeEBFabFactory(geom[l],grids[l],maps[l],{2,2,2},EBSupport::full));
         shapes=&EB2::IndexSpace::top();
