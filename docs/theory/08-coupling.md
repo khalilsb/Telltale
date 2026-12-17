@@ -312,6 +312,15 @@ Lift agrees to 0.6% and drag to 0.05%. For the same points, the difference is al
 map use different fits for the Kutta condition. With panels of 0.004 at the cusp the inviscid lifts agree to 0.05% on the centered
 grid, and the coupled lift is 0.6% lower there: the layer takes more off with short panels at the edge, as on NACA 0012.
 
+### Sections turned about their trailing edge
+
+A section whose sides cross its chord line, such as NLF(1)-0416, is solved turned about its trailing
+edge. Wall and wake speeds pass into that frame unchanged, and the wake leaves along the bisector of
+the edge ([chapter 3](03-lift.md#sides-that-cross-the-chord-line)). The same driver couples it:
+at a Reynolds number of 6 million NLF(1)-0416 converges in 17 or 18 updates and loses 16% of its
+one-way lift at 0°, and less as the Reynolds number grows
+([chapter 3](03-lift.md#nlf1-0416-coupled)).
+
 ## Code and checks
 
 | Part | Location |
@@ -322,6 +331,7 @@ grid, and the coupled lift is 0.6% lower there: the layer takes more off with sh
 | Drag balance | `verification/joukowski/drag_budget.py`, `verification/joukowski/drag_gap.py` |
 | Incidence sweep | `verification/joukowski/incidence.py` |
 | Sharp trailing edge, sensitivity, Joukowski from points | `verification/airfoil/coupled.py`, table `coupled.csv` |
+| NLF(1)-0416 in the turned frame | `verification/airfoil/nlf0416_coupled.py`, table `nlf0416-coupled.csv` |
 | One-dimensional channel with a known answer | `verification/attached/channel.py` |
 
 Source for the mixing method: [Walker and Ni, Anderson acceleration for fixed-point iterations](https://epubs.siam.org/doi/10.1137/10078356X).

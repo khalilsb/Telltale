@@ -6,6 +6,11 @@ are fitted. On a Kármán–Trefftz section the flow with such sources is still 
 map the section to its circle, where a source has an image and the Kutta condition is a
 condition at one point.
 
+The drooped section's walls both leave its trailing edge above the chord line, so it is solved
+turned about its trailing edge (`frame: trailing_edge_bisector`, #54). Its wake then leaves the
+edge along the bisector of the two walls, and the wake heights are measured from that line; the
+exact sources are placed there too.
+
     python edge_sources.py aero-solve [--csv table.csv] [--plot fig.png]
 """
 import argparse
@@ -30,7 +35,9 @@ CHORD = 4.
 TAIL = .004                   # panel length at the trailing edge, over the side's length
 WAKE, INTERVALS = .5, 20      # wake length over chord, and its intervals
 GAUSS, WEIGHTS = np.polynomial.legendre.leggauss(8)
-SECTIONS = {"16° edge": (16., .1, 0.), "16° edge, cambered": (16., .1, .05), "1° edge": (1., .1, 0.)}
+SECTIONS = {"16° edge": (16., .1, 0.), "16° edge, cambered": (16., .1, .05), "1° edge": (1., .1, 0.),
+            "6° edge, drooped 12°": (6., .12, .12)}
+TURNED = {"6° edge, drooped 12°"}  # solved in the trailing-edge frame
 FITS = ("focal_nose", "focal_edges")
 KINDS = ("none", "wall", "wall and wake", "tilted wake")
 
@@ -47,7 +54,7 @@ def graded(a, b, ends):
 class Displaced:
     """Exact flow about a section with wall blowing and wake sources."""
 
-    def __init__(self, section, count=512):
+    def __init__(self, section, count=512, turned=False):
         self.section = section
         fine = np.linspace(0, 2*math.pi, 80001)
         z = section.z(fine)
@@ -63,8 +70,15 @@ class Displaced:
         z[0] = z[-1] = z[0].real
         z[len(step)-1] = z[len(step)-1].real
         self.points, self.length = z[:-1], abs(np.diff(z))
-        self.upper = np.arange(len(self.points)) < len(step)-1
+        self.nose = len(step)-1
+        self.upper = np.arange(len(self.points)) < self.nose
         self.edge = z[0].real
+        # The solver's wake leaves along +x of the frame it solves in: here turned by `self.turn`
+        # about the trailing edge, as src/airfoil.cpp turns it, so that the walls' bisector points along -x.
+        self.turned, self.turn = turned, 0.
+        if turned:
+            walls = sum((p-self.edge)/abs(p-self.edge) for p in (self.points[1], self.points[-1]))
+            self.turn = -np.angle(-walls)
         middle = np.r_[0, np.cumsum(self.length)]
         middle = (middle[1:]+middle[:-1])/2
         self.distance = np.where(self.upper, middle, self.length.sum()-middle)/CHORD
@@ -82,12 +96,12 @@ class Displaced:
             images.append(places[-1])
             strengths.append(m*wall[p]*self.length[p]/m.sum())
         ds = WAKE*CHORD/max(len(wake), 1)
-        start = complex(self.edge)
+        start, back = complex(self.edge), np.exp(-1j*self.turn)
         for v, y in zip(wake, height):
             rise = CHORD*y-start.imag
             end = start+complex(math.sqrt(ds**2-rise**2), rise)
             x, w = graded(0, ds, "start")
-            q = self.inverse(start+(end-start)*x/ds)-sec.c
+            q = self.inverse(self.edge+(start+(end-start)*x/ds-self.edge)*back)-sec.c
             start = end
             places.append(q)
             images.append(sec.radius**2/np.conj(q))
@@ -138,6 +152,8 @@ def run(exe, root, body, label, cells, placement, wall, wake, height, fit):
     case["geometry"] = dict(kind="airfoil_points", center=[0, 0], wall_tag="wall",
                             points=[[float(p.real), float(p.imag)] for p in body.points])
     case["solver"]["wall_velocity_fit"] = fit
+    if body.turned:
+        case["geometry"].update(nose_index=int(body.nose), frame="trailing_edge_bisector")
     if np.any(wall):
         case["wall_normal_speed"] = wall.tolist()
     if wake:
@@ -157,7 +173,7 @@ def compare(exe, root, grids=(160, 320)):
     rows, curves = [], {}
     jobs = []
     for name, parameters in SECTIONS.items():
-        body = Displaced(Section(*parameters))
+        body = Displaced(Section(*parameters), turned=name in TURNED)
         for kind, (wall, wake, height) in layers(body).items():
             exact = body.flow(wall, wake, height)
             for cells in grids:

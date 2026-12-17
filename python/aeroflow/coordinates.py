@@ -10,7 +10,7 @@ the sides cross that line elsewhere, as the lower side of a section with aft
 camber does, the nose is the point farthest from the trailing edge instead.
 The case then gives the nose by its index and asks the solver to turn the
 section about its trailing edge for the solve (`frame: trailing_edge_bisector`);
-the results come back in the frame of the file.
+the surface and the loads come back in the frame of the file.
 """
 import copy
 import json

@@ -39,19 +39,50 @@ def polygon(case):
     return vertices
 
 
-def check_ownership(case, vertices, dst, diag):
+def solve_frame(case, vertices):
+    """The wall vertices as the native solver places them, and its grid lines.
+
+    The trailing_edge_bisector frame turns the section about its trailing edge until the
+    bisector of its two walls points along -x (src/airfoil.cpp, solve_airfoil). With the nose
+    given by index, the grid gains a line through the leftmost vertex, and always one at y=0.
+    """
+    geom = case["geometry"]
+    vertices = list(vertices)
+    if geom.get("frame") == "trailing_edge_bisector":
+        te = vertices[0]
+        walls = (vertices[1]-te)/abs(vertices[1]-te)+(vertices[-2]-te)/abs(vertices[-2]-te)
+        spin = cmath.rect(1., -cmath.phase(-walls))
+        vertices = [te]+[te+(z-te)*spin for z in vertices[1:-1]]+[te]
+    return vertices, grid_lines(case, vertices)
+
+
+def grid_lines(case, vertices):
+    """Grid lines relative to the centre, as native grid() builds them for these vertices."""
     grid = []
     for axis,n in enumerate(case["grid"]["cells"]):
         a,b = case["domain"]["lower"][axis],case["domain"]["upper"][axis]
         h = (b-a)/n
-        grid.append([a-diag["center"][axis]+i*h for i in range(n+1)])
+        grid.append([a-case["geometry"]["center"][axis]+i*h for i in range(n+1)])
+    h = max(f[1]-f[0] for f in grid)
     y = grid[1]
-    nearest = min(range(len(y)), key=lambda i: abs(y[i]))
-    if abs(y[nearest]) < 1e-9*max(f[1]-f[0] for f in grid):
-        y[nearest] = 0.
-    else:
-        y.append(0.)
-        y.sort()
+    lines = [0.]
+    if case["geometry"].get("nose_index") is not None:
+        front = min(vertices[:-1], key=lambda z: z.real).imag
+        if abs(front) > 1e-9*h:
+            lines.insert(0, front)
+    for line in lines:
+        nearest = min(range(len(y)), key=lambda i: abs(y[i]-line))
+        if abs(y[nearest]-line) < 1e-9*h:
+            y[nearest] = line
+        else:
+            y.append(line)
+            y.sort()
+    return grid
+
+
+def check_ownership(case, vertices, dst, diag):
+    case = dict(case, geometry=dict(case["geometry"], center=diag["center"]))
+    vertices, grid = solve_frame(case, vertices)
     used = [0.]*len(case["wall_normal_speed"])
     rho = case["freestream"]["density"]
     fluxes = []

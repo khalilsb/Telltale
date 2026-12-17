@@ -55,6 +55,11 @@ attached_feedback.py … build/my-finer-run … --wall-fit focal_edges --start-f
 NACA 0012 at 6 million converges from 0° to 4° in 13 to 19 updates with a trip at $x/c=0.05$. At 320² that takes
 2 to 5 minutes per run.
 
+A section whose sides cross its chord line, such as NLF(1)-0416, is written by `aero airfoil` in the
+trailing-edge frame and couples with the same settings. Its wake leaves the edge along the bisector
+of the two walls. At 6 million it converges in 15 to 18 updates
+([chapter 3](../theory/03-lift.md#nlf1-0416-coupled)).
+
 ## Options
 
 | Option | Meaning | Default |

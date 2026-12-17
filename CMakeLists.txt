@@ -137,6 +137,8 @@ if(BUILD_TESTING)
     add_test(NAME nlf0416-cut-cells COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416_surface.py" $<TARGET_FILE:aero-solve>
       $<TARGET_FILE:aero-verify>)
+    add_test(NAME nlf0416-coupled COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416_coupled.py" $<TARGET_FILE:aero-solve> --quick)
     add_test(NAME wing-lifting-line COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/lifting_line.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME semispan-wing COMMAND "${Python3_EXECUTABLE}"
