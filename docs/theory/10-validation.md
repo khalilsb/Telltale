@@ -435,7 +435,7 @@ inside, or consistent with, the measured range at all four Reynolds numbers. The
 `verification/airfoil/nlf0416-development-finite-difference.csv` and `nlf0416-held-back-finite-difference.csv`.
 
 **Transition moves aft, as #45 expected.** $N$ now grows more slowly, so it reaches 9 later. On the upper
-surface the scored onsets, all downstream of their brackets before, are further downstream: by 0.088c at the
+surface every scored onset is now downstream of its bracket, where before all but a few were: by 0.088c at the
 median in the development set, against 0.046c. The rule hid about half of the bias.
 
 **Most upper-surface onsets are now laminar separation.** The layer separates before $N$ reaches 9 at 25 of

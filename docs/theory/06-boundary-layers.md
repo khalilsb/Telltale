@@ -196,6 +196,9 @@ s_{\text{tr}}=\min\left(s_N,\ s_{\text{trip}},\ s_{\text{sep}}\right),\qquad
 N(s_N)=N_{\text{crit}},\qquad \lambda(s_{\text{sep}})=-0.09 .
 $$
 
+With `amplification_shape: finite_difference`, $s_{\text{sep}}$ is the earlier of that point and
+the end of the finite-difference layer ([below](#a-laminar-layer-with-history)).
+
 A trip therefore moves transition upstream but never downstream, as in XFOIL (`TRCHEK2`
 and its manual: "free transition can occur upstream of the trip").
 
@@ -207,7 +210,8 @@ and its manual: "free transition can occur upstream of the trip").
 | `trailing_edge` | None of them on the surface | Abrupt switch at the last station, so the wake always starts turbulent |
 
 Under `transition` the turbulent layer starts from the last attached Thwaites state:
-at the separation point ($H=3.55$), or, when the march separates at a station because
+at the separation point ($H=3.55$), at the end of the finite-difference layer when that comes
+first ($H<3.55$), or, when the march separates at a station because
 the gradient jumps there, at that station with the incoming gradient ($H<3.55$). This is
 a zero-length separation bubble, which biases the onset upstream. The code has no bubble
 model. Somers (NASA TP-1861) notes the same of the Eppler code.
@@ -300,7 +304,9 @@ On NACA 0012 the reason shows in the left panel: in a rising pressure the defaul
 separation value well before the real profile does. `thwaites_fit` comes out right at the
 median at 6 and 9, but not for a good reason: at 3 it is as high as the default, on a flat plate its onset is
 20% early, in wedge flows it is off by up to a factor of 3, and here its error has either sign. None of the
-three local rules is right in both kinds of flow. The cure is an equation for $H$ that carries history, as XFOIL has.
+three local rules is right in both kinds of flow. The cure is a laminar layer that carries its history. XFOIL's
+second integral equation carries some of it, but not enough on these edges
+([below](#a-laminar-layer-with-history)).
 
 The default has not been changed. It was frozen before the NLF(1)-0416 comparison. The layer with
 history that #45 added is the next section.
@@ -347,8 +353,9 @@ then ends at its last good station, with a wall shear $f''(0)$ of about $10^{-4}
 is converged, not set by the station spacing. The branch ends where either layer separates
 first, the finite-difference one or Thwaites' at $\lambda=-0.09$. If the finite-difference
 layer comes first, the onset rule sees a laminar separation there, and Thwaites' state at that
-point starts the turbulent march. `transition.json` then has
-`finite_difference_separation_s_over_c` and `_x_over_c`.
+point starts the turbulent march. Whenever the finite-difference layer separates on the surface,
+`transition.json` has `finite_difference_separation_s_over_c` and `_x_over_c`, even when
+Thwaites' layer separated first and the point lies past the end of the branch.
 
 **Amplification.** $dN/ds$ is evaluated at every station from that station's $H$, $\theta$ and
 $Re_\theta$, and taken as linear between stations, so $N$ is a trapezoidal sum. Nothing is
@@ -430,7 +437,8 @@ equations above, without the native code.
 
 Speed is linear between stations, so Thwaites' $\theta$ is exact on a flat plate, at a
 stagnation point and on Howarth's edge. Station spacing changes nothing there, and the
-checks above test only the quadrature and the bookkeeping. On curved edges the
+checks above, all but the three `finite_difference` rows, test only the quadrature and the
+bookkeeping. Those three measure the finite-difference layer's own discretization error. On curved edges the
 piecewise-linear speed is an approximation. On $U_e=2\sin s$ and $U_e=se^{-s}$, the
 largest error in $N$ before the onset falls at second order: observed orders 1.98 and
 1.97 with Thwaites' fit, 2.13 and 1.93 with the default shape, over 400 to 6400
