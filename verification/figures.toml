@@ -304,7 +304,7 @@ name = "theory-lift"
 topic = "theory"
 script = "airfoil/theory_figures.py"
 args = ["{solve}", "{figures}/theory"]
-makes = ["theory/trailing-edge.png", "theory/outer-boundary.png"]
+makes = ["theory/trailing-edge.png", "theory/turned-frame.png", "theory/outer-boundary.png"]
 
 [[figure]]
 name = "refined-grid"
@@ -451,6 +451,14 @@ script = "airfoil/nlf0416.py"
 args = ["{verify}", "--held-back", "--csv", "{figures}/tables/nlf0416-held-back.csv", "--plot", "{figures}/nlf0416-held-back.png"]
 makes = ["nlf0416-held-back.png"]
 tables = { "nlf0416-held-back.csv" = "verification/airfoil/nlf0416-held-back.csv" }
+
+[[figure]]
+name = "nlf0416-surface"
+topic = "outer"
+script = "airfoil/nlf0416_surface.py"
+args = ["{solve}", "{verify}", "--csv", "{figures}/tables/nlf0416-surface.csv", "--plot", "{figures}/nlf0416-surface.png"]
+makes = ["nlf0416-surface.png"]
+tables = { "nlf0416-surface.csv" = "verification/airfoil/nlf0416-surface.csv" }
 
 [[figure]]
 name = "nlf0416-development-finite-difference"

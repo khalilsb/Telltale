@@ -187,10 +187,9 @@ class Section:
         self.spline = Spline(np.vstack((pts, pts[:1])))
         try:
             self.nose, self.by_index = self._nose(), False
-        except CoordinateError as crossing:
+        except CoordinateError:
             # The sides cross the chord line: take the leading edge as the point farthest from the tail.
             self.nose, self.by_index = self._farthest(), True
-            self.crossing = str(crossing)
         x = float(self.spline(self.nose)[0])
         self.shift, self.scale = x, -1/x
         self.nose_radius = self.spline.radius(self.nose)*self.scale
@@ -233,8 +232,7 @@ class Section:
 
     def wall(self, count=1024, tail=None):
         """The panels and the index of the nose among them."""
-        pts, half = self._wall(count, tail)
-        return pts, half
+        return self._wall(count, tail)
 
     def _wall(self, count, tail):
         """Wall points for `airfoil_points`, closest together at the nose and the tail.

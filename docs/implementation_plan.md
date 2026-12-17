@@ -206,6 +206,11 @@ converged two-way results side by side.
   A finite-difference laminar layer, `amplification_shape: finite_difference`, gives $N$ within 5%
   of the reference on those airfoils (issue #45). It is not the default. Rerun with it, the
   NLF(1)-0416 upper-surface bias grows and most upper-surface onsets become laminar separation.
+  The cut-cell solver now takes NLF(1)-0416, turned about its trailing edge (issue #33). Its
+  pressure is within 0.0024 and 0.0010 RMS of the panel method at 128 and 256 cells per chord.
+  Its lift is low by a converging 0.0028 and 0.0015, outside the frozen relative limit below
+  $c_l$ = 1.2. Coupling in that frame is issue #54, and cells holding two pieces of fluid are
+  issue #55.
 - Run Ladson NACA 0012 fixed/free transition and Somers NLF(1)-0416, with
   development and holdout conditions frozen before model calibration.
 

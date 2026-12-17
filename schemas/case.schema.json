@@ -85,9 +85,9 @@
           "properties": {
             "kind": {"const": "airfoil_points"},
             "center": {"description": "Body position before the grid translation is applied. Points are relative to it.", "$ref": "#/$defs/vector2"},
-            "points": {"description": "Wall vertices from the trailing edge over the upper side to the nose and back along the lower side. Do not repeat the trailing edge. The trailing edge and one nose point lie on y = 0, upper points above it and lower points below. Each point becomes one straight panel to the next.", "type": "array", "minItems": 32, "maxItems": 16384, "items": {"$ref": "#/$defs/vector2"}},
+            "points": {"description": "Wall vertices from the trailing edge over the upper side to the nose and back along the lower side. Do not repeat the trailing edge. The trailing edge lies on y = 0. Without `nose_index`, one nose point lies on it too, upper points above it and lower points below. Each point becomes one straight panel to the next.", "type": "array", "minItems": 32, "maxItems": 16384, "items": {"$ref": "#/$defs/vector2"}},
             "frame": {"description": "`chord` (default) solves the points as given. `trailing_edge_bisector` turns the section about its trailing edge, for the solve only, until the bisector of the two walls there is horizontal; the results are turned back. It needs `nose_index`, and does not yet take wall or wake speeds, a refined region or a field export.", "enum": ["chord", "trailing_edge_bisector"]},
-            "nose_index": {"description": "Index of the nose in `points`. When given, the points before it are the upper side and the rest the lower side, and neither side has to keep to one side of y = 0; only the trailing edge must lie on it.", "type": "integer", "minimum": 8},
+            "nose_index": {"description": "Index of the nose in `points`. When given, the points before it are the upper side and the rest the lower side, and neither side has to keep to one side of y = 0; only the trailing edge must lie on it. The points must then run counterclockwise.", "type": "integer", "minimum": 8},
             "wall_tag": {"description": "Label for the wall.", "type": "string", "minLength": 1}
           }
         }

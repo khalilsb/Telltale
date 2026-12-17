@@ -281,7 +281,7 @@ of a laminar bubble.
 
 | Setting | Value |
 |---|---|
-| Edge speed | The panel method `aeroflow.panel`, 1,600 panels, not the cut-cell solver. The cut-cell solver cannot take this section yet, because its lower surface rises above the chord line aft of x/c ≈ 0.80 ([issue #33](https://github.com/khalilsb/Telltale/issues/33)) |
+| Edge speed | The panel method `aeroflow.panel`, 1,600 panels. The cut-cell solver takes this section turned about its trailing edge, because its lower surface rises above the chord line aft of x/c ≈ 0.80; [chapter 3](03-lift.md#nlf1-0416-in-the-cut-cell-solver) compares its edge speeds with these |
 | Lift | Each bracket runs at the angle where the inviscid lift equals its measured $c_l$ |
 | Layer | Each side, from stagnation to the trailing edge, replayed through `aero-verify --transition` |
 | Envelope | $N_{\text{crit}} = 9$, shape `falkner_skan_wedge`, `at_laminar_separation: transition`, no trip |

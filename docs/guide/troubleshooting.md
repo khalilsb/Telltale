@@ -23,6 +23,12 @@ flowchart TD
 | `need at least eight cells per direction` | Use a finer grid. |
 | `airfoil outside box`, `insufficient clearance around airfoil`, `insufficient clearance for wall stencils` | Make `domain` larger or the cells smaller. |
 | `airfoil trailing edge must lie on y=0`, `airfoil points must run over the upper side, ...` | Order the points as in [Your own airfoil](own-airfoil.md#write-the-points-yourself). |
+| `two fluid intervals`, `unresolved airfoil slice`, with `Both walls of a thin, drooped trailing edge ...` | Give `nose_index` and `"frame": "trailing_edge_bisector"`, or write the case with `aero airfoil`, which does this for you ([Your own airfoil](own-airfoil.md#write-the-points-yourself)). |
+| `airfoil points given with nose_index must run counterclockwise ...` | Reverse the order of the points after the first. |
+| `the trailing_edge_bisector frame needs points and nose_index` | Give `nose_index`, the index of the nose among the points. |
+| `the trailing_edge_bisector frame does not yet take wall or wake speeds, ...` | Run without the coupled boundary layer, the refined region and `--field`, or use a section whose sides stay on either side of the chord line. |
+| `a refined region needs the chord on y=0 inside the airfoil ...` | Use a uniform grid, or give the points without `nose_index` if the sides do not cross the chord line. |
+| `the trailing-edge bisector is more than 45 degrees off the chord` | Check the point order and the trailing edge. A real section never needs such a turn. |
 | `repeated airfoil point` | Remove the duplicate. A closed file often repeats the trailing edge at the end. |
 | `focal_edges needs an airfoil given by points` | The Joukowski airfoil has a cusp. Use `focal_nose`. |
 | `[json.exception... | The file is not valid JSON, or a required field is missing. The message names the field. |
@@ -34,7 +40,6 @@ flowchart TD
 | Message | What to do |
 |---|---|
 | `the trailing edge is open by ...` | Add `--close`, or close the edge in the file. |
-| `the upper side must stay above the line from nose to tail ...` | The section has too much camber for now. The message says where it crosses the line. |
 | `points must start at the trailing edge ...` | Reorder the file as in [Your own airfoil](own-airfoil.md#from-a-coordinate-file). |
 | `line ...: expected two numbers` | Remove text and extra columns after the title. |
 | `repeated point` | Delete the duplicate. |

@@ -88,9 +88,9 @@ Every field below is required unless marked optional.
 |---|---|---|
 | `kind` | `"airfoil_points"` | Selects the shape. |
 | `center` | 2 values, each number | Body position before the grid translation is applied. Points are relative to it. |
-| `points` | list of (x, y) pairs, 32 to 16384 long | Wall vertices from the trailing edge over the upper side to the nose and back along the lower side. Do not repeat the trailing edge. The trailing edge and one nose point lie on y = 0, upper points above it and lower points below. Each point becomes one straight panel to the next. |
+| `points` | list of (x, y) pairs, 32 to 16384 long | Wall vertices from the trailing edge over the upper side to the nose and back along the lower side. Do not repeat the trailing edge. The trailing edge lies on y = 0. Without `nose_index`, one nose point lies on it too, upper points above it and lower points below. Each point becomes one straight panel to the next. |
 | `frame` (optional) | `"chord"`, `"trailing_edge_bisector"` | `chord` (default) solves the points as given. `trailing_edge_bisector` turns the section about its trailing edge, for the solve only, until the bisector of the two walls there is horizontal; the results are turned back. It needs `nose_index`, and does not yet take wall or wake speeds, a refined region or a field export. |
-| `nose_index` (optional) | integer, at least 8 | Index of the nose in `points`. When given, the points before it are the upper side and the rest the lower side, and neither side has to keep to one side of y = 0; only the trailing edge must lie on it. |
+| `nose_index` (optional) | integer, at least 8 | Index of the nose in `points`. When given, the points before it are the upper side and the rest the lower side, and neither side has to keep to one side of y = 0; only the trailing edge must lie on it. The points must then run counterclockwise. |
 | `wall_tag` | text | Label for the wall. |
 
 ## `boundary_layer`
