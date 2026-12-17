@@ -109,10 +109,14 @@ def test_a_turned_section_gives_the_loads_of_the_original(tmp_path):
     assert [r["side"] for r in rows[1]] == ["upper"]*nose+["lower"]*(len(pts)-nose)
 
 
-@pytest.mark.parametrize("center", [(0, 0), (.05, -.02)], ids=["on-lines", "between-lines"])
-def test_a_turned_section_needs_the_frame(tmp_path, center):
-    """Both walls leave the edge above y = 0. Wherever the grid falls, that is refused, not solved wrong."""
-    proc, out = frame_run(tmp_path, turned(points(), -15.), -11., center, nose_index=len(points())//2)
+@pytest.mark.parametrize("turn, center", [(-15., (0, 0)), (-15., (.05, -.02)), (-11.7, (.07, .04))],
+                         ids=["on-lines", "between-lines", "upper-dips-a-cell-ahead"])
+def test_a_turned_section_needs_the_frame(tmp_path, turn, center):
+    """Near the edge a wall crosses y = 0. Wherever the grid falls, that is refused, not solved wrong.
+
+    Turned by 11.7 degrees, less than half the 24-degree edge, the upper side leaves the edge just above
+    y = 0 and drops below it about a cell ahead."""
+    proc, out = frame_run(tmp_path, turned(points(), turn), turn+4., center, nose_index=len(points())//2)
     assert proc.returncode == 2 and "trailing_edge_bisector turns the section" in proc.stderr, proc.stderr
 
 

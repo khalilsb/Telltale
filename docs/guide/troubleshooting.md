@@ -25,7 +25,7 @@ flowchart TD
 | `airfoil trailing edge must lie on y=0`, `airfoil points must run over the upper side, ...` | Order the points as in [Your own airfoil](own-airfoil.md#write-the-points-yourself). |
 | `two fluid intervals`, `unresolved airfoil slice`, with `If both walls of a thin, drooped trailing edge ...` | Add `"frame": "trailing_edge_bisector"`, or write the case with `aero airfoil`, which does this for you ([Your own airfoil](own-airfoil.md#write-the-points-yourself)). Elsewhere on the body, refine or shift the grid. |
 | `airfoil points given with nose_index must run counterclockwise ...` | Reverse the order of the points after the first, and set `nose_index` to the number of points less the old index. |
-| `airfoil points given with nose_index must leave the trailing edge with the upper side above y=0 ...` | Add `"frame": "trailing_edge_bisector"`. |
+| `airfoil points given with nose_index must keep the upper side above y=0 and the lower side below it within 6.5 cells of the trailing edge ...` | Add `"frame": "trailing_edge_bisector"`. If it is already there, refine the grid. |
 | `nose_index must not be negative` | Give the index of the nose among the points, counting the trailing edge as 0. |
 | `the trailing_edge_bisector frame needs points and nose_index` | Give `nose_index`, the index of the nose among the points. |
 | `the trailing_edge_bisector frame does not yet take wall or wake speeds, ...` | Run without the coupled boundary layer, the refined region and `--field`, or use a section whose sides stay on either side of the chord line. |

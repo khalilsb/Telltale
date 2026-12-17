@@ -70,10 +70,6 @@ Section point_section(const std::vector<Point>& points,int nose_index=-1) {
         for(std::size_t k=0;k<n;++k) area+=points[k][0]*points[(k+1)%n][1]-points[(k+1)%n][0]*points[k][1];
         if(!(area>0)) throw std::invalid_argument("airfoil points given with nose_index must run counterclockwise: "
                                                   "over the upper side to the nose, then back along the lower side");
-        // The seam, the cut and the Kutta fit all take y=0 just ahead of the edge to lie inside the body.
-        if(!(points[1][1]>0. && points[n-1][1]<0.)) throw std::invalid_argument(
-            "airfoil points given with nose_index must leave the trailing edge with the upper side above y=0 "
-            "and the lower side below it; geometry.frame trailing_edge_bisector turns the section so that they do");
     }
     s.le=at(s.nose).real(); s.te=at(0).real();
     if(!(s.te>s.le)) throw std::invalid_argument("airfoil nose must lie upstream of the trailing edge");
@@ -901,6 +897,20 @@ LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,Airf
     if(nested && section.by_index)
         throw std::invalid_argument("a refined region needs the chord on y=0 inside the airfoil; give the points without nose_index");
     Grid g=grid(c,section.by_index ? std::optional<double>(section.front_y) : std::nullopt);
+    if(section.by_index) {
+        // The Kutta fit reads the cells within 5.5 cells of the edge and puts those below y=0 on
+        // the lower side, as do the seam and the cut. Near the edge each wall must keep to its side.
+        constexpr double reach=6.5;
+        const Z tip(section.te,0.);
+        for(std::size_t k=1;k<c.points.size();++k) {
+            const Z p(c.points[k][0],c.points[k][1]);
+            if(k==section.nose || std::abs(p-tip)>=reach*g.h) continue;
+            if(k<section.nose ? !(p.imag()>0.) : !(p.imag()<0.)) throw std::invalid_argument(
+                "airfoil points given with nose_index must keep the upper side above y=0 and the lower side below "
+                "it within 6.5 cells of the trailing edge; geometry.frame trailing_edge_bisector turns the section "
+                "so that they do, and a finer grid shortens that stretch");
+        }
+    }
     // `grid` adds a line at the chord unless one is within 1e-9 fine cells. The
     // nested grid has none to add, so its rows would no longer match.
     if(nested && g.ny!=c.ny)

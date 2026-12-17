@@ -121,9 +121,12 @@ bisector. The fit needs no change.
 $y=-0.22c$ for NLF(1)-0416. The sides are then no longer told apart by the sign of $y$. The case
 gives the nose by its index instead (`nose_index`): points $0$ to $n$ run over the upper side from
 the trailing edge to the nose, and the rest return along the lower side. The points must run
-counterclockwise, and in the frame of the solve the first point after the edge must lie above
-$y=0$ and the last below it. The turned frame always meets that; in the chord frame a section
-that does not is refused, wherever the grid falls. `aero airfoil` takes the nose to be the point farthest from the trailing edge when
+counterclockwise. In the frame of the solve, within 6.5 cells of the edge, the upper side must lie
+above $y=0$ and the lower side below it: the Kutta fit reads the cells within 5.5 cells of the
+edge and puts those below $y=0$ on the lower side, as the seam and the cut do. A section that
+breaks this is refused, wherever the grid falls. The turned frame meets it unless the grid is
+very coarse; on NLF(1)-0416 the upper side first dips below $y=0$ at 82% chord, so it needs
+more than about 36 cells per chord. `aero airfoil` takes the nose to be the point farthest from the trailing edge when
 the contour crosses the line through the trailing edge more than once.
 
 Two further changes follow from the nose being off the line.
