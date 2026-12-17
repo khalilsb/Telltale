@@ -109,6 +109,21 @@ def test_a_turned_section_gives_the_loads_of_the_original(tmp_path):
     assert [r["side"] for r in rows[1]] == ["upper"]*nose+["lower"]*(len(pts)-nose)
 
 
+@pytest.mark.parametrize("dy", [1e-16, -1e-16])
+def test_a_nose_a_hair_off_the_seam_on_a_grid_line(tmp_path, dy):
+    """The nose sits on the vertical line x = -2. Turned and turned back, it can come out 1e-16 off
+    y = 0, where that line only touches the wall: no solid, and the same flow as on the line."""
+    pts = points()
+    nose = len(pts)//2
+    off = [list(p) for p in pts]
+    off[nose][1] += dy
+    (tmp_path/"a").mkdir(), (tmp_path/"b").mkdir()
+    runs = [frame_run(tmp_path/d, p, 4., nose_index=nose) for d, p in (("a", pts), ("b", off))]
+    assert all(proc.returncode == 0 for proc, _ in runs), runs[1][0].stderr
+    lift = [json.loads((o/"result.json").read_text(encoding="utf-8"))["coefficients"]["lift"] for _, o in runs]
+    assert lift[1] == pytest.approx(lift[0], rel=1e-9)
+
+
 @pytest.mark.parametrize("turn, center", [(-15., (0, 0)), (-15., (.05, -.02)), (-11.7, (.07, .04))],
                          ids=["on-lines", "between-lines", "upper-dips-a-cell-ahead"])
 def test_a_turned_section_needs_the_frame(tmp_path, turn, center):

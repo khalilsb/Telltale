@@ -123,7 +123,11 @@ SolidInterval intersect_line(const std::vector<Segment>& panels,double line,bool
     }
     if(crossings.empty()) return {};
     if(crossings.size()!=2) throw std::domain_error("unresolved airfoil slice");
-    return {std::min(crossings[0],crossings[1]),std::max(crossings[0],crossings[1])};
+    const double lo=std::min(crossings[0],crossings[1]),hi=std::max(crossings[0],crossings[1]);
+    // A line that only touches a vertex, as at a nose that lies on a grid line, holds no solid.
+    // Rounding can leave such a touch a hair off the face's end, where it would split the face.
+    if(hi-lo<=1e-12*std::max({1.,std::abs(lo),std::abs(hi)})) return {};
+    return {lo,hi};
 }
 // Potential basis for the remote boundary and the optional exact-field replay.
 // The vortex sits at `vortex`, on the chord line. Analytic fields ignore it.
