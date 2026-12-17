@@ -7,7 +7,11 @@ every setting used here are in experiment/README.md, committed before any predic
 was compared with a bracket. The development set may be run as often as needed; the
 held-back set is run once, with --held-back.
 
-    python nlf0416.py aero-verify [--held-back] [--csv table.csv] [--plot fig.png]
+`--shape finite_difference` reruns either set with the finite-difference layer feeding the
+rate (#45). Every bracket had been seen by then, so that rerun is development quality, has
+no limits and is labelled with the shape.
+
+    python nlf0416.py aero-verify [--held-back] [--shape NAME] [--csv table.csv] [--plot fig.png]
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -136,11 +140,11 @@ def signed_distance(x, lo, hi):
     return x-hi if x > hi else x-lo if x < lo else 0.
 
 
-def predict(verify, section, rows):
-    """Onsets at each bracket's lift, on its surface: the frozen settings, the N band and the other shapes."""
+def predict(verify, section, rows, shape=SHAPE):
+    """Onsets at each bracket's lift, on its surface: the chosen shape, its N band and the other rules."""
     angles = {cl: section.alpha_for(cl) for cl in sorted({r["cl"] for r in rows})}
     flows = {cl: section.branches(a) for cl, a in angles.items()}
-    variants = [("", N_CRITICAL, SHAPE), ("n_low", N_BAND[0], SHAPE), ("n_high", N_BAND[1], SHAPE)]
+    variants = [("", N_CRITICAL, shape), ("n_low", N_BAND[0], shape), ("n_high", N_BAND[1], shape)]
     variants += [(name, N_CRITICAL, name) for name in OTHER_SHAPES]
     jobs = [(r, key, n, shape) for r in rows for key, n, shape in variants]
     with ThreadPoolExecutor(8) as pool:
@@ -166,10 +170,10 @@ def lower_jump(rows):
     return (max(below) if below else None, min(above) if above else None)
 
 
-def predicted_jump(verify, section, reynolds, lo, hi):
+def predicted_jump(verify, section, reynolds, lo, hi, shape=SHAPE):
     """Lowest lift at which the predicted lower-surface onset crosses JUMP_X going aft, to 0.001; None if none."""
     def x_at(cl):
-        return onset(verify, section.branches(section.alpha_for(cl))["lower"], reynolds)["x"]
+        return onset(verify, section.branches(section.alpha_for(cl))["lower"], reynolds, shape=shape)["x"]
     grid = np.arange(lo, hi+1e-9, .05)
     xs = [x_at(cl) for cl in grid]
     for k in range(len(grid)-1):
@@ -185,13 +189,13 @@ def predicted_jump(verify, section, reynolds, lo, hi):
     return None
 
 
-def score(verify, section, rows):
+def score(verify, section, rows, shape=SHAPE):
     """d, the scoring decision for each row, and the jump in cl at each Reynolds number."""
     jumps = {}
     for reynolds in sorted({r["reynolds"] for r in rows}):
         mine = [r for r in rows if r["reynolds"] == reynolds]
         lo, hi = lower_jump(mine)
-        cl = predicted_jump(verify, section, reynolds, *JUMP_SEARCH)
+        cl = predicted_jump(verify, section, reynolds, *JUMP_SEARCH, shape=shape)
         error = None
         if cl is not None and (lo is not None or hi is not None):
             error = (cl-hi if hi is not None and cl > hi else cl-lo if lo is not None and cl < lo else 0.)
@@ -210,17 +214,22 @@ def score(verify, section, rows):
     return jumps
 
 
-def summary(rows, jumps, held_back):
+def summary(rows, jumps, held_back, shape=SHAPE):
     """Record every check entry, then fail once if any limit was not met.
 
     Held-back amplification scores carry the approved limits. Limits listed in
     KNOWN_UNMET were not met by the one held-back run; they are recorded as such.
+    A rerun with another shape is development quality: it has no limits.
     """
     label = "held back" if held_back else "development"
+    if shape != SHAPE:
+        label = f"{label} brackets, rerun with {shape}"
     failures = []
 
     def record(name, value, **limits):
-        known = held_back and name in KNOWN_UNMET
+        if shape != SHAPE:
+            limits = {}
+        known = held_back and shape == SHAPE and name in KNOWN_UNMET
         try:
             check(name, value, known_unmet=known, **limits)
         except AssertionError as error:
@@ -289,7 +298,7 @@ def write_csv(rows, path):
 MARKERS = {"amplification": "o", "laminar_separation": "x", "trailing_edge": ">", "failed": "*"}
 
 
-def plot(rows, jumps, path):
+def plot(rows, jumps, path, shape=SHAPE):
     plt = plotting.pyplot()
     figures = sorted({r["figure"] for r in rows})
     fig, axes = plt.subplots(1, len(figures), figsize=(5.2*len(figures), 6.4), sharey=True, squeeze=False)
@@ -311,6 +320,8 @@ def plot(rows, jumps, path):
         if j and j["predicted"] is not None:
             ax.axhline(j["predicted"], color=plotting.ORANGE, lw=.8, ls="--")
         held = "development" if mine[0]["reynolds"] in DEVELOPMENT else "held back"
+        if shape != SHAPE:
+            held += f", rerun with {shape}"
         ax.set_title(f"R = {mine[0]['reynolds']/1e6:.0f} million ({held})")
         ax.set_xlim(0, 1)
         ax.set_xlabel("x/c")
@@ -331,12 +342,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("verify", type=Path)
     parser.add_argument("--held-back", action="store_true", help="run the held-back set (once, when frozen)")
+    parser.add_argument("--shape", default=SHAPE, help="amplification shape; another than the frozen one is a development rerun")
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--plot", type=Path)
     args = parser.parse_args()
     section = Section()
-    rows = predict(args.verify.resolve(), section, brackets(args.held_back))
-    jumps = score(args.verify.resolve(), section, rows)
+    rows = predict(args.verify.resolve(), section, brackets(args.held_back), args.shape)
+    jumps = score(args.verify.resolve(), section, rows, args.shape)
     for r in rows:
         print(f"R {r['reynolds']/1e6:.0f}M {r['surface']:5s} cl {r['cl']:+.3f} a {r['alpha']:+7.3f}  "
               f"[{r['x_last_laminar']:.3f}, {r['x_first_turbulent']:.3f}]  x_tr {r['x_tr']:.4f} {r['cause']:18s} "
@@ -347,8 +359,8 @@ def main():
     if args.csv:
         write_csv(rows, args.csv)
     if args.plot:
-        plot(rows, jumps, args.plot)
-    summary(rows, jumps, args.held_back)
+        plot(rows, jumps, args.plot, args.shape)
+    summary(rows, jumps, args.held_back, args.shape)
 
 
 if __name__ == "__main__":

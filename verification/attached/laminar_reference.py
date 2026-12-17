@@ -21,9 +21,11 @@ import _aeroflow  # noqa: F401
 from aeroflow.checks import check
 
 
-def march(s, speed, *, points=480, stretch=1.01, eta_max=10.):
+def march(s, speed, *, points=480, stretch=1.01, eta_max=10., closures=False):
     """Arrays s, theta/sqrt(nu), H and f''(0) from the second station on, and why they end:
     "end" of the stations, "zero shear" at the wall or "no solution" at the next station.
+    With closures, also the energy shape factor H* = theta*/theta, Cf Re_theta and
+    2 C_D Re_theta, which a two-equation method would have to model, before the reason.
 
     s[0] = 0 is the start. With speed[0] = 0 it is a stagnation point, otherwise a leading edge."""
     s, speed = np.asarray(s, float), np.asarray(speed, float)
@@ -92,7 +94,11 @@ def march(s, speed, *, points=480, stretch=1.01, eta_max=10.):
         displacement, momentum = total(1-u), total(u*(1-u))
         # One-sided second-order wall slope; u(0) = 0.
         shear = (h[0]+h[1])/(h[0]*h[1])*u[1]-h[0]/(h[1]*(h[0]+h[1]))*u[2]
-        out.append((s[i], momentum*math.sqrt(s[i]/speed[i]), displacement/momentum, shear))
+        row = (s[i], momentum*math.sqrt(s[i]/speed[i]), displacement/momentum, shear)
+        if closures:
+            slope = np.r_[shear, (u[2:]-u[:-2])/(h[1:]+h[:-1]), (u[-1]-u[-2])/h[-1]]
+            row += (total(u*(1-u*u))/momentum, 2*shear*momentum, 2*momentum*total(slope*slope))
+        out.append(row)
         if shear <= 0:
             reason = "zero shear"
             break
