@@ -24,7 +24,7 @@ from aeroflow import plotting, wing
 from aeroflow import checks
 from aeroflow.coordinates import naca4
 from aeroflow.panel import Panels
-from nlf0416 import Section
+from nlf0416 import SHAPES, Section
 
 POLAR = Path(__file__).resolve().parent/"experiment"/"naca0012_xfoil_1M.csv"
 REYNOLDS, N_CRITICAL = 1e6, 9.
@@ -113,7 +113,11 @@ def record(rows, shape=SHAPE):
     for name, inside in (("within", True), ("beyond", False)):
         part = [r["drag"]/r["xfoil_drag"]-1 for r in rows if r["drag"] is not None and (abs(r["alpha"]) <= 3) == inside]
         check(f"NACA 0012 at 1 million, section drag / XFOIL's at the same lift - 1: median {name} 3 degrees", np.median(part))
-    check("NACA 0012 at 1 million: points where a layer failed", sum(r["drag"] is None for r in rows))
+    failed = sum(r["drag"] is None for r in rows)
+    if shape == SHAPE:
+        check("NACA 0012 at 1 million: points where a layer failed", failed)
+    else:   # a rerun has no limits but this one
+        checks.check(f"NACA 0012 at 1 million{tag}: points where a layer failed", failed, below=.5)
     for name, value in (("median", np.median(error)), ("lowest", min(error)), ("highest", max(error))):
         check(f"NACA 0012 at 1 million, section drag / XFOIL's at the same lift - 1: {name}", value)
 
@@ -150,7 +154,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("verify", type=Path, help="aero-verify")
     parser.add_argument("wing", type=Path, help="aero-wing")
-    parser.add_argument("--shape", default=SHAPE, help="amplification shape for the onsets and the strips")
+    parser.add_argument("--shape", default=SHAPE, choices=SHAPES, help="amplification shape for the onsets and the strips")
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--plot", type=Path)
     args = parser.parse_args()

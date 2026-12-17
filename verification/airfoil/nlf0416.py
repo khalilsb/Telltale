@@ -35,6 +35,7 @@ PANELS = 1600
 N_CRITICAL = 9.
 N_BAND = (7.2, 11.)
 SHAPE = "falkner_skan_wedge"
+SHAPES = ("falkner_skan_wedge", "falkner_skan_lambda", "thwaites_fit", "finite_difference")
 OTHER_SHAPES = ("falkner_skan_lambda", "thwaites_fit")
 CLAMP_DRIVEN = N_CRITICAL/2       # n_clamped_at_onset above this: set by the clamp
 JUMP_X = .3                       # x/c that marks the lower-surface jump
@@ -219,15 +220,15 @@ def summary(rows, jumps, held_back, shape=SHAPE):
 
     Held-back amplification scores carry the approved limits. Limits listed in
     KNOWN_UNMET were not met by the one held-back run; they are recorded as such.
-    A rerun with another shape is development quality: it has no limits.
+    A rerun with another shape is development quality: its only limit is that no run fails.
     """
     label = "held back" if held_back else "development"
     if shape != SHAPE:
         label = f"{label} brackets, rerun with {shape}"
     failures = []
 
-    def record(name, value, **limits):
-        if shape != SHAPE:
+    def record(name, value, keep=False, **limits):
+        if shape != SHAPE and not keep:
             limits = {}
         known = held_back and shape == SHAPE and name in KNOWN_UNMET
         try:
@@ -247,6 +248,9 @@ def summary(rows, jumps, held_back, shape=SHAPE):
             count = sum(r["cause"] == cause for r in mine)
             if count:
                 record(f"NLF(1)-0416 {label}, {surface}: onsets by {cause}", count)
+        if shape != SHAPE:
+            record(f"NLF(1)-0416 {label}, {surface}: runs that failed", sum(r["cause"] == "failed" for r in mine),
+                   keep=True, below=.5)
         for reason in ("yes", "laminar_separation", "trailing_edge", "clamp-driven", "lower-surface jump",
                        "uncertain reading", "failed run"):
             count = sum(r["scored"] == reason for r in mine)
@@ -342,7 +346,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("verify", type=Path)
     parser.add_argument("--held-back", action="store_true", help="run the held-back set (once, when frozen)")
-    parser.add_argument("--shape", default=SHAPE, help="amplification shape; another than the frozen one is a development rerun")
+    parser.add_argument("--shape", default=SHAPE, choices=SHAPES, help="amplification shape; another than the frozen one is a development rerun")
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--plot", type=Path)
     args = parser.parse_args()

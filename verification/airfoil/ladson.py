@@ -110,6 +110,7 @@ def solve(exe, root, name, alpha, reynolds, cells):
 
 
 SHAPE = "falkner_skan_wedge"     # the shape of the frozen free-transition run
+SHAPES = ("falkner_skan_wedge", "falkner_skan_lambda", "thwaites_fit", "finite_difference")
 
 
 def run_free(exe, root, name, alpha, length, cells, shape=SHAPE):
@@ -407,7 +408,7 @@ if __name__ == "__main__":
     parser.add_argument("--free-transition", action="store_true",
                         help="all force points with transition predicted ahead of the trip (development)")
     parser.add_argument("--coupled", action="store_true", help="all force points with displacement feedback (development)")
-    parser.add_argument("--shape", default=SHAPE, help="amplification shape of the free-transition run")
+    parser.add_argument("--shape", default=SHAPE, choices=SHAPES, help="amplification shape of the free-transition run")
     parser.add_argument("--cells", type=int, default=320)
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--plot", type=Path)
