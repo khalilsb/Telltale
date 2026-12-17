@@ -4,6 +4,13 @@ A section passes through four steps: read the points as one loop, put the
 trailing edge on y = 0, fit a cubic spline, and place panels that are close
 together at the nose and the tail. It is moved and scaled but never rotated,
 so incidence keeps the meaning it has in the file.
+
+The nose is where the contour crosses the line through the trailing edge. If
+the sides cross that line elsewhere, as the lower side of a section with aft
+camber does, the nose is the point farthest from the trailing edge instead.
+The case then gives the nose by its index and asks the solver to turn the
+section about its trailing edge for the solve (`frame: trailing_edge_bisector`);
+the results come back in the frame of the file.
 """
 import copy
 import json
@@ -178,7 +185,12 @@ class Section:
             pts = np.vstack((tail, pts[1:-1]))
         pts = pts-pts[0]
         self.spline = Spline(np.vstack((pts, pts[:1])))
-        self.nose = self._nose()
+        try:
+            self.nose, self.by_index = self._nose(), False
+        except CoordinateError as crossing:
+            # The sides cross the chord line: take the leading edge as the point farthest from the tail.
+            self.nose, self.by_index = self._farthest(), True
+            self.crossing = str(crossing)
         x = float(self.spline(self.nose)[0])
         self.shift, self.scale = x, -1/x
         self.nose_radius = self.spline.radius(self.nose)*self.scale
@@ -205,7 +217,26 @@ class Section:
             a, b = (middle, b) if self.spline(middle)[1] > 0 else (a, middle)
         return (a+b)/2
 
+    def _farthest(self):
+        knots = self.spline.s
+        s = np.unique(np.concatenate([np.linspace(a, b, 41) for a, b in zip(knots, knots[1:])]))
+        k = int(np.argmax(np.hypot(*self.spline(s).T)))
+        a, b = s[max(k-1, 0)], s[min(k+1, len(s)-1)]
+        far = lambda u: -float(np.hypot(*self.spline(u)))
+        for _ in range(100):  # golden section
+            c, d = b-(b-a)*.618033988749895, a+(b-a)*.618033988749895
+            a, b = (a, d) if far(c) < far(d) else (c, b)
+        return (a+b)/2
+
     def panels(self, count=1024, tail=None):
+        return self.wall(count, tail)[0]
+
+    def wall(self, count=1024, tail=None):
+        """The panels and the index of the nose among them."""
+        pts, half = self._wall(count, tail)
+        return pts, half
+
+    def _wall(self, count, tail):
         """Wall points for `airfoil_points`, closest together at the nose and the tail.
 
         `tail` is the shortest panel near the tail, as a part of each side's length. The panels are
@@ -222,10 +253,13 @@ class Section:
             half = len(step)-1
         s = np.r_[step*self.nose, self.nose+(1-step[::-1])[1:-1]*(end-self.nose)]
         pts = (self.spline(s)-(self.shift, 0.))*self.scale
+        if self.by_index:
+            pts[0], pts[half, 0] = (1., 0.), 0.
+            return pts, half
         pts[0], pts[half] = (1., 0.), (0., 0.)
         if not ((pts[1:half, 1] > 0).all() and (pts[half+1:, 1] < 0).all()):
             raise CoordinateError("the sides touch the line from nose to tail. The section may be too thin there")
-        return pts
+        return pts, half
 
 
 def load(source, close=False):
@@ -251,8 +285,11 @@ def case(section, name, *, alpha=0., cells=320, box=2.5, panels=1024, tail=None)
     # Keep the Reynolds number of the example when the chord becomes 1.
     setup["freestream"]["dynamic_viscosity"] /= setup["reference"]["length"]
     setup["reference"].update(length=1., area=1., moment_origin=[-.25, 0.])
+    pts, nose = section.wall(panels, tail)
     setup["geometry"] = dict(kind="airfoil_points", center=[-.5, 0.], wall_tag="airfoil",
-                             points=[[float(x), float(y)] for x, y in section.panels(panels, tail)])
+                             points=[[float(x), float(y)] for x, y in pts])
+    if section.by_index:
+        setup["geometry"].update(nose_index=int(nose), frame="trailing_edge_bisector")
     setup["domain"] = dict(lower=[-box/2, -box/2], upper=[box/2, box/2], farfield="free_air")
     setup["grid"].update(cells=[cells, cells])
     return setup
@@ -269,6 +306,8 @@ def write(source, out, *, close=False, **options):
     out.write_text(json.dumps(setup, indent=2)+"\n", encoding="utf-8")
     lines = [f"nose radius          {section.nose_radius:.5f} c",
              f"trailing-edge angle  {section.tail_angle:.2f} degrees"]
+    if section.by_index:
+        lines.append("frame                the sides cross the chord line: solved turned about the trailing edge")
     if section.gap:
         lines.append(f"closed a gap of      {section.gap:.3%} c, moving each side by up to {section.moved:.3%} c")
     cell = (setup["domain"]["upper"][0]-setup["domain"]["lower"][0])/setup["grid"]["cells"][0]
