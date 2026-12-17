@@ -70,6 +70,10 @@ Section point_section(const std::vector<Point>& points,int nose_index=-1) {
         for(std::size_t k=0;k<n;++k) area+=points[k][0]*points[(k+1)%n][1]-points[(k+1)%n][0]*points[k][1];
         if(!(area>0)) throw std::invalid_argument("airfoil points given with nose_index must run counterclockwise: "
                                                   "over the upper side to the nose, then back along the lower side");
+        // The seam, the cut and the Kutta fit all take y=0 just ahead of the edge to lie inside the body.
+        if(!(points[1][1]>0. && points[n-1][1]<0.)) throw std::invalid_argument(
+            "airfoil points given with nose_index must leave the trailing edge with the upper side above y=0 "
+            "and the lower side below it; geometry.frame trailing_edge_bisector turns the section so that they do");
     }
     s.le=at(s.nose).real(); s.te=at(0).real();
     if(!(s.te>s.le)) throw std::invalid_argument("airfoil nose must lie upstream of the trailing edge");
@@ -1279,7 +1283,7 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
         catch(const std::domain_error& e) {
             const std::string what=e.what();
             if(what.find("airfoil slice")==std::string::npos && what.find("fluid intervals")==std::string::npos) throw;
-            throw std::domain_error(what+". Both walls of a thin, drooped trailing edge cross one grid line here; "
+            throw std::domain_error(what+". If both walls of a thin, drooped trailing edge cross one grid line here, "
                                     "geometry.frame trailing_edge_bisector keeps them apart");
         }
     }
@@ -1290,8 +1294,10 @@ LiftingResult solve_airfoil(const Airfoil& c,bool check_reconstruction,AirfoilFi
         throw std::invalid_argument("the trailing_edge_bisector frame does not yet take wall or wake speeds, "
                                     "a refined region or a field export");
     const std::size_t n=c.points.size();
+    if(n<16) throw std::invalid_argument("expected at least eight panels per side");
     auto at=[&](std::size_t k) { return Z(c.points[k][0],c.points[k][1]); };
     const Z te=at(0);
+    if(!(std::abs(at(1)-te)>0) || !(std::abs(at(n-1)-te)>0)) throw std::invalid_argument("repeated airfoil point");
     // Both walls run from the trailing edge into the body; their mean direction is the bisector.
     const Z walls=(at(1)-te)/std::abs(at(1)-te)+(at(n-1)-te)/std::abs(at(n-1)-te);
     if(!(std::abs(walls)>0)) throw std::invalid_argument("the trailing-edge walls must not point apart");

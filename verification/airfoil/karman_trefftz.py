@@ -185,12 +185,12 @@ def drooped(exe, root):
         check(f"{name}: pressure drag, exact 0", row["drag"], below=1e-3)
     order("drooped section, shifted, trailing-edge frame: Cp RMS error from 2% to 95% chord", (160, 320),
           [rows[n, "shifted"]["cp_rms"] for n in (160, 320)])
-    # In the chord frame both walls cross the grid lines just ahead of the edge: refused, not wrong.
+    # In the chord frame both walls leave the edge above y = 0: refused, not wrong.
     try:
         section_run(exe, root, "drooped", DROOPED, 160, "centered", frame="chord")
         refused = 0
     except RuntimeError as error:
-        refused = int("trailing_edge_bisector keeps them apart" in str(error))
+        refused = int("trailing_edge_bisector turns the section" in str(error))
     check("drooped section in the chord frame: refused with a pointer to the trailing-edge frame, 1 = yes",
           refused, reference=1, below=.5)
 

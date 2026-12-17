@@ -70,11 +70,11 @@ def turned(pts, degrees):
     return out
 
 
-def frame_run(tmp_path, pts, alpha, **geometry):
+def frame_run(tmp_path, pts, alpha, center=(0, 0), **geometry):
     case = json.loads((ROOT/"examples/airfoil.json").read_text(encoding="utf-8"))
     del case["boundary_layer"]
     case["freestream"]["angle_of_attack_deg"] = alpha
-    case["geometry"] = dict(kind="airfoil_points", center=[0, 0], points=pts, wall_tag="wall", **geometry)
+    case["geometry"] = dict(kind="airfoil_points", center=list(center), points=pts, wall_tag="wall", **geometry)
     case["grid"]["cells"] = [100, 100]
     case["domain"]["farfield"] = "free_air"
     case["reference"]["moment_origin"] = pts[0]  # the trailing edge, which the turn leaves in place
@@ -109,15 +109,18 @@ def test_a_turned_section_gives_the_loads_of_the_original(tmp_path):
     assert [r["side"] for r in rows[1]] == ["upper"]*nose+["lower"]*(len(pts)-nose)
 
 
-def test_a_turned_section_needs_the_frame(tmp_path):
-    proc, out = frame_run(tmp_path, turned(points(), -15.), -11., nose_index=len(points())//2)
-    assert proc.returncode == 2 and "trailing_edge_bisector keeps them apart" in proc.stderr, proc.stderr
+@pytest.mark.parametrize("center", [(0, 0), (.05, -.02)], ids=["on-lines", "between-lines"])
+def test_a_turned_section_needs_the_frame(tmp_path, center):
+    """Both walls leave the edge above y = 0. Wherever the grid falls, that is refused, not solved wrong."""
+    proc, out = frame_run(tmp_path, turned(points(), -15.), -11., center, nose_index=len(points())//2)
+    assert proc.returncode == 2 and "trailing_edge_bisector turns the section" in proc.stderr, proc.stderr
 
 
 @pytest.mark.parametrize("geometry, message", [
     (dict(nose_index=64, frame="trailing_edge_bisector", reverse=True), "must run counterclockwise"),
     (dict(frame="trailing_edge_bisector"), "needs points and nose_index"),
-], ids=["clockwise", "no-nose"])
+    (dict(nose_index=-3), "must not be negative"),
+], ids=["clockwise", "no-nose", "negative"])
 def test_the_frame_refuses_what_it_cannot_do(tmp_path, geometry, message):
     pts = points()
     if geometry.pop("reverse", False):

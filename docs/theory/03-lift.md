@@ -89,7 +89,8 @@ unknown for both.
 
 A section with aft camber breaks this. On NLF(1)-0416 the lower side rises above the chord line
 from 80% chord to the trailing edge, so both walls leave the edge above $y=0$ (middle panel below).
-The solver then stops with `two fluid intervals` or `unresolved airfoil slice`.
+Such points are refused: the sides cannot be told apart by the sign of $y$, and the seam, the
+cut and the Kutta fit all take $y=0$ just ahead of the edge to lie inside the body.
 
 ![NLF(1)-0416 as given and turned about its trailing edge](../figures/theory/turned-frame.png)
 
@@ -118,7 +119,9 @@ bisector. The fit needs no change.
 $y=-0.22c$ for NLF(1)-0416. The sides are then no longer told apart by the sign of $y$. The case
 gives the nose by its index instead (`nose_index`): points $0$ to $n$ run over the upper side from
 the trailing edge to the nose, and the rest return along the lower side. The points must run
-counterclockwise. `aero airfoil` takes the nose to be the point farthest from the trailing edge when
+counterclockwise, and in the frame of the solve the first point after the edge must lie above
+$y=0$ and the last below it. The turned frame always meets that; in the chord frame a section
+that does not is refused, wherever the grid falls. `aero airfoil` takes the nose to be the point farthest from the trailing edge when
 the contour crosses the line through the trailing edge more than once.
 
 Two further changes follow from the nose being off the line.
@@ -529,6 +532,20 @@ order, and its error depends on where the airfoil sits on the grid. In one of th
 in the figure it stops falling near $5\times10^{-4}$. A symmetric section on a centered grid
 looks better than it should, because the grid then shares the symmetry. Quote the error of a
 shifted grid.
+
+A third section checks [the turned frame](#sides-that-cross-the-chord-line): $\tau=6°$ with 12%
+camber, so that both walls leave the edge above the chord line. The solver turns it by 12.03°.
+In the chord frame it is refused.
+
+| Drooped section, at 5° | 160 × 160 | 320 × 320 |
+|---|---:|---:|
+| Circulation error, largest | 0.15% | 0.06% |
+| RMS error in $C_p$, 2 to 95% chord | 0.0052 | 0.0014 |
+| Chord at the trailing edge with $C_p$ error above 0.05 | 0.5% | 0.2% |
+| Pressure drag coefficient (exact value 0) | 0.0008 | 0.0001 |
+
+The limits are those of the two 16° sections, and all are met. The $C_p$ error on the shifted
+grid falls at order 1.8.
 
 ## NLF(1)-0416 in the cut-cell solver
 

@@ -78,12 +78,13 @@ def solve(exe, root, cl, alpha, per_chord, placement):
     with (out/"surface.csv").open(newline="", encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     pts = np.array(case["geometry"]["points"])
-    middle = (pts+np.roll(pts, -1, axis=0))/2+case["geometry"]["center"]
+    center = np.array(diag["center"])  # the case's center moved by the grid translation
+    middle = (pts+np.roll(pts, -1, axis=0))/2+center
     xy = np.array([[float(r["x"]), float(r["y"])] for r in rows])
     if result["status"] != "converged":
         return dict(failure="not converged")
     return dict(cl=diag["cl_from_circulation"], frame=diag["frame_angle_deg"], nose=case["geometry"]["nose_index"],
-                moved=float(np.abs(xy-middle).max()), x=middle[:, 0]-case["geometry"]["center"][0],
+                moved=float(np.abs(xy-middle).max()), x=middle[:, 0]-center[0],
                 upper=np.array([r["side"] == "upper" for r in rows]), cp=np.array([float(r["cp"]) for r in rows]),
                 ut=np.array([float(r["tangential_speed"]) for r in rows]), length=np.hypot(*(np.roll(pts, -1, axis=0)-pts).T),
                 z=middle[:, 0]+1j*middle[:, 1])
@@ -163,6 +164,8 @@ def record(rows):
                 failures.append(f"{name}: {value:.6g} moved from the first run's {known:.6g}")
 
     check("NLF(1)-0416 cut cells: runs that failed", sum(bool(r["failure"]) for r in rows), below=.5)
+    check("NLF(1)-0416 cut cells: transition runs that failed",
+          sum("failed" in v for r in rows for k, v in r.items() if k.startswith("onset_cause")), below=.5)
     for r in rows:
         if r["failure"]:
             check(f"NLF(1)-0416 cut cells, cl {r['cl']:g}, {r['cells_per_chord']} per chord, {r['placement']}: "

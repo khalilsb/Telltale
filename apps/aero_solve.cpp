@@ -243,7 +243,10 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     aero::Airfoil c=mapped ? aero::Airfoil{base,g.at("map_scale"),g.at("circle_offset"),g.at("panels"),wake_angle}
                            : aero::Airfoil{base,0.,0.,int(g.at("points").size()),wake_angle};
     if(!mapped) c.points=g.at("points").get<std::vector<aero::Point>>();
-    if(!mapped && g.contains("nose_index")) c.nose_index=g.at("nose_index").get<int>();
+    if(!mapped && g.contains("nose_index")) {
+        c.nose_index=g.at("nose_index").get<int>();
+        if(c.nose_index<0) throw std::invalid_argument("nose_index must not be negative");
+    }
     if(!mapped && g.value("frame",std::string("chord"))=="trailing_edge_bisector")
         c.frame=aero::AirfoilFrame::trailing_edge_bisector;
     else if(!mapped && g.value("frame",std::string("chord"))!="chord")
