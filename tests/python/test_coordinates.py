@@ -87,12 +87,27 @@ def test_open_trailing_edge_needs_consent(tmp_path):
     ("Title\n1 0\n0 0\n", "found 2 points"),
     ("Title\n"+text(loop()[:20])+"abc def\n", "expected two numbers"),
     ("Title\n"+text(np.roll(loop()[:-1], 20, axis=0)), "must start at the trailing edge"),
-    ("Title\n"+text(loop(camber=.12)), "lower side rises above"),
     ("Title\n"+text(np.vstack((loop()[:9], loop()[8:]))), "repeated point"),
-], ids=["short", "text", "start", "camber", "repeat"])
+], ids=["short", "text", "start", "repeat"])
 def test_unusable_files_say_why(tmp_path, body, message):
     with pytest.raises(CoordinateError, match=message):
         load(save(tmp_path, body))
+
+
+def test_sides_that_cross_the_chord_line_give_the_nose_by_index(tmp_path):
+    """With aft camber the lower side rises above the line through the tail: the nose is then the
+    point farthest from the tail, and the case asks for the trailing-edge frame."""
+    foil = load(save(tmp_path, "Title\n"+text(loop(camber=.12))))
+    assert foil.by_index
+    pts, nose = foil.wall(256)
+    assert tuple(pts[0]) == (1, 0) and pts[nose, 0] == 0 and nose == 128
+    assert pts[nose+1:, 1].max() > 0
+    far = np.hypot(pts[:, 0]-1, pts[:, 1])
+    assert far[nose] == pytest.approx(far.max(), abs=1e-4)
+    case = coordinates.case(foil, "aft-camber", cells=160)
+    assert case["geometry"]["nose_index"] == len(case["geometry"]["points"])//2
+    assert case["geometry"]["frame"] == "trailing_edge_bisector"
+    assert "frame" not in coordinates.case(load("naca2412"), "plain", cells=160)["geometry"]
 
 
 @pytest.mark.parametrize("name", ["naca0000", "naca23012", "naca2012", "missing.dat"])

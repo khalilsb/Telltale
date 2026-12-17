@@ -65,6 +65,12 @@ Section point_section(const std::vector<Point>& points,int nose_index=-1) {
             "airfoil points must run over the upper side, one nose point on y=0, then the lower side");
     }
     if(s.nose<8 || n-s.nose<8) throw std::invalid_argument("expected at least eight panels per side");
+    if(s.by_index) {
+        double area=0;
+        for(std::size_t k=0;k<n;++k) area+=points[k][0]*points[(k+1)%n][1]-points[(k+1)%n][0]*points[k][1];
+        if(!(area>0)) throw std::invalid_argument("airfoil points given with nose_index must run counterclockwise: "
+                                                  "over the upper side to the nose, then back along the lower side");
+    }
     s.le=at(s.nose).real(); s.te=at(0).real();
     if(!(s.te>s.le)) throw std::invalid_argument("airfoil nose must lie upstream of the trailing edge");
     double length[2]{};

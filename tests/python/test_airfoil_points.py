@@ -62,6 +62,70 @@ def test_bad_points_are_refused(tmp_path, change, message):
     assert not out.exists()
 
 
+def turned(pts, degrees):
+    """The section turned about its trailing edge, counterclockwise; the trailing edge stays on y = 0."""
+    te, spin = complex(*pts[0]), complex(math.cos(math.radians(degrees)), math.sin(math.radians(degrees)))
+    out = [[p.real, p.imag] for p in (te+(complex(*q)-te)*spin for q in pts)]
+    out[0][1] = 0.
+    return out
+
+
+def frame_run(tmp_path, pts, alpha, **geometry):
+    case = json.loads((ROOT/"examples/airfoil.json").read_text(encoding="utf-8"))
+    del case["boundary_layer"]
+    case["freestream"]["angle_of_attack_deg"] = alpha
+    case["geometry"] = dict(kind="airfoil_points", center=[0, 0], points=pts, wall_tag="wall", **geometry)
+    case["grid"]["cells"] = [100, 100]
+    case["domain"]["farfield"] = "free_air"
+    case["reference"]["moment_origin"] = pts[0]  # the trailing edge, which the turn leaves in place
+    config, out = tmp_path/"case.json", tmp_path/"out"
+    config.write_text(json.dumps(case), encoding="utf-8")
+    return subprocess.run([executable(), "--case", config, "--out", out], capture_output=True, text=True), out
+
+
+def test_a_turned_section_gives_the_loads_of_the_original(tmp_path):
+    """Turned nose up by 15 degrees, more than half its 24-degree trailing edge, both walls leave the
+    tail above y = 0. The bisector frame turns it back, so at 15 degrees less incidence the flow is the
+    original's."""
+    pts = points()
+    nose = len(pts)//2
+    (tmp_path/"a").mkdir(), (tmp_path/"b").mkdir()
+    proc, plain = frame_run(tmp_path/"a", pts, 4.)
+    assert proc.returncode == 0, proc.stderr
+    up = turned(pts, -15.)
+    assert up[-1][1] > 0 and up[1][1] > 0
+    proc, out = frame_run(tmp_path/"b", up, -11., nose_index=nose, frame="trailing_edge_bisector")
+    assert proc.returncode == 0, proc.stderr
+    diagnostics = json.loads((out/"diagnostics.json").read_text(encoding="utf-8"))
+    assert diagnostics["frame_angle_deg"] == pytest.approx(15., abs=1e-9)
+    loads = [json.loads((o/"result.json").read_text(encoding="utf-8"))["coefficients"] for o in (plain, out)]
+    assert loads[1]["lift"] == pytest.approx(loads[0]["lift"], rel=1e-3)
+    assert loads[1]["moment"] == pytest.approx(loads[0]["moment"], rel=1e-3)
+    rows = [list(csv.DictReader((o/"surface.csv").open(encoding="utf-8"))) for o in (plain, out)]
+    assert max(abs(float(a["cp"])-float(b["cp"])) for a, b in zip(*rows)) < 2e-3
+    # Positions are those of the turned section, as given.
+    mids = [((a[0]+b[0])/2, (a[1]+b[1])/2) for a, b in zip(up, up[1:]+up[:1])]
+    assert max(abs(float(r["x"])-m[0])+abs(float(r["y"])-m[1]) for r, m in zip(rows[1], mids)) < 1e-12
+    assert [r["side"] for r in rows[1]] == ["upper"]*nose+["lower"]*(len(pts)-nose)
+
+
+def test_a_turned_section_needs_the_frame(tmp_path):
+    proc, out = frame_run(tmp_path, turned(points(), -15.), -11., nose_index=len(points())//2)
+    assert proc.returncode == 2 and "trailing_edge_bisector keeps them apart" in proc.stderr, proc.stderr
+
+
+@pytest.mark.parametrize("geometry, message", [
+    (dict(nose_index=64, frame="trailing_edge_bisector", reverse=True), "must run counterclockwise"),
+    (dict(frame="trailing_edge_bisector"), "needs points and nose_index"),
+], ids=["clockwise", "no-nose"])
+def test_the_frame_refuses_what_it_cannot_do(tmp_path, geometry, message):
+    pts = points()
+    if geometry.pop("reverse", False):
+        pts = reverse(pts)
+    proc, _ = frame_run(tmp_path, turned(pts, -15.), -11., **geometry)
+    assert proc.returncode == 2 and message in proc.stderr, proc.stderr
+
+
 def test_points_have_no_analytic_boundary(tmp_path):
     proc, _ = run(tmp_path, points(), farfield="analytic")
     assert proc.returncode == 2
