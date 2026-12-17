@@ -101,8 +101,28 @@ ShapeSample amplification_shape(double lambda,AmplificationShape shape) {
         const double h=l<0 ? 2.088+0.0731/(l+0.14) : 2.61-3.75*l+5.24*l*l;
         return {h,lambda<-0.1 ? -1 : lambda>0.1 ? 1 : 0};
     }
+    case AmplificationShape::finite_difference:
+        throw std::invalid_argument("finite_difference takes H from its own layer, not from lambda");
     }
     throw std::invalid_argument("unknown amplification shape");
+}
+
+const char* amplification_shape_name(AmplificationShape shape) {
+    switch (shape) {
+    case AmplificationShape::falkner_skan_wedge: return "falkner_skan_wedge";
+    case AmplificationShape::falkner_skan_lambda: return "falkner_skan_lambda";
+    case AmplificationShape::thwaites_fit: return "thwaites_fit";
+    case AmplificationShape::finite_difference: return "finite_difference";
+    }
+    return "unknown";
+}
+
+AmplificationShape amplification_shape_from(const std::string& name) {
+    for (auto shape:{AmplificationShape::falkner_skan_wedge,AmplificationShape::falkner_skan_lambda,
+                     AmplificationShape::thwaites_fit,AmplificationShape::finite_difference})
+        if (name==amplification_shape_name(shape)) return shape;
+    throw std::invalid_argument("amplification_shape must be falkner_skan_wedge, falkner_skan_lambda, thwaites_fit "
+                                "or finite_difference");
 }
 
 double envelope_rate(double hk,double theta,double rt) {
@@ -124,6 +144,67 @@ double envelope_rate(double hk,double theta,double rt) {
 }
 
 namespace {
+bool uses_difference(const EnvelopeBranch& b) { return b.settings.shape==AmplificationShape::finite_difference; }
+
+// The finite-difference states k-1 and k around s, with s_k-1 < s <= s_k; k = 0 at s = 0.
+std::size_t difference_interval(const EnvelopeBranch& b,double s) {
+    const auto& st=b.difference.states;
+    if (!(s>=0 && s<=st.back().s)) throw std::invalid_argument("amplification requested outside the finite-difference layer");
+    return std::lower_bound(st.begin(),st.end(),s,[](const DifferenceState& p,double v){return p.s<v;})-st.begin();
+}
+// dN/ds varies linearly between states, so N is the trapezoidal sum at states
+// and a quadratic between them.
+double difference_amplification(const EnvelopeBranch& b,double s) {
+    const auto k=difference_interval(b,s);
+    const auto& st=b.difference.states;
+    if (st[k].s==s) return b.difference_n[k];
+    const double t=s-st[k-1].s, d=st[k].s-st[k-1].s, ra=b.difference_rate[k-1], rb=b.difference_rate[k];
+    return b.difference_n[k-1]+ra*t+(rb-ra)*t*t/(2*d);
+}
+
+void march_difference_envelope(EnvelopeBranch& b) {
+    b.difference=march_difference(b.edge,b.nu);
+    const auto& st=b.difference.states;
+    for (std::size_t k=0;k<st.size();++k) {
+        const auto& p=st[k];
+        b.difference_rate.push_back(p.momentum>0 ? envelope_rate(p.shape,p.momentum,p.speed*p.momentum/b.nu) : 0.);
+        b.difference_n.push_back(k ? b.difference_n.back()+(p.s-st[k-1].s)*(b.difference_rate[k-1]+b.difference_rate[k])/2 : 0.);
+    }
+    // Where the finite-difference layer separates first, the branch ends there.
+    auto& laminar=b.laminar.states;
+    const double end=st.back().s;
+    if (b.difference.end!=DifferenceEnd::end && end<laminar.back().s) {
+        // Thwaites' states lie on the edge stations up to its end.
+        const auto keep=std::lower_bound(laminar.begin(),laminar.end(),end,
+            [](const LaminarState& p,double v){return p.s<v;})-laminar.begin();
+        if (laminar[keep].s==end) laminar.resize(keep+1);
+        else {
+            const auto from=laminar[keep-1];
+            laminar.resize(keep);
+            laminar.push_back(thwaites_sample(from,b.edge[keep],end-from.s,b.nu));
+        }
+        b.laminar.separated=true;
+        b.difference_separated_first=true;
+    }
+    const double last=laminar.back().s;
+    for (const auto& p:laminar) {
+        b.n.push_back(difference_amplification(b,p.s));
+        b.n_clamped.push_back(0);
+    }
+    const double target=b.settings.n_critical;
+    for (std::size_t k=1;k<st.size() && st[k-1].s<last;++k) {
+        if (b.difference_n[k]<target) continue;
+        // N rises monotonically: bisect for the first crossing in this interval.
+        double lo=st[k-1].s, hi=st[k].s;
+        for (int iteration=0;iteration<60;++iteration) {
+            const double mid=(lo+hi)/2;
+            if (difference_amplification(b,mid)>=target) hi=mid; else lo=mid;
+        }
+        if (hi<=last) b.s_critical=hi;
+        break;
+    }
+}
+
 // Interval k of an envelope branch ends at laminar.states[k].s.
 Interval interval(const EnvelopeBranch& b,std::size_t k) {
     return {b.laminar.states[k-1],b.edge[k],b.nu,b.settings.shape};
@@ -138,12 +219,34 @@ template<class F> double locate(const EnvelopeBranch& b,double s,F pick) {
 }
 
 double EnvelopeBranch::amplification(double s) const {
+    if (uses_difference(*this)) {
+        if (!(s>=0 && s<=laminar.states.back().s)) throw std::invalid_argument("amplification requested outside the laminar branch");
+        return difference_amplification(*this,s);
+    }
     return locate(*this,s,[](const EnvelopeBranch& b,std::size_t k,Pair p,bool exact){
         return exact ? b.n[k] : b.n[k-1]+p.total;});
 }
 double EnvelopeBranch::amplification_clamped(double s) const {
+    if (uses_difference(*this)) {
+        if (!(s>=0 && s<=laminar.states.back().s)) throw std::invalid_argument("amplification requested outside the laminar branch");
+        return 0;
+    }
     return locate(*this,s,[](const EnvelopeBranch& b,std::size_t k,Pair p,bool exact){
         return exact ? b.n_clamped[k] : b.n_clamped[k-1]+p.clamped;});
+}
+
+double EnvelopeBranch::rate_shape(double s) const {
+    if (!(s>=0 && s<=laminar.states.back().s)) throw std::invalid_argument("shape requested outside the laminar branch");
+    if (uses_difference(*this)) {
+        const auto k=difference_interval(*this,s);
+        const auto& st=difference.states;
+        if (st[k].s==s) return st[k].shape;
+        return std::lerp(st[k-1].shape,st[k].shape,(s-st[k-1].s)/(st[k].s-st[k-1].s));
+    }
+    const auto& st=laminar.states;
+    const auto k=std::lower_bound(st.begin(),st.end(),s,[](const LaminarState& p,double v){return p.s<v;})-st.begin();
+    const double lambda=st[k].s==s ? st[k].lambda : thwaites_sample(st[k-1],edge[k],s-st[k-1].s,nu).lambda;
+    return amplification_shape(lambda,settings.shape).shape;
 }
 
 EnvelopeBranch march_envelope(std::span<const EdgeSample> edge,double nu,const EnvelopeSettings& settings) {
@@ -154,6 +257,11 @@ EnvelopeBranch march_envelope(std::span<const EdgeSample> edge,double nu,const E
     b.edge.assign(edge.begin(),edge.end());
     b.nu=nu;
     b.settings=settings;
+    if (uses_difference(b)) {
+        march_difference_envelope(b);
+        b.n_end=b.n.back();
+        return b;
+    }
     b.n.push_back(0);
     b.n_clamped.push_back(0);
     const auto& st=b.laminar.states;
@@ -196,6 +304,8 @@ OnsetPlan plan_onset(std::span<const EdgeSample> edge,double nu,std::optional<do
     auto& on=plan.onset;
     const double end=edge.back().s;
     on.predicted=env.s_critical;
+    if (settings.shape==AmplificationShape::finite_difference && env.difference.end!=DifferenceEnd::end)
+        on.difference_separation=env.difference.states.back().s;
     if (env.laminar.separated) {
         on.separation=env.laminar.states.back().s;
         on.n_at_separation=env.n_end;
@@ -288,7 +398,9 @@ PredictedBranch continue_onset(std::span<const EdgeSample> edge,double nu,const 
         out.amplification.push_back(before ? std::optional(plan.envelope.amplification(row.s)) : std::nullopt);
         // The first rows are the laminar states, in order.
         out.rate_shape.push_back(before && i<plan.laminar.size()
-            ? std::optional(amplification_shape(plan.laminar[i].lambda,shape).shape) : std::nullopt);
+            ? std::optional(shape==AmplificationShape::finite_difference ? plan.envelope.rate_shape(row.s)
+                                                                         : amplification_shape(plan.laminar[i].lambda,shape).shape)
+            : std::nullopt);
     }
     return out;
 }

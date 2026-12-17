@@ -1,12 +1,15 @@
 #pragma once
+#include "aero/difference_layer.hpp"
 #include "aero/fixed_trip.hpp"
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace aero {
 // Which shape factor H feeds the amplification rate. The rate correlations
 // were fitted to Falkner–Skan profiles; the march only knows Thwaites' lambda.
+// The first three are local rules: H follows the pressure gradient at once.
 enum class AmplificationShape {
     // Exact Falkner–Skan H of the wedge U ~ s^m whose Thwaites lambda,
     // 0.45 m/(1 + 5m), equals the local lambda (default).
@@ -15,21 +18,32 @@ enum class AmplificationShape {
     falkner_skan_lambda,
     // The Thwaites shape fit that the march uses for delta*.
     thwaites_fit,
+    // H and theta of march_difference, Prandtl's equations by finite
+    // differences, which carry the history of the gradient (issue #45). The
+    // Thwaites states still feed the layer downstream of the onset. The branch
+    // ends where either layer separates first.
+    finite_difference,
 };
 struct EnvelopeSettings {
     double n_critical = 9;
     AmplificationShape shape = AmplificationShape::falkner_skan_wedge;
 };
 // clamp: -1 where lambda lies below the table's separation end, +1 above
-// its favourable end, 0 inside.
+// its favourable end, 0 inside. Not defined for finite_difference.
 struct ShapeSample { double shape; int clamp; };
 ShapeSample amplification_shape(double lambda, AmplificationShape shape);
+const char* amplification_shape_name(AmplificationShape shape);
+// Throws std::invalid_argument naming the choices.
+AmplificationShape amplification_shape_from(const std::string& name);
 // XFOIL 6.99 DAMPL: envelope spatial amplification rate dN/ds. Zero where
 // re_theta is below the critical ramp or not positive.
 double envelope_rate(double shape, double momentum, double re_theta);
 
 // Amplification along one laminar branch, from s = 0 to the end of the
-// Thwaites march (the separation point when it separates).
+// Thwaites march (the separation point when it separates). With
+// finite_difference the branch ends where the finite-difference layer
+// separates, if that comes first: laminar then ends with the Thwaites state
+// there, and is marked separated.
 struct EnvelopeBranch {
     LaminarBranch laminar;
     std::vector<double> n;          // N at each laminar.states entry
@@ -40,9 +54,17 @@ struct EnvelopeBranch {
     double amplification(double s) const;
     double amplification_clamped(double s) const;
 
+    // H fed to the rate at any s from 0 to laminar.states.back().s.
+    double rate_shape(double s) const;
+
     std::vector<EdgeSample> edge;
     double nu{};
     EnvelopeSettings settings;
+
+    // finite_difference only: the layer, and N and dN/ds at each of its states.
+    DifferenceLayer difference;
+    std::vector<double> difference_n, difference_rate;
+    bool difference_separated_first{};  // its separation ended the branch
 };
 EnvelopeBranch march_envelope(std::span<const EdgeSample> edge, double nu, const EnvelopeSettings& settings);
 
@@ -54,7 +76,8 @@ struct SideOnset {
     double s{};
     TransitionCause cause{};
     std::optional<double> predicted;   // s where N = n_critical
-    std::optional<double> separation;  // s where the laminar march separates
+    std::optional<double> separation;  // s where the laminar march separates (with finite_difference, the first of the two layers)
+    std::optional<double> difference_separation; // finite_difference: s where that layer separates, if it does
     std::optional<double> trip;        // the trip, if it lies on the branch
     bool trip_beyond_branch{};
     double n_at_onset{}, n_clamped_at_onset{};

@@ -90,12 +90,7 @@ std::vector<aero::EdgeSample> edge_from(const nlohmann::json& input) {
     return edge;
 }
 
-aero::AmplificationShape shape_from(const std::string& name) {
-    if (name=="falkner_skan_wedge") return aero::AmplificationShape::falkner_skan_wedge;
-    if (name=="falkner_skan_lambda") return aero::AmplificationShape::falkner_skan_lambda;
-    if (name=="thwaites_fit") return aero::AmplificationShape::thwaites_fit;
-    throw std::invalid_argument("invalid amplification shape");
-}
+aero::AmplificationShape shape_from(const std::string& name) { return aero::amplification_shape_from(name); }
 
 aero::EnvelopeSettings settings_from(const nlohmann::json& input) {
     return {input.value("n_critical",9.),shape_from(input.value("amplification_shape",std::string("falkner_skan_wedge")))};
@@ -132,6 +127,17 @@ nlohmann::json envelope(const nlohmann::json& input) {
     }
     out["separated"]=branch.laminar.separated;
     out["states"]=states;
+    if (branch.settings.shape==aero::AmplificationShape::finite_difference) {
+        // The layer that feeds the rate, at its own stations.
+        nlohmann::json layer=nlohmann::json::array();
+        const auto& d=branch.difference.states;
+        for (std::size_t k=0;k<d.size();++k)
+            layer.push_back({{"s",d[k].s},{"theta",d[k].momentum},{"shape",d[k].shape},{"shear",d[k].shear},
+                             {"n",branch.difference_n[k]}});
+        out["difference"]=layer;
+        out["difference_end"]=aero::difference_end_name(branch.difference.end);
+        out["difference_separated_first"]=branch.difference_separated_first;
+    }
     out["s_critical"]=optional(branch.s_critical);
     out["n_end"]=branch.n_end;
     if (input.contains("at")) {
@@ -148,7 +154,7 @@ nlohmann::json onset_json(const aero::SideOnset& on) {
             {"trip_beyond_branch",on.trip_beyond_branch},{"n_at_onset",on.n_at_onset},
             {"n_clamped_at_onset",on.n_clamped_at_onset},{"n_at_separation",optional(on.n_at_separation)},
             {"intermittency_at_end",on.intermittency_at_end},{"blend_cut",optional(on.blend_cut)},
-            {"shape_held_from",optional(on.shape_held_from)}};
+            {"shape_held_from",optional(on.shape_held_from)},{"difference_separation",optional(on.difference_separation)}};
 }
 
 // Predicted transition on a supplied edge: the onset, then the attached rows.

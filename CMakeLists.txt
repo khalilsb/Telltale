@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(Telltale LANGUAGES CXX)
 add_library(aeroflow src/potential.cpp src/transpiration.cpp src/cut_graph.cpp
-  src/cylinder.cpp src/airfoil.cpp src/laminar.cpp src/fixed_trip.cpp src/transition.cpp src/viscous_wake.cpp
+  src/cylinder.cpp src/airfoil.cpp src/laminar.cpp src/difference_layer.cpp src/fixed_trip.cpp src/transition.cpp src/viscous_wake.cpp
   src/wake_transport.cpp src/wing.cpp src/section.cpp src/wing_layer.cpp)
 # Refined grids need a 2D AMReX with embedded boundaries and linear solvers.
 option(TELLTALE_AMREX "Build the refined grid on AMReX" OFF)
@@ -38,6 +38,9 @@ if(BUILD_TESTING)
   add_executable(test-transition tests/cpp/transition.cpp)
   target_link_libraries(test-transition PRIVATE aeroflow)
   add_test(NAME transition-onset COMMAND test-transition)
+  add_executable(test-difference-layer tests/cpp/difference_layer.cpp)
+  target_link_libraries(test-difference-layer PRIVATE aeroflow)
+  add_test(NAME difference-layer COMMAND test-difference-layer)
   add_executable(test-viscous-wake tests/cpp/viscous_wake.cpp)
   target_link_libraries(test-viscous-wake PRIVATE aeroflow)
   add_test(NAME viscous-wake-inlet COMMAND test-viscous-wake)
@@ -102,14 +105,22 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/ladson.py" $<TARGET_FILE:aero-solve> --held-back)
     add_test(NAME naca0012-ladson-free-transition COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/ladson.py" $<TARGET_FILE:aero-solve> --free-transition)
+    add_test(NAME naca0012-ladson-free-transition-finite-difference COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/ladson.py" $<TARGET_FILE:aero-solve> --free-transition
+      --shape finite_difference)
     add_test(NAME edge-sources COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/edge_sources.py" $<TARGET_FILE:aero-solve>)
     add_test(NAME coupled-sharp-edge COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/coupled.py" $<TARGET_FILE:aero-solve> --quick)
     add_test(NAME naca0012-xfoil COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/naca0012_xfoil.py" $<TARGET_FILE:aero-verify> $<TARGET_FILE:aero-wing>)
+    add_test(NAME naca0012-xfoil-finite-difference COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/naca0012_xfoil.py" $<TARGET_FILE:aero-verify> $<TARGET_FILE:aero-wing>
+      --shape finite_difference)
     add_test(NAME laminar-reference COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/laminar_reference.py")
+    add_test(NAME two-equation-reference COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/attached/two_equation_reference.py")
     add_test(NAME transition-shape-rules COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/shape_rules.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME nlf0416-brackets COMMAND "${Python3_EXECUTABLE}"
@@ -118,6 +129,11 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME nlf0416-transition-held-back COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416.py" $<TARGET_FILE:aero-verify> --held-back)
+    add_test(NAME nlf0416-transition-finite-difference COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416.py" $<TARGET_FILE:aero-verify> --shape finite_difference)
+    add_test(NAME nlf0416-transition-held-back-finite-difference COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416.py" $<TARGET_FILE:aero-verify> --held-back
+      --shape finite_difference)
     add_test(NAME wing-lifting-line COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/lifting_line.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME semispan-wing COMMAND "${Python3_EXECUTABLE}"
