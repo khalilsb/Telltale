@@ -32,7 +32,8 @@ def read_junit(path, suite):
 
 def read_checks(folder):
     rows = []
-    for path in sorted(folder.glob("*.jsonl")):
+    # By script and options, then by process, so the order does not depend on which test ends first.
+    for path in sorted(folder.glob("*.jsonl"), key=lambda p: (p.stem.rsplit("-", 1)[0], int(p.stem.rsplit("-", 1)[1]))):
         rows += [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     return ([r for r in rows if "cells" not in r], [r for r in rows if "cells" in r])
 

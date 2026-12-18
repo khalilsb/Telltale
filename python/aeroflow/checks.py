@@ -6,8 +6,21 @@ JSON line per check there. Without it, checks only pass or fail.
 import json
 import math
 import os
+import re
 from pathlib import Path
 import sys
+
+
+def _options():
+    """The run's arguments other than paths, as part of a file name.
+
+    One script may run in several tests, as ladson.py does with and without
+    --held-back. Naming each file by the options, and not by the process id
+    alone, keeps the report's rows in the same order however the tests are
+    scheduled.
+    """
+    words = [a for a in sys.argv[1:] if not os.path.exists(a)]
+    return "".join("-"+re.sub(r"[^\w.-]+", "_", w.lstrip("-")) for w in words)
 
 
 def _record(**entry):
@@ -16,7 +29,7 @@ def _record(**entry):
         return
     script = Path(sys.argv[0]).resolve()
     entry = dict(script=f"{script.parent.name}/{script.name}", **entry)
-    with (Path(folder)/f"{script.stem}-{os.getpid()}.jsonl").open("a", encoding="utf-8") as stream:
+    with (Path(folder)/f"{script.stem}{_options()}-{os.getpid()}.jsonl").open("a", encoding="utf-8") as stream:
         stream.write(json.dumps(entry)+"\n")
 
 

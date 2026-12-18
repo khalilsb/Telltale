@@ -25,6 +25,20 @@ def test_checks_record_values_and_still_fail(tmp_path, monkeypatch):
     assert orders[0]["cells"] == [8, 16, 32]
 
 
+def test_runs_of_one_script_keep_their_order(tmp_path, monkeypatch):
+    """Records of one script's tests come back by options, not by process id."""
+    monkeypatch.setenv("AERO_CHECKS", str(tmp_path))
+    for pid, argv in ((90, ["ladson.py", str(tmp_path), "--held-back"]), (7, ["ladson.py", "--held-back", "--shape", "finite_difference"]),
+                      (500, ["ladson.py", str(tmp_path)])):
+        monkeypatch.setattr("sys.argv", argv)
+        monkeypatch.setattr("os.getpid", lambda pid=pid: pid)
+        checks.check(" ".join(argv[1:]).replace(str(tmp_path), "exe").strip(), 1.)
+    assert sorted(p.name for p in tmp_path.glob("*.jsonl")) == [
+        "ladson-500.jsonl", "ladson-held-back-90.jsonl", "ladson-held-back-shape-finite_difference-7.jsonl"]
+    rows, _ = verify.read_checks(tmp_path)
+    assert [r["name"] for r in rows] == ["exe", "exe --held-back", "--held-back --shape finite_difference"]
+
+
 def test_checks_need_no_directory(monkeypatch):
     monkeypatch.delenv("AERO_CHECKS", raising=False)
     with pytest.raises(AssertionError):

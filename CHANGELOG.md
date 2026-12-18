@@ -163,6 +163,9 @@ a minor version may change case files or results.
 - envelope-amplification runs its reference marches in a process pool, and wing-strips its
   replays and section polars in a thread pool (#61): 21 s and 110 s in place of 42 s and 126 s,
   with the same numbers bit for bit. edge-sources reserves eight processors.
+- The verification report lists the rows of a script that several tests run (ladson.py,
+  nlf0416.py, naca0012_xfoil.py, semispan.py) in a fixed order: by the run's options, where it
+  was by process id, which changed with the order the tests ended under `--jobs`.
 
 ### Fixed
 
