@@ -55,12 +55,18 @@ def points(exe, case, layer, alpha):
 
 def polar(exe, lifts, layer):
     """Section drag at each lift coefficient: a unit-chord wing with that circulation on
-    each strip, so every strip is one section and the lattice solves nothing."""
-    n = len(lifts)
+    each strip, so every strip is one section and the lattice solves nothing. A strip's
+    layers depend only on its own lift and Reynolds number, so the right half-wing takes
+    the first half of the lifts and the left half the rest, and each lift is marched once."""
+    lifts = [float(c) for c in lifts]
+    n = (len(lifts)+1)//2
+    right, left = lifts[:n], lifts[n:]
+    left += lifts[-1:]*(n-len(left))       # an odd count: one lift is marched twice
     case = {"sections": [{"y": k, "chord": 1} for k in range(n+1)],
             "lattice": {"chordwise": 1, "spacing": "sections"},
-            "circulation": [.5*c for c in list(lifts)[::-1]+list(lifts)]}
-    return points(exe, case, layer, 0.)[0]["boundary_layer"]["strips"][n:]
+            "circulation": [.5*c for c in left[::-1]+right]}
+    strips = points(exe, case, layer, 0.)[0]["boundary_layer"]["strips"]
+    return (strips[n:]+strips[n-1::-1])[:len(lifts)]
 
 
 class Section:

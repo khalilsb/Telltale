@@ -169,6 +169,10 @@ a minor version may change case files or results.
 - wing-lifting-line starts its 30 aero-wing runs at once in a pool, largest lattice first, and
   runs the AR 8, 160 x 8 wing once where it ran it twice (#61): 16 to 19 s in place of 41 to 46 s
   in paired runs, with the same numbers bit for bit.
+- wing-strips marches each lift of its section polars once (#61): the two half-wings of the
+  unit-chord wing that carries them take different lifts, where both took the same. The
+  aero-wing runs use 600 processor-seconds in place of 960, and the search for the lowest lift
+  that fails takes 32 s in place of 60, with the same numbers bit for bit.
 - The Falkner–Skan closure table of the two-equation reference is built as two chains at once,
   outward from Blasius on each side (#61): about 11 s in place of 16, with the same table bit for
   bit. two-equation-reference and transition-shape-rules both use it.
