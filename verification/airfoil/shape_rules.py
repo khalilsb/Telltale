@@ -31,6 +31,7 @@ from scipy.interpolate import CubicSpline
 import _aeroflow  # noqa: F401
 from aeroflow import plotting
 from aeroflow.checks import check
+from aeroflow.parallel import workers
 from naca0012_xfoil import Naca0012
 from nlf0416 import Section
 
@@ -51,8 +52,10 @@ CASES = [("NACA 0012", 1e6, float(a)) for a in (0, 1, 2, 3)]
 CASES += [("NLF(1)-0416", r, cl) for r in (1e6, 2e6, 3e6, 4e6) for cl in (-.3, .2, .7, 1.2)]
 
 
-def edge(section, value):
-    body = Naca0012() if section == "NACA 0012" else Section()
+def edge(section, value, bodies=None):
+    """The upper side's arc length, edge speed and x/c, to LAST. bodies, when given, holds the
+    sections already built, by name."""
+    body = bodies[section] if bodies else Naca0012() if section == "NACA 0012" else Section()
     s, u, x = body.branches(value if section == "NACA 0012" else body.alpha_for(value))["upper"]
     nose = int(np.argmin(x))
     end = nose+int(np.argmax(x[nose:] > LAST))
@@ -63,10 +66,21 @@ def edge(section, value):
 def exact(s, u, x, reynolds, stations=STATIONS):
     """x, N, H, theta, wall shear, the reason for the end of the finite-difference layer,
     and its H*, Cf Re_theta and 2 C_D Re_theta."""
+    return scaled(exact_march(s, u, stations), s, x, reynolds)
+
+
+def exact_march(s, u, stations=STATIONS):
+    """The finite-difference layer on the edge: its stations, the edge speed there, and the
+    march in theta/sqrt(nu), which does not depend on the Reynolds number."""
     fine = np.r_[0, np.geomspace(.2*s[1], s[-1], stations)]
     speed = CubicSpline(s, u)(fine)
     speed[0] = 0
-    at, theta, h, shear, energy, friction, dissipation, reason = laminar_reference.march(fine, speed, closures=True)
+    return fine, speed, laminar_reference.march(fine, speed, closures=True)
+
+
+def scaled(marched, s, x, reynolds):
+    """exact's result at one Reynolds number from exact_march's."""
+    fine, speed, (at, theta, h, shear, energy, friction, dissipation, reason) = marched
     theta = theta/math.sqrt(reynolds)
     rate = dampl(h, theta, np.interp(at, fine, speed)*theta*reynolds)
     n = np.r_[0, np.cumsum(.5*np.diff(at)*(rate[1:]+rate[:-1]))]
@@ -94,19 +108,49 @@ def ruled(verify, s, u, x, reynolds, rule):
     return np.interp(at, s, x), n, shape(lam, rule), theta
 
 
-def two_equation(s, u, x, reynolds):
-    at, theta, h, _, _ = two_equation_reference.march(s, u, 1/reynolds)
+def two_equation(s, u, x, reynolds, marched=None):
+    """With marched, two_equation_march's result on this edge."""
+    if marched is None:
+        marched = two_equation_reference.march_q(s, u)
+    at, theta, h, _, _ = two_equation_reference.with_viscosity(marched, 1/reynolds)
     return with_rate(x, at, s, u, h, theta, reynolds)
 
 
-def solve(job):
-    verify, (section, reynolds, value) = job
-    line = edge(section, value)
-    out = {"exact": exact(*line, reynolds)}
-    for rule in RULES+("finite_difference",):
-        out[rule] = ruled(verify, *line, reynolds, rule)
-    out["two_equation"] = two_equation(*line, reynolds)
-    return out
+def two_equation_march(s, u, table):
+    """two_equation_reference.march_q with a closure table built elsewhere: a pool task."""
+    two_equation_reference.install_closures(table)
+    return two_equation_reference.march_q(s, u)
+
+
+def solve_all(verify, pool):
+    """The curves of every case, in the order of CASES, and the resolution study's marches.
+
+    Neither Python march depends on the Reynolds number, so each runs once per edge speed (8 of
+    them for 20 cases), and the closure table of the two-equation march is built once. The rules
+    and the native layer, which do, run per case."""
+    table = pool.submit(two_equation_reference.closures)
+    bodies = {"NACA 0012": Naca0012(), "NLF(1)-0416": Section()}
+    edges = list(dict.fromkeys((section, value) for section, _, value in CASES))
+    lines = {key: edge(*key, bodies) for key in edges}
+    # Longest first: the finest resolution march, then the NLF(1)-0416 edges, which have more panels.
+    finer = {n: pool.submit(exact_march, *lines["NACA 0012", 0.][:2], n) for n in (4*STATIONS, 2*STATIONS, STATIONS//2)}
+    order = sorted(edges, key=lambda key: key[0] == "NACA 0012")
+    marched = {key: pool.submit(exact_march, *lines[key][:2]) for key in order}
+    rules = {(case, rule): pool.submit(ruled, verify, *lines[case[0], case[2]], case[1], rule)
+             for case in CASES for rule in RULES+("finite_difference",)}
+    table = table.result()
+    two_equation_reference.install_closures(table)
+    two = {key: pool.submit(two_equation_march, *lines[key][:2], table) for key in order}
+    results = []
+    for case in CASES:
+        section, reynolds, value = case
+        line = lines[section, value]
+        out = {"exact": scaled(marched[section, value].result(), line[0], line[2], reynolds)}
+        for rule in RULES+("finite_difference",):
+            out[rule] = rules[case, rule].result()
+        out["two_equation"] = two_equation(*line, reynolds, two[section, value].result())
+        results.append(out)
+    return results, (lines["NACA 0012", 0.], {n: future.result() for n, future in finer.items()})
 
 
 def position(curve, level):
@@ -153,12 +197,14 @@ def record(rows):
                   sum(math.isnan(r[f"x_exact_{level:g}"]) and not math.isnan(r[f"x_{rule}_{level:g}"]) for r in rows))
 
 
-def resolution():
-    """One edge speed again with fewer and more stations."""
-    line = edge("NACA 0012", 0.)
-    base = exact(*line, 1e6)
+def resolution(results, finer):
+    """One edge speed again with fewer and more stations: the first case, NACA 0012 at 0 degrees
+    and 1 million. finer holds its edge and exact_march on it, by station count."""
+    assert CASES[0] == ("NACA 0012", 1e6, 0.)
+    line, finer = finer
+    base = results[0]["exact"]
     for stations in (STATIONS//2, 2*STATIONS, 4*STATIONS):
-        other = exact(*line, 1e6, stations)
+        other = scaled(finer[stations], line[0], line[2], 1e6)
         check(f"Shape rules, NACA 0012 at 0 degrees: N at 0.55c with {stations} stations less that with {STATIONS}",
               np.interp(.55, *other[:2])-np.interp(.55, *base[:2]), below=.05)
     # The last station lies just ahead of separation, and needs the finest march.
@@ -253,8 +299,8 @@ def main():
     parser.add_argument("--plot", type=Path)
     parser.add_argument("--closures", type=Path, help="plot of the reference layer's closures")
     args = parser.parse_args()
-    with ProcessPoolExecutor(4) as pool:
-        results = list(pool.map(solve, [(str(args.verify.resolve()), c) for c in CASES]))
+    with ProcessPoolExecutor(workers(len(CASES)*len(METHODS))) as pool:
+        results, finer = solve_all(str(args.verify.resolve()), pool)
     rows = table(results)
     for r in rows:
         print(f"{r['section']:12} Re {r['reynolds']:.0e} {r['angle_or_lift']:+.1f}: ends at {r['end']:.3f}c with N {r['n_end']:.2f}; N = 6 at "
@@ -269,7 +315,7 @@ def main():
     if args.closures:
         plot_closures(results, args.closures)
     closure_errors(results)
-    resolution()
+    resolution(results, finer)
     record(rows)
 
 

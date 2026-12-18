@@ -44,9 +44,22 @@ def energy(tau, state, limit=16.):
     return simpson(u*(1-u*u), x=fine), simpson(shear*shear, x=fine)
 
 
-@lru_cache(maxsize=1)
+_installed = None
+
+
+def install_closures(data):
+    """Use a table that closures() built in another process, here: it takes some seconds to build."""
+    global _installed
+    _installed = data
+
+
 def closures():
     """Columns tau, beta, H, H*, Cf Re_theta, 2 C_D Re_theta, from separation to beta = 1.96."""
+    return _installed if _installed is not None else _built()
+
+
+@lru_cache(maxsize=1)
+def _built():
     taus = TAU_MAX*(np.arange(ROWS)/(ROWS-1))**2
     order = np.argsort(abs(taus-.4696))          # outward from Blasius, as the table generator
     rows, states = {}, {}
@@ -76,6 +89,17 @@ def wedge(m):
 def march(s, u, nu, samples=8):
     """On the piecewise-linear edge through (s, u): arrays s, theta, H, H* and the reason for the end,
     "end" or "separation" (H* reaches its value at zero wall shear)."""
+    return with_viscosity(march_q(s, u, samples), nu)
+
+
+def with_viscosity(marched, nu):
+    """march's result from march_q's, which does not depend on the viscosity."""
+    x, q, h, hs, reason = marched
+    return x, np.sqrt(np.maximum(q, 0)*nu), h, hs, reason
+
+
+def march_q(s, u, samples=8):
+    """As march, with q = theta²/nu in place of theta."""
     s, u = np.asarray(s, float), np.asarray(u, float)
     slope = np.diff(u)/np.diff(s)
     separation = closures()[0, 3]
@@ -117,7 +141,7 @@ def march(s, u, nu, samples=8):
             raise RuntimeError(sol.message)
         y, x = sol.y[:, -1], b
     x, q, hs = np.array(out).T
-    return x, np.sqrt(np.maximum(q, 0)*nu), at(hs, 2), hs, reason
+    return x, q, at(hs, 2), hs, reason
 
 
 def main():
