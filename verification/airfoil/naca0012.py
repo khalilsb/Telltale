@@ -5,6 +5,7 @@ sheet on the wall and no grid, so its errors are unrelated to those of the
 cut cells. Its own convergence is checked on exact flows in the tests.
 """
 import argparse
+from concurrent.futures import Future, ThreadPoolExecutor
 import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,6 +16,7 @@ import _aeroflow  # noqa: F401
 from aeroflow import coordinates, plotting
 from aeroflow.checks import check
 from aeroflow.panel import Panels
+from aeroflow.parallel import workers
 from karman_trefftz import SHIFTS, solve
 
 ANGLES = (4., 8.)
@@ -34,21 +36,33 @@ class Reference:
         self.pts = foil.panels(panels)
         self.panels = Panels(self.pts)
         self.s = arc(self.pts)
+        self.solved = {}
 
     def __call__(self, alpha):
-        gamma, circulation = self.panels.solve(alpha)
-        return 1-gamma**2, 2*circulation
+        """Pressure and lift at alpha; each angle is solved once."""
+        if alpha not in self.solved:
+            gamma, circulation = self.panels.solve(alpha)
+            self.solved[alpha] = 1-gamma**2, 2*circulation
+        return self.solved[alpha]
 
 
 RUNS = {}
 
 
 def telltale(exe, root, foil, alpha, cells, placement):
-    """One cut-cell run, solved once per process."""
+    """One cut-cell run, solved once per process, or waited for if start() began it."""
     name = f"naca0012-{alpha:g}-{cells}-{placement}"
     if name not in RUNS:
         RUNS[name] = _telltale(exe, root, foil, alpha, cells, placement, name)
-    return RUNS[name]
+    run = RUNS[name]
+    return run.result() if isinstance(run, Future) else run
+
+
+def start(pool, exe, root, foil, alpha, cells, placement):
+    """Begin a cut-cell run in pool."""
+    name = f"naca0012-{alpha:g}-{cells}-{placement}"
+    if name not in RUNS:
+        RUNS[name] = pool.submit(_telltale, exe, root, foil, alpha, cells, placement, name)
 
 
 def _telltale(exe, root, foil, alpha, cells, placement, name):
@@ -72,6 +86,15 @@ def errors(run, ref, alpha):
 
 def experiment(exe, root):
     foil = coordinates.load("naca0012")
+    jobs = [(alpha, placement) for alpha in ANGLES for placement in ("centered", "shifted")]
+    with ThreadPoolExecutor(workers(len(jobs))) as pool:
+        # The cut-cell runs go on while the panel methods are built and solved here.
+        for alpha, placement in jobs:
+            start(pool, exe, root, foil, alpha, 320, placement)
+        compare(exe, root, foil)
+
+
+def compare(exe, root, foil):
     fine, finer = Reference(foil, 2048), Reference(foil, 4096)
     for alpha in ANGLES:
         (cp2, l2), (cp4, l4) = fine(alpha), finer(alpha)
