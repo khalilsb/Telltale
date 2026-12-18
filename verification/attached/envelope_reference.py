@@ -151,11 +151,21 @@ def reference_march(U, dU, nu, s_end, kind="falkner_skan_wedge", n_crit=9.):
     s_sep = float(sol.t_events[1][0]) if len(sol.t_events[1]) else None
     n_sep = float(sol.y_events[1][0][0]) if s_sep is not None else None
 
-    def N(s):
+    return dict(s_critical=s_crit,s_separation=s_sep,n_separation=n_sep,N=Dense(sol.sol,s0,sol.t[-1]),
+                s_last=float(sol.t[-1]))
+
+
+class Dense:
+    """N(s) of a reference march, from its dense output: zero before s0, held after the last
+    station. A class, not a closure, so a march run in a process pool can return it."""
+
+    def __init__(self, sol, s0, last):
+        self.sol, self.s0, self.last = sol, s0, last
+
+    def __call__(self, s):
         s = np.asarray(s,dtype=float)
-        n = sol.sol(np.clip(s,s0,sol.t[-1]))[0]
-        return np.where(s<s0,0.,n)[()]
-    return dict(s_critical=s_crit,s_separation=s_sep,n_separation=n_sep,N=N,s_last=float(sol.t[-1]))
+        n = self.sol(np.clip(s,self.s0,self.last))[0]
+        return np.where(s<self.s0,0.,n)[()]
 
 
 def _howarth_n(nu, kind, s):

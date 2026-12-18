@@ -11,6 +11,7 @@ The section drag is then set beside Ladson's NACA 0012 measurements.
     python strips.py aero-wing aero-verify [--plot folder]
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import math
 from pathlib import Path
@@ -24,6 +25,7 @@ from aeroflow import plotting, wing
 from aeroflow.checks import check
 from aeroflow.coordinates import naca4
 from aeroflow.panel import Panels
+from aeroflow.parallel import workers
 
 sys.path.append(str(Path(__file__).resolve().parents[1]/"airfoil"))
 from ladson import DATA, LADSON_RE, TRANSITION, TRIP, zones  # noqa: E402
@@ -113,13 +115,18 @@ def sections(exe, verify):
     tripped = points(exe, GENERAL, TRIPPED, 4.)[0]["boundary_layer"]["strips"]
     mine = Section(CODE, 400)
     speed = lift = drag = with_trip = 0.
-    for strip, load, other in zip(result["strips"], point["strips"], tripped):
-        sides, trips, cl = mine.sides(strip["section_alpha"], STATION)
+    found = [mine.sides(strip["section_alpha"], STATION) for strip in result["strips"]]
+    # The replays are short aero-verify runs: all at once, read in the strips' order.
+    with ThreadPoolExecutor(workers(2*len(found))) as pool:
+        plain = [pool.submit(replay, verify, sides, strip["reynolds"]) for strip, (sides, _, _) in zip(result["strips"], found)]
+        trip = [pool.submit(replay, verify, sides, strip["reynolds"], trips)
+                for strip, (sides, trips, _) in zip(result["strips"], found)]
+    for strip, load, other, (sides, trips, cl), a, b in zip(result["strips"], point["strips"], tripped, found, plain, trip):
         lift = max(lift, abs(cl-2*load["circulation"]/load["chord"]))
         for side, (s, u) in zip((strip["upper"], strip["lower"]), sides):
             speed = max(speed, float(np.abs(np.interp(side["edge"]["s"], s, u)-side["edge"]["speed"]).max()))
-        drag = max(drag, abs(replay(verify, sides, strip["reynolds"])/strip["profile_drag"]-1))
-        with_trip = max(with_trip, abs(replay(verify, sides, strip["reynolds"], trips)/other["profile_drag"]-1))
+        drag = max(drag, abs(a.result()/strip["profile_drag"]-1))
+        with_trip = max(with_trip, abs(b.result()/other["profile_drag"]-1))
     check("general wing: largest edge-speed difference from the independent panel method", speed, below=1e-9)
     check("general wing: largest difference between a strip's lift and its section's", lift, below=1e-9)
     check("general wing: largest relative difference of a strip's drag from its replayed layers", drag, below=1e-7)
@@ -141,10 +148,9 @@ def known(exe):
     cl = point["far_field"]["lift"]
     n = 40
     theta = math.pi*(np.arange(n)+.5)/(2*n)        # y = sin(theta), chord = root cos(theta)
-    drag = []
-    for t in theta:
-        layer = dict(TRIPPED, reynolds=LAYER["reynolds"]*4/math.pi*math.cos(t))
-        drag.append(polar(exe, [cl], layer)[0]["profile_drag"])
+    layers = [dict(TRIPPED, reynolds=LAYER["reynolds"]*4/math.pi*math.cos(t)) for t in theta]
+    with ThreadPoolExecutor(workers(n)) as pool:
+        drag = list(pool.map(lambda layer: polar(exe, [cl], layer)[0]["profile_drag"], layers))
     weight = np.cos(theta)**2
     expected = float(np.sum(np.array(drag)*weight)/weight.sum())
     check("elliptic wing, AR 20, at 4 degrees: profile drag / section drag weighted by chord - 1",

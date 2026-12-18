@@ -7,6 +7,7 @@ edges and a tight-tolerance march on smooth edges.
     python envelope.py path/to/aero-verify [--plot figures/]
 """
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import json
 from pathlib import Path
 import subprocess
@@ -18,6 +19,7 @@ from scipy.optimize import brentq
 import _aeroflow  # noqa: F401
 from aeroflow import plotting
 from aeroflow.checks import check, order
+from aeroflow.parallel import workers
 import envelope_reference as ref
 from similarity import similarity
 
@@ -82,14 +84,38 @@ def exact_edges(exe):
                       np.max(abs(np.array(out["at"])-want)),below=1e-9)
 
 
-def howarth(exe):
+HOWARTH_SEPARATION = 1-2.2**(-1/6)
+SMOOTH = {"cylinder U = 2 sin s, nu = 3e-9": (lambda s: 2*np.sin(s),lambda s: 2*np.cos(s),3e-9,1.2),
+          "U = s exp(-s), nu = 2e-8": (lambda s: s*np.exp(-s),lambda s: (1-s)*np.exp(-s),2e-8,1.2)}
+SMOOTH_KINDS = ("thwaites_fit","falkner_skan_wedge")
+
+
+def reference(key):
+    """One case's reference march, and on Howarth's edge N at separation by quadrature: a pool task.
+    The marches take most of this script's time and need nothing from the native code."""
+    if key[0]=="howarth":
+        _,nu,kind = key
+        return (ref.reference_march(lambda s: 1-s,lambda s: -1.,nu,0.2,kind),
+                ref._howarth_n(nu,kind,HOWARTH_SEPARATION))
+    _,name,kind = key
+    U,dU,nu,end = SMOOTH[name]
+    return ref.reference_march(lambda s: float(U(s)),lambda s: float(dU(s)),nu,end,kind),None
+
+
+def references(pool):
+    """Start every reference march in pool, by key."""
+    keys = [("howarth",nu,kind) for nu in (1e-6,1e-7) for kind in KINDS]
+    keys += [("smooth",name,kind) for name in SMOOTH for kind in SMOOTH_KINDS]
+    return {key: pool.submit(reference,key) for key in keys}
+
+
+def howarth(exe, refs):
     """U = 1 - s is linear, so Thwaites is exact; it separates at 1 - 2.2^(-1/6)."""
-    s_sep = 1-2.2**(-1/6)
+    s_sep = HOWARTH_SEPARATION
     rows = []
     for nu in (1e-6,1e-7):
         for kind in KINDS:
-            r = ref.reference_march(lambda s: 1-s,lambda s: -1.,nu,0.2,kind)
-            n_sep = ref._howarth_n(nu,kind,s_sep)
+            r,n_sep = refs["howarth",nu,kind].result()
             for n in (300,1200):
                 s,u = edge(n,0.3,lambda s: 1-s)
                 out = native(exe,stations=s.tolist(),speed=u.tolist(),kinematic_viscosity=nu,amplification_shape=kind)
@@ -105,7 +131,7 @@ def howarth(exe):
     return rows
 
 
-def smooth_edges(exe):
+def smooth_edges(exe, refs):
     """Order of accuracy on curved edges, where piecewise-linear speed is an approximation.
 
     The order is measured on the largest N error at 40 points from 0.3 of the
@@ -115,13 +141,12 @@ def smooth_edges(exe):
     kinks to H(lambda) at every row, which makes the convergence irregular,
     so for them the order is recorded and the size of the error checked.
     """
-    cases = {"cylinder U = 2 sin s, nu = 3e-9": (lambda s: 2*np.sin(s),lambda s: 2*np.cos(s),3e-9,1.2),
-             "U = s exp(-s), nu = 2e-8": (lambda s: s*np.exp(-s),lambda s: (1-s)*np.exp(-s),2e-8,1.2)}
+    cases = SMOOTH
     counts = [400,800,1600,3200,6400]
     results = {}
     for name,(U,dU,nu,end) in cases.items():
-        for kind in ("thwaites_fit","falkner_skan_wedge"):
-            r = ref.reference_march(lambda s: float(U(s)),lambda s: float(dU(s)),nu,end,kind)
+        for kind in SMOOTH_KINDS:
+            r = refs["smooth",name,kind].result()[0]
             assert r["s_critical"] is not None, name
             probes = np.linspace(0.3,1,40)*r["s_critical"]
             want = r["N"](probes)
@@ -313,11 +338,13 @@ if __name__=="__main__":
     parser.add_argument("--plot",type=Path,help="folder for the figures")
     args = parser.parse_args()
     exe = args.verify.resolve()
-    closures(exe)
-    exact_edges(exe)
-    howarth_rows = howarth(exe)
-    finite_difference_layer(exe)
-    smooth = smooth_edges(exe)
+    with ProcessPoolExecutor(workers(10)) as pool:
+        refs = references(pool)          # they run while the native checks before them do
+        closures(exe)
+        exact_edges(exe)
+        howarth_rows = howarth(exe,refs)
+        finite_difference_layer(exe)
+        smooth = smooth_edges(exe,refs)
     betas,ratios = wedges()
     plate = flat_plate()
     for name,(counts,onset,amp,s_crit) in smooth.items():
