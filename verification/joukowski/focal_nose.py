@@ -18,6 +18,7 @@ import _aeroflow  # noqa: F401
 from aeroflow import plotting
 from aeroflow.airfoil import baseline, polygon
 from aeroflow.checks import check, order
+from aeroflow.parallel import workers
 from nose_conditioning import configurations
 from pressure_budget import panel_forces
 
@@ -56,8 +57,9 @@ def generate(solve, root, configs, fits=("focal_nose",), alpha=None):
         cfg.write_text(json.dumps(case, indent=2))
         subprocess.run([solve, "--case", cfg, "--out", cfg.with_suffix(""), "--field", "--check-reconstruction"],
                        check=True, stdout=subprocess.DEVNULL)
-    with ThreadPoolExecutor(4) as pool:
-        list(pool.map(one, [(c, f) for c in configs for f in fits]))
+    jobs = [(c, f) for c in configs for f in fits]
+    with ThreadPoolExecutor(workers(len(jobs))) as pool:
+        list(pool.map(one, jobs))
 
 
 class Airfoil:

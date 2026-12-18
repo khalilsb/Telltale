@@ -36,6 +36,7 @@ import numpy as np
 import _aeroflow  # noqa: F401
 from aeroflow import coordinates, plotting
 from aeroflow import checks
+from aeroflow.parallel import workers
 from nlf0416 import DATA, N_CRITICAL, SHAPE, Section, onset
 
 LIFTS = (0., .4, .8, 1.2)
@@ -62,6 +63,7 @@ KNOWN_UNMET = {
 }
 KNOWN_DRIFT = 2e-4
 REYNOLDS = (1e6, 2e6, 3e6, 4e6)
+LAYER_LIFTS = (0., .8)  # the solver's own layer, at 3 million (layer_in_frame)
 
 
 def solve(exe, root, cl, alpha, per_chord, placement):
@@ -126,45 +128,61 @@ def branches(run):
 
 
 def study(solver, verify, root, finer=False):
+    """The cut-cell runs and their rows, and the solver's own layer at two lifts (layer_in_frame).
+
+    All solves share one pool, the finest grids first; then the onsets on the cut-cell speeds,
+    and once each on the panel speeds, share it too. Rows and checks keep the order of jobs."""
     section = Section()
     alphas = {cl: section.alpha_for(cl) for cl in LIFTS}
     jobs = [(cl, n, p) for cl in LIFTS for n in CP_RMS_LIMIT for p in PLACEMENTS]+(FINER if finer else [])
-    with ThreadPoolExecutor(4) as pool:
-        runs = dict(zip(jobs, pool.map(lambda j: solve(solver, root, j[0], alphas[j[0]], j[1], j[2]), jobs)))
-    rows = []
-    for (cl, n, p), run in runs.items():
-        row = dict(cl=cl, alpha=alphas[cl], cells_per_chord=n, placement=p, failure=run.get("failure", ""))
-        if not row["failure"]:
-            rms = compare(run, reference_cp(section, alphas[cl]))
-            row.update(cut_cell_cl=run["cl"], cp_rms_upper=rms["upper"], cp_rms_lower=rms["lower"],
-                       frame_angle_deg=run["frame"], moved=run["moved"])
-            for reynolds in REYNOLDS:
-                for side in ("upper", "lower"):
-                    mine = onset(verify, branches(run)[side], reynolds)
-                    theirs = onset(verify, section.branches(alphas[cl])[side], reynolds)
-                    row[f"onset_shift_{side}_{reynolds/1e6:.0f}M"] = mine["x"]-theirs["x"]
-                    row[f"onset_cause_{side}_{reynolds/1e6:.0f}M"] = f"{mine['cause']}/{theirs['cause']}"
-        rows.append(row)
-    return rows, runs, section, alphas
+    with ThreadPoolExecutor(workers(len(jobs)+len(LAYER_LIFTS))) as pool:
+        solved = {j: pool.submit(solve, solver, root, j[0], alphas[j[0]], j[1], j[2])
+                  for j in sorted(jobs, key=lambda j: -j[1])}
+        layered = {cl: pool.submit(layer_run, solver, root, alphas[cl], cl) for cl in LAYER_LIFTS}
+        runs = {j: solved[j].result() for j in jobs}
+        theirs = {(cl, side, reynolds): pool.submit(onset, verify, section.branches(alphas[cl])[side], reynolds)
+                  for cl in LIFTS for side in ("upper", "lower") for reynolds in REYNOLDS}
+        mine = {(j, side, reynolds): pool.submit(onset, verify, branches(run)[side], reynolds)
+                for j, run in runs.items() if "failure" not in run for side in ("upper", "lower") for reynolds in REYNOLDS}
+        rows = []
+        for (cl, n, p), run in runs.items():
+            row = dict(cl=cl, alpha=alphas[cl], cells_per_chord=n, placement=p, failure=run.get("failure", ""))
+            if not row["failure"]:
+                rms = compare(run, reference_cp(section, alphas[cl]))
+                row.update(cut_cell_cl=run["cl"], cp_rms_upper=rms["upper"], cp_rms_lower=rms["lower"],
+                           frame_angle_deg=run["frame"], moved=run["moved"])
+                for reynolds in REYNOLDS:
+                    for side in ("upper", "lower"):
+                        a, b = mine[(cl, n, p), side, reynolds].result(), theirs[cl, side, reynolds].result()
+                        row[f"onset_shift_{side}_{reynolds/1e6:.0f}M"] = a["x"]-b["x"]
+                        row[f"onset_cause_{side}_{reynolds/1e6:.0f}M"] = f"{a['cause']}/{b['cause']}"
+            rows.append(row)
+        layers = {cl: f.result() for cl, f in layered.items()}
+    return rows, runs, section, alphas, layers
 
 
-def layer_in_frame(solver, verify, root, runs, alphas, reynolds=3e6):
+def layer_run(solver, root, alpha, cl, reynolds=3e6):
+    """The solver's own one-way transition at lift cl, cl's angle alpha and 128 cells per chord."""
+    name = f"nlf0416-layer-cl{cl:g}"
+    case = coordinates.case(coordinates.load(DATA/"nlf0416.dat"), name, alpha=alpha, cells=CELLS[128])
+    free = case["freestream"]
+    free["dynamic_viscosity"] = free["density"]*free["speed"]*case["reference"]["length"]/reynolds
+    case["boundary_layer"] = dict(method="one_way_transition", transition=dict(
+        n_critical=N_CRITICAL, amplification_shape=SHAPE, at_laminar_separation="transition"))
+    config, folder = root/f"{name}.json", root/name
+    config.write_text(json.dumps(case), encoding="utf-8")
+    proc = subprocess.run([str(solver), "--case", str(config), "--out", str(folder)], capture_output=True, text=True)
+    return json.loads((folder/"boundary_layer.json").read_text(encoding="utf-8")) if not proc.returncode else {}
+
+
+def layer_in_frame(verify, runs, layers, reynolds=3e6):
     """The solver's own one-way transition in the turned frame, against the replay of its speeds.
 
     The layer splits the sides at stagnation and measures x in the case frame. A wrong side or a
     position left in the turned frame would move the onset far from the replay's."""
     out = []
-    for cl in (0., .8):
-        name = f"nlf0416-layer-cl{cl:g}"
-        case = coordinates.case(coordinates.load(DATA/"nlf0416.dat"), name, alpha=alphas[cl], cells=CELLS[128])
-        free = case["freestream"]
-        free["dynamic_viscosity"] = free["density"]*free["speed"]*case["reference"]["length"]/reynolds
-        case["boundary_layer"] = dict(method="one_way_transition", transition=dict(
-            n_critical=N_CRITICAL, amplification_shape=SHAPE, at_laminar_separation="transition"))
-        config, folder = root/f"{name}.json", root/name
-        config.write_text(json.dumps(case), encoding="utf-8")
-        proc = subprocess.run([str(solver), "--case", str(config), "--out", str(folder)], capture_output=True, text=True)
-        layer = json.loads((folder/"boundary_layer.json").read_text(encoding="utf-8")) if not proc.returncode else {}
+    for cl in LAYER_LIFTS:
+        layer = layers[cl]
         run = runs[cl, 128, "centered"]
         for side in ("upper", "lower"):
             replay = onset(verify, branches(run)[side], reynolds) if "failure" not in run else dict(x=math.nan, cause="")
@@ -279,8 +297,8 @@ def main():
     parser.add_argument("--finer", action="store_true", help="add 512 cells per chord at cl 0 and 0.8, with no limits")
     args = parser.parse_args()
     with TemporaryDirectory() as tmp:
-        rows, runs, section, alphas = study(args.solver.resolve(), args.verify.resolve(), Path(tmp), args.finer)
-        layers = layer_in_frame(args.solver.resolve(), args.verify.resolve(), Path(tmp), runs, alphas)
+        rows, runs, section, alphas, layers = study(args.solver.resolve(), args.verify.resolve(), Path(tmp), args.finer)
+        layers = layer_in_frame(args.verify.resolve(), runs, layers)
     for r in rows:
         if r["failure"]:
             print(f"cl {r['cl']:g} {r['cells_per_chord']} {r['placement']}: {r['failure']}")

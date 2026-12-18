@@ -56,6 +56,7 @@ import numpy as np
 import _aeroflow  # noqa: F401
 from aeroflow import plotting
 from aeroflow.checks import check, order
+from aeroflow.parallel import workers
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/"verification/airfoil"))
@@ -330,11 +331,20 @@ def campaign(solve_exe, verify, folder, quick, extended=False):
     if extended and not quick:
         jobs += [(key, n, EXTRA_PLACEMENT, 1) for key, spec in study.items() for n in spec["grids"]]
         jobs += [(key, n, p, 1) for key in study for n in EXTENDED[key] for p in (*PLACEMENTS, EXTRA_PLACEMENT)]
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(workers(len(jobs), 3)) as pool:
+        # The finest grids first; at equal grids the cambered section, whose runs stop and run again.
         pending = {job: pool.submit(solve, solve_exe, folder, "-".join(map(str, job)),
-                                    all_flows[job[0]].case_for(job[1], job[2], job[3])) for job in jobs}
+                                    all_flows[job[0]].case_for(job[1], job[2], job[3]))
+                   for job in sorted(jobs, key=lambda job: (-job[1], job[0] != "kt-cambered"))}
         refs = {key: reference(verify, all_flows[key]) for key in study}
-        runs = {job: future.result() for job, future in pending.items()}
+        # The replays are short runs of aero-verify; they too share the pool, and are read in order below.
+        sampled = {(key, side, k): pool.submit(replay, verify, all_flows[key], *panel_branches(all_flows[key], k)[side],
+                                               refs[key][side])
+                   for key, spec in study.items() for side in SIDES for k in spec["strides"]}
+        runs = {job: pending[job].result() for job in jobs}
+        replays = {(job, side): pool.submit(replay, verify, all_flows[job[0]], *run["branches"][side], refs[job[0]][side],
+                                            run["edges"] != "transition")
+                   for job, run in runs.items() for side in SIDES}
     records = []
     for key, spec in study.items():
         flow, ref = all_flows[key], refs[key]
@@ -345,14 +355,13 @@ def campaign(solve_exe, verify, folder, quick, extended=False):
                   above=REFERENCE_MARGIN)
             check(f"{spec['label']}, {side}: reference onset s_N/c", ref[side]["s_n"]/c)
             for k in spec["strides"]:
-                sampled = replay(verify, flow, *panel_branches(flow, k)[side], ref[side])
                 check(f"{spec['label']}, {side}, stride {k}: exact speed at the solver's stations, N error at s_N",
-                      sampled["n_at_reference"]-N_CRITICAL)
+                      sampled[key, side, k].result()["n_at_reference"]-N_CRITICAL)
         for (key2, n, p, k), run in runs.items():
             if key2 != key:
                 continue
             for side in SIDES:
-                r = replay(verify, flow, *run["branches"][side], ref[side], run["edges"] != "transition")
+                r = replays[(key2, n, p, k), side].result()
                 # A run that stops writes transition.json first; it must hold both onsets.
                 assert run["plan"] is not None or run["status"] == "converged", (key, n, p, k, run["status"])
                 plan = run["plan"][side] if run["plan"] else None

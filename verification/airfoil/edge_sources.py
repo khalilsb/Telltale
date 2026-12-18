@@ -28,6 +28,7 @@ import _aeroflow  # noqa: F401
 from aeroflow import plotting
 from aeroflow.airfoil import records
 from aeroflow.checks import check
+from aeroflow.parallel import run_all, workers
 from karman_trefftz import SHIFTS, Section, base_case
 
 ALPHA = math.radians(5)
@@ -186,8 +187,8 @@ def compare(exe, root, grids=(160, 320)):
         label = f"{list(SECTIONS).index(name)}-{kind.replace(' ', '-')}-{cells}-{placement}-{fit}"
         return run(exe, root, body, label, cells, placement, wall, wake, height, fit)
 
-    with ThreadPoolExecutor(4) as pool:
-        results = list(pool.map(one, jobs))
+    with ThreadPoolExecutor(workers(len(jobs))) as pool:
+        results = run_all(pool, one, jobs, cost=lambda job: job[7])
     for (name, body, kind, _, _, _, (circulation, speed), cells, placement, fit), (found, wall_speed) in zip(jobs, results):
         error = abs(wall_speed-speed)
         near, last = body.distance < .05, body.distance < TAIL
