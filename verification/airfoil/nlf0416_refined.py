@@ -17,6 +17,7 @@ run of this script as it stands.
 aero-solve must come from a build with AMReX. `--quick` keeps 128 cells per chord, for CTest.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 from pathlib import Path
@@ -29,6 +30,7 @@ import numpy as np
 import _aeroflow  # noqa: F401
 from aeroflow import coordinates, plotting
 from aeroflow.checks import check
+from aeroflow.parallel import workers
 from nlf0416 import DATA
 
 INCIDENCES = (0., -2.)
@@ -76,11 +78,25 @@ def measure(exe, root, alpha, n, refined, shift):
                 x=np.array([float(r["x"]) for r in surface])+.5, cp=np.array([float(r["cp"]) for r in surface]))
 
 
-def run(exe, root, quick):
+def run(exe, root, quick, pool=None):
+    """Every case, and the rows. With pool, the cases run in it at once, the costliest first, and a
+    case run twice (the fine reference is a case of the 256-per-chord group) runs once; the seconds
+    are then not each case's own, so a published table is made without one."""
+    grids = CELLS[:1] if quick else CELLS
+    if pool:
+        jobs = [(alpha, n, refined, s) for alpha in INCIDENCES for n in grids for s in SHIFTS for refined in (False, True)]
+        jobs = list(dict.fromkeys(jobs+[(alpha, 2*CELLS[0], False, 0.) for alpha in INCIDENCES]))
+        started = {job: pool.submit(measure, exe, root, *job) for job in sorted(jobs, key=lambda job: -job[1]**2/(8 if job[2] else 1))}
+
+        def get(alpha, n, refined, shift):
+            return started[alpha, n, refined, shift].result()
+    else:
+        def get(alpha, n, refined, shift):
+            return measure(exe, root, alpha, n, refined, shift)
     rows = []
     for alpha in INCIDENCES:
-        for n in CELLS[:1] if quick else CELLS:
-            group = [measure(exe, root, alpha, n, refined, s) for s in SHIFTS for refined in (False, True)]
+        for n in grids:
+            group = [get(alpha, n, refined, s) for s in SHIFTS for refined in (False, True)]
             uniform = {r["shift"]: r for r in group if r["grid"] == "uniform"}
             middle = (group[0]["x"] > .2) & (group[0]["x"] < .8)
             for r in group:
@@ -88,7 +104,7 @@ def run(exe, root, quick):
                 others = [uniform[r["shift"]]] if r["grid"] == "refined" else uniform.values()
                 r["cp_change"] = max(float(abs(r["cp"]-u["cp"])[middle].max()) for u in others)
             if n == CELLS[0]:
-                fine = measure(exe, root, alpha, 2*n, False, 0.)
+                fine = get(alpha, 2*n, False, 0.)
                 for r in group:
                     r["cp_error"] = float(abs(r["cp"]-fine["cp"])[middle].max())
             for r in group:
@@ -187,8 +203,9 @@ if __name__ == "__main__":
     if args.plot_saved:
         plot(read(args.plot_saved[0]), args.plot_saved[1])
     if args.executable:
-        with TemporaryDirectory() as tmp:
-            rows = run(args.executable.resolve(), Path(tmp), args.quick)
+        with TemporaryDirectory() as tmp, ThreadPoolExecutor(1 if args.csv else workers(14)) as pool:
+            # A table records each case's seconds, so its cases run one at a time.
+            rows = run(args.executable.resolve(), Path(tmp), args.quick, None if args.csv else pool)
         if args.csv:
             write(rows, args.csv)
         if args.plot:

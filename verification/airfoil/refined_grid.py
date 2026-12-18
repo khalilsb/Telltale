@@ -11,6 +11,7 @@ across a cell.
 and `--theory` draw figures without one.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 import math
@@ -24,6 +25,7 @@ import numpy as np
 import _aeroflow  # noqa: F401
 from aeroflow import plotting
 from aeroflow.checks import check
+from aeroflow.parallel import workers
 from karman_trefftz import SECTIONS, Section, base_case
 
 # A thin section has the least room inside for the known flow that carries the wake's jump.
@@ -145,10 +147,29 @@ def compare(rows, section, n, tolerance):
 
 def experiment(exe, root):
     tolerance = make_case("joukowski", 160, True, 0., 3.)["solver"]["mass_balance_tolerance"]
+    # Every case starts now, in one pool, the costliest first. Each check below waits for its
+    # own cases, in the order it always made them. The region ending at x = 3 is the first group's case.
+    jobs = [(section, n, refined, s, 3.) for section in ("joukowski", *SECTIONS) for n in (160, 320)
+            for s in SHIFTS for refined in (False, True)]
+    jobs += [(section+BY_INDEX, n, True, s, 3.) for section in SECTIONS for n in (160, 320) for s in SHIFTS]
+    jobs += [("blunt0.04", 160, refined, 0., 3.) for refined in (False, True)]
+    jobs += [("joukowski", 160, True, 0., face) for face in FACES]
+    jobs = list(dict.fromkeys(jobs))
+    with ThreadPoolExecutor(workers(len(jobs)+2)) as pool:
+        flows = {refined: pool.submit(outputs, exe, root, refined) for refined in (False, True)}
+        started = {job: pool.submit(measure, exe, root, *job)
+                   for job in sorted(jobs, key=lambda job: -job[1]**2*(.4 if job[2] else 1))}
+        checked(started, flows, tolerance)
+
+
+def checked(started, flows, tolerance):
+    """experiment's checks, from its cases as they finish."""
+    def done(section, n, refined, shift, face=3.):
+        return started[section, n, refined, shift, face].result()
     uniform = {}
     for section in ("joukowski", *SECTIONS):
         for n in (160, 320):
-            rows = [measure(exe, root, section, n, refined, s) for s in SHIFTS for refined in (False, True)]
+            rows = [done(section, n, refined, s) for s in SHIFTS for refined in (False, True)]
             uniform[section, n] = [r for r in rows if r["grid"] == "uniform"]
             compare(rows, section, n, tolerance)
     # Given the nose by index, the refined grids lay the sheet along the middle of the section. The
@@ -158,9 +179,9 @@ def experiment(exe, root):
     for section in SECTIONS:
         for n in (160, 320):
             rows = [dict(r, section=section+BY_INDEX) for r in uniform[section, n]]
-            rows += [measure(exe, root, section+BY_INDEX, n, True, s) for s in SHIFTS]
+            rows += [done(section+BY_INDEX, n, True, s) for s in SHIFTS]
             compare(rows, section+BY_INDEX, n, tolerance)
-    (speed, layers), (refined_speed, refined_layers) = (outputs(exe, root, r) for r in (False, True))
+    (speed, layers), (refined_speed, refined_layers) = (flows[r].result() for r in (False, True))
     assert len(refined_speed) > 16000 and refined_speed.keys() <= speed.keys()
     change = {k: math.dist(v, speed[k]) for k, v in refined_speed.items()}
     check("joukowski section, 320² cells: velocity, refined against uniform, 99th percentile over the region",
@@ -175,15 +196,15 @@ def experiment(exe, root):
     check("joukowski section, 320² cells: velocity, refined against uniform, largest next to the region's edge",
           max(edge), below=1e-3)
     # A nose too blunt for its focus to lie inside: the sheet must still start inside the body.
-    uniform, refined = (measure(exe, root, "blunt0.04", 160, r, 0.)["circulation"] for r in (False, True))
+    uniform, refined = (done("blunt0.04", 160, r, 0.)["circulation"] for r in (False, True))
     check("blunt wedge, focus of the nose behind the trailing edge, 160² cells: circulation, refined against uniform",
           refined/uniform-1, below=2e-3)
     for side, a, b in zip(("upper", "lower"), refined_layers, layers):
         check(f"joukowski section, 320² cells: {side} momentum thickness at the trailing edge, "
               "refined against uniform", a/b-1, below=1e-3)
-    base = measure(exe, root, "joukowski", 160, True, 0.)
+    base = done("joukowski", 160, True, 0.)
     for face in (f for f in FACES if f != 3.):
-        row = measure(exe, root, "joukowski", 160, True, 0., face)
+        row = done("joukowski", 160, True, 0., face)
         check(f"joukowski section, 160² cells: circulation with the region ending at x = {face:g}, "
               "relative to x = 3", row["circulation"]/base["circulation"]-1, below=1e-5)
 
