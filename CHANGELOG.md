@@ -166,6 +166,9 @@ a minor version may change case files or results.
 - The verification report lists the rows of a script that several tests run (ladson.py,
   nlf0416.py, naca0012_xfoil.py, semispan.py) in a fixed order: by the run's options, where it
   was by process id, which changed with the order the tests ended under `--jobs`.
+- The Falkner–Skan closure table of the two-equation reference is built as two chains at once,
+  outward from Blasius on each side (#61): about 11 s in place of 16, with the same table bit for
+  bit. two-equation-reference and transition-shape-rules both use it.
 - `solver.extra_wall_velocity_fits` makes one airfoil solve also write the wall speed of other
   fits, as columns `tangential_speed_<fit>` of surface.csv (#61). edge-sources uses it to solve
   each case once for both of its fits, in place of once per fit: half the solves, and the same

@@ -13,6 +13,7 @@ the profiles leave the Falkner–Skan family, and shape_rules.py measures what t
 
     python two_equation_reference.py      checks against three known flows
 """
+from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 import math
 from pathlib import Path
@@ -58,20 +59,45 @@ def closures():
     return _installed if _installed is not None else _built()
 
 
-@lru_cache(maxsize=1)
-def _built():
+def chain(step):
+    """Closure rows from the one nearest Blasius outward, towards lower (step -1) or higher
+    (step +1) wall shear, each profile started from the one before it.
+
+    Both chains start from the same row, solved without a guess, and only the first keeps it.
+    Every row starts from the same profile as when the table was built in one pass outward
+    from Blasius, so the two chains can run at once and give the same table bit for bit."""
     taus = TAU_MAX*(np.arange(ROWS)/(ROWS-1))**2
-    order = np.argsort(abs(taus-.4696))          # outward from Blasius, as the table generator
-    rows, states = {}, {}
-    for k in order:
-        near = min(states, key=lambda j: abs(taus[j]-taus[k])) if states else None
-        beta, theta, delta, states[k] = profile(taus[k], states.get(near))
-        theta_star, dissipation = energy(taus[k], states[k])
+    first = int(np.argmin(abs(taus-.4696)))
+    rows, state = {}, None
+    for k in range(first, -1 if step < 0 else ROWS, step):
+        beta, theta, delta, state = profile(taus[k], state)
+        if k == first and step > 0:
+            continue
+        theta_star, dissipation = energy(taus[k], state)
         rows[k] = (taus[k], beta, delta/theta, theta_star/theta, 2*taus[k]*theta, 2*theta*dissipation)
+    return rows
+
+
+def assemble(lower, upper):
+    """The table from the two chains."""
+    rows = {**lower, **upper}
     data = np.array([rows[k] for k in range(ROWS)])
     if not np.all(np.diff(data[:, 3]) > 0):
         raise RuntimeError("H* is not monotone in the wall shear")
     return data
+
+
+def build(pool=None):
+    """The closure table, its two chains in the pool when one is given."""
+    if pool is None:
+        return assemble(chain(-1), chain(1))
+    halves = [pool.submit(chain, step) for step in (-1, 1)]
+    return assemble(*(half.result() for half in halves))
+
+
+@lru_cache(maxsize=1)
+def _built():
+    return build()
 
 
 def at(hs, column):
@@ -145,6 +171,8 @@ def march_q(s, u, samples=8):
 
 
 def main():
+    with ProcessPoolExecutor(2) as pool:
+        install_closures(build(pool))
     nu = 1e-6
     s = np.r_[0, np.geomspace(1e-4, 1, 60)]
     x, theta, h, _, _ = march(s, np.ones_like(s), nu)

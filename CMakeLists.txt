@@ -173,7 +173,7 @@ if(BUILD_TESTING)
       wing-strips naca0012-xfoil naca0012-xfoil-finite-difference naca0012-panel karman-trefftz-points
       semispan-wing semispan-wing-held-back envelope-amplification PROPERTIES PROCESSORS 4)
     set_tests_properties(transition-prediction PROPERTIES PROCESSORS 3)
-    set_tests_properties(joukowski-fixed-trip PROPERTIES PROCESSORS 2)
+    set_tests_properties(joukowski-fixed-trip two-equation-reference PROPERTIES PROCESSORS 2)
     set_tests_properties(nlf0416-transition nlf0416-transition-held-back nlf0416-transition-finite-difference
       nlf0416-transition-held-back-finite-difference PROPERTIES PROCESSORS 8)
     set_tests_properties(edge-sources transition-shape-rules nlf0416-cut-cells naca0012-ladson-free-transition
