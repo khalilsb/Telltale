@@ -117,7 +117,13 @@ by 1 to 4 times when it shares the machine, and `edge-sources` then sets the flo
 
 - A test that runs its own pool of workers reserves them with the CTest `PROCESSORS`
   property in `CMakeLists.txt`, so the tests running together never ask for more than `N`.
-  Give a new script with a pool the same property.
+  Give a new script with a pool the same property, and size the pool with
+  `aeroflow.parallel.workers(jobs, reserved)`: alone on the machine a pool may use half the
+  logical processors (11 on the development laptop, 4 on a 4-processor CI runner), and under
+  `--jobs`, which sets `AERO_SHARED`, it keeps to what it reserves. Set `AERO_WORKERS` to cap
+  every pool when the machine is doing other work. `aeroflow.parallel.run_all` starts the
+  costliest jobs first and returns the results in job order; make the checks from them in the
+  main thread, in the order the script always made them.
 - `COST`, the serial seconds of the slow tests, makes a fresh build start the longest first.
   After one run, ctest keeps its own times in `Testing/Temporary/CTestCostData.txt`. Slow
   tests also have a 3600 s `TIMEOUT`, in place of the 1500 s default.
