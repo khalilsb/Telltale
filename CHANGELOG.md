@@ -166,6 +166,9 @@ a minor version may change case files or results.
 - The verification report lists the rows of a script that several tests run (ladson.py,
   nlf0416.py, naca0012_xfoil.py, semispan.py) in a fixed order: by the run's options, where it
   was by process id, which changed with the order the tests ended under `--jobs`.
+- wing-lifting-line starts its 30 aero-wing runs at once in a pool, largest lattice first, and
+  runs the AR 8, 160 x 8 wing once where it ran it twice (#61): 16 to 19 s in place of 41 to 46 s
+  in paired runs, with the same numbers bit for bit.
 - The Falkner–Skan closure table of the two-equation reference is built as two chains at once,
   outward from Blasius on each side (#61): about 11 s in place of 16, with the same table bit for
   bit. two-equation-reference and transition-shape-rules both use it.
