@@ -312,7 +312,7 @@ def surface(out):
         return np.array([float(r["tangential_speed"]) for r in csv.DictReader(stream)])
 
 
-def blown(tmp_path, name, fit="focal_edges", alpha=0., speeds=None, pts=None):
+def blown(tmp_path, name, fit="focal_edges", alpha=0., speeds=None, pts=None, extra=None):
     """The section of this file on a centered grid, with blowing on its walls."""
     case = json.loads((ROOT/"examples/airfoil.json").read_text(encoding="utf-8"))
     del case["boundary_layer"]
@@ -322,6 +322,8 @@ def blown(tmp_path, name, fit="focal_edges", alpha=0., speeds=None, pts=None):
     case["domain"]["farfield"] = "free_air"
     case["freestream"]["angle_of_attack_deg"] = alpha
     case["solver"]["wall_velocity_fit"] = fit
+    if extra:
+        case["solver"]["extra_wall_velocity_fits"] = extra
     if speeds is not None:
         case["wall_normal_speed"] = list(speeds)
     config, out = tmp_path/f"{name}.json", tmp_path/name
@@ -365,10 +367,33 @@ def test_edge_fit_changes_the_speed_only_near_the_tail(tmp_path):
     assert abs(new[0]) < abs(old[0])
 
 
+@pytest.mark.parametrize("blowing", [False, True])
+def test_one_solve_gives_the_speeds_of_several_fits(tmp_path, blowing):
+    """The fit only reads the speed from the solved potential: each extra column is,
+    bit for bit, what a solve with that fit gives."""
+    n = len(points())
+    speeds = [.05*math.exp(-min(k, n-k)/8) for k in range(n)] if blowing else None
+    gamma, nose = blown(tmp_path, "both", fit="focal_nose", alpha=3., speeds=speeds, extra=["focal_edges", "tapered"])
+    with (tmp_path/"both"/"surface.csv").open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    for fit in ("focal_edges", "tapered"):
+        alone, speed = blown(tmp_path, fit, fit=fit, alpha=3., speeds=speeds)
+        assert alone == gamma
+        np.testing.assert_array_equal([float(r[f"tangential_speed_{fit}"]) for r in rows], speed)
+    np.testing.assert_array_equal(blown(tmp_path, "nose", fit="focal_nose", alpha=3., speeds=speeds)[1], nose)
+    diagnostics = json.loads((tmp_path/"both"/"diagnostics.json").read_text(encoding="utf-8"))
+    assert diagnostics["extra_wall_velocity_fits"] == ["focal_edges", "tapered"]
+
+
 def test_edge_fit_needs_points(tmp_path):
     case = json.loads((ROOT/"examples/airfoil.json").read_text(encoding="utf-8"))
     case["solver"]["wall_velocity_fit"] = "focal_edges"
     config = tmp_path/"case.json"
     config.write_text(json.dumps(case), encoding="utf-8")
     proc = subprocess.run([executable(), "--case", config, "--out", tmp_path/"out"], capture_output=True, text=True)
+    assert proc.returncode == 2 and "focal_edges needs an airfoil given by points" in proc.stderr
+    del case["solver"]["wall_velocity_fit"]
+    case["solver"]["extra_wall_velocity_fits"] = ["focal_edges"]
+    config.write_text(json.dumps(case), encoding="utf-8")
+    proc = subprocess.run([executable(), "--case", config, "--out", tmp_path/"extra"], capture_output=True, text=True)
     assert proc.returncode == 2 and "focal_edges needs an airfoil given by points" in proc.stderr

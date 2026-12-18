@@ -115,6 +115,15 @@ def test_joukowski_wall_fit_options() -> None:
     cylinder = load_json("verification/cylinder/case.json")
     cylinder["solver"]["wall_velocity_fit"] = "tapered"
     assert not validator.is_valid(cylinder)
+    airfoil["solver"]["wall_velocity_fit"] = "focal_nose"
+    airfoil["solver"]["extra_wall_velocity_fits"] = ["focal_edges", "tapered"]
+    validator.validate(airfoil)
+    for bad in (["unknown"], ["tapered", "tapered"]):
+        airfoil["solver"]["extra_wall_velocity_fits"] = bad
+        assert not validator.is_valid(airfoil)
+    del cylinder["solver"]["wall_velocity_fit"]
+    cylinder["solver"]["extra_wall_velocity_fits"] = ["tapered"]
+    assert not validator.is_valid(cylinder)
 
 
 def test_surface_wake_match_requires_both_transport_models() -> None:

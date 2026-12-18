@@ -14,6 +14,9 @@ struct Airfoil : EmbeddedCase {
     int panels;
     double wake_angle;
     WallFit wall_fit{WallFit::focal_nose};
+    // Fits whose wall speeds are also wanted, from the same solve. The fit changes only how the
+    // wall speed is read from the solved potential, so one solve serves several.
+    std::vector<WallFit> extra_wall_fits;
     std::vector<double> wall_normal_speed; // panel order, positive from body into fluid
     double viscous_wake_length{};
     std::vector<double> wake_normal_speed; // sum over both sides per uniform interval
@@ -92,6 +95,7 @@ struct LiftingResult {
     std::vector<WakeDeposit> wake_deposits;
     std::vector<PanelWallFlux> wall_pieces;
     std::vector<AirfoilStation> surface;
+    std::vector<std::vector<double>> extra_wall_speeds; // per extra_wall_fits, in panel order
     std::vector<WallFitCheck> reconstruction;
     std::array<std::vector<NoseSample>,2> nose_samples; // upper, lower
     std::vector<std::vector<NoseSample>> leading_samples; // panel-indexed, diagnostic only

@@ -271,6 +271,12 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     const auto fit=fits.find(fit_name);
     if(fit==fits.end()) throw std::invalid_argument("unknown Joukowski wall_velocity_fit");
     c.wall_fit=fit->second;
+    const auto extra_fits=j.at("solver").value("extra_wall_velocity_fits",std::vector<std::string>{});
+    for(const auto& name:extra_fits) {
+        const auto extra=fits.find(name);
+        if(extra==fits.end()) throw std::invalid_argument("unknown extra_wall_velocity_fits entry "+name);
+        c.extra_wall_fits.push_back(extra->second);
+    }
     if(j.contains("wall_normal_speed")) {
         c.wall_normal_speed=j.at("wall_normal_speed").get<std::vector<double>>();
         if(c.wall_normal_speed.empty() || c.wall_normal_speed.size()!=static_cast<std::size_t>(c.panels))
@@ -376,11 +382,15 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     if(!fs::create_directories(out)) throw std::runtime_error("output directory already exists");
     std::ofstream surface(out/"surface.csv");
     surface.exceptions(std::ios::badbit|std::ios::failbit);
-    surface << "side,x,y,theta_rad,tangential_speed,cp,analytic_cp\n" << std::setprecision(17);
-    for(const auto& p:res.surface) {
+    surface << "side,x,y,theta_rad,tangential_speed,cp,analytic_cp";
+    for(const auto& name:extra_fits) surface << ",tangential_speed_" << name;
+    surface << '\n' << std::setprecision(17);
+    for(std::size_t k=0;k<res.surface.size();++k) {
+        const auto& p=res.surface[k];
         surface << (p.theta<std::numbers::pi?"upper":"lower") << ',' << p.position[0] << ','
                 << p.position[1] << ',' << p.theta << ',' << p.ut << ',' << p.cp << ',';
         if(mapped) surface << p.exact_cp; // no exact flow for points
+        for(const auto& speeds:res.extra_wall_speeds) surface << ',' << speeds[k];
         surface << '\n';
     }
     surface.close();
@@ -442,6 +452,7 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
         {"center",c.center},{"cells",{c.nx,c.ny}},{"wake",j.at("wake")},
         {"reference",j.at("reference")},{"wall_velocity_fit",fit_name},{"wall_mass_flux",res.wall_flux},
         {"viscous_wake_mass_flux",res.viscous_wake_flux},{"farfield_mass_flux",res.farfield_flux}};
+    if(!extra_fits.empty()) diagnostics["extra_wall_velocity_fits"]=extra_fits;
     if(mapped) {
         diagnostics["analytic_circulation"]=res.exact_circulation;
         diagnostics["cp_rms"]=res.cp_rms;
@@ -569,6 +580,8 @@ int main(int argc,char** argv) try {
     if(check) throw std::invalid_argument("reconstruction audit requires an airfoil case");
     if(j.contains("wall_normal_speed")) throw std::invalid_argument("panel wall_normal_speed requires an airfoil case");
     if(j.at("solver").contains("wall_velocity_fit")) throw std::invalid_argument("wall_velocity_fit requires an airfoil case");
+    if(j.at("solver").contains("extra_wall_velocity_fits"))
+        throw std::invalid_argument("extra_wall_velocity_fits requires an airfoil case");
     if(j.at("grid").contains("refined_region")) throw std::invalid_argument("refined_region requires an airfoil case");
     if(j.contains("boundary_layer") || (j.contains("wake") && j.at("wake").contains("displacement")))
         throw std::invalid_argument("boundary layer and wake displacement require an airfoil case");

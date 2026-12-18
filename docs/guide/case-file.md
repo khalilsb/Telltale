@@ -162,11 +162,12 @@ Every field below is required unless marked optional.
 | `mass_balance_tolerance` | number, above 0 | Largest allowed net mass imbalance. |
 | `max_iterations` | integer, at least 1 | Iteration limit for each linear solve. |
 | `wall_velocity_fit` (optional) | `"original"`, `"tapered"`, `"tapered_shared_nose"`, `"cubic_nose"`, `"constrained_cubic_nose"`, `"focal_nose"`, `"focal_edges"` | How wall speed is recovered from cell potentials. The default, `focal_nose`, is the most accurate near the leading edge. `focal_edges` adds the same care at a trailing edge of finite angle, for `airfoil_points`. The others reproduce earlier results. |
+| `extra_wall_velocity_fits` (optional) | list of `"original"`, `"tapered"`, `"tapered_shared_nose"`, `"cubic_nose"`, `"constrained_cubic_nose"`, `"focal_nose"`, `"focal_edges"`s | More fits whose wall speeds come from the same solve, each as a column `tangential_speed_<fit>` of surface.csv. A fit changes only how the wall speed is read from the solved potential, so the circulation and the other outputs are those of `wall_velocity_fit`. |
 
 ## Rules between fields
 
 - An airfoil case needs `wake`. A cylinder case must not have one.
-- `solver.wall_velocity_fit`, `grid.refined_region` and `boundary_layer` apply to airfoils only.
+- `solver.wall_velocity_fit`, `solver.extra_wall_velocity_fits`, `grid.refined_region` and `boundary_layer` apply to airfoils only.
 - `wall_normal_speed` and `wake.displacement` need an airfoil and, for now, a grid without
   `refined_region`.
 - The wall fit `focal_edges` needs `airfoil_points`.

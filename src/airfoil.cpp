@@ -1028,7 +1028,9 @@ LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,Airf
         throw std::invalid_argument("with a refined region the chord line must lie on a coarse grid line");
     const int nx=g.nx,ny=g.ny,size=nx*ny;
     const bool focal_edges=c.wall_fit==WallFit::focal_edges;
-    if(mapped && focal_edges) throw std::invalid_argument("focal_edges needs an airfoil given by points");
+    const bool any_focal_edges=focal_edges ||
+        std::ranges::find(c.extra_wall_fits,WallFit::focal_edges)!=c.extra_wall_fits.end();
+    if(mapped && any_focal_edges) throw std::invalid_argument("focal_edges needs an airfoil given by points");
     if(!mapped && (c.analytic_farfield || check_reconstruction))
         throw std::invalid_argument("an airfoil given by points has no exact flow");
     const auto& panels=section.panels;
@@ -1165,7 +1167,7 @@ LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,Airf
     out.trailing_angle=section.trailing_angle;
     int i=int(std::upper_bound(g.x.begin(),g.x.end(),te)-g.x.begin());
     const bool sourced=!(c.wall_normal_speed.empty() && c.wake_normal_speed.empty());
-    const auto edge_sources=mapped || !(sourced || focal_edges)
+    const auto edge_sources=mapped || !(sourced || any_focal_edges)
         ? std::optional<EdgeSources>{} : sources_at_edge(c,section,g,path.nodes);
     auto kutta=[&](const std::vector<double>& field,double sheet,bool forced) {
         if(!mapped) return edge_singularity(section,g,field,columns,sheet,
@@ -1336,18 +1338,22 @@ LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,Airf
             exact_phi[j*nx+col]=basis[0]+out.exact_circulation*basis[1];
         }
     }
-    const bool focal=c.wall_fit==WallFit::focal_nose || focal_edges;
-    const NoseFocus focus=focal ? nose_focus(section) : NoseFocus{};
+    auto is_focal=[](WallFit fit) { return fit==WallFit::focal_nose || fit==WallFit::focal_edges; };
+    const NoseFocus focus=is_focal(c.wall_fit) || std::ranges::any_of(c.extra_wall_fits,is_focal)
+        ? nose_focus(section) : NoseFocus{};
     SightLine sight{panels,te,{}};
     // `speeds` is empty for the exact field, whose wall is impermeable.
     auto wall_speed=[&](std::size_t index,const std::vector<double>& field,double kappa,
-                        const std::vector<double>& speeds,std::vector<NoseSample>* trace=nullptr) {
+                        const std::vector<double>& speeds,std::vector<NoseSample>* trace=nullptr,
+                        std::optional<WallFit> other=std::nullopt) {
+        const WallFit fit=other.value_or(c.wall_fit);
+        const bool focal=is_focal(fit),edges=fit==WallFit::focal_edges;
         const auto& panel=panels[index];
         const double un=speeds.empty()?0.:speeds[index];
         const double aft=surface_velocity(panel,g,field,columns,kappa,
-            focal?WallFit::tapered_shared_nose:c.wall_fit,le,te-le,un,trace,section.by_index ? &sight : nullptr,index);
+            focal?WallFit::tapered_shared_nose:fit,le,te-le,un,trace,section.by_index ? &sight : nullptr,index);
         const Z mid=(panel.a+panel.b)/2.;
-        if(focal_edges) {
+        if(edges) {
             // Within three cells of the trailing edge, and fading out by six.
             const double tail=smoothstep((6.-std::abs(mid-te)/g.h)/3.);
             if(tail>0.) return std::lerp(aft,trailing_velocity(section,index,g,field,columns,out.circulation,*edge_sources),tail);
@@ -1367,6 +1373,9 @@ LiftingResult solve_in_frame(const Airfoil& whole,bool check_reconstruction,Airf
             trace=&out.leading_samples[index];
         const double un=c.wall_normal_speed.empty()?0.:c.wall_normal_speed[index];
         double ut=wall_speed(index,phi,curvature,c.wall_normal_speed,trace);
+        out.extra_wall_speeds.resize(c.extra_wall_fits.size());
+        for(std::size_t k=0;k<c.extra_wall_fits.size();++k)
+            out.extra_wall_speeds[k].push_back(wall_speed(index,phi,curvature,c.wall_normal_speed,nullptr,c.extra_wall_fits[k]));
         if(trace) for(auto& sample:*trace) sample.exact_phi=exact_phi[sample.cell];
         if(trace && (index==half-1 || index==half))
             out.nose_samples[index-(half-1)]=*trace;
