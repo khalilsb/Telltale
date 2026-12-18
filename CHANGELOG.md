@@ -141,6 +141,12 @@ a minor version may change case files or results.
   serial run with one BLAS thread. Without `--jobs` the run is serial, as before.
   `summary.json` adds the job count and wall times.
 - `aero compare A B` lists the recorded numbers in which two verification summaries differ.
+- Verification scripts size their pools with `aeroflow.parallel.workers` (#61): half the
+  machine when a test runs alone, what the test reserves under `aero verify --jobs`, and at most
+  `AERO_WORKERS` when set. The finest runs start first, the Ladson grid study shares the
+  free-transition pool, and nlf0416-cut-cells and transition-prediction run their layer solves,
+  onsets and replays in their pools. Run one at a time on the development laptop, the ten tests
+  affected take 905 s in place of 1656 s, and record the same numbers bit for bit.
 
 ### Fixed
 
