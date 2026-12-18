@@ -8,6 +8,8 @@ refined. A swept, tapered, cambered wing with dihedral is measured as well, and 
 45 degree swept wing is set beside a textbook lattice result.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import json
 import math
 from pathlib import Path
 
@@ -16,6 +18,7 @@ import numpy as np
 import _aeroflow  # noqa: F401
 from aeroflow import plotting, wing
 from aeroflow.checks import check, order
+from aeroflow.parallel import workers
 
 # A wing with every geometric feature: crank, sweep, taper, dihedral, twist, camber.
 GENERAL = {"sections": [{"y": 0, "x_leading": 0, "z": 0, "chord": 1.2, "twist": 2},
@@ -30,24 +33,58 @@ SLOPE_ASPECTS = (2, 4, 8, 20, 50, 200, 1000)
 SLOPE_STEP = .5               # degrees either side of zero for the lift slope
 
 
+STARTED = {}                  # aero-wing runs started at once, by their case
+
+
+def key(case):
+    return json.dumps(case, sort_keys=True)
+
+
+def start(pool, exe, cases):
+    """Start the runs of these cases, the largest lattices first. Each case runs once."""
+    def size(case):
+        lattice = case["lattice"]
+        return lattice.get("spanwise", len(case["sections"]))*lattice["chordwise"]
+    for case in sorted(cases, key=lambda case: -size(case)):
+        if key(case) not in STARTED:
+            STARTED[key(case)] = pool.submit(wing.run, exe, case)
+
+
+def solved(exe, case):
+    """The result of aero-wing on a case: from the run started for it, or run now."""
+    started = STARTED.get(key(case))
+    return started.result() if started else wing.run(exe, case)
+
+
 def run(exe, case):
-    return wing.run(exe, case)["points"]
+    return solved(exe, case)["points"]
+
+
+def elliptic_case(aspect, spanwise, chordwise, alpha=ALPHA):
+    return wing.elliptic(aspect, spanwise, chordwise, alpha=(alpha,))
 
 
 def elliptic(exe, aspect, spanwise, chordwise, alpha=ALPHA):
-    return run(exe, wing.elliptic(aspect, spanwise, chordwise, alpha=(alpha,)))[0]
+    return run(exe, elliptic_case(aspect, spanwise, chordwise, alpha))[0]
 
 
-def independent(exe):
-    """The native lattice and the ring-vortex lattice on the general wing, in sideslip,
-    with cosine spacing and with one strip between each pair of sections."""
+def independent_cases():
+    """The general wing in sideslip, with cosine spacing and with one strip between each pair of sections."""
+    cases = {}
     for spacing, lattice in (("cosine", {"chordwise": 4, "spanwise": 24}),
                              ("sections", {"chordwise": 3, "spacing": "sections"})):
         case = dict(GENERAL, lattice=lattice, alpha=[5.], beta=4., panels=True)
         if spacing == "sections":
             case["sections"] = GENERAL["sections"][:1]+[
                 {"y": .75, "x_leading": .2, "z": .075, "chord": 1., "twist": 1}]+GENERAL["sections"][1:]
-        result = wing.run(exe, case)
+        cases[spacing] = case
+    return cases
+
+
+def independent(exe):
+    """The native lattice and the ring-vortex lattice on the general wing."""
+    for spacing, case in independent_cases().items():
+        result = solved(exe, case)
         native = result["points"][0]
         gamma, near, far, _ = wing.solve(case, 5., 4.)
         mine = np.array([p["circulation"] for p in native["panels"]])
@@ -61,7 +98,7 @@ def independent(exe):
               strips/native["near_field"]["lift"]-1, below=1e-12)
 
 
-def prescribed(exe):
+def prescribed_case():
     """An exactly elliptic load of the size an AR 8 wing carries at 2 degrees."""
     n = FINE[0]
     theta = math.pi*(np.arange(n)+.5)/n
@@ -69,6 +106,11 @@ def prescribed(exe):
     cl = 2*math.pi*8/10*math.radians(ALPHA)
     peak = cl*.5*(2**2/8)*4/(math.pi*2)        # CL q S = pi b G0 / 4, with b = 2
     case["circulation"] = list(peak*np.sin(theta))
+    return case
+
+
+def prescribed(exe):
+    case = prescribed_case()
     flat = run(exe, dict(case, alpha=[0.]))[0]
     check("prescribed elliptic load, planar wake: span efficiency", flat["span_efficiency"],
           reference=1, below=1e-10)
@@ -94,10 +136,14 @@ def efficiency(exe):
     return rows
 
 
+def slope_case(case):
+    return dict(case, alpha=[-SLOPE_STEP, SLOPE_STEP])
+
+
 def slope(exe, case):
     """Lift slope per radian by a central difference at +-SLOPE_STEP degrees: the wake
     follows the free stream, so lift is linear in incidence only near zero."""
-    minus, plus = run(exe, dict(case, alpha=[-SLOPE_STEP, SLOPE_STEP]))
+    minus, plus = run(exe, slope_case(case))
     return (plus["far_field"]["lift"]-minus["far_field"]["lift"])/math.radians(2*SLOPE_STEP)
 
 
@@ -116,17 +162,25 @@ def lift_slope(exe):
     return out
 
 
+SWEPT = [{"y": y, "x_leading": y, "chord": .2} for y in (0, .125, .25, .375, .5)]
+SWEPT_CASES = ({"sections": SWEPT, "lattice": {"chordwise": 1, "spacing": "sections"}},
+               {"sections": SWEPT[::4], "lattice": {"chordwise": 8, "spanwise": 160}})
+
+
 def swept(exe):
     """Bertin and Cummings' 45 degree swept wing: span 1, chord 0.2, four horseshoes
     across each half and one along the chord. Their lift slope, 3.443 per radian, is
     quoted from the pySailingVLM validation pages (Table 4); the book was not seen, so
     the panel layout is assumed and the value is recorded, not required."""
-    sections = [{"y": y, "x_leading": y, "chord": .2} for y in (0, .125, .25, .375, .5)]
-    coarse = slope(exe, {"sections": sections, "lattice": {"chordwise": 1, "spacing": "sections"}})
+    coarse = slope(exe, SWEPT_CASES[0])
     check("45 degree swept wing, 4 x 1 horseshoes per half: lift slope per radian (3.443 quoted)", coarse)
-    fine = slope(exe, {"sections": sections[::4], "lattice": {"chordwise": 8, "spanwise": 160}})
+    fine = slope(exe, SWEPT_CASES[1])
     check("45 degree swept wing, 160 x 8 panels: lift slope per radian", fine)
     return coarse, fine
+
+
+def general_case(spanwise, chordwise, **extra):
+    return dict(GENERAL, lattice={"chordwise": chordwise, "spanwise": spanwise}, alpha=[5.], **extra)
 
 
 def near_far(exe):
@@ -143,7 +197,7 @@ def near_far(exe):
           point["near_field"]["lift"]/point["far_field"]["lift"], reference=1, below=1e-3)
     general = []
     for n in (40, 160, 320):
-        p = run(exe, dict(GENERAL, lattice={"chordwise": 4, "spanwise": n}, alpha=[5.]))[0]
+        p = run(exe, general_case(n, 4))[0]
         general.append((n, p))
         check(f"general wing, {n} x 4 panels: near-field drag / far-field drag",
               p["near_field"]["drag"]/p["far_field"]["drag"])
@@ -151,14 +205,13 @@ def near_far(exe):
           general[-1][1]["near_field"]["lift"]/general[-1][1]["far_field"]["lift"], reference=1, below=.01)
     joint = []
     for n, c in JOINT:
-        p = run(exe, dict(GENERAL, lattice={"chordwise": c, "spanwise": n}, alpha=[5.]))[0]
+        p = run(exe, general_case(n, c))[0]
         joint.append(p["near_field"]["drag"]/p["far_field"]["drag"])
         limit = {"reference": 1, "below": .03} if (n, c) == JOINT[-1] else {}
         check(f"general wing, {n} x {c} panels: near-field drag / far-field drag", joint[-1], **limit)
     order("general wing, spanwise and chordwise panels doubled together: near-field drag / far-field drag - 1",
           [n for n, _ in JOINT], [r-1 for r in joint], above=.8)
-    plus, minus = (run(exe, dict(GENERAL, lattice={"chordwise": 4, "spanwise": 48}, alpha=[5.], beta=b))[0]
-                   for b in (4., -4.))
+    plus, minus = (run(exe, general_case(48, 4, beta=b))[0] for b in (4., -4.))
     check("general wing in sideslip: side force + side force at the opposite sideslip",
           plus["far_field"]["side"]+minus["far_field"]["side"], below=1e-12)
     check("general wing in sideslip: rolling moment + rolling moment at the opposite sideslip",
@@ -261,17 +314,32 @@ def plot(exe, folder, rows, slopes, ratios):
     plotting.save(fig, folder/"wing-lift-slope.png")
 
 
+def planned():
+    """Every aero-wing case of the checks, built as the checks build them."""
+    prescribed = prescribed_case()
+    return [*independent_cases().values(), dict(prescribed, alpha=[0.]), dict(prescribed, alpha=[ALPHA]),
+            *(elliptic_case(aspect, *FINE) for aspect in (4, 8, 20)), elliptic_case(8, 2*FINE[0], FINE[1]),
+            *(slope_case(wing.elliptic(aspect, 160, 4)) for aspect in SLOPE_ASPECTS),
+            *(slope_case(case) for case in SWEPT_CASES),
+            *(elliptic_case(8, n, 1) for n in ORDER_SPANS),
+            *(general_case(n, 4) for n in (40, 160, 320)), *(general_case(n, c) for n, c in JOINT),
+            *(general_case(48, 4, beta=b) for b in (4., -4.))]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path, help="aero-wing")
     parser.add_argument("--plot", type=Path, help="folder for the figures")
     args = parser.parse_args()
-    independent(args.executable)
-    prescribed(args.executable)
-    rows = efficiency(args.executable)
-    slopes = lift_slope(args.executable)
-    coarse, fine = swept(args.executable)
-    ratios, _, _ = near_far(args.executable)
+    cases = planned()
+    with ThreadPoolExecutor(workers(len(cases), 4)) as pool:
+        start(pool, args.executable, cases)
+        independent(args.executable)
+        prescribed(args.executable)
+        rows = efficiency(args.executable)
+        slopes = lift_slope(args.executable)
+        coarse, fine = swept(args.executable)
+        ratios, _, _ = near_far(args.executable)
     for aspect, vlm, line, helm in slopes:
         print(f"AR {aspect:5}: lift slope {vlm:.4f}, lifting line {line:.4f}, Helmbold {helm:.4f}")
     for n, r in zip(ORDER_SPANS, ratios):
@@ -279,7 +347,6 @@ def main():
     print(f"45 degree swept wing: lift slope {coarse:.4f} (4 x 1 per half), {fine:.4f} (160 x 8)")
     if args.plot:
         plot(args.executable, args.plot, rows, slopes, ratios)
-
 
 if __name__ == "__main__":
     main()
