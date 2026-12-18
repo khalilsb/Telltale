@@ -126,9 +126,10 @@ def solve_all(verify, pool):
     """The curves of every case, in the order of CASES, and the resolution study's marches.
 
     Neither Python march depends on the Reynolds number, so each runs once per edge speed (8 of
-    them for 20 cases), and the closure table of the two-equation march is built once. The rules
+    them for 20 cases), and the closure table of the two-equation march is built once, as two
+    chains at once. The rules
     and the native layer, which do, run per case."""
-    table = pool.submit(two_equation_reference.closures)
+    table = [pool.submit(two_equation_reference.chain, step) for step in (-1, 1)]
     bodies = {"NACA 0012": Naca0012(), "NLF(1)-0416": Section()}
     edges = list(dict.fromkeys((section, value) for section, _, value in CASES))
     lines = {key: edge(*key, bodies) for key in edges}
@@ -138,7 +139,7 @@ def solve_all(verify, pool):
     marched = {key: pool.submit(exact_march, *lines[key][:2]) for key in order}
     rules = {(case, rule): pool.submit(ruled, verify, *lines[case[0], case[2]], case[1], rule)
              for case in CASES for rule in RULES+("finite_difference",)}
-    table = table.result()
+    table = two_equation_reference.assemble(*(half.result() for half in table))
     two_equation_reference.install_closures(table)
     two = {key: pool.submit(two_equation_march, *lines[key][:2], table) for key in order}
     results = []
