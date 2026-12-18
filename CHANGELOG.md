@@ -147,6 +147,11 @@ a minor version may change case files or results.
   free-transition pool, and nlf0416-cut-cells and transition-prediction run their layer solves,
   onsets and replays in their pools. Run one at a time on the development laptop, the ten tests
   affected take 905 s in place of 1656 s, and record the same numbers bit for bit.
+- naca0012-xfoil runs its onsets beside the aero-wing drag run, nlf0416-transition scans the
+  lower-surface jump in a pool with both Reynolds numbers at once, naca0012-panel starts its
+  cut-cell runs while the panel methods are built and solves each panel angle once, and
+  karman-trefftz-points starts all 17 solves at once (#61). Run one at a time, the eight tests
+  take 133 s in place of 353 s, with the same numbers bit for bit.
 
 ### Fixed
 
