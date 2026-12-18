@@ -96,6 +96,8 @@ flowchart LR
 ```powershell
 cmake --build build/msvc --config Release
 aero verify             # all tests, recording every accuracy number
+aero verify --jobs 16   # the same, running up to 16 tests at once
+aero compare A B        # the recorded numbers in which two summary.json files differ
 aero report             # rewrite docs/verification.md from them
 aero figures NAME       # redraw one figure into build/figures
 aero figures --publish  # redraw all and replace docs/figures
@@ -103,6 +105,36 @@ aero docs               # rewrite the case-file reference from the schema
 ```
 
 Do not delete `build/`. It holds the only copy of the saved campaigns behind some figures.
+
+## Run the tests at once
+
+`aero verify` runs one CTest test at a time; CI does the same. `aero verify --jobs N` runs
+up to `N` at once, with pytest beside them. On the development laptop, 22 logical processors
+on a power-limited hybrid chip, `--jobs 16` took CTest from 59 to 23 minutes. Each test slows
+by 1 to 4 times when it shares the machine, and `edge-sources` then sets the floor.
+
+![Each test's time and the wall time, one at a time and with --jobs 16](../figures/guide/verify-timing.png)
+
+- A test that runs its own pool of workers reserves them with the CTest `PROCESSORS`
+  property in `CMakeLists.txt`, so the tests running together never ask for more than `N`.
+  Give a new script with a pool the same property.
+- `COST`, the serial seconds of the slow tests, makes a fresh build start the longest first.
+  After one run, ctest keeps its own times in `Testing/Temporary/CTestCostData.txt`. Slow
+  tests also have a 3600 s `TIMEOUT`, in place of the 1500 s default.
+- With `--jobs`, each process runs numpy's BLAS on one thread (`MKL_NUM_THREADS=1` and the
+  like, unless already set). MKL otherwise starts a thread per core in every process and
+  keeps it spinning: the first trial ran each test 3 to 14 times slower and gained nothing.
+- Running tests together changes no number. Run serially with one BLAS thread, CTest records
+  the same values bit for bit as with `--jobs 16`. The thread count does change the last bits
+  of BLAS sums, and the coupled checks amplify them: 337 of the recorded numbers differ from a
+  default serial run, by up to 1e-7 absolute in a ratio minus one, and no check changes its
+  result. Compare runs made with the same thread count.
+- Do not regenerate tables with a `seconds` column, such as the refined-region timings, while
+  the machine is shared.
+
+`aero compare A B` lists the recorded numbers in which two summaries differ, regardless of
+order (it depends on process ids) and ignoring times. Use it before and after a change that
+should not move any number.
 
 ## Change the numerics
 

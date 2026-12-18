@@ -56,3 +56,28 @@ def test_report_marks_known_unmet_limits(tmp_path):
     report.write(json.loads(json.dumps(summary)), tmp_path/"page.md", tmp_path)
     text = (tmp_path/"page.md").read_text(encoding="utf-8")
     assert "not met, known" in text and "**FAIL**" not in text and "known not to be met: 1." in text
+
+
+def test_jobs_run_ctest_in_parallel_only_when_asked(tmp_path):
+    (tmp_path/"CMakeCache.txt").write_text("CMAKE_CTEST_COMMAND:INTERNAL=C:/cmake/bin/ctest.exe\n", encoding="utf-8")
+    serial = verify.commands(tmp_path, tmp_path)
+    assert serial["native"][0] == "C:/cmake/bin/ctest.exe" and "-j" not in serial["native"]
+    assert verify.commands(tmp_path, tmp_path, 12)["native"][-2:] == ["-j", "12"]
+    assert verify.commands(tmp_path, tmp_path, 12)["python"] == serial["python"]
+
+
+def test_compare_ignores_order_and_times(tmp_path):
+    def write(name, checks, seconds):
+        path = tmp_path/name
+        path.write_text(json.dumps(dict(revision=name, date="2026-12-17", checks=checks,
+                                        orders=[dict(script="s.py", name="o", cells=[8, 16], errors=[1., .25])],
+                                        tests=[dict(suite="native", name="t", seconds=seconds, status="passed")])),
+                        encoding="utf-8")
+        return path
+    a = dict(script="s.py", name="a", value=1., reference=None, below=None, above=None, passed=True)
+    b = dict(script="t.py", name="b", value=2., reference=2., below=.1, above=None, passed=True)
+    first = write("first", [a, b], 1.)
+    assert verify.compare(first, write("second", [b, a], 9.)) == ([], [])
+    moved = dict(b, value=2.0000000000000004)
+    assert verify.compare(first, write("third", [a, moved], 1.)) == ([b], [moved])
+    assert verify.compare(first, write("fourth", [a, b, b], 1.)) == ([], [b])

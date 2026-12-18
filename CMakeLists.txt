@@ -154,8 +154,40 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/refined_grid.py" $<TARGET_FILE:aero-solve>)
       add_test(NAME nlf0416-refined COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416_refined.py" $<TARGET_FILE:aero-solve> --quick)
+      set_tests_properties(refined-region PROPERTIES COST 196 TIMEOUT 3600)
+      set_tests_properties(nlf0416-refined PROPERTIES COST 269 TIMEOUT 3600)
     endif()
     add_test(NAME cylinder-refinement COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/cylinder/sweep.py" $<TARGET_FILE:aero-solve>)
+
+    # For `ctest -j` (aero verify --jobs). PROCESSORS reserves the workers a script
+    # runs at once (its thread or process pool, or the threads of aero-wing's strip
+    # layers), so parallel tests do not oversubscribe the machine. COST, the serial
+    # seconds of the slow tests on the development laptop, starts the longest first
+    # on a build with no timing history; ctest keeps its own afterwards. TIMEOUT
+    # lifts the 1500 s default for tests that slow down when the machine is shared.
+    set_tests_properties(naca0012-ladson naca0012-ladson-held-back edge-sources coupled-sharp-edge
+      naca0012-ladson-free-transition naca0012-ladson-free-transition-finite-difference
+      nlf0416-cut-cells nlf0416-coupled transition-shape-rules joukowski-focal-nose
+      wing-strips naca0012-xfoil naca0012-xfoil-finite-difference PROPERTIES PROCESSORS 4)
+    set_tests_properties(transition-prediction PROPERTIES PROCESSORS 3)
+    set_tests_properties(joukowski-fixed-trip PROPERTIES PROCESSORS 2)
+    set_tests_properties(nlf0416-transition nlf0416-transition-held-back nlf0416-transition-finite-difference
+      nlf0416-transition-held-back-finite-difference PROPERTIES PROCESSORS 8)
+    set_tests_properties(edge-sources transition-shape-rules nlf0416-cut-cells naca0012-ladson-free-transition
+      transition-prediction naca0012-ladson-free-transition-finite-difference wing-strips
+      naca0012-xfoil-finite-difference semispan-wing-held-back coupled-sharp-edge PROPERTIES TIMEOUT 3600)
+    foreach(cost IN ITEMS edge-sources:467 transition-shape-rules:413 nlf0416-cut-cells:397
+        naca0012-ladson-free-transition:321 transition-prediction:203
+        naca0012-ladson-free-transition-finite-difference:184 wing-strips:160
+        naca0012-xfoil-finite-difference:150 semispan-wing-held-back:120 coupled-sharp-edge:110
+        nlf0416-coupled:99 naca0012-ladson-held-back:95 nlf0416-transition-finite-difference:86
+        karman-trefftz-points:85 nlf0416-transition-held-back-finite-difference:81
+        envelope-amplification:77 nlf0416-brackets:71 naca0012-panel:67)
+      string(REPLACE ":" ";" cost "${cost}")
+      list(GET cost 0 name)
+      list(GET cost 1 seconds)
+      set_tests_properties(${name} PROPERTIES COST ${seconds})
+    endforeach()
   endif()
 endif()

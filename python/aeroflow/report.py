@@ -75,6 +75,11 @@ def write(summary, page, figure_folder):
              f"| CTest | {passed['native']} | {len(counts['native'])} |",
              f"| pytest | {passed['python']} | {len(counts['python'])} |",
              f"| Accuracy checks with a limit | {sum(c['passed'] for c in limited)} | {len(limited)} |", ""]
+    if "wall_seconds" in summary:
+        jobs = summary.get("jobs")
+        lines += [f"CTest took {summary['wall_seconds']['native']/60:.0f} minutes, "
+                  f"{'one test at a time' if not jobs else f'up to {jobs} tests at once'}; "
+                  f"both suites {summary['wall_seconds']['total']/60:.0f} minutes.", ""]
     if known:
         lines += [f"Limits frozen before a study and known not to be met: {len(known)}. "
                   "Their study documents them, and its test fails if they change.", ""]

@@ -530,3 +530,10 @@ script = "../prototypes/amrex-sphere/plot.py"
 args = ["prototypes/amrex-sphere/results.json", "--csv", "{figures}/tables/amrex-trial.csv", "--plot", "{figures}/amrex-trial.png"]
 makes = ["amrex-trial.png"]
 tables = { "amrex-trial.csv" = "prototypes/amrex-sphere/amrex-trial.csv" }
+
+[[figure]]
+name = "verify-timing"
+topic = "guide"
+script = "timing.py"
+args = ["--plot-saved", "verification/verify-timing.csv", "{figures}/guide/verify-timing.png"]
+makes = ["guide/verify-timing.png"]

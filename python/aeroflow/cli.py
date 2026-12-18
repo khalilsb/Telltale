@@ -1,4 +1,4 @@
-"""Command line: `aero airfoil`, `aero figures`, `aero verify`, `aero report` and `aero docs`."""
+"""Command line: `aero airfoil`, `aero figures`, `aero verify`, `aero compare`, `aero report` and `aero docs`."""
 import argparse
 import json
 from pathlib import Path
@@ -20,6 +20,11 @@ def main():
     ver = commands.add_parser("verify", help="run CTest and pytest and record every accuracy check")
     ver.add_argument("--native", type=Path, default=ROOT/"build/msvc", help="configured CMake build")
     ver.add_argument("--out", type=Path, help="default: build/verification/REVISION")
+    ver.add_argument("--jobs", type=int, help="run this many CTest tests at once, and pytest beside them "
+                     "(default: one at a time)")
+    cmp = commands.add_parser("compare", help="list the recorded numbers in which two summaries differ")
+    cmp.add_argument("first", type=Path)
+    cmp.add_argument("second", type=Path)
     rep = commands.add_parser("report", help="write docs/verification.md from a summary")
     rep.add_argument("summary", nargs="?", type=Path, help="default: the summary of this revision")
     commands.add_parser("docs", help="write docs/guide/case-file.md from the case schema")
@@ -42,6 +47,13 @@ def main():
             raise SystemExit(f"aero airfoil: {error}") from None
         print("\n".join([*lines, f"Case in {args.out}"]))
         return
+    if args.command == "compare":
+        only = verify.compare(args.first, args.second)
+        for path, rows in zip((args.first, args.second), only):
+            for r in rows:
+                print(f"only in {path}: {r['script']}: {r['name']}: {r.get('value', r.get('errors'))}")
+        print(f"{len(only[0])} and {len(only[1])} recorded numbers differ")
+        raise SystemExit(bool(only[0] or only[1]))
     if args.command == "docs":
         docs.write()
         return
@@ -54,7 +66,7 @@ def main():
         raise SystemExit(bool(failed))
     if args.command == "verify":
         out = (args.out or results).resolve()
-        failed = verify.verify(args.native.resolve(), out)
+        failed = verify.verify(args.native.resolve(), out, args.jobs)
         print(f"Summary in {out/'summary.json'}")
         raise SystemExit(bool(failed))
     path = args.summary or results/"summary.json"
