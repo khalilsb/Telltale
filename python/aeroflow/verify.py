@@ -37,6 +37,12 @@ def read_checks(folder):
     return ([r for r in rows if "cells" not in r], [r for r in rows if "cells" in r])
 
 
+# Threads numpy's BLAS and OpenMP may start in each process. MKL starts one per
+# core and keeps them spinning while they wait, so tests run side by side would
+# swamp the machine; with --jobs each process gets one, unless these are set.
+THREADS = ("MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS")
+
+
 def commands(native_build, tmp, jobs=None):
     """The two suites' commands. With jobs, ctest runs that many tests at once."""
     native = [ctest_command(native_build), "--test-dir", native_build, "-C", "Release",
@@ -51,14 +57,16 @@ def verify(native_build, out, jobs=None):
     """Write out/summary.json. Return the number of tests that did not pass.
 
     Serial by default. With jobs, ctest runs up to that many tests at once (each
-    test's PROCESSORS counts against it) and pytest runs beside ctest, its output
-    printed when it ends.
+    test's PROCESSORS counts against it), pytest runs beside ctest, its output
+    printed when it ends, and each process's BLAS runs on one thread.
     """
     out.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         (tmp/"checks").mkdir()
         env = dict(os.environ, AERO_CHECKS=str(tmp/"checks"))
+        if jobs:
+            env = {**{k: "1" for k in THREADS}, **env}
         command = commands(native_build, tmp, jobs)
         codes, start = {}, time.perf_counter()
         if jobs:
