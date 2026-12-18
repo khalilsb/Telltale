@@ -154,8 +154,8 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/refined_grid.py" $<TARGET_FILE:aero-solve>)
       add_test(NAME nlf0416-refined COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416_refined.py" $<TARGET_FILE:aero-solve> --quick)
-      set_tests_properties(refined-region PROPERTIES COST 196 TIMEOUT 3600)
-      set_tests_properties(nlf0416-refined PROPERTIES COST 269 TIMEOUT 3600)
+      set_tests_properties(refined-region PROPERTIES COST 196 TIMEOUT 3600 PROCESSORS 4)
+      set_tests_properties(nlf0416-refined PROPERTIES COST 269 TIMEOUT 3600 PROCESSORS 4)
     endif()
     add_test(NAME cylinder-refinement COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/cylinder/sweep.py" $<TARGET_FILE:aero-solve>)
