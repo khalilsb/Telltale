@@ -187,6 +187,51 @@ def test_the_frame_carries_wall_and_wake_speeds(tmp_path, shape, aligned):
         assert x["target_normal_speed"] == pytest.approx(y["target_normal_speed"], rel=1e-7, abs=1e-10)
 
 
+def test_the_frame_exports_the_field_it_solved_on(tmp_path):
+    """The field stays on the grid of the solve, so in the turned frame it is the field of the same
+    section turned beforehand and solved in the chord frame. mesh.json gives the turn, which takes
+    the body back to the points of the case."""
+    pts = drooped(points())
+
+    def case_for(points_, alpha, **geometry):
+        case = json.loads((ROOT/"examples/airfoil.json").read_text(encoding="utf-8"))
+        del case["boundary_layer"]
+        case["freestream"]["angle_of_attack_deg"] = alpha
+        case["geometry"] = dict(kind="airfoil_points", center=[.03, -.01], points=points_, wall_tag="wall",
+                                nose_index=len(pts)//2, **geometry)
+        case["grid"]["cells"] = [100, 100]
+        case["domain"]["farfield"] = "free_air"
+        return case
+
+    framed = case_for(pts, -4., frame="trailing_edge_bisector")
+    solve, _ = solve_frame(framed, polygon(framed))
+    delta = math.degrees(cmath.phase((solve[1]-solve[0])/(complex(*pts[1])-solve[0])))
+    plain = case_for([[z.real, z.imag] for z in solve[:-1]], -4.+delta)
+    outs = []
+    for name, case in (("framed", framed), ("plain", plain)):
+        (tmp_path/name).mkdir()
+        config, out = tmp_path/name/"case.json", tmp_path/name/"out"
+        config.write_text(json.dumps(case), encoding="utf-8")
+        proc = subprocess.run([executable(), "--case", config, "--out", out, "--field"], capture_output=True, text=True)
+        assert proc.returncode == 0, proc.stderr
+        outs.append(out)
+    meshes = [json.loads((o/"mesh.json").read_text(encoding="utf-8")) for o in outs]
+    assert meshes[0]["frame_angle_deg"] == pytest.approx(delta, abs=1e-12) and "frame_angle_deg" not in meshes[1]
+    pivot = complex(*meshes[0]["frame_pivot"])
+    assert pivot == pytest.approx(complex(pts[0][0]+.03, -.01), abs=1e-15)
+    for key in ("x_faces", "y_faces", "cells", "body_vertices"):
+        assert np.allclose(meshes[0][key], meshes[1][key], rtol=0, atol=1e-12), key
+    back = [pivot+(complex(*p)-pivot)*cmath.exp(-1j*math.radians(meshes[0]["frame_angle_deg"]))
+            for p in meshes[0]["body_vertices"]]
+    assert max(abs(z-complex(x+.03, y-.01)) for z, (x, y) in zip(back, pts)) < 1e-12
+    fields = [table(o/"field.csv") for o in outs]
+    assert len(fields[0]) == len(fields[1]) == 100*102
+    for a, b in zip(*fields):
+        assert a.keys() == b.keys()
+        for key in a:
+            assert a[key] == pytest.approx(b[key], rel=1e-7, abs=1e-8), key
+
+
 @pytest.mark.parametrize("dy", [1e-16, -1e-16])
 def test_a_nose_a_hair_off_the_seam_on_a_grid_line(tmp_path, dy):
     """The nose sits on the vertical line x = -2. Turned and turned back, it can come out 1e-16 off

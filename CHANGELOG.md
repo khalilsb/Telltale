@@ -15,8 +15,8 @@ a minor version may change case files or results.
   the pressure is within the limits frozen before the first run, with RMS errors of 0.0024 and
   0.0010 at 128 and 256 cells per chord. The lift is low by a nearly constant 0.0028 and 0.0015,
   which converges, but misses the frozen relative limit below $c_l$ = 1.2; those values are
-  recorded as not met. One-way boundary layers run in this frame. Refined regions and
-  `--field` are refused in it for now (#54).
+  recorded as not met. One-way boundary layers run in this frame. Refined regions are refused
+  in it for now (#54).
 - Coupled boundary layers on sections turned about their trailing edge (#54,
   [chapter 3](docs/theory/03-lift.md#nlf1-0416-coupled)). Wall and wake speeds pass into the turned
   solve unchanged, and the wake leaves the edge along the bisector of its walls. The wake and
@@ -24,6 +24,9 @@ a minor version may change case files or results.
   a Reynolds number of 6 million, tripped at $x/c$ = 0.05, converges in 15 to 18 updates and loses
   16% of its one-way lift at 0°; the part lost falls as $Re^{-0.17}$ up to 96 million. An exact
   drooped Kármán–Trefftz section with wall and wake sources checks the frame.
+- `--field` on sections turned about their trailing edge (#54). The grid, body and velocities
+  stay in the turned frame, and `mesh.json` adds `frame_angle_deg` and `frame_pivot`, which turn
+  them back ([chapter 3](docs/theory/03-lift.md#sides-that-cross-the-chord-line)).
 - A finite wing as a vortex lattice: `aero-wing`, with sweep, taper, dihedral, twist and a
   NACA mean line ([chapter 11](docs/theory/11-finite-wings.md), [guide](docs/guide/wing.md)).
   It gives span loads, near- and far-field forces, moments and root bending. Elliptic wings

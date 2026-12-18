@@ -170,11 +170,29 @@ the solver's tolerance (`tests/python/test_airfoil_points.py`). And
 turned, keeps its circulation within 0.18%, with the exact wake laid along the bisector. Laid along
 the chord instead, its tilted wake would move the exact circulation by 2.4%.
 
-**What the frame refuses.** Refined regions and `--field` are given in the frame of the case and
-are refused for now ([issue #54](https://github.com/khalilsb/Telltale/issues/54)). A refined region is
-also refused whenever the sides are given by index, because its carrier flow puts its jump on $y=0$
-from nose to trailing edge, which then need not lie inside the body. `check_reconstruction` needs the
-exact flow of the Joukowski airfoil, so it never applies to points.
+**The field.** `--field` writes the potential, velocity and $C_p$ of every cell
+([results](../guide/results.md)). The cells are those of the turned grid, whose faces are lines
+of constant $x'$ and $y'$; turned back they would no longer be. So the field stays in the turned
+frame, the body in `mesh.json` with it, and `mesh.json` adds `frame_angle_deg` and `frame_pivot`.
+A point $z'$ and a velocity $w'$ of the field are, in the frame of the case,
+
+$$
+z=z_p+(z'-z_p)\,e^{-i\delta},\qquad w=w'\,e^{-i\delta} .
+$$
+
+$C_p$ needs no turn. The potential has the same gradient, but its cut runs along the bisector
+behind the edge and its free-stream part is taken at $\alpha'$, so it differs from a solve in the
+frame of the case by $\Gamma$ between the two cuts and by a constant. In the turned frame the field
+is that of the section turned beforehand and solved in the chord frame at $\alpha+\delta$, to the
+solver's tolerance (`tests/python/test_airfoil_points.py`).
+
+![The field of NLF(1)-0416 as written, and turned back with the turn in mesh.json](../figures/theory/turned-field.png)
+
+**What the frame refuses.** A refined region is given in the frame of the case and is refused for
+now ([issue #54](https://github.com/khalilsb/Telltale/issues/54)). It is also refused whenever the
+sides are given by index, because its carrier flow puts its jump on $y=0$ from nose to trailing edge,
+which then need not lie inside the body. `check_reconstruction` needs the exact flow of the
+Joukowski airfoil, so it never applies to points.
 
 The one-way boundary layer works in the frame: it splits the sides at stagnation and reads positions
 after they are turned back. On NLF(1)-0416 at $c_l$ = 0 and 0.8, the onset of `one_way_transition`
@@ -694,6 +712,7 @@ measurements.
 | Turned frame, nose by index, sight lines | `src/airfoil.cpp` (`solve_airfoil`, `point_section`, `SightLine`, `grid`) |
 | Drooped exact section in the turned frame | `verification/airfoil/karman_trefftz.py` (`drooped`) |
 | NLF(1)-0416 against the panel method | `verification/airfoil/nlf0416_surface.py` |
+| Field export in the turned frame | `src/airfoil.cpp` (`solve_airfoil`), `apps/aero_solve.cpp` (`write_field`), `verification/airfoil/theory_figures.py` (`turned_field`) |
 | Wall and wake speeds in the turned frame | `src/airfoil.cpp` (`solve_airfoil`), `python/aeroflow/airfoil.py` (`solve_frame`), `tests/python/test_airfoil_points.py` |
 | NLF(1)-0416 coupled | `verification/airfoil/nlf0416_coupled.py`, table `nlf0416-coupled.csv` |
 | Refinement, cut rotation, symmetry, domain size | `verification/joukowski/sweep.py` |

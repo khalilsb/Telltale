@@ -83,6 +83,50 @@ def turned_frame():
     return fig
 
 
+def turned_field(exe, root):
+    """The --field export of NLF(1)-0416 at 0°: on the grid of the solve, and turned back with mesh.json's turn."""
+    import csv
+    import json
+    import subprocess
+    from aeroflow import coordinates
+    from nlf0416 import DATA
+    case = coordinates.case(coordinates.load(DATA/"nlf0416.dat"), "field", alpha=0., cells=320)
+    config, out = root/"field.json", root/"field"
+    config.write_text(json.dumps(case), encoding="utf-8")
+    subprocess.run([str(exe), "--case", str(config), "--out", str(out), "--field"], check=True, capture_output=True)
+    mesh = json.loads((out/"mesh.json").read_text(encoding="utf-8"))
+    nx, ny = mesh["cells"]
+    with (out/"field.csv").open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    speed = np.array([math.hypot(float(r["u"]), float(r["v"])) if r["u"] else np.nan for r in rows]).reshape(ny, nx)
+    origin = complex(*case["geometry"]["center"])
+    faces = np.add.outer(1j*np.array(mesh["y_faces"]), np.array(mesh["x_faces"]))
+    body = np.array([complex(*p) for p in mesh["body_vertices"]])
+    pivot, turn = complex(*mesh["frame_pivot"]), math.radians(mesh["frame_angle_deg"])
+    back = lambda z: pivot+(z-pivot)*np.exp(-1j*turn)-origin
+    given = np.array([complex(*p) for p in case["geometry"]["points"]])
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6), layout="constrained")
+    fig.suptitle(f"NLF(1)-0416 at 0°, 128 cells per chord: --field on the grid of the solve, and turned back by "
+                 f"{mesh['frame_angle_deg']:.2f}° with the angle and pivot of mesh.json")
+    for ax, z, wall, title in ((axes[0], faces-origin, body-origin, "As written: the turned frame"),
+                               (axes[1], back(faces), back(body), "Turned back: the frame of the case")):
+        shown = ax.pcolormesh(z.real, z.imag, np.ma.masked_invalid(speed), cmap="Blues", vmin=0, vmax=1.6,
+                              shading="flat", rasterized=True)
+        ax.fill(wall.real, wall.imag, color=plotting.GRID, ec=plotting.INK, lw=1)
+        ax.set(xlim=(-.25, 1.45), ylim=(-.55, .45), aspect="equal", xlabel="x/c", title=title)
+    edge = pivot-origin
+    axes[0].plot([edge.real, 1.45], [edge.imag]*2, color=plotting.ORANGE, lw=1.4, ls="--", label="cut and wake: +x of the solve")
+    ahead = edge+np.array([0, .45])*np.exp(-1j*turn)
+    axes[1].plot(ahead.real, ahead.imag, color=plotting.ORANGE, lw=1.4, ls="--", label="the same line: the bisector")
+    axes[1].plot(*np.c_[given.real, given.imag][np.r_[:len(given), 0]].T, color=plotting.INK, lw=.8, ls=":",
+                 label="points of the case")
+    axes[0].set_ylabel("y/c")
+    for ax in axes:
+        ax.legend(frameon=False, fontsize=8, loc="lower right")
+    fig.colorbar(shown, ax=axes, shrink=.85, label="Speed / free stream")
+    return fig
+
+
 def outer_boundary(exe, root):
     errors, pressure = {"uniform_plus_circulation": [], "free_air": []}, {}
     for chords in CHORDS:
@@ -131,4 +175,5 @@ if __name__ == "__main__":
     plotting.save(trailing_edge(), args.out/"trailing-edge.png")
     plotting.save(turned_frame(), args.out/"turned-frame.png")
     with TemporaryDirectory() as tmp:
+        plotting.save(turned_field(args.executable.resolve(), Path(tmp)), args.out/"turned-field.png")
         plotting.save(outer_boundary(args.executable.resolve(), Path(tmp)), args.out/"outer-boundary.png")

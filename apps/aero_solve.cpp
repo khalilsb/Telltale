@@ -215,13 +215,18 @@ void write_transition(const fs::path& out,const aero::AirfoilTransition& bl,cons
     write_json(out/"boundary_layer.json",summary);
 }
 
-void write_field(const fs::path& out,const aero::AirfoilField& field,const aero::LiftingResult& res) {
+void write_field(const fs::path& out,const aero::AirfoilField& field,const aero::LiftingResult& res,bool turned) {
     const auto& x=field.x_faces;
     const auto& y=field.y_faces;
-    json vertices=json::array();
-    for(const auto& p:res.surface) vertices.push_back(p.panel_start);
-    write_json(out/"mesh.json",{{"x_faces",x},{"y_faces",y},{"body_vertices",vertices},
-                               {"cells",{x.size()-1,y.size()-1}},{"circulation",res.circulation}});
+    // The body in the frame of the grid. In the trailing-edge frame both are turned; the angle and
+    // pivot turn them back.
+    json mesh={{"x_faces",x},{"y_faces",y},{"body_vertices",field.body},
+               {"cells",{x.size()-1,y.size()-1}},{"circulation",res.circulation}};
+    if(turned) {
+        mesh["frame_angle_deg"]=field.frame_angle*180/std::numbers::pi;
+        mesh["frame_pivot"]=field.frame_pivot;
+    }
+    write_json(out/"mesh.json",mesh);
     std::ofstream csv(out/"field.csv");
     csv.exceptions(std::ios::badbit|std::ios::failbit);
     csv << "i,j,x,y,active,fluid_center,open_west,open_south,phi,u,v,cp\n" << std::setprecision(17);
@@ -379,7 +384,7 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
         surface << '\n';
     }
     surface.close();
-    if(export_field) write_field(out,field,res);
+    if(export_field) write_field(out,field,res,c.frame==aero::AirfoilFrame::trailing_edge_bisector);
     if(!res.wake_stations.empty()) {
         std::ofstream stations(out/"wake_path.csv"), deposits(out/"wake_deposits.csv");
         stations.exceptions(std::ios::badbit|std::ios::failbit);
