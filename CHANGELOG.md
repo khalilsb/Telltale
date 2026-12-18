@@ -152,6 +152,11 @@ a minor version may change case files or results.
   cut-cell runs while the panel methods are built and solves each panel angle once, and
   karman-trefftz-points starts all 17 solves at once (#61). Run one at a time, the eight tests
   take 133 s in place of 353 s, with the same numbers bit for bit.
+- transition-shape-rules marches each of its 8 edge speeds once for its 20 cases and builds the
+  two-equation closure table once (`two_equation_reference.march_q`, `install_closures`);
+  nlf0416-brackets finds the marks and box sums once per figure; the semispan wing solves its
+  lattice cases in a pool (#61). Run one at a time, these five tests take 131 s in place of 272 s,
+  with the same numbers bit for bit.
 
 ### Fixed
 

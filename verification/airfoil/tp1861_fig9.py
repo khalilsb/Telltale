@@ -165,16 +165,21 @@ def templates():
             ("open", "square"): (m <= big) & (m >= big-3), ("solid", "square"): m <= big}
 
 
-def correlation(image, template):
-    """Normalized cross-correlation, the template centred on each pixel."""
+def correlation(image, template, sums=None):
+    """Normalized cross-correlation, the template centred on each pixel. sums, when given,
+    are box_sums of the image for a template of this size: the same for every template."""
     t = template.astype(float)
     t -= t.mean()
     num = fftconvolve(image, t[::-1, ::-1], mode="same")
-    box = np.ones_like(t)
-    s1 = fftconvolve(image, box, mode="same")
-    s2 = fftconvolve(image*image, box, mode="same")
-    var = np.maximum(s2-s1*s1/box.size, 1e-9)
+    s1, s2 = sums if sums is not None else box_sums(image, t.shape)
+    var = np.maximum(s2-s1*s1/t.size, 1e-9)
     return num/np.sqrt(var*(t*t).sum())
+
+
+def box_sums(image, shape):
+    """Sums of the image and of its square over a box of this shape centred on each pixel."""
+    box = np.ones(shape)
+    return fftconvolve(image, box, mode="same"), fftconvolve(image*image, box, mode="same")
 
 
 def marks(gray):
@@ -204,7 +209,9 @@ def check_symbols(figure, gray, a, b, holes, listed):
         x, _ = to_data(a, b, s["col"], s["row"])
         if abs(x-s["x_over_c"]) > POSITION:
             problems.append(f"{figure} {s['surface']} {s['fill']} at {s['x_over_c']}: centre maps to x/c = {x:.4f}")
-    maps = {k: correlation(marks(gray), t) for k, t in templates().items()}
+    found, shapes = marks(gray), {t.shape for t in templates().values()}
+    sums = box_sums(found, *shapes) if len(shapes) == 1 else None
+    maps = {k: correlation(found, t, sums) for k, t in templates().items()}
     for s in listed:
         if s["overlap"] == "yes":
             continue

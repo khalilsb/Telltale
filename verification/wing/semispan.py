@@ -8,6 +8,7 @@ may be run as often as needed; the held-back set is run once, with --held-back.
 """
 import argparse
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import math
 from pathlib import Path
@@ -19,6 +20,7 @@ import _aeroflow  # noqa: F401
 from aeroflow import plotting, wing
 from aeroflow.checks import check
 from aeroflow.panel import Panels
+from aeroflow.parallel import workers
 from aeroflow.tunnel import Tunnel, upwash
 
 DATA = Path(__file__).resolve().parent/"experiment"
@@ -121,15 +123,33 @@ class Model:
     """The lattice at each angle, with the variants the protocol publishes."""
 
     def __init__(self, exe):
-        self.exe, self.cache = exe, {}
+        self.exe, self.cache, self.failed = exe, {}, {}
 
     def load(self, alpha, eta, walls=True, mach=0.):
         if alpha == 0:
             return np.zeros(len(eta))        # flat wing
         key = alpha, walls, mach
+        if key in self.failed:              # a prefetched solve fails where it was asked for
+            raise self.failed.pop(key)
         if key not in self.cache:
             self.cache[key] = solve(self.exe, alpha, walls=walls, mach=mach)
         return self.cache[key][0](eta)
+
+    def prefetch(self, keys):
+        """Solve these (alpha, walls, mach) at once, in a pool; load still solves any other."""
+        keys = [k for k in dict.fromkeys(keys) if k[0] != 0 and k not in self.cache]
+
+        def attempt(key):
+            try:
+                return solve(self.exe, key[0], walls=key[1], mach=key[2]), None
+            except Exception as error:      # noqa: BLE001 - raised again by load
+                return None, error
+        with ThreadPoolExecutor(workers(len(keys))) as pool:
+            for key, (found, error) in zip(keys, pool.map(attempt, keys)):
+                if error is None:
+                    self.cache[key] = found
+                else:
+                    self.failed[key] = error
 
 
 # ---------------------------------------------------------------- the tap rule
@@ -166,6 +186,20 @@ def chosen(runs, held_back):
         development = (suction, q) == DEVELOPMENT and abs(alpha) <= 4
         if alpha != 0 and development != held_back:
             keys.append((suction, q, alpha))
+    return keys
+
+
+def wanted(runs, held_back):
+    """The lattice solves that compare, slopes, sensitivity and main will ask the model for."""
+    keys = []
+    for suction, q, alpha in chosen(runs, held_back):
+        keys += [(alpha, True, 0.), (alpha, False, 0.), (alpha, True, MACH[q])]
+    for suction, q in sorted({k[:2] for k in runs}):
+        if ((suction, q) == DEVELOPMENT) != held_back:
+            limit = ATTACHED if held_back else 4
+            keys += [(a, walls, 0.) for s, p, a in sorted(runs) if (s, p) == (suction, q) and abs(a) <= limit
+                     for walls in (True, False)]
+    keys += [(a, True, 0.) for a in (-4, 4, 6, 8)] if held_back else [(4, True, 0.)]
     return keys
 
 
@@ -412,6 +446,7 @@ def main():
     args = parser.parse_args()
     exe = args.executable.resolve()
     runs, model = measurements(), Model(exe)
+    model.prefetch(wanted(runs, args.held_back))
     rule = tap_rule_error(runs)
     worst = max(rule, key=lambda e: abs(rule[e]))
     check("tap rule on an exact NACA 0012 pressure at 4 degrees: largest error over the stations", rule[worst])
