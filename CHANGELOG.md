@@ -160,6 +160,9 @@ a minor version may change case files or results.
 - refined-region and nlf0416-refined run their cases at once (#61): 33 s and 101 s in place of
   126 s and 246 s, with the same numbers bit for bit. The tables with a seconds column
   (`refined_grid.py --rows`, `nlf0416_refined.py --csv`) still run one case at a time.
+- envelope-amplification runs its reference marches in a process pool, and wing-strips its
+  replays and section polars in a thread pool (#61): 21 s and 110 s in place of 42 s and 126 s,
+  with the same numbers bit for bit. edge-sources reserves eight processors.
 
 ### Fixed
 
