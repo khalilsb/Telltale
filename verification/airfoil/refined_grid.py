@@ -450,7 +450,7 @@ def check_sheet(z, nose):
 
 def plate(tilt):
     """A 4% plate with a round nose and a wedge over its last fifth, tilted about its trailing edge:
-    the middles of its slices lie on one line, which is not the wake."""
+    along its flat part the middles of its slices lie on one line, which is not the wake."""
     upper = [complex(x, .1*(1-x)) for x in np.linspace(1, .8, 9)[1:]]
     upper += [complex(x, .02) for x in np.linspace(.8, .02, 32)[1:]]
     nose = [.02+.02*np.exp(1j*a) for a in np.linspace(math.pi/2, 3*math.pi/2, 17)[1:-1]]

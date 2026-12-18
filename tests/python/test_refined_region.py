@@ -124,7 +124,8 @@ def test_the_frame_takes_a_region(tmp_path):
 
 def tilted_plate(tilt=3.):
     """A 4% plate of chord 4 with a round nose and a wedge over its last fifth, tilted about its
-    trailing edge by less than the wedge's half angle. The middles of its slices lie on one line."""
+    trailing edge by less than the wedge's half angle. Along its flat part the middles of its slices
+    lie on one line."""
     import math
     import numpy as np
     upper = [complex(x, .1*(1-x)) for x in np.linspace(1, .8, 9)[1:]]
@@ -138,7 +139,7 @@ def tilted_plate(tilt=3.):
 
 
 def test_a_sheet_on_one_line_that_is_not_the_wake(tmp_path):
-    """Every piece of the sheet lies on the plate's line, through the trailing edge at 3 degrees to
+    """Five pieces of the sheet lie on the plate's line, which leaves the trailing edge at 3 degrees to
     the wake. The jump of each must still be moved onto the wake. Left on that line, it only changes
     the values the sheet gives the box, where the line and the wake leave it, but that moves the
     circulation by 0.06%: 0.10% from the uniform grid at the same placement, against 0.04%."""
