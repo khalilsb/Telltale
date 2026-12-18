@@ -152,6 +152,8 @@ if(BUILD_TESTING)
     if(TELLTALE_AMREX)
       add_test(NAME refined-region COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/refined_grid.py" $<TARGET_FILE:aero-solve>)
+      add_test(NAME nlf0416-refined COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416_refined.py" $<TARGET_FILE:aero-solve> --quick)
     endif()
     add_test(NAME cylinder-refinement COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/cylinder/sweep.py" $<TARGET_FILE:aero-solve>)

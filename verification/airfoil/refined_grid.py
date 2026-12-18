@@ -45,8 +45,12 @@ def blunt(k):
     return points
 
 
+BY_INDEX = " by index"   # the same section with its nose given by index, so the sheet is a chain
+
+
 def make_case(section, n, refined, shift, face):
     """`n` counts small cells along the box, so a refined case has n/2 large ones."""
+    by_index, section = section.endswith(BY_INDEX), section.removesuffix(BY_INDEX)
     case = base_case(n//2 if refined else n, [shift if refined else 2*shift, 0.], 5.)
     if section == "joukowski":
         case["domain"]["farfield"] = "analytic"
@@ -57,6 +61,8 @@ def make_case(section, n, refined, shift, face):
         case["reference"].update(length=4., area=4.)
         case["geometry"] = dict(kind="airfoil_points", center=[0, 0],
                                 points=SECTIONS[section].points(1024)[0], wall_tag="wall")
+        if by_index:
+            case["geometry"]["nose_index"] = 512
     case["solver"]["max_iterations"] = 6000
     if refined:
         case["grid"]["refined_region"] = dict(lower=LOWER, upper=[face, TOP])
@@ -79,7 +85,7 @@ def measure(exe, root, section, n, refined, shift, face=3., repeats=1):
             with (out/"surface.csv").open(newline="", encoding="utf-8") as stream:
                 surface = list(csv.DictReader(stream))
     assert result["status"] == "converged"
-    gamma = diag["circulation"]
+    gamma, label, section = diag["circulation"], section, section.removesuffix(BY_INDEX)
     if section.startswith("blunt"):
         return dict(section=section, grid="refined" if refined else "uniform", circulation=diag["circulation"])
     exact = diag["analytic_circulation"] if section == "joukowski" else SECTIONS[section].circulation(math.radians(5))
@@ -92,7 +98,7 @@ def measure(exe, root, section, n, refined, shift, face=3., repeats=1):
     cells = n*n
     if refined:
         cells = (n//2)**2+diag["refined_cells"]*3//4  # the large cells below the region are not used
-    return dict(section=section, cells_per_side=n, grid="refined" if refined else "uniform", shift=shift,
+    return dict(section=label, cells_per_side=n, grid="refined" if refined else "uniform", shift=shift,
                 downstream_edge=face if refined else "", cells=cells, circulation=gamma,
                 circulation_error=gamma/exact-1, lift=result["coefficients"]["lift"],
                 cp_error=float(abs(cp-wall)[(x > .2) & (x < .8)].max()),
@@ -139,10 +145,21 @@ def compare(rows, section, n, tolerance):
 
 def experiment(exe, root):
     tolerance = make_case("joukowski", 160, True, 0., 3.)["solver"]["mass_balance_tolerance"]
+    uniform = {}
     for section in ("joukowski", *SECTIONS):
         for n in (160, 320):
             rows = [measure(exe, root, section, n, refined, s) for s in SHIFTS for refined in (False, True)]
+            uniform[section, n] = [r for r in rows if r["grid"] == "uniform"]
             compare(rows, section, n, tolerance)
+    # Given the nose by index, the refined grids lay the sheet along the middle of the section. The
+    # uniform grid would add a line through the leftmost vertex, which on the cambered section lies
+    # off y = 0 and moves its circulation by more than its own spread, so the reference stays the
+    # uniform grid of the same section without the index.
+    for section in SECTIONS:
+        for n in (160, 320):
+            rows = [dict(r, section=section+BY_INDEX) for r in uniform[section, n]]
+            rows += [measure(exe, root, section+BY_INDEX, n, True, s) for s in SHIFTS]
+            compare(rows, section+BY_INDEX, n, tolerance)
     (speed, layers), (refined_speed, refined_layers) = (outputs(exe, root, r) for r in (False, True))
     assert len(refined_speed) > 16000 and refined_speed.keys() <= speed.keys()
     change = {k: math.dist(v, speed[k]) for k, v in refined_speed.items()}
@@ -334,6 +351,175 @@ def theory(path):
     plotting.save(fig, path)
 
 
+def mid_line_sheet(z, nose, pieces=8):
+    """The chain of straight pieces along the middle of a section given by points `z` (trailing edge
+    first, on y = 0, counterclockwise) with its nose at index `nose`, as `Carrier` and
+    `mid_line_carrier` in src/airfoil.cpp build it. Returns the chain, the pieces, the number added
+    by halving and the potential of the sheet."""
+    te, le = z[0].real, z[nose].real
+    # The nose focus, half the radius of the circle through the nose vertex and its neighbours.
+    a, b = z[nose-1]-z[nose], z[nose+1]-z[nose]
+    centre = (abs(a)**2*b-abs(b)**2*a)/(np.conj(a)*b-a*np.conj(b))
+    front = (z[nose]+centre/2).real
+    if not le < front < le+.25*(te-le):
+        front = le+.02*(te-le)
+    edges = list(zip(z, np.roll(z, -1)))
+
+    def middle(x):
+        ys = [p.imag+(q.imag-p.imag)*(x-p.real)/(q.real-p.real) for p, q in edges
+              if (p.real-x)*(q.real-x) <= 0 and p.real != q.real]
+        return complex(x, (min(ys)+max(ys))/2)
+
+    def crosses(a, b):
+        d = b-a
+        for p, q in edges:
+            e, f = q-p, p-a
+            den = d.real*e.imag-d.imag*e.real
+            if den == 0:
+                continue
+            t, u = (f.real*e.imag-f.imag*e.real)/den, (f.real*d.imag-f.imag*d.real)/den
+            if 1e-9 < t < 1-1e-9 and 0 <= u <= 1:
+                return True
+        return False
+
+    chain = [complex(te, 0)]+[middle(te-(te-front)*k/pieces) for k in range(1, pieces+1)]
+    k, halved = 0, 0
+    while k+1 < len(chain):
+        if crosses(chain[k], chain[k+1]):
+            chain.insert(k+1, middle((chain[k].real+chain[k+1].real)/2))
+            halved += 1
+        else:
+            k += 1
+    length = sum(abs(q-p) for p, q in zip(chain, chain[1:]))
+
+    def cumulative(Q):
+        t = math.asin(max(-1, min(1, Q)))
+        return 5*t/16+15*math.sin(2*t)/64+3*math.sin(4*t)/64+math.sin(6*t)/192
+
+    def winding(poly, p):
+        a = np.array(poly)[:, None]-p[None, :]
+        b = np.roll(np.array(poly), -1)[:, None]-p[None, :]
+        side = a.real*b.imag-a.imag*b.real
+        return (((a.imag <= 0) & (b.imag > 0) & (side > 0)).sum(0)
+                - ((a.imag > 0) & (b.imag <= 0) & (side < 0)).sum(0))
+
+    def bare(piece, p):
+        q = (p-piece["middle"])*np.conj(piece["along"])/piece["half"]
+        w = q+np.sqrt(q-1+0j)*np.sqrt(q+1+0j)
+        return .5-np.mod(np.angle(w), math.tau)/math.tau-np.imag(.75/w**2-.15/w**4+1/60/w**6)/math.tau
+
+    parts, s = [], 0.
+    for k in range(1, len(chain)):
+        end, start = chain[k-1], chain[k]
+        size = abs(end-start)
+        along = (end-start)/size
+        parts.append(dict(middle=(start+end)/2, along=along, half=size/2, end=end,
+                          weight=1. if len(chain) == 2 else
+                          (cumulative(1-2*s/length)-cumulative(1-2*(s+size)/length))/(5*math.pi/16),
+                          region=[end, end+1e6*length*along, te+1e6*length]+chain[:k-1]))
+        s += size
+    assert abs(sum(p["weight"] for p in parts)-1) < 1e-12
+
+    def potential(p):
+        p = np.atleast_1d(p)
+        return sum(q["weight"]*(bare(q, p)-winding(q["region"], p)) for q in parts)
+
+    return chain, parts, halved, potential
+
+
+def check_sheet(z, nose):
+    """Off the wake, the sheet's potential is continuous across the line of every piece beyond its end,
+    in the fluid; across the wake it jumps by one. Compared 2e-8 apart, where it is otherwise smooth."""
+    from matplotlib.path import Path as Outline
+    chain, parts, _, potential = mid_line_sheet(z, nose)
+    te, body = z[0].real, Outline(np.c_[z.real, z.imag])
+    chord = te-z[nose].real
+    for piece in parts:
+        normal = 1j*piece["along"]
+        for t in np.linspace(.05, 3, 60)*chord:
+            p = piece["end"]+t*piece["along"]
+            if body.contains_point((p.real, p.imag), radius=1e-6) or (p.real > te and abs(p.imag) < 1e-6*chord):
+                continue
+            step = potential([p+1e-8*chord*normal, p-1e-8*chord*normal])
+            assert abs(step[0]-step[1]) < 1e-5, f"a jump of {step[0]-step[1]:.3g} in the fluid at {p:.4f}"
+    for t in (.1, 1., 3.):
+        p = te+t*chord
+        step = potential([p+1e-8j*chord, p-1e-8j*chord])
+        assert abs(step[0]-step[1]-1) < 1e-5, f"a jump of {step[0]-step[1]:.6f} across the wake"
+
+
+def plate(tilt):
+    """A 4% plate with a round nose and a wedge over its last fifth, tilted about its trailing edge:
+    along its flat part the middles of its slices lie on one line, which is not the wake."""
+    upper = [complex(x, .1*(1-x)) for x in np.linspace(1, .8, 9)[1:]]
+    upper += [complex(x, .02) for x in np.linspace(.8, .02, 32)[1:]]
+    nose = [.02+.02*np.exp(1j*a) for a in np.linspace(math.pi/2, 3*math.pi/2, 17)[1:-1]]
+    z = np.array([1+0j]+upper+nose+[p.conjugate() for p in reversed(upper)])
+    z = 1+(z-1)*np.exp(1j*math.radians(tilt))
+    z[0] = 1.
+    return z, 1+len(upper)+len(nose)//2
+
+
+def chain(path):
+    """The refined region's vortex sheet as a chain along the middle of NLF(1)-0416, turned about
+    its trailing edge, and its potential: `mid_line_sheet`, as the solver builds it."""
+    from matplotlib.path import Path as Outline
+    from aeroflow import coordinates
+    from nlf0416 import DATA
+    plt = plotting.pyplot()
+    case = coordinates.case(coordinates.load(DATA/"nlf0416.dat"), "chain")
+    pts, nose = np.array(case["geometry"]["points"]), case["geometry"]["nose_index"]
+    z = pts[:, 0]+1j*pts[:, 1]
+    walls = (z[1]-z[0])/abs(z[1]-z[0])+(z[-1]-z[0])/abs(z[-1]-z[0])
+    z = (z-z[0])*np.exp(-1j*np.angle(-walls))+z[0].real   # trailing edge on y = 0
+    te = z[0].real
+    check_sheet(z, nose)
+    check_sheet(*plate(3.))
+    check_sheet(*plate(-3.))
+    chain, pieces, halved, potential = mid_line_sheet(z, nose)
+    length = sum(abs(q-p) for p, q in zip(chain, chain[1:]))
+    x, y = np.meshgrid(np.linspace(-.25, 1.35, 801), np.linspace(-.32, .32, 321))
+    field = potential((x+1j*y).ravel()).reshape(x.shape)
+    inside = Outline(np.c_[z.real, z.imag]).contains_points(np.c_[x.ravel(), y.ravel()]).reshape(x.shape)
+
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 3.9), layout="constrained", width_ratios=(1.9, 1, 1))
+    fig.suptitle(f"The sheet along the middle of NLF(1)-0416, turned about its trailing edge: {len(pieces)} straight "
+                 f"pieces, {halved} added by halving where a piece left the body")
+    ax = axes[0]
+    image = ax.contourf(x, y, np.ma.masked_where(inside, field), np.linspace(-.5, .5, 21), cmap="RdBu_r")
+    fig.colorbar(image, ax=ax, shrink=.8, ticks=[-.5, 0, .5], label=r"$\phi_v$")
+    ax.fill(z.real, z.imag, color=plotting.GRID, ec=plotting.INK, lw=1)
+    ax.plot(np.real(chain), np.imag(chain), "-o", color=plotting.INK, ms=2.5, lw=1.4)
+    ax.plot([te, 1.35], [0, 0], color=plotting.INK, lw=1, ls="--")
+    ax.text(1.33, -.035, "the only jump:\n1 across the wake", ha="right", va="top", fontsize=8.5, color="white")
+    ax.set(aspect="equal", xlim=(-.25, 1.35), ylim=(-.32, .32), xlabel="x/c", ylabel="y/c",
+           title="Potential of the sheet; its jump is carried to the wake")
+    ax = axes[1]
+    for line in np.arange(.75, 1.05, 1/128):
+        ax.axvline(line, color=plotting.GRID, lw=.6, zorder=0)
+    ax.fill(z.real, z.imag, color=plotting.GRID, alpha=.6, lw=0)
+    ax.plot(*np.c_[z.real, z.imag][np.r_[:len(z), 0]].T, color=plotting.INK, lw=1.2)
+    ax.plot(np.real(chain), np.imag(chain), "-o", color=plotting.ORANGE, ms=3.5, lw=1.4)
+    ax.axhline(0, color=plotting.INK, lw=.8, ls="--")
+    ax.set(xlim=(.76, 1.01), ylim=(-.045, .055), xlabel="x/c", title="Pieces near the cusped tail")
+    ax.text(.765, .05, "vertical lines: 128 cells per chord", fontsize=7.5, color=plotting.MUTED)
+    ax = axes[2]
+    Q = np.linspace(-1, 1, 201)
+    ax.plot((1-Q)/2, 2*(1-Q**2)**2.5*16/(5*math.pi), color=plotting.BLUE, lw=1.6, label="one straight sheet")
+    s = 0.
+    for p in pieces:
+        size = 2*p["half"]/length
+        ax.bar(s+size/2, p["weight"]/size, width=size, color=plotting.ORANGE, alpha=.55, ec="white", lw=.8,
+               label="share per length, by piece" if s == 0 else None)
+        s += size
+    ax.set(xlabel="From the trailing edge, fraction of the sheet", ylabel="Strength per length", ylim=(0, 2.7),
+           title="Each piece's share of the unit circulation")
+    ax.legend(frameon=False, loc="upper left", fontsize=8.5)
+    for a in axes:
+        a.grid(False)
+    plotting.save(fig, path)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("executable", type=Path, nargs="?", help="aero-solve from a build with AMReX")
@@ -342,6 +528,7 @@ if __name__ == "__main__":
     parser.add_argument("--csv", type=Path, help="copy of the table, for the published figures")
     parser.add_argument("--theory", type=Path)
     parser.add_argument("--flow", type=Path, help="flow picture, from refined-flow.csv beside the table")
+    parser.add_argument("--chain", type=Path, help="the sheet along the middle of a section, for the theory")
     args = parser.parse_args()
     if args.executable:
         with TemporaryDirectory() as tmp:
@@ -359,3 +546,5 @@ if __name__ == "__main__":
         plot_field(args.rows.with_name("refined-flow.csv"), args.flow)
     if args.theory:
         theory(args.theory)
+    if args.chain:
+        chain(args.chain)

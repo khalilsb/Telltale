@@ -28,8 +28,8 @@ flowchart TD
 | `airfoil points given with nose_index must keep the upper side above y=0 and the lower side below it within 6.5 cells of the trailing edge ...` | Add `"frame": "trailing_edge_bisector"`. If it is already there, refine the grid. |
 | `nose_index must not be negative` | Give the index of the nose among the points, counting the trailing edge as 0. |
 | `the trailing_edge_bisector frame needs points and nose_index` | Give `nose_index`, the index of the nose among the points. |
-| `the trailing_edge_bisector frame does not yet take a refined region` | Run without the refined region, or use a section whose sides stay on either side of the chord line. |
-| `a refined region needs the chord on y=0 inside the airfoil ...` | Use a uniform grid, or give the points without `nose_index` if the sides do not cross the chord line. |
+| `the refined region's grid meets the wall more than twice on one face ...` | A thin trailing edge on large cells. Use more cells: NLF(1)-0416 needs 128 small cells per chord. |
+| `the refined region's sheet along the middle of the section leaves the body ...` | Halving its pieces did not keep the sheet inside. Give more points near the trailing edge, or check that the sides do not cross each other. |
 | `the trailing-edge bisector is more than 45 degrees off the chord` | Check the point order and the trailing edge. A real section never needs such a turn. |
 | `repeated airfoil point` | Remove the duplicate. A closed file often repeats the trailing edge at the end. |
 | `focal_edges needs an airfoil given by points` | The Joukowski airfoil has a cusp. Use `focal_nose`. |
