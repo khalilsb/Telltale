@@ -28,8 +28,9 @@ a minor version may change case files or results.
   that carries the wake's jump runs along the middle of the section as a chain of straight pieces,
   halved where one leaves the body; each piece's jump is moved onto the wake by a winding number.
   The region turns with the section, and `diagnostics.json` gives the box solved as
-  `refined_region_solved`. NLF(1)-0416 with a one-way layer matches the uniform grid within its own
-  placement spread at 128 and 256 cells per chord. AMReX's refusal of a face the wall meets more
+  `refined_region_solved`. NLF(1)-0416 turned, with a one-way layer, matches the uniform grid
+  within its own placement spread at 128 and 256 cells per chord, at 0° and −2°, under limits
+  frozen before the runs, and runs about ten times faster. AMReX's refusal of a face the wall meets more
   than twice now says to use more cells.
 - `--field` on sections turned about their trailing edge (#54). The grid, body and velocities
   stay in the turned frame, and `mesh.json` adds `frame_angle_deg` and `frame_pivot`, which turn

@@ -142,11 +142,11 @@ def plot(rows, path):
     plt = plotting.pyplot()
     fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.2), layout="constrained")
     fig.suptitle("NLF(1)-0416 turned about its trailing edge, one refined region against uniform grids "
-                 "with the same small cells · one-way layer, Re 6 million")
+                 "with the same small cells, at three placements · one-way layer, Re 6 million")
     grids = sorted({int(r["cells"]) for r in rows})
     per_chord = [n*2/5 for n in grids]
     styles = ((0., plotting.BLUE, "o"), (-2., plotting.ORANGE, "D"))
-    for ax, key, title in ((axes[0], "lift", "Lift"), (axes[1], "drag", "Drag from the wake's momentum")):
+    for ax, key, title in ((axes[0], "lift", "Lift"), (axes[1], "drag", "Drag from the wake")):
         for alpha, color, marker in styles:
             spreads, worst = [], []
             for n in grids:
@@ -156,7 +156,7 @@ def plot(rows, path):
                 worst.append(max(100*abs(refined[s]/uniform[s]-1) for s in uniform))
             ax.plot(per_chord, worst, marker=marker, ms=7, mec="white", color=color, label=f"{alpha:g}°, refined")
             ax.plot(per_chord, spreads, ls="--", color=color, lw=1.3, label=f"{alpha:g}°, uniform spread")
-        ax.set(xscale="log", yscale="log", title=f"{title}: largest change, refined against uniform",
+        ax.set(xscale="log", yscale="log", title=f"{title}: largest change",
                xlabel="Small cells per chord", ylabel="|Change| (%)")
         ax.set_xticks(per_chord, [f"{n:g}" for n in per_chord])
         ax.minorticks_off()
@@ -166,7 +166,7 @@ def plot(rows, path):
                                        ("refined", plotting.ORANGE, "D", "Refined region")):
         times = [np.median([r["seconds"] for r in rows if r["cells"] == n and r["grid"] == grid]) for n in grids]
         ax.plot(per_chord, times, marker=marker, ms=7, mec="white", color=color, label=label)
-    ax.set(xscale="log", yscale="log", title="Time for one case, with the one-way layer", xlabel="Small cells per chord",
+    ax.set(xscale="log", yscale="log", title="Time for one case", xlabel="Small cells per chord",
            ylabel="Seconds")
     ax.set_xticks(per_chord, [f"{n:g}" for n in per_chord])
     ax.minorticks_off()

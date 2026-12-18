@@ -643,6 +643,44 @@ Limits for now:
 - `--field` writes the cells of the refined region only.
 - `wake.angle_deg` has no effect, because no cut has to be placed on the grid.
 
+### NLF(1)-0416 turned, with a refined region
+
+NLF(1)-0416 needs both pieces above: it is solved turned about its trailing edge, and its sheet runs
+along its middle, in 9 pieces after one halving at the cusped tail. Each refined case is compared
+with a uniform grid of the same small cells at the same placement, at three placements a quarter
+and 0.37 of a large cell apart, at 0° and −2°, with the one-way layer tripped at $x/c$ = 0.05 at a
+Reynolds number of 6 million, as in [the coupled runs](#nlf1-0416-coupled). The limits were approved
+before the runs:
+
+1. every run keeps the mass imbalance of a cell around the region below $10^{-10}$;
+2. at 128 and 256 small cells per chord, circulation, lift, drag from the wake's momentum and each
+   side's momentum thickness at the trailing edge differ from the uniform grid's by less than the
+   uniform grid's own spread over the placements;
+3. at 128 per chord, the largest $C_p$ error from 20 to 80% chord, against a uniform grid with twice
+   the cells, is at most 1.2 times the uniform grid's. At 256 the change from the uniform grid is
+   reported without a limit.
+
+All are met:
+
+| α | Small cells per chord | Lift, largest change | Limit | Circulation | Limit | Wake drag | Limit | $\theta$ upper | Limit | $\theta$ lower | Limit | $C_p$ error, refined | Uniform |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0° | 128 | 0.046% | 0.085% | 0.049% | 0.089% | 0.012% | 0.230% | 0.027% | 0.465% | 0.031% | 0.192% | 0.0027 | 0.0030 |
+| 0° | 256 | 0.025% | 0.038% | 0.025% | 0.032% | 0.009% | 0.251% | 0.022% | 0.480% | 0.015% | 0.333% | change 0.0004 | |
+| −2° | 128 | 0.077% | 0.139% | 0.076% | 0.209% | 0.005% | 0.021% | 0.026% | 0.397% | 0.026% | 0.201% | 0.0029 | 0.0031 |
+| −2° | 256 | 0.0425% | 0.0430% | 0.043% | 0.043% | 0.001% | 0.023% | 0.017% | 0.412% | 0.013% | 0.339% | change 0.0003 | |
+
+![NLF(1)-0416 turned: lift and wake drag, refined against uniform, and run time](../figures/nlf0416-refined.png)
+
+The change from the uniform grid halves from 128 to 256 cells per chord for lift and circulation.
+At −2° and 256 the lift meets its limit by 1% of it: two of the uniform placements give the same
+lift to five digits, so their spread there is small, smaller than at 0°. At 256 per chord the
+refined $C_p$ is closer to the uniform grid at the same placement (0.0004) than the uniform grid at
+one placement is to another (up to 0.0007). The layer sees the same edge speeds on both grids:
+the momentum thicknesses differ by 0.03% or less, far inside their spread. The refined case takes
+5 s against 40 s at 128 per chord, and 18 s against 180 s at 256, the medians of six runs each on
+one laptop with the layer included. At 64 per chord AMReX refuses the tail (above). CTest runs the
+128-per-chord half (`nlf0416-refined`, with AMReX only).
+
 ## Results for the Joukowski airfoil
 
 At 5° and 320 × 320 cells, $\Gamma$ is 1.2041 against an exact 1.2048. The solver also
