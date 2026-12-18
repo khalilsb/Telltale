@@ -157,6 +157,9 @@ a minor version may change case files or results.
   nlf0416-brackets finds the marks and box sums once per figure; the semispan wing solves its
   lattice cases in a pool (#61). Run one at a time, these five tests take 131 s in place of 272 s,
   with the same numbers bit for bit.
+- refined-region and nlf0416-refined run their cases at once (#61): 33 s and 101 s in place of
+  126 s and 246 s, with the same numbers bit for bit. The tables with a seconds column
+  (`refined_grid.py --rows`, `nlf0416_refined.py --csv`) still run one case at a time.
 
 ### Fixed
 
