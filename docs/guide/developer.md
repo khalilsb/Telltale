@@ -110,8 +110,11 @@ Do not delete `build/`. It holds the only copy of the saved campaigns behind som
 
 `aero verify` runs one CTest test at a time; CI does the same. `aero verify --jobs N` runs
 up to `N` at once, with pytest beside them. On the development laptop, 22 logical processors
-on a power-limited hybrid chip, `--jobs 16` took CTest from 59 to 23 minutes. Each test slows
-by 1 to 4 times when it shares the machine, and `edge-sources` then sets the floor.
+on a power-limited hybrid chip, CTest takes 33 minutes one test at a time and 20 with
+`--jobs 16`. Before the slow scripts ran their cases in pools it took 59 and 23. Each test
+slows by 1 to 4 times when it shares the machine. Under `--jobs 16` the processors the tests
+reserve fill all 16 slots for the whole run, so less work would shorten it and more workers
+would not.
 
 ![Each test's time and the wall time, one at a time and with --jobs 16](../figures/guide/verify-timing.png)
 
