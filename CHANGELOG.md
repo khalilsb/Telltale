@@ -134,6 +134,13 @@ a minor version may change case files or results.
   unchanged. Rerun with the new layer, the NLF(1)-0416 and NACA 0012 comparisons move
   transition aft and make most NLF(1)-0416 upper-surface onsets laminar separation; Ladson's
   points at 6° stop again ([chapter 10](docs/theory/10-validation.md#with-a-laminar-layer-with-history)).
+- `aero verify --jobs N` runs up to `N` CTest tests at once, with pytest beside them (#61,
+  [developer guide](docs/guide/developer.md#run-the-tests-at-once)). Tests with their own pools
+  reserve their workers, and each process runs numpy's BLAS on one thread. On the development
+  laptop `--jobs 16` takes CTest from 59 to 23 minutes and changes no recorded number against a
+  serial run with one BLAS thread. Without `--jobs` the run is serial, as before.
+  `summary.json` adds the job count and wall times.
+- `aero compare A B` lists the recorded numbers in which two verification summaries differ.
 
 ### Fixed
 

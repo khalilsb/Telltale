@@ -230,9 +230,16 @@ reproduces the model, not whether the model is right.
 ## Running the checks
 
 ```powershell
-aero verify    # both test suites, recording every number
-aero report    # rewrite docs/verification.md
+aero verify              # both test suites, recording every number
+aero verify --jobs 16     # the same, up to 16 tests at once
+aero report               # rewrite docs/verification.md
 ```
+
+Each test's numbers depend only on its inputs, so running tests together changes none of
+them: every flow solve is single-threaded, the threads of `aero-wing`'s strip layers each own
+their result, and each process writes its checks to its own file. The one shared resource that
+does matter is numpy's BLAS, whose sums depend on its thread count; `--jobs` gives each process
+one thread. See [running the tests at once](../guide/developer.md#run-the-tests-at-once).
 
 Each accuracy check records its value, reference and limit. See the latest
 [verification report](../verification.md).

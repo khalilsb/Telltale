@@ -77,6 +77,7 @@ The output directory holds the loads, diagnostics and surface distribution.
 
 ```powershell
 aero verify             # run both test suites and record every accuracy check
+aero verify --jobs 16   # the same, up to 16 tests at once
 aero report             # write docs/verification.md from those results
 aero figures            # redraw every registered figure into build/figures
 aero figures --publish  # the same, then replace docs/figures
