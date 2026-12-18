@@ -29,6 +29,7 @@ from aeroflow import plotting
 from aeroflow.checks import check
 from aeroflow.coordinates import Spline, read
 from aeroflow.panel import Panels
+from aeroflow.parallel import workers
 
 DATA = Path(__file__).resolve().parent/"experiment"
 PANELS = 1600
@@ -148,7 +149,7 @@ def predict(verify, section, rows, shape=SHAPE):
     variants = [("", N_CRITICAL, shape), ("n_low", N_BAND[0], shape), ("n_high", N_BAND[1], shape)]
     variants += [(name, N_CRITICAL, name) for name in OTHER_SHAPES]
     jobs = [(r, key, n, shape) for r in rows for key, n, shape in variants]
-    with ThreadPoolExecutor(8) as pool:
+    with ThreadPoolExecutor(workers(len(jobs), 8)) as pool:
         results = list(pool.map(lambda j: onset(verify, flows[j[0]["cl"]][j[0]["surface"]], j[0]["reynolds"],
                                                 j[2], j[3]), jobs))
     out = {id(r): dict(r, alpha=angles[r["cl"]]) for r in rows}
@@ -171,12 +172,14 @@ def lower_jump(rows):
     return (max(below) if below else None, min(above) if above else None)
 
 
-def predicted_jump(verify, section, reynolds, lo, hi, shape=SHAPE):
-    """Lowest lift at which the predicted lower-surface onset crosses JUMP_X going aft, to 0.001; None if none."""
+def predicted_jump(verify, section, reynolds, lo, hi, shape=SHAPE, pool=None):
+    """Lowest lift at which the predicted lower-surface onset crosses JUMP_X going aft, to 0.001; None if none.
+
+    The scan's onsets run in pool, when given; the bisection after it is serial."""
     def x_at(cl):
         return onset(verify, section.branches(section.alpha_for(cl))["lower"], reynolds, shape=shape)["x"]
     grid = np.arange(lo, hi+1e-9, .05)
-    xs = [x_at(cl) for cl in grid]
+    xs = list(pool.map(x_at, grid)) if pool else [x_at(cl) for cl in grid]
     for k in range(len(grid)-1):
         if xs[k] < JUMP_X <= xs[k+1]:       # False where either onset failed (NaN)
             a, b = grid[k], grid[k+1]
@@ -193,10 +196,17 @@ def predicted_jump(verify, section, reynolds, lo, hi, shape=SHAPE):
 def score(verify, section, rows, shape=SHAPE):
     """d, the scoring decision for each row, and the jump in cl at each Reynolds number."""
     jumps = {}
-    for reynolds in sorted({r["reynolds"] for r in rows}):
+    numbers = sorted({r["reynolds"] for r in rows})
+    scan = len(np.arange(JUMP_SEARCH[0], JUMP_SEARCH[1]+1e-9, .05))
+    # Each Reynolds number's search in its own thread; their scans share one pool of onsets.
+    with ThreadPoolExecutor(workers(scan*len(numbers), 8)) as pool, ThreadPoolExecutor(max(1, len(numbers))) as each:
+        found = {reynolds: each.submit(predicted_jump, verify, section, reynolds, *JUMP_SEARCH, shape=shape, pool=pool)
+                 for reynolds in numbers}
+        found = {reynolds: future.result() for reynolds, future in found.items()}
+    for reynolds in numbers:
         mine = [r for r in rows if r["reynolds"] == reynolds]
         lo, hi = lower_jump(mine)
-        cl = predicted_jump(verify, section, reynolds, *JUMP_SEARCH, shape=shape)
+        cl = found[reynolds]
         error = None
         if cl is not None and (lo is not None or hi is not None):
             error = (cl-hi if hi is not None and cl > hi else cl-lo if lo is not None and cl < lo else 0.)

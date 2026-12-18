@@ -6,6 +6,7 @@ lift condition at a wedge-shaped trailing edge and the free-air outer
 boundary can be checked where no other exact answer exists.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import copy
 import csv
 import json
@@ -20,6 +21,7 @@ import _aeroflow  # noqa: F401
 from aeroflow import plotting
 from aeroflow.airfoil import mapped
 from aeroflow.checks import check, order
+from aeroflow.parallel import workers
 
 ROOT = Path(__file__).resolve().parents[2]
 SHIFTS = {"centered": [0, 0], "shifted": [.37, -.23], "shifted-2": [.1, .45]}
@@ -138,13 +140,30 @@ def midpoints(surface, pts, diag):
         assert r["analytic_cp"] == ""
 
 
-def far_field(exe, root):
-    """free_air on the Joukowski airfoil against the exact boundary and the plain vortex."""
-    found = {}
-    for far in ("analytic", "free_air", "uniform_plus_circulation"):
+FAR_FIELDS = ("analytic", "free_air", "uniform_plus_circulation")
+
+
+def far_field_runs(exe, root, pool):
+    """Start far_field's solves in pool."""
+    runs = {}
+    for far in FAR_FIELDS:
         case = base_case(160, SHIFTS["shifted"], 5.)
         case["domain"]["farfield"] = far
-        result, diag, _ = solve(exe, root, f"joukowski-{far}", case)
+        runs[far] = pool.submit(solve, exe, root, f"joukowski-{far}", case)
+    # The same shape as points uses the wedge fit at a 0.07° trailing edge.
+    case = base_case(160, SHIFTS["shifted"], 5.)
+    pts = joukowski_points(case["geometry"])
+    case["geometry"] = dict(kind="airfoil_points", center=[0, 0], points=pts, wall_tag="wall")
+    case["solver"].pop("wall_velocity_fit")
+    runs["points"] = pool.submit(solve, exe, root, "joukowski-points", case), pts
+    return runs
+
+
+def far_field(runs):
+    """free_air on the Joukowski airfoil against the exact boundary and the plain vortex."""
+    found = {}
+    for far in FAR_FIELDS:
+        result, diag, _ = runs[far].result()
         found[far] = (diag["circulation"], result["coefficients"]["lift"])
         exact_circulation = diag["analytic_circulation"]
     exact = found["analytic"]
@@ -153,12 +172,8 @@ def far_field(exe, root):
         limit = dict(below=2e-5) if far == "free_air" else {}
         check(f"Joukowski 160², 5°, {far} against the exact boundary: circulation, relative",
               (gamma-exact[0])/exact[0], **limit)
-    # The same shape as points uses the wedge fit at a 0.07° trailing edge.
-    case = base_case(160, SHIFTS["shifted"], 5.)
-    pts = joukowski_points(case["geometry"])
-    case["geometry"] = dict(kind="airfoil_points", center=[0, 0], points=pts, wall_tag="wall")
-    case["solver"].pop("wall_velocity_fit")
-    _, diag, surface = solve(exe, root, "joukowski-points", case)
+    points, pts = runs["points"]
+    _, diag, surface = points.result()
     check("Joukowski 160², 5°, map with the cusp condition: circulation against exact, relative",
           found["free_air"][0]/exact_circulation-1)
     check("Joukowski 160², 5°, points with the wedge fit: circulation against exact, relative",
@@ -172,9 +187,8 @@ SECTIONS = {"symmetric": Section(16.), "cambered": Section(16., camber=.05)}
 DROOPED = Section(6., thickness=.12, camber=.12)
 
 
-def drooped(exe, root):
-    rows = {(n, p): section_run(exe, root, "drooped", DROOPED, n, p, frame="trailing_edge_bisector")
-            for n in (160, 320) for p in ("centered", "shifted")}
+def drooped(exe, root, runs):
+    rows = {(n, p): runs[n, p].result() for n in (160, 320) for p in ("centered", "shifted")}
     check("drooped section: frame angle (degrees)", rows[320, "centered"]["frame"], reference=12.03, below=.05)
     for (n, p), row in rows.items():
         name = f"drooped 6° section, 12% camber, {n}², {p}, 5°, trailing-edge frame"
@@ -196,10 +210,23 @@ def drooped(exe, root):
 
 
 def experiment(exe, root):
-    far_field(exe, root)
-    for label, section in SECTIONS.items():
-        rows = {(n, p): section_run(exe, root, label, section, n, p) for n in (160, 320)
-                for p in ("centered", "shifted")}
+    grids = [(n, p) for n in (320, 160) for p in ("centered", "shifted")]
+    with ThreadPoolExecutor(workers(4*len(grids)+len(FAR_FIELDS)+1)) as pool:
+        # Every solve starts now, the 320² ones first. Each check below waits for its own
+        # runs, in the order it always made them.
+        sections = {(label, n, p): pool.submit(section_run, exe, root, label, section, n, p)
+                    for n, p in grids for label, section in SECTIONS.items()}
+        drooping = {(n, p): pool.submit(section_run, exe, root, "drooped", DROOPED, n, p, frame="trailing_edge_bisector")
+                    for n, p in grids}
+        far_field(far_field_runs(exe, root, pool))
+        checked_sections({label: {(n, p): sections[label, n, p] for n in (160, 320) for p in ("centered", "shifted")}
+                          for label in SECTIONS})
+        drooped(exe, root, drooping)
+
+
+def checked_sections(runs):
+    for label in SECTIONS:
+        rows = {key: run.result() for key, run in runs[label].items()}
         check(f"{label} section: trailing-edge angle (degrees)", rows[320, "centered"]["angle"],
               reference=16., below=.2)
         for (n, p), row in rows.items():
@@ -211,7 +238,6 @@ def experiment(exe, root):
             check(f"{name}: pressure drag, exact 0", row["drag"], below=1e-3)
         order(f"{label} section, shifted: Cp RMS error from 2% to 95% chord", (160, 320),
               [rows[n, "shifted"]["cp_rms"] for n in (160, 320)])
-    drooped(exe, root)
 
 
 def plot(exe, root, path):

@@ -11,6 +11,7 @@ alike; the frozen run used the default, and a rerun with another shape is labell
     python naca0012_xfoil.py aero-verify aero-wing [--shape NAME] [--csv table.csv] [--plot fig.png]
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 import math
@@ -24,6 +25,7 @@ from aeroflow import plotting, wing
 from aeroflow import checks
 from aeroflow.coordinates import naca4
 from aeroflow.panel import Panels
+from aeroflow.parallel import workers
 from nlf0416 import SHAPES, Section
 
 POLAR = Path(__file__).resolve().parent/"experiment"/"naca0012_xfoil_1M.csv"
@@ -77,14 +79,20 @@ def drags(exe, lifts, shape=SHAPE):
 def compare(verify, exe, shape=SHAPE):
     section, table = Naca0012(), polar()
     rows = []
-    for r, drag in zip(table, drags(exe, [r["Cl"] for r in table], shape)):
-        row = dict(alpha=r["Alpha"], lift=r["Cl"], inviscid_lift=section.lift(r["Alpha"]), xfoil_drag=r["Cd"], drag=drag)
-        for basis, alpha in (("alpha", r["Alpha"]), ("lift", section.alpha_for(r["Cl"]))):
-            for side, branch in section.branches(alpha).items():
-                x, cause, margin = onset(verify, branch, shape)
+    # aero-wing marches its strips on threads of its own; it starts first, and the onsets,
+    # each a short aero-verify run, fill the pool beside it. Rows keep the table's order.
+    with ThreadPoolExecutor(workers(4*len(table))) as pool:
+        strip_drags = pool.submit(drags, exe, [r["Cl"] for r in table], shape)
+        onsets = [{(basis, side): pool.submit(onset, verify, branch, shape)
+                   for basis, alpha in (("alpha", r["Alpha"]), ("lift", section.alpha_for(r["Cl"])))
+                   for side, branch in section.branches(alpha).items()} for r in table]
+        for r, drag, found in zip(table, strip_drags.result(), onsets):
+            row = dict(alpha=r["Alpha"], lift=r["Cl"], inviscid_lift=section.lift(r["Alpha"]), xfoil_drag=r["Cd"], drag=drag)
+            for (basis, side), future in found.items():
+                x, cause, margin = future.result()
                 row |= {f"{side}_{basis}_x": x, f"{side}_{basis}_cause": cause, f"{side}_{basis}_margin": margin}
-        row |= dict(upper_xfoil=r["Top_Xtr"], lower_xfoil=r["Bot_Xtr"])
-        rows.append(row)
+            row |= dict(upper_xfoil=r["Top_Xtr"], lower_xfoil=r["Bot_Xtr"])
+            rows.append(row)
     return rows
 
 
