@@ -36,6 +36,7 @@ import _aeroflow  # noqa: F401
 from aeroflow import coordinates, plotting
 from aeroflow.airfoil import records
 from aeroflow.checks import check
+from aeroflow.parallel import run_all, workers
 
 DATA = Path(__file__).resolve().parent/"experiment"
 TRIP = .05            # x/c of Ladson's grit strips
@@ -129,9 +130,11 @@ def run_free(exe, root, name, alpha, length, cells, shape=SHAPE):
     return result, json.loads(found.read_text(encoding="utf-8")) if found.exists() else {}
 
 
-def free_transition(exe, root, cells, shape=SHAPE):
+def free_transition(exe, root, cells, shape=SHAPE, pool=None):
     """Every force point with transition predicted ahead of the trip, with the frozen
-    transition length and with none. A layer that separates first still stops the run."""
+    transition length and with none. A layer that separates first still stops the run.
+
+    In pool, when given (shared with free_transition_grids)."""
     root.mkdir(parents=True, exist_ok=True)
     points = force_points(False)+force_points(True)
     tag = "" if shape == SHAPE else f"-{shape}"
@@ -141,8 +144,11 @@ def free_transition(exe, root, cells, shape=SHAPE):
         return run_free(exe, root, f"free{tag}-a{alpha:+.2f}-L{length:g}", alpha, length, cells, shape)
 
     jobs = [(a, length) for length in (TRANSITION, 0.) for a in sorted({p["alpha"] for p in points})]
-    with ThreadPoolExecutor(4) as pool:
-        results = dict(zip(jobs, pool.map(one, jobs)))
+    if pool is None:
+        with ThreadPoolExecutor(workers(len(jobs))) as own:
+            results = dict(zip(jobs, run_all(own, one, jobs)))
+    else:
+        results = dict(zip(jobs, run_all(pool, one, jobs)))
     rows = []
     for length in (TRANSITION, 0.):
         for p in points:
@@ -158,22 +164,36 @@ def free_transition(exe, root, cells, shape=SHAPE):
     return rows
 
 
-def free_transition_grids(exe, root, alpha=6.09):
-    """One of the points at 6 degrees on other grids: its drag depends on the grid."""
+GRIDS = (240, 320, 400, 480, 560)
+
+
+def free_transition_grids(exe, root, alpha=6.09, pool=None):
+    """One of the points at 6 degrees on other grids: its drag depends on the grid.
+
+    Starts the runs in pool, finest first, and returns a function that records their checks
+    in the order of jobs. Without a pool, runs and records them at once."""
     root.mkdir(parents=True, exist_ok=True)
+    if pool is None:
+        with ThreadPoolExecutor(workers(2*len(GRIDS))) as own:
+            free_transition_grids(exe, root, alpha, own)()
+        return None
 
     def one(job):
         cells, length = job
         return run_free(exe, root, f"grid{cells}-L{length:g}", alpha, length, cells)[0]
 
-    jobs = [(cells, length) for length in (TRANSITION, 0.) for cells in (240, 320, 400, 480, 560)]
-    with ThreadPoolExecutor(4) as pool:
-        for (cells, length), result in zip(jobs, pool.map(one, jobs)):
+    jobs = [(cells, length) for length in (TRANSITION, 0.) for cells in GRIDS]
+    started = {job: pool.submit(one, job) for job in sorted(jobs, key=lambda job: -job[0])}
+
+    def record():
+        for (cells, length) in jobs:
+            result = started[cells, length].result()
             name = f"NACA 0012, predicted transition, {alpha:g} degrees, transition length {length:g}c, {cells} cells"
             drag = result["coefficients"].get("drag_wake_momentum")
             if drag is None:
                 print(f"{name}: {result['failure']['message']}")
             check(f"{name}: " + ("drag" if drag is not None else "stopped, 1 = yes"), 1 if drag is None else drag)
+    return record
 
 
 def free_transition_checks(rows, shape=SHAPE):
@@ -211,8 +231,8 @@ def coupled(exe, root, cells, placement="centered"):
         return chain(exe, None, folder, cells, placement, 0., COUPLED["steps"], wake_intervals=cells//8, case=case, **options)
 
     angles = sorted({p["alpha"] for p in points})
-    with ThreadPoolExecutor(4) as pool:
-        reports = dict(zip(angles, pool.map(one, angles)))
+    with ThreadPoolExecutor(workers(len(angles))) as pool:
+        reports = dict(zip(angles, run_all(pool, one, angles)))
     rows, beta = [], math.sqrt(1-LADSON_MACH**2)
     for p in points:
         report = reports[p["alpha"]]
@@ -276,8 +296,8 @@ def run(exe, root, held_back, cells):
     jobs = [(f"{'held' if held_back else 'dev'}-{p['grit'].split()[0]}-a{p['alpha']:+.2f}", p["alpha"], LADSON_RE)
             for p in forces]
     jobs += [(c["name"], c["alpha"], c["reynolds"]) for c in pressure_cases(held_back)]
-    with ThreadPoolExecutor(4) as pool:
-        results = list(pool.map(lambda j: solve(exe, root, *j, cells), jobs))
+    with ThreadPoolExecutor(workers(len(jobs))) as pool:
+        results = run_all(pool, lambda j: solve(exe, root, *j, cells), jobs)
     rows = []
     beta = math.sqrt(1-LADSON_MACH**2)
     for p, (result, _) in zip(forces, results):
@@ -430,10 +450,14 @@ if __name__ == "__main__":
         coupled_checks(rows)
         raise SystemExit
     if args.free_transition:
-        with TemporaryDirectory() as scratch:
-            rows = free_transition(args.solve.resolve(), args.out or Path(scratch), args.cells, args.shape)
-            if args.shape == SHAPE:
-                free_transition_grids(args.solve.resolve(), args.out or Path(scratch))
+        grids = 2*len(GRIDS) if args.shape == SHAPE else 0
+        with TemporaryDirectory() as scratch, \
+                ThreadPoolExecutor(workers(2*len({p["alpha"] for p in force_points(False)+force_points(True)})+grids)) as pool:
+            # The grid study's finer runs are the longest, so they start first in the same pool.
+            record_grids = free_transition_grids(args.solve.resolve(), args.out or Path(scratch), pool=pool) if grids else None
+            rows = free_transition(args.solve.resolve(), args.out or Path(scratch), args.cells, args.shape, pool)
+            if record_grids:
+                record_grids()
         for r in rows:
             print(f"L {r['transition_length']:.2f} {r['grit']:8} {r['alpha']:+6.2f}  drag {r['drag']:.5f} vs {r['measured_drag']:.5f} "
                   f"({100*r['relative_drag_error']:+.1f}%)  upper {r['upper_transition']:.4f} {r['upper_cause']}, "

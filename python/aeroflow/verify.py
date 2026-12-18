@@ -58,7 +58,8 @@ def verify(native_build, out, jobs=None):
 
     Serial by default. With jobs, ctest runs up to that many tests at once (each
     test's PROCESSORS counts against it), pytest runs beside ctest, its output
-    printed when it ends, and each process's BLAS runs on one thread.
+    printed when it ends, each process's BLAS runs on one thread, and each script's
+    pool keeps to the processors its test reserves (`aeroflow.parallel`).
     """
     out.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as tmp:
@@ -66,7 +67,7 @@ def verify(native_build, out, jobs=None):
         (tmp/"checks").mkdir()
         env = dict(os.environ, AERO_CHECKS=str(tmp/"checks"))
         if jobs:
-            env = {**{k: "1" for k in THREADS}, **env}
+            env = {**{k: "1" for k in THREADS}, **env, "AERO_SHARED": "1"}
         command = commands(native_build, tmp, jobs)
         codes, start = {}, time.perf_counter()
         if jobs:

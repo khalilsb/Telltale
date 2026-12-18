@@ -27,6 +27,7 @@ import _aeroflow  # noqa: F401
 from aeroflow import coordinates, plotting
 from aeroflow.airfoil import baseline, mapped, polygon
 from aeroflow.checks import check
+from aeroflow.parallel import run_all, workers
 
 sys.path.append(str(Path(__file__).resolve().parents[1]/"joukowski"))
 from attached_feedback import chain  # noqa: E402
@@ -123,8 +124,10 @@ def run(exe, root, quick):
                     updates=max(len(history)-1, 0), inviscid_lift=start.get("lift", math.nan), lift=end.get("lift", math.nan),
                     one_way_drag=start.get("drag", math.nan), drag=end.get("drag", math.nan), residual=end.get("raw_peak", math.nan))]
 
-    with ThreadPoolExecutor(4) as pool:
-        return [row for rows in pool.map(one, jobs) for row in rows]
+    # A shorter-tail job is a chain of runs; the finer grids cost more.
+    with ThreadPoolExecutor(workers(len(jobs))) as pool:
+        return [row for rows in run_all(pool, one, jobs, cost=lambda job: job[2]**2*(len(TAILS) if job[0] == "tail" else 1))
+                for row in rows]
 
 
 def record(rows):
