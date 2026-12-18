@@ -166,6 +166,10 @@ a minor version may change case files or results.
 - The verification report lists the rows of a script that several tests run (ladson.py,
   nlf0416.py, naca0012_xfoil.py, semispan.py) in a fixed order: by the run's options, where it
   was by process id, which changed with the order the tests ended under `--jobs`.
+- `solver.extra_wall_velocity_fits` makes one airfoil solve also write the wall speed of other
+  fits, as columns `tangential_speed_<fit>` of surface.csv (#61). edge-sources uses it to solve
+  each case once for both of its fits, in place of once per fit: half the solves, and the same
+  numbers bit for bit.
 - The timing table and figure in the developer guide are measured again after the script pools
   (#61): CTest takes 33 minutes one test at a time, from 59, and 20 with `--jobs 16`, from 23.
 

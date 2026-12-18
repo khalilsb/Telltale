@@ -27,7 +27,7 @@ RULES = """
 ## Rules between fields
 
 - An airfoil case needs `wake`. A cylinder case must not have one.
-- `solver.wall_velocity_fit`, `grid.refined_region` and `boundary_layer` apply to airfoils only.
+- `solver.wall_velocity_fit`, `solver.extra_wall_velocity_fits`, `grid.refined_region` and `boundary_layer` apply to airfoils only.
 - `wall_normal_speed` and `wake.displacement` need an airfoil and, for now, a grid without
   `refined_region`.
 - The wall fit `focal_edges` needs `airfoil_points`.

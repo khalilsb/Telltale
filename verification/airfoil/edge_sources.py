@@ -147,12 +147,16 @@ def layers(body):
             "tilted wake": (0*wall, [.1]*INTERVALS, list(.2*(np.arange(INTERVALS)+1)*WAKE/INTERVALS))}
 
 
-def run(exe, root, body, label, cells, placement, wall, wake, height, fit):
+def run(exe, root, body, label, cells, placement, wall, wake, height):
+    """Circulation, and the wall speed of each of FITS, from one solve.
+
+    The fit only reads the wall speed from the solved potential, so the first is the
+    case's fit and the others come as extra columns of surface.csv."""
     case = base_case(cells, SHIFTS[placement], math.degrees(ALPHA))
     case["reference"].update(length=CHORD, area=CHORD)
     case["geometry"] = dict(kind="airfoil_points", center=[0, 0], wall_tag="wall",
                             points=[[float(p.real), float(p.imag)] for p in body.points])
-    case["solver"]["wall_velocity_fit"] = fit
+    case["solver"].update(wall_velocity_fit=FITS[0], extra_wall_velocity_fits=list(FITS[1:]))
     if body.turned:
         case["geometry"].update(nose_index=int(body.nose), frame="trailing_edge_bisector")
     if np.any(wall):
@@ -167,7 +171,9 @@ def run(exe, root, body, label, cells, placement, wall, wake, height, fit):
     if not (out/"surface.csv").exists():
         raise RuntimeError(f"{label}: {done.stdout} {done.stderr}")
     diagnostics = json.loads((out/"diagnostics.json").read_text(encoding="utf-8"))
-    return diagnostics["circulation"], np.array([float(r["tangential_speed"]) for r in records(out/"surface.csv")])
+    rows = records(out/"surface.csv")
+    columns = ["tangential_speed"]+[f"tangential_speed_{fit}" for fit in FITS[1:]]
+    return diagnostics["circulation"], {fit: np.array([float(r[column]) for r in rows]) for fit, column in zip(FITS, columns)}
 
 
 def compare(exe, root, grids=(160, 320)):
@@ -179,25 +185,26 @@ def compare(exe, root, grids=(160, 320)):
             exact = body.flow(wall, wake, height)
             for cells in grids:
                 for placement in SHIFTS:
-                    for fit in FITS:
-                        jobs.append((name, body, kind, wall, wake, height, exact, cells, placement, fit))
+                    jobs.append((name, body, kind, wall, wake, height, exact, cells, placement))
 
     def one(job):
-        name, body, kind, wall, wake, height, _, cells, placement, fit = job
-        label = f"{list(SECTIONS).index(name)}-{kind.replace(' ', '-')}-{cells}-{placement}-{fit}"
-        return run(exe, root, body, label, cells, placement, wall, wake, height, fit)
+        name, body, kind, wall, wake, height, _, cells, placement = job
+        label = f"{list(SECTIONS).index(name)}-{kind.replace(' ', '-')}-{cells}-{placement}"
+        return run(exe, root, body, label, cells, placement, wall, wake, height)
 
     # The longest test: it reserves 8, so that it does not set the length of a parallel run.
     with ThreadPoolExecutor(workers(len(jobs), 8)) as pool:
         results = run_all(pool, one, jobs, cost=lambda job: job[7])
-    for (name, body, kind, _, _, _, (circulation, speed), cells, placement, fit), (found, wall_speed) in zip(jobs, results):
-        error = abs(wall_speed-speed)
-        near, last = body.distance < .05, body.distance < TAIL
-        rows.append(dict(section=name, sources=kind, cells=cells, placement=placement, fit=fit,
-                         circulation=found, exact_circulation=circulation, relative_error=found/circulation-1,
-                         speed_error_edge_panels=error[last].max(), speed_error_last_5_percent=error[near].max(),
-                         speed_rms_last_5_percent=float(np.sqrt(np.mean(error[near]**2)))))
-        curves[name, kind, cells, placement, fit] = body, wall_speed, speed
+    for (name, body, kind, _, _, _, (circulation, speed), cells, placement), (found, speeds) in zip(jobs, results):
+        for fit in FITS:
+            wall_speed = speeds[fit]
+            error = abs(wall_speed-speed)
+            near, last = body.distance < .05, body.distance < TAIL
+            rows.append(dict(section=name, sources=kind, cells=cells, placement=placement, fit=fit,
+                             circulation=found, exact_circulation=circulation, relative_error=found/circulation-1,
+                             speed_error_edge_panels=error[last].max(), speed_error_last_5_percent=error[near].max(),
+                             speed_rms_last_5_percent=float(np.sqrt(np.mean(error[near]**2)))))
+            curves[name, kind, cells, placement, fit] = body, wall_speed, speed
     return rows, curves
 
 

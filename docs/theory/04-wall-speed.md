@@ -57,6 +57,12 @@ two, which is the subject of [chapter 5](05-leading-edge.md).
 Set `solver.wall_velocity_fit` in the case file, or leave it out for the default. The
 verification cases name an older fit so that earlier results stay reproducible.
 
+To compare fits, list more of them in `solver.extra_wall_velocity_fits`. One solve then
+writes the wall speed of each as a column `tangential_speed_<fit>` of `surface.csv`. A fit
+enters only after the solve, in how the speed is read from the potential, so each column is
+the speed a solve with that fit gives, bit for bit. The circulation, the loads and the
+boundary layer are those of `wall_velocity_fit`.
+
 | Option | What it adds | Use it for |
 |---|---|---|
 | `original` | Curved quadratic fit, plain weights | Reproducing early results |
