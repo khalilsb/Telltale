@@ -187,7 +187,8 @@ def compare(exe, root, grids=(160, 320)):
         label = f"{list(SECTIONS).index(name)}-{kind.replace(' ', '-')}-{cells}-{placement}-{fit}"
         return run(exe, root, body, label, cells, placement, wall, wake, height, fit)
 
-    with ThreadPoolExecutor(workers(len(jobs))) as pool:
+    # The longest test: it reserves 8, so that it does not set the length of a parallel run.
+    with ThreadPoolExecutor(workers(len(jobs), 8)) as pool:
         results = run_all(pool, one, jobs, cost=lambda job: job[7])
     for (name, body, kind, _, _, _, (circulation, speed), cells, placement, fit), (found, wall_speed) in zip(jobs, results):
         error = abs(wall_speed-speed)
