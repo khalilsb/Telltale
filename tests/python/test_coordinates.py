@@ -8,6 +8,7 @@ import pytest
 
 from aeroflow import cli, coordinates
 from aeroflow.coordinates import CoordinateError, Section, load, naca4
+from aeroflow.panel import Panels
 
 
 def loop(per_side=40, gap=0., camber=.02):
@@ -81,6 +82,33 @@ def test_open_trailing_edge_needs_consent(tmp_path):
     foil = load(path, close=True)
     assert foil.moved == pytest.approx(.00125, rel=1e-3)
     assert np.abs(foil.panels(200)-Section(loop(camber=0)).panels(200)).max() < 2e-5
+
+
+@pytest.mark.parametrize("per_side", [30, 200])
+@pytest.mark.parametrize("code", ["2412", "4415", "6412", "9412", "6406"])
+def test_closing_a_cambered_section_leaves_no_hook(tmp_path, code, per_side):
+    """Thickness laid across the mean line puts the upper end downstream of the lower one (#56)."""
+    open_ends = naca4(code, per_side, closed=False)
+    assert open_ends[0, 0] > 1 > open_ends[-1, 0]
+    foil = load(save(tmp_path, text(open_ends)), close=True)
+    built_in = load(f"naca{code}")
+    assert foil.moved == pytest.approx(np.hypot(*(open_ends[0]-open_ends[-1]))/2, rel=2e-3)
+    assert (foil.spline.p[1:-1, 0] < 0).all()       # every point of the file lies ahead of the tail
+    pts = foil.panels(400)
+    assert (pts[1:, 0] < 1).all()
+    # Half a degree from the other way of closing, the rest from the file's rounding.
+    assert foil.tail_angle == pytest.approx(built_in.tail_angle, abs=1)
+    lift, expected = (2*Panels(p).solve(3.)[1] for p in (pts, built_in.panels(400)))
+    assert lift == pytest.approx(expected, rel=5e-3)
+
+
+def test_closing_moves_nothing_along_x_when_the_ends_face_each_other():
+    """Ends at one x: only y changes, by half the gap at the tail and in proportion ahead of it."""
+    pts = loop(gap=.0025)
+    foil = Section(pts, close=True)
+    np.testing.assert_array_equal(foil.spline.p[1:-1, 0], pts[1:-1, 0]-1)
+    ramp = np.r_[-pts[1:41, 0], pts[41:-1, 0]]
+    np.testing.assert_allclose(foil.spline.p[1:-1, 1], pts[1:-1, 1]+.00125*ramp, atol=1e-15)
 
 
 @pytest.mark.parametrize("body, message", [
