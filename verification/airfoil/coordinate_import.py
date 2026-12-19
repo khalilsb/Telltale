@@ -3,7 +3,8 @@
 Kármán–Trefftz sections are written out like a published coordinate file: few
 points, rounded, with no point at the nose. After the import they are solved
 and compared with their exact flow. NACA sections then show how much the
-result depends on the number of panels.
+result depends on the number of panels, and that cambered files with an open
+trailing edge, closed on import, carry the lift of the built-in closed section.
 """
 import argparse
 import math
@@ -108,6 +109,15 @@ def experiment(exe, root):
     for k, what, limit in ((0, "lift", 1e-3), (1, "lowest Cp", 5e-3)):
         check(f"NACA 0012, 160², 5°: change in {what}, 256 to 2048 panels", runs[256, "shifted"][k]-base[k], below=limit)
         check(f"NACA 0012, 160², 5°: change in {what}, another grid position", runs[2048, "shifted-2"][k]-base[k])
+    # Files with thickness laid across the mean line: the upper end lies downstream of the lower one (#56).
+    for code in ("2412", "4415", "6412"):
+        path = root/f"open-{code}.dat"
+        write_file(path, coordinates.naca4(code, 60, closed=False), 6)
+        foil, built_in = coordinates.load(path, close=True), coordinates.load(f"naca{code}")
+        lift, expected = (imported(exe, root, f"{name}-{code}", section)[0]["lift"]
+                          for name, section in (("closed", foil), ("built-in", built_in)))
+        check(f"NACA {code} file with an open trailing edge, closed on import, 320², 5°: lift / built-in section - 1",
+              lift/expected-1, below=5e-3)
 
 
 def plot(exe, root, path):
@@ -165,11 +175,37 @@ def plot_sections(exe, root, path):
     plotting.save(fig, path)
 
 
+def plot_closing(path):
+    """The tail of an open file closed by moving its points in y only, and as the import does it."""
+    plt = plotting.pyplot()
+    code = "4415"
+    file = coordinates.naca4(code, 200, closed=False)
+    built_in = coordinates.naca4(code, 200)
+    tail = (file[0]+file[-1])/2
+    ramp = np.clip(file[:, 0]-file[:, 0].min(), 0, 1)*np.where(np.arange(len(file)) <= len(file)//2, -1, 1)
+    y_only = file+np.column_stack((np.zeros(len(file)), ramp*(file[0, 1]-file[-1, 1])/2))
+    foil = coordinates.Section(file, close=True)
+    closed = foil.spline(np.linspace(0, foil.spline.s[-1], 20001))+tail
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), layout="constrained", sharex=True, sharey=True)
+    fig.suptitle(f"The last 1% of a NACA {code} file with an open trailing edge")
+    for ax, loop, title in ((axes[0], np.vstack((tail, y_only[1:-1], tail)), "Moved in y only: the upper side hooks back"),
+                            (axes[1], closed, "As imported: both sides also meet in x")):
+        ax.plot(*built_in.T, color=plotting.MUTED, lw=4, alpha=.35, label="Built-in closed section")
+        ax.plot(*file.T, "o", color=plotting.ORANGE, ms=4, label="Points in the file")
+        ax.plot(*loop.T, color=plotting.BLUE, lw=1.5, label="Closed")
+        ax.set(xlim=(.99, 1.0006), ylim=(-.0022, .0052), xlabel="x/c", title=title)
+        ax.grid(alpha=.3)
+    axes[0].set_ylabel("y/c")
+    axes[1].legend(frameon=False, loc="upper right")
+    plotting.save(fig, path)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
     parser.add_argument("--plot", type=Path)
     parser.add_argument("--plot-sections", type=Path)
+    parser.add_argument("--plot-closing", type=Path)
     args = parser.parse_args()
     exe = args.executable.resolve()
     with TemporaryDirectory() as tmp:
@@ -177,5 +213,7 @@ if __name__ == "__main__":
             plot(exe, Path(tmp), args.plot)
         if args.plot_sections:
             plot_sections(exe, Path(tmp), args.plot_sections)
-        if not (args.plot or args.plot_sections):
+        if args.plot_closing:
+            plot_closing(args.plot_closing)
+        if not (args.plot or args.plot_sections or args.plot_closing):
             experiment(exe, Path(tmp))
