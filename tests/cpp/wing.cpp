@@ -1,7 +1,9 @@
 #include "aero/wing.hpp"
+#include "aero/coupled_section.hpp"
 #include <cmath>
 #include <iostream>
 #include <numbers>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -148,6 +150,54 @@ void bad_input() {
     catch (const std::invalid_argument&) { threw = true; }
     check(threw, "more than 8192 panels is rejected");
 }
+
+// Layers that displace nothing must give the one-way wing, whether or not they stay attached: at the
+// true speed of the trailing edge they do not. A wing lowered evenly is the wing at a lower incidence.
+void coupled_wing() {
+    aero::Wing wing = rectangle(3);
+    wing.sections[1].x_leading = 0.5;
+    wing.sections[1].z = 0.2;
+    wing.sections[1].chord = 0.6;
+    wing.camber = 0.02;
+    const auto lattice = aero::build_lattice(wing, {3, 12, aero::SpanSpacing::cosine});
+    const aero::DisplacedSection section(aero::naca_section(0.02, 0.4, 0.12, 200, aero::ShortestPanels{0.004, 0.002}), 0.5, 20);
+    aero::StripLayerSettings layer;
+    layer.reynolds = 6e6;
+    layer.trip = 0.05;
+    layer.transition_length = 0.01;
+    layer.model = aero::TurbulentModel::energy_shear_lag;
+    aero::CouplingSettings none;
+    none.strength = 0;
+    const auto without = aero::couple_wing(wing, lattice, 3, {}, section, layer, none);
+    const auto one_way = aero::solve_wing(lattice, 3, 0);
+    double gap = 0;
+    for (std::size_t k = 0; k < one_way.circulation.size(); ++k)
+        gap = std::max(gap, std::abs(without.solution.circulation[k]-one_way.circulation[k]));
+    std::ostringstream said;
+    said << "no displacement gives the one-way wing: " << gap;
+    check(gap < 1e-12, said.str());
+    check(near(without.solution.far_field.lift, one_way.far_field.lift, 1e-12), "no displacement: the same lift");
+
+    const auto with = aero::couple_wing(wing, lattice, 3, {}, section, layer);
+    const double kept = with.solution.far_field.lift/with.one_way.far_field.lift;
+    check(with.converged && with.layers.drag, "a coupled wing converges");
+    check(kept > 0.85 && kept < 0.97, "the layers take lift off: " + std::to_string(kept));
+    const int n = lattice.strips;
+    double uneven = 0;
+    for (int j = 0; j < n; ++j)
+        uneven = std::max(uneven, std::abs(with.layers.strips[j].lowered-with.layers.strips[n-1-j].lowered));
+    check(uneven < 1e-5, "both halves lose the same incidence");
+
+    // A flat wing lowered evenly by d is the wing at an incidence lower by d, to second order in d.
+    const aero::Wing flat = rectangle(3);
+    const auto plain = aero::build_lattice(flat, {3, 12, aero::SpanSpacing::cosine});
+    const aero::StripResponse response(plain, 3);
+    const auto lowered = response.circulation(std::vector<double>(plain.strips, 0.01));
+    const auto lower = aero::solve_wing(plain, 2.99, 0);
+    double off = 0;
+    for (std::size_t k = 0; k < lowered.size(); ++k) off = std::max(off, std::abs(lowered[k]-lower.circulation[k]));
+    check(off < 2e-6, "an evenly lowered wing: " + std::to_string(off));
+}
 }  // namespace
 
 int main() {
@@ -157,6 +207,7 @@ int main() {
     narrow_strips_and_offsets();
     flat_wing_at_zero_incidence();
     bad_input();
+    coupled_wing();
     if (failures) return 1;
     std::cout << "vortex lattice: all checks passed\n";
     return 0;

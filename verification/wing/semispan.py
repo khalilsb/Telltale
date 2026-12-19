@@ -5,6 +5,10 @@ experiment/README.md, committed before any measured load was computed. The devel
 may be run as often as needed; the held-back set is run once, with --held-back.
 
     python semispan.py aero-wing [--held-back] [--csv table.csv] [--plot fig.png] [--chordwise fig.png] [--walls fig.png]
+    python semispan.py aero-wing --coupled [--csv table.csv] [--plot fig.png]
+
+With --coupled the strips' boundary layers displace the flow (#75). The scored held-back runs are then compared
+with and without that. They had been seen before, so this is not a blind test; see coupled-limits.md.
 """
 import argparse
 from collections import defaultdict
@@ -80,7 +84,7 @@ def root_bending(eta, load):
 
 # ---------------------------------------------------------------- the lattice
 
-def solve(exe, alpha, *, walls=True, mach=0., strips=STRIPS, chordwise=CHORDWISE):
+def solve(exe, alpha, *, walls=True, mach=0., strips=STRIPS, chordwise=CHORDWISE, layer=None):
     """Section load against eta, and the panels' pressure jump, for the wing at alpha.
 
     The walls' upwash is added as a twist and iterated. Mach number enters by the
@@ -97,6 +101,8 @@ def solve(exe, alpha, *, walls=True, mach=0., strips=STRIPS, chordwise=CHORDWISE
         local = PchipInterpolator(stations, twist)(y)
         case = {"sections": [{"y": float(a), "chord": 1, "twist": float(b)} for a, b in zip(y, local)],
                 "lattice": {"chordwise": chordwise, "spanwise": strips}, "alpha": [beta*alpha], "panels": True}
+        if layer:
+            case["boundary_layer"] = layer
         point = wing.run(exe, case)["points"][0]
         if not walls:
             break
@@ -105,7 +111,7 @@ def solve(exe, alpha, *, walls=True, mach=0., strips=STRIPS, chordwise=CHORDWISE
                                 np.column_stack([np.full(17, .75), stations])))
         change = np.abs(new-twist).max()
         twist = new
-        if change < 1e-6:
+        if change < (1e-5 if layer else 1e-6):      # degrees; coupled strips stand still to 1e-4
             break
     else:
         raise RuntimeError("the wall upwash did not converge")
@@ -325,6 +331,67 @@ def summary(rows, wings, held_back):
         raise AssertionError("\n".join(failures))
 
 
+# ---------------------------------------------------------------- coupled strips
+
+# Reynolds number on the chord at 60 psf, from the report's body text; its trip; the rest as in two dimensions.
+COUPLED = dict(section_thickness=.12, reynolds=4.71e6, trip_x_over_c=.05, transition_length_over_c=.01,
+               coupling="displacement")
+
+
+def coupled(exe, runs, args):
+    rows, label = [], "semispan wing, coupled strips, 60 psf, suction on"
+    for alpha in (-4, 4, 6, 8):
+        run, zero = runs[(*SCORED, alpha)], runs[(*SCORED, 0)]
+        eta = np.array(sorted(run))
+        measured = np.array([section_load(run[e])-section_load(zero[e]) for e in eta])
+        plain, with_layers = (solve(exe, alpha, layer=layer)[0](eta) for layer in (None, COUPLED))
+        for name, load in (("one-way", plain), ("coupled", with_layers)):
+            error = load/measured-1
+            rows += [dict(alpha=alpha, eta=e, strips=name, measured=m, load=v, error=d)
+                     for e, m, v, d in zip(eta, measured, load, error)]
+            if name == "coupled":
+                check(f"{label}, {alpha} degrees: error in root bending", root_bending(eta, load)/root_bending(eta, measured)-1,
+                      below=BENDING_LIMIT, known_unmet=True)
+        print(alpha, "one-way", np.round(100*(plain/measured-1), 1), "coupled", np.round(100*(with_layers/measured-1), 1), flush=True)
+    error = np.array([r["error"] for r in rows if r["strips"] == "coupled" and r["eta"] < OUTERMOST])
+    check(f"{label}, 4 to 8 degrees: median |error| in section load", np.median(np.abs(error)), below=MEDIAN_LIMIT, known_unmet=True)
+    check(f"{label}, 4 to 8 degrees: largest |error| in section load", np.abs(error).max(), below=MAX_LIMIT, known_unmet=True)
+    check(f"{label}, 4 to 8 degrees: mean error in section load", error.mean())
+    if args.csv:
+        write(args.csv, rows)
+    if args.plot:
+        plot_coupled(rows, args.plot)
+
+
+def plot_coupled(rows, path):
+    plt = plotting.pyplot()
+    fig, (load, miss) = plt.subplots(1, 2, figsize=(11, 4.4), layout="constrained")
+    styles = {"one-way": (plotting.ORANGE, "--"), "coupled": (plotting.BLUE, "-")}
+    for alpha in (4, 6, 8):
+        some = [r for r in rows if r["alpha"] == alpha]
+        tap = [r for r in some if r["strips"] == "coupled"]
+        load.plot([r["eta"] for r in tap], [r["measured"] for r in tap], "o", color=plotting.INK, ms=5, label="Measured" if alpha == 4 else None)
+        for name, (color, dash) in styles.items():
+            mine = [r for r in some if r["strips"] == name]
+            load.plot([r["eta"] for r in mine], [r["load"] for r in mine], dash, color=color, lw=1.4,
+                      label=f"Strips, {name}" if alpha == 4 else None)
+        load.text(.03, tap[0]["measured"]+.015, f"{alpha}°", fontsize=9)
+    load.set(xlabel="Distance from the root / semispan", ylabel="Section load, from zero incidence", ylim=(0, None),
+             title="NACA 0012 semispan wing, 60 psf")
+    load.legend(frameon=False, fontsize=8, loc="lower left")
+    for name, (color, _) in styles.items():
+        mine = [r for r in rows if r["strips"] == name and r["eta"] < OUTERMOST]
+        miss.plot([r["eta"] for r in mine], [100*r["error"] for r in mine], "o", ms=5, color=color, label=f"Strips, {name}")
+    miss.axhspan(-100*MAX_LIMIT, 100*MAX_LIMIT, color=plotting.MUTED, alpha=.12, lw=0)
+    miss.axhline(0, color=plotting.MUTED, lw=1)
+    miss.set(xlabel="Distance from the root / semispan", ylabel="Section load, model / measured − 1 (%)",
+             title="Error at −4°, 4°, 6° and 8°; band: the limit of 10%")
+    miss.legend(frameon=False, fontsize=8, loc="lower left")
+    for ax in (load, miss):
+        ax.grid(True)
+    plotting.save(fig, path)
+
+
 # ---------------------------------------------------------------- output
 
 def write(path, rows):
@@ -439,12 +506,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("executable", type=Path, help="aero-wing")
     parser.add_argument("--held-back", action="store_true", help="run the held-back set (once, when frozen)")
+    parser.add_argument("--coupled", action="store_true", help="the scored runs with strips whose layers displace the flow")
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--plot", type=Path)
     parser.add_argument("--chordwise", type=Path)
     parser.add_argument("--walls", type=Path)
     args = parser.parse_args()
     exe = args.executable.resolve()
+    if args.coupled:
+        return coupled(exe, measurements(), args)
     runs, model = measurements(), Model(exe)
     model.prefetch(wanted(runs, args.held_back))
     rule = tap_rule_error(runs)
