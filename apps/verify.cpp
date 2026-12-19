@@ -333,7 +333,8 @@ int main(int argc, char** argv) try {
                                        aero::ShortestPanels{item.value("tail",Coupling::shortest.tail),
                                                             item.value("nose",Coupling::shortest.nose)});
         const aero::DisplacedSection section(points,item.value("wake_length",Coupling::wake_length),
-                                             item.value("wake_intervals",Coupling::wake_intervals));
+                                             item.value("wake_intervals",Coupling::wake_intervals),
+                                             item.contains("wake_angle") ? std::optional(item["wake_angle"].get<double>()) : std::nullopt);
         aero::StripLayerSettings layer;
         if (item.contains("trip")) layer.trip=item["trip"].get<double>();
         layer.transition_length=item.value("transition_length",0.);

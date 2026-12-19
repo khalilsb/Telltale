@@ -264,7 +264,8 @@ SectionSides SectionFlow::sides(double alpha, double x_end) const {
     return {side(k, -1), side(k+1, 1)};
 }
 
-DisplacedSection::DisplacedSection(std::vector<Point> points, double wake_length, int wake_intervals)
+DisplacedSection::DisplacedSection(std::vector<Point> points, double wake_length, int wake_intervals,
+                                   std::optional<double> wake_angle)
     : nodes_(std::move(points)), intervals_(std::max(wake_intervals, 0)), wake_length_(wake_length) {
     if (!(wake_length > 0 && std::isfinite(wake_length)) || wake_intervals < 1)
         throw std::invalid_argument("the wake needs a positive length and at least one interval");
@@ -275,7 +276,7 @@ DisplacedSection::DisplacedSection(std::vector<Point> points, double wake_length
     arc_ = system.arc;
     const std::size_t n = length_.size(), m = intervals_, columns = 2+n+m;
     const double step = wake_length/m;
-    const Complex along = -bisector;
+    const Complex along = wake_angle ? std::polar(1., *wake_angle*pi/180) : -bisector;
     auto interval = [&](std::size_t j) { return z[0]+along*(step*j); };
     // Each source's cut leaves the body: square to the wall, or downstream along the wake.
     // The stream function inside the body is then constant, as without sources.

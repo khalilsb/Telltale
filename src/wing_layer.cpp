@@ -1,12 +1,10 @@
 #include "aero/wing_layer.hpp"
 #include "aero/viscous_wake.hpp"
+#include "in_parallel.hpp"
 #include <algorithm>
-#include <atomic>
 #include <cmath>
-#include <exception>
 #include <numbers>
 #include <stdexcept>
-#include <thread>
 
 namespace aero {
 void march_side(StripSide& side, double nu, const StripLayerSettings& settings, bool quick) {
@@ -67,35 +65,11 @@ void march_strip(StripLayer& strip, const SectionFlow& section, const StripLayer
         strip.failure = StripFailure{at, e.what(), std::nullopt};
     }
 }
-
-// Calls work(0) to work(count - 1) on as many threads as the machine has. Each call
-// owns its own result, so the answer does not depend on the number of threads.
-template <class Work> void in_parallel(int count, Work work) {
-    const int threads = std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 1, std::max(count, 1));
-    std::atomic<int> next{0};
-    std::vector<std::exception_ptr> errors(threads);
-    {
-        std::vector<std::jthread> pool;
-        for (int t = 0; t < threads; ++t)
-            pool.emplace_back([&, t] {
-                try {
-                    for (int k = next++; k < count; k = next++) work(k);
-                } catch (...) {
-                    errors[t] = std::current_exception();
-                }
-            });
-    }
-    for (const auto& e : errors) if (e) std::rethrow_exception(e);
-}
 }  // namespace
 
-WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolution& solution,
-                        const SectionFlow& section, const StripLayerSettings& settings) {
+WingLayers list_strips(const Wing& wing, const Lattice& lattice, const WingSolution& solution, double reynolds) {
     if (solution.beta != 0) throw std::invalid_argument("boundary-layer strips need beta = 0");
-    if (!(settings.reynolds > 0 && settings.reynolds <= 1e9)) throw std::invalid_argument("the Reynolds number must be above 0 and at most 1e9");
-    if (!(settings.drag_station >= 0.8 && settings.drag_station < 1)) throw std::invalid_argument("the drag station must be at least 0.8 and below 1");
-    if (settings.trip && !(*settings.trip > 0 && *settings.trip < settings.drag_station))
-        throw std::invalid_argument("the trip must lie between the nose and the drag station");
+    if (!(reynolds > 0 && reynolds <= 1e9)) throw std::invalid_argument("the Reynolds number must be above 0 and at most 1e9");
     const int n = lattice.strips, rows = lattice.rows;
     // The quarter-chord line across each strip, and the strip's width square to the stream direction x.
     std::vector<Vec3> quarter(n+1), line(n);
@@ -130,14 +104,13 @@ WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolu
     }
 
     WingLayers out;
-    double total_area = 0;
     for (int j = 0; j < n; ++j) {
         StripLayer strip;
         strip.strip = j;
         strip.y = solution.strips[j].y;
         strip.chord = solution.strips[j].chord;
         strip.area = strip.chord*width[j]/lattice.area;
-        strip.reynolds = settings.reynolds*strip.chord/lattice.mean_chord;
+        strip.reynolds = reynolds*strip.chord/lattice.mean_chord;
         strip.lift = 2*circulation(j)/strip.chord;
         strip.sweep = std::atan(std::abs(line[j][0])/width[j])*degrees;
         strip.spanwise_speed = 0.5*std::max(shed(j), shed(j+1));
@@ -156,15 +129,16 @@ WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolu
         if (strip.sweep > StripLimits::sweep) flag("sweep");
         if (strip.spanwise_speed > StripLimits::spanwise) flag("spanwise_flow");
         if (strip.reynolds < StripLimits::reynolds) flag("low_reynolds");
-        total_area += strip.area;
-        if (!strip.flags.empty()) out.doubtful_area += strip.area;
-
         out.strips.push_back(std::move(strip));
     }
+    return out;
+}
 
-    in_parallel(n, [&](int j) { march_strip(out.strips[j], section, settings); });
-
+void sum_strips(WingLayers& out) {
+    double total_area = 0;
     for (auto& strip : out.strips) {
+        total_area += strip.area;
+        if (!strip.flags.empty()) out.doubtful_area += strip.area;
         auto flag = [&](const char* name) { strip.flags.emplace_back(name); };
         auto any = [&](auto test) {
             return (strip.upper.onset && test(*strip.upper.onset)) || (strip.lower.onset && test(*strip.lower.onset));
@@ -181,6 +155,16 @@ WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolu
     if (complete) out.drag = out.marched_drag;
     out.marched_area = complete ? 1 : out.marched_area/total_area;
     out.doubtful_area /= total_area;
+}
+
+WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolution& solution,
+                        const SectionFlow& section, const StripLayerSettings& settings) {
+    if (!(settings.drag_station >= 0.8 && settings.drag_station < 1)) throw std::invalid_argument("the drag station must be at least 0.8 and below 1");
+    if (settings.trip && !(*settings.trip > 0 && *settings.trip < settings.drag_station))
+        throw std::invalid_argument("the trip must lie between the nose and the drag station");
+    auto out = list_strips(wing, lattice, solution, settings.reynolds);
+    detail::in_parallel(static_cast<int>(out.strips.size()), [&](int j) { march_strip(out.strips[j], section, settings); });
+    sum_strips(out);
     return out;
 }
 }  // namespace aero

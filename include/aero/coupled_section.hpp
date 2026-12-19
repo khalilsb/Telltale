@@ -47,4 +47,22 @@ struct CouplingSettings {
 CoupledSection couple_section(const DisplacedSection& section, SectionTarget target, double reynolds,
                               const StripLayerSettings& layer, const CouplingSettings& settings = {},
                               const Displacement* start = nullptr);
+
+// The wing whose strips feel their layers. Each strip's section needs a higher incidence
+// for its lift than it would without layers; the lattice meets the strip at an incidence lowered by
+// that difference, and the two are repeated until the lift of every strip stands still.
+struct CoupledWing {
+    static constexpr int max_passes = 40;
+    WingSolution one_way, solution;       // without and with the layers' displacement
+    WingLayers layers;
+    bool converged{};                     // the lifts stand still and every strip's layers are coupled
+    int passes{};
+    double coupled_area{};                // part of the strips' area whose layers are coupled
+};
+// A strip whose layers cannot be coupled is lowered as its nearest coupled neighbours are, by a
+// straight line across the span, and is reported as failed. `layer.drag_station` is not used: the
+// layers run to the trailing edge.
+CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha_degrees, const Vec3& moment_reference,
+                        const DisplacedSection& section, const StripLayerSettings& layer,
+                        const CouplingSettings& settings = {});
 }  // namespace aero

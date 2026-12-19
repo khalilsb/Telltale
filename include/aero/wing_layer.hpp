@@ -47,6 +47,7 @@ struct StripLayer {
     double sweep{};               // quarter-chord line, degrees
     double spanwise_speed{};      // half the shed vorticity beside the strip
     std::optional<double> section_alpha;  // degrees, two-dimensional flow with this lift
+    double lowered{};             // coupled wing only: degrees the layers take off the strip's incidence
     StripSide upper, lower;
     std::optional<double> drag;   // profile drag / (q c), per unit width
     std::vector<std::string> flags;
@@ -63,6 +64,11 @@ struct WingLayers {
 // LayerFailure or std::domain_error; what was found before that stays in `side`.
 // With `quick`, amplification is integrated to 1e-8 instead of 1e-12 and no further than the trip.
 void march_side(StripSide& side, double nu, const StripLayerSettings& settings, bool quick = false);
+
+// The strips of a solved wing without their layers, with the flags that follow from
+// shape, loading and Reynolds number; and the sums over strips whose layers are known.
+WingLayers list_strips(const Wing& wing, const Lattice& lattice, const WingSolution& solution, double reynolds);
+void sum_strips(WingLayers& layers);
 
 // `lattice` and `solution` must come from `wing`.
 WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolution& solution,

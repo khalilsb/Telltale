@@ -247,6 +247,23 @@ WingForces trefftz(std::span<const Vec3> trace, std::span<const double> strip_ci
     return {dot(force, lift_axis), drag, dot(force, cross(lift_axis, t))};
 }
 
+namespace {
+// Normal velocity at each panel (row) from each horseshoe of unit circulation (column).
+std::vector<double> influence(const Lattice& lattice, const Vec3& t) {
+    const int n = static_cast<int>(lattice.panels.size());
+    std::vector<double> a(static_cast<std::size_t>(n)*n);
+    for (int q = 0; q < n; ++q) {
+        const Panel& source = lattice.panels[q];
+        for (int p = 0; p < n; ++p) {
+            const Panel& target = lattice.panels[p];
+            a[static_cast<std::size_t>(p)*n+q] =
+                dot(horseshoe(lattice, source.row, source.strip, t, target.control), target.normal);
+        }
+    }
+    return a;
+}
+}  // namespace
+
 WingSolution solve_wing(const Lattice& lattice, double alpha_degrees, double beta_degrees,
                         const Vec3& moment_reference, std::optional<std::span<const double>> circulation) {
     const Vec3 t = freestream(alpha_degrees, beta_degrees);
@@ -257,15 +274,7 @@ WingSolution solve_wing(const Lattice& lattice, double alpha_degrees, double bet
             throw std::invalid_argument("prescribed circulation needs one value per panel, " + std::to_string(n));
         std::copy(circulation->begin(), circulation->end(), gamma.begin());
     } else {
-        std::vector<double> a(static_cast<std::size_t>(n)*n);
-        for (int q = 0; q < n; ++q) {
-            const Panel& source = lattice.panels[q];
-            for (int p = 0; p < n; ++p) {
-                const Panel& target = lattice.panels[p];
-                a[static_cast<std::size_t>(p)*n+q] =
-                    dot(horseshoe(lattice, source.row, source.strip, t, target.control), target.normal);
-            }
-        }
+        auto a = influence(lattice, t);
         for (int p = 0; p < n; ++p) gamma[p] = -dot(t, lattice.panels[p].normal);
         detail::solve_dense(a, gamma, "singular vortex-lattice matrix");
     }
@@ -321,6 +330,34 @@ WingSolution solve_wing(const Lattice& lattice, double alpha_degrees, double bet
         const Vec3 &t0 = lattice.node(lattice.rows, j), &t1 = lattice.node(lattice.rows, j+1);
         out.strips.push_back({0.5*(l0[1]+l1[1]), 0.5*(norm(t0-l0)+norm(t1-l1)), strip_circulation[j],
                               dot(strip_force[j], lift_axis)/q});
+    }
+    return out;
+}
+
+StripResponse::StripResponse(const Lattice& lattice, double alpha_degrees) : strips_(lattice.strips) {
+    const Vec3 t = freestream(alpha_degrees, 0);
+    const std::size_t n = lattice.panels.size(), columns = 1+strips_;
+    columns_.assign(n*columns, 0);
+    for (std::size_t p = 0; p < n; ++p) {
+        const Panel& panel = lattice.panels[p];
+        const Vec3 line = lattice.node(0, panel.strip+1)-lattice.node(0, panel.strip);
+        const double width = std::hypot(line[1], line[2]);
+        const Vec3 span{0, line[1]/width, line[2]/width};
+        columns_[p*columns] = -dot(t, panel.normal);
+        // Lowering by d adds -d times the strip's lift direction, t x span, to the free stream.
+        columns_[p*columns+1+panel.strip] = dot(cross(t, span), panel.normal);
+    }
+    auto a = influence(lattice, t);
+    detail::solve_dense(a, columns_, columns, "singular vortex-lattice matrix");
+}
+
+std::vector<double> StripResponse::circulation(std::span<const double> lowered) const {
+    if (lowered.size() != strips_) throw std::invalid_argument("expected one change of incidence per strip");
+    const std::size_t columns = 1+strips_;
+    std::vector<double> out(columns_.size()/columns);
+    for (std::size_t p = 0; p < out.size(); ++p) {
+        out[p] = columns_[p*columns];
+        for (std::size_t j = 0; j < strips_; ++j) out[p] += columns_[p*columns+1+j]*lowered[j]*std::numbers::pi/180;
     }
     return out;
 }
