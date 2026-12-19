@@ -191,6 +191,13 @@ a minor version may change case files or results.
 
 ### Fixed
 
+- `aero airfoil --close` no longer leaves a hook at the tail of cambered files whose thickness is
+  laid across the mean line (#56, [guide](docs/guide/own-airfoil.md#open-trailing-edges)). It moved
+  the points in y only, while the upper end lies downstream of the lower one. Files with closely
+  spaced points were refused. Others imported without a warning, with 2 to 8% too much
+  lift on NACA 2412, 4415, 6412 and 6406. Both sides now also meet in x, and the lift is within 0.3%
+  of the built-in sections. Files whose two ends share an x give the same panels as before. Import
+  affected files again.
 - The coupled loop's audit of wall pieces (`aeroflow.airfoil.check_ownership`, and
   `wall_transfer.wall_pieces`) now rebuilds the grid line that the solver adds through the leftmost
   point when the nose is given by index. Without it, coupling such a section would have failed the

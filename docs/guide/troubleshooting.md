@@ -41,7 +41,7 @@ flowchart TD
 
 | Message | What to do |
 |---|---|
-| `the trailing edge is open by ...` | Add `--close`, or close the edge in the file. |
+| `the trailing edge is open by ...` | Add `--close`, or close the edge in the file ([how it closes](own-airfoil.md#open-trailing-edges)). |
 | `points must start at the trailing edge ...` | Reorder the file as in [Your own airfoil](own-airfoil.md#from-a-coordinate-file). |
 | `line ...: expected two numbers` | Remove text and extra columns after the title. |
 | `repeated point` | Delete the duplicate. |

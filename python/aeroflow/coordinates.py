@@ -29,12 +29,12 @@ class CoordinateError(ValueError):
     """The points cannot be used. The message says why and what to do."""
 
 
-def naca4(code, per_side=400):
+def naca4(code, per_side=400, closed=True):
     """A four-digit section as a loop, with the closed trailing edge.
 
     The original thickness formula leaves the trailing edge 0.25% of chord
     open at 12% thickness. The last coefficient is -0.1036 here instead of
-    -0.1015, which closes it.
+    -0.1015, which closes it. `closed=False` keeps -0.1015, as most files do.
     """
     if not re.fullmatch(r"\d{4}", code) or code[2:] == "00":
         raise CoordinateError(f"NACA {code}: only four-digit sections such as 0012 or 2412 are built in")
@@ -42,8 +42,10 @@ def naca4(code, per_side=400):
     if bool(m) != bool(p):
         raise CoordinateError(f"NACA {code}: camber and its position must both be zero or both be nonzero")
     x = (1-np.cos(np.linspace(0, math.pi, per_side+1)))/2
-    half = 5*t*(.2969*np.sqrt(x)+x*(-.1260+x*(-.3516+x*(.2843-.1036*x))))
-    half[-1] = 0.
+    last = .1036 if closed else .1015
+    half = 5*t*(.2969*np.sqrt(x)+x*(-.1260+x*(-.3516+x*(.2843-last*x))))
+    if closed:
+        half[-1] = 0.
     camber, slope = np.zeros_like(x), np.zeros_like(x)
     if m:
         fore = x < p
@@ -174,14 +176,18 @@ class Section:
                 raise CoordinateError("the two sides cross at the trailing edge")
             if not close:
                 raise CoordinateError(f"the trailing edge is open by {self.gap:.3%} of chord. Use --close to close it: "
-                                      f"each side then moves by at most {self.gap/2:.3%} of chord, at the tail")
-            # Take out a thickness that grows linearly from the nose to the tail.
+                                      f"each side then moves by at most {math.hypot(dx, dy)/chord/2:.3%} of chord, at the tail")
+            # Take out a thickness that grows linearly from the nose to the tail. Where the file
+            # lays thickness across a sloping mean line, one end lies downstream of the other:
+            # each side is then also stretched along x, so that both end at the same point
+            # and none lies behind it.
             tail = (upper_tail+lower_tail)/2
             nose = pts[:, 0].min()
-            side = np.where(np.arange(len(pts)) <= int(np.argmin(pts[:, 0])), -1., 1.)
-            ramp = np.clip((pts[:, 0]-nose)/(tail[0]-nose), 0., 1.)
-            pts = pts+np.column_stack((np.zeros(len(pts)), side*ramp*self.gap*chord/2))
-            self.moved = self.gap/2
+            upper = np.arange(len(pts)) <= int(np.argmin(pts[:, 0]))
+            end = np.where(upper, upper_tail[0], lower_tail[0])
+            ramp = np.clip((pts[:, 0]-nose)/(end-nose), 0., 1.)
+            pts = pts+np.column_stack((ramp*(tail[0]-end), np.where(upper, -1., 1.)*ramp*self.gap*chord/2))
+            self.moved = math.hypot(dx, dy)/chord/2
             pts = np.vstack((tail, pts[1:-1]))
         pts = pts-pts[0]
         self.spline = Spline(np.vstack((pts, pts[:1])))
