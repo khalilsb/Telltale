@@ -98,8 +98,7 @@ def joukowski(exe, root, label, cells, placement, wall):
 
 def inviscid(exe, folder, case):
     """The lift of a case without layers or displacement."""
-    folder.mkdir()
-    path = folder/"case.json"
+    path = folder.with_suffix(".json")
     path.write_text(json.dumps(case), encoding="utf-8")
     subprocess.run([exe, "--case", path, "--out", folder], check=True, capture_output=True)
     return json.loads((folder/"result.json").read_text(encoding="utf-8"))["coefficients"]["lift"]
@@ -138,8 +137,8 @@ def run(exe, root, quick):
                 last, = (root/f"camber-{alpha:g}-degrees-{cells}-{placement}").iterdir()
                 if alpha > 2:      # started with displacement: the inviscid lift needs its own solve
                     case = json.loads((last/"step-00.json").read_text(encoding="utf-8"))
-                    for part in ("boundary_layer", "wall_normal_speed", "wake"):
-                        case.pop(part, None)
+                    del case["boundary_layer"], case["wall_normal_speed"], case["wake"]["displacement"]
+                    case["solver"]["wall_velocity_fit"] = NACA["start_fit"]   # as in the other rows' first solve
                     flow = inviscid(exe, root/f"camber-{alpha:g}-degrees-{cells}-{placement}-inviscid", case)
                     rows[-1].update(inviscid_lift=flow, one_way_drag=math.nan)
             return rows

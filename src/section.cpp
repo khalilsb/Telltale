@@ -5,6 +5,7 @@
 #include <complex>
 #include <numbers>
 #include <stdexcept>
+#include <utility>
 #include <string>
 
 namespace aero {
@@ -87,14 +88,71 @@ PanelSystem panel_system(std::vector<Point>& nodes) {
     }
     return system;
 }
+
+// The same section with other points, from a fine one with equal numbers on both sides: cosine
+// spacing in arc length with `half` panels a side, made even where it would fall below the
+// shortest panel allowed at either end.
+std::vector<Point> respaced(const std::vector<Point>& fine, int half, ShortestPanels shortest) {
+    std::vector<double> step(half+1);  // 0 at the tail, 1 at the nose
+    for (int i = 0; i <= half; ++i) step[i] = 0.5*(1-std::cos(pi*i/half));
+    const double middle = step[half/2+1]-step[half/2];
+    for (double v : {shortest.tail, shortest.nose})
+        if (!(v > 0 && v <= middle))
+            throw std::invalid_argument("the shortest panel must be above 0 and no longer than the panels at mid-chord");
+    // Even from each end to the first cosine step that is long enough; the steps are the same at both ends.
+    auto near_end = [&](double length) {
+        int first = 1;
+        while (step[first]-step[first-1] < length) ++first;
+        const int even = std::max(1, static_cast<int>(std::lround(step[first]/length)));
+        return std::pair(first, even);
+    };
+    const auto [tail, tail_count] = near_end(shortest.tail);
+    const auto [nose, nose_count] = near_end(shortest.nose);
+    std::vector<double> at;
+    for (int i = 0; i < tail_count; ++i) at.push_back(step[tail]*i/tail_count);
+    at.insert(at.end(), step.begin()+tail, step.begin()+(half-nose));
+    for (int i = nose_count; i >= 0; --i) at.push_back(1-step[nose]*i/nose_count);
+
+    const int total = static_cast<int>(fine.size()), side = total/2;
+    auto walk = [&](int direction) {   // along one side from the tail to the nose
+        std::vector<Complex> z(side+1);
+        std::vector<double> arc(side+1);
+        for (int i = 0; i <= side; ++i) {
+            const auto& q = fine[(total+direction*i)%total];
+            z[i] = {q[0], q[1]};
+            if (i) arc[i] = arc[i-1]+std::abs(z[i]-z[i-1]);
+        }
+        std::vector<Point> out;
+        for (double a : at) {
+            const double s = a*arc[side];
+            // The cubic through the four nearest points.
+            const auto k = static_cast<int>(std::upper_bound(arc.begin(), arc.end(), s)-arc.begin());
+            const int low = std::clamp(k-2, 0, side-3);
+            Complex sum{};
+            for (int i = low; i < low+4; ++i) {
+                double c = 1;
+                for (int j = low; j < low+4; ++j) if (j != i) c *= (s-arc[j])/(arc[i]-arc[j]);
+                sum += c*z[i];
+            }
+            out.push_back({sum.real(), sum.imag()});
+        }
+        return out;
+    };
+    auto points = walk(1);
+    const auto lower = walk(-1);
+    for (std::size_t i = lower.size()-1; --i > 0;) points.push_back(lower[i]);
+    return points;
+}
 }  // namespace
 
-std::vector<Point> naca_section(double camber, double p, double thickness, int panels) {
+std::vector<Point> naca_section(double camber, double p, double thickness, int panels,
+                                std::optional<ShortestPanels> shortest) {
     if (!(thickness > 0 && thickness <= 0.4)) throw std::invalid_argument("section thickness must be above 0 and at most 0.4 chords");
     if (!(std::abs(camber) <= 0.2)) throw std::invalid_argument("section camber must be at most 0.2 chords");
     if (!(p > 0 && p < 1)) throw std::invalid_argument("camber position must lie between 0 and 1");
     if (panels < 20 || panels > 2000 || panels%2) throw std::invalid_argument("section panels must be an even number from 20 to 2000");
     const int half = panels/2;
+    if (shortest) return respaced(naca_section(camber, p, thickness, 2000), half, *shortest);
     std::vector<Point> points(panels);
     for (int i = 0; i <= half; ++i) {
         const double x = i == half ? 1 : 0.5*(1-std::cos(pi*i/half));
@@ -207,7 +265,7 @@ SectionSides SectionFlow::sides(double alpha, double x_end) const {
 }
 
 DisplacedSection::DisplacedSection(std::vector<Point> points, double wake_length, int wake_intervals)
-    : nodes_(std::move(points)), intervals_(std::max(wake_intervals, 0)) {
+    : nodes_(std::move(points)), intervals_(std::max(wake_intervals, 0)), wake_length_(wake_length) {
     if (!(wake_length > 0 && std::isfinite(wake_length)) || wake_intervals < 1)
         throw std::invalid_argument("the wake needs a positive length and at least one interval");
     auto system = panel_system(nodes_);
@@ -285,5 +343,16 @@ DisplacedSection::Flow DisplacedSection::solve(double alpha, std::span<const dou
     Flow flow{times(wall_), times(wake_)};
     for (std::size_t k = 0; k < n; ++k) flow.lift += (flow.wall[k]+flow.wall[k+1])*length_[k];
     return flow;
+}
+
+std::optional<double> DisplacedSection::alpha_for(double lift, std::span<const double> wall,
+                                                  std::span<const double> wake) const {
+    // The lift is zero*cos(alpha)+ninety*sin(alpha), plus the part of the sources.
+    const std::vector<double> none(length_.size()+intervals_);
+    const std::span<const double> no_wall(none.data(), length_.size()), no_wake(none.data()+length_.size(), intervals_);
+    const double zero = solve(0, no_wall, no_wake).lift, ninety = solve(90, no_wall, no_wake).lift;
+    const double ratio = (lift-(solve(0, wall, wake).lift-zero))/std::hypot(zero, ninety);
+    if (!(std::abs(ratio) <= 1)) return std::nullopt;
+    return (std::asin(ratio)-std::atan2(zero, ninety))*180/pi;
 }
 }  // namespace aero

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(Telltale LANGUAGES CXX)
 add_library(aeroflow src/potential.cpp src/transpiration.cpp src/cut_graph.cpp
   src/cylinder.cpp src/airfoil.cpp src/laminar.cpp src/difference_layer.cpp src/fixed_trip.cpp src/transition.cpp src/viscous_wake.cpp
-  src/wake_transport.cpp src/wing.cpp src/section.cpp src/wing_layer.cpp)
+  src/wake_transport.cpp src/wing.cpp src/section.cpp src/wing_layer.cpp src/coupled_section.cpp)
 # Refined grids need a 2D AMReX with embedded boundaries and linear solvers.
 option(TELLTALE_AMREX "Build the refined grid on AMReX" OFF)
 if(TELLTALE_AMREX)

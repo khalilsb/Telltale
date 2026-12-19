@@ -3,6 +3,7 @@
 #include "aero/fixed_trip.hpp"
 #include "aero/transition.hpp"
 #include "aero/section.hpp"
+#include "aero/coupled_section.hpp"
 #include "wake_io.hpp"
 #include "aero/transpiration.hpp"
 #include <nlohmann/json.hpp>
@@ -318,6 +319,54 @@ int main(int argc, char** argv) try {
         std::cout << replay_edge(nlohmann::json::parse(std::cin)).dump() << '\n';
         return 0;
     }
+    if (argc==2 && std::string_view(argv[1])=="--coupled-section") {
+        // {points, or camber, position and thickness; reynolds, trip, transition_length; alpha or lift: [..]}.
+        // Every run starts without displacement.
+        using Coupling=aero::CouplingSettings;
+        using nlohmann::json;
+        const auto item=json::parse(std::cin);
+        std::vector<aero::Point> points;
+        if (item.contains("points"))
+            for (const auto& p:item["points"]) points.push_back({p.at(0).get<double>(),p.at(1).get<double>()});
+        else points=aero::naca_section(item.value("camber",0.),item.value("position",.4),item.at("thickness"),
+                                       item.value("panels",Coupling::panels),
+                                       aero::ShortestPanels{item.value("tail",Coupling::shortest.tail),
+                                                            item.value("nose",Coupling::shortest.nose)});
+        const aero::DisplacedSection section(points,item.value("wake_length",Coupling::wake_length),
+                                             item.value("wake_intervals",Coupling::wake_intervals));
+        aero::StripLayerSettings layer;
+        if (item.contains("trip")) layer.trip=item["trip"].get<double>();
+        layer.transition_length=item.value("transition_length",0.);
+        layer.model=aero::TurbulentModel::energy_shear_lag;
+        Coupling settings;
+        settings.strength=item.value("strength",1.);
+        const bool by_lift=item.contains("lift");
+        const auto kind=by_lift ? aero::SectionTarget::Kind::lift : aero::SectionTarget::Kind::alpha;
+        json out=json::array();
+        for (double value:item.at(by_lift ? "lift" : "alpha").get<std::vector<double>>()) {
+            const auto r=aero::couple_section(section,{kind,value},item.at("reynolds"),layer,settings);
+            json row{{"converged",r.converged},{"updates",r.updates},{"alpha",r.alpha},{"lift",r.lift},
+                {"alpha_one_way",r.alpha_one_way},{"lift_one_way",r.lift_one_way},
+                {"drag",r.drag ? json(*r.drag) : json(nullptr)},
+                {"wall_residual",r.wall_residual},{"wake_residual",r.wake_residual},
+                {"failure",r.failure ? json(r.failure->side+(r.failure->x ? " at x/c "+std::to_string(*r.failure->x) : "")+": "+r.failure->reason) : json(nullptr)},
+                {"wall",r.displacement.wall},{"wake",r.displacement.wake},{"wake_speed",r.wake_speed}};
+            for (const auto* side:{&r.upper,&r.lower}) {
+                json s{{"x",side->flow.x},{"speed",json::array()},{"s",json::array()},
+                       {"delta_star",json::array()},{"shape",json::array()}};
+                for (const auto& e:side->flow.edge) s["speed"].push_back(e.speed);
+                for (const auto& p:side->rows) {
+                    s["s"].push_back(p.s);
+                    s["delta_star"].push_back(p.displacement);
+                    s["shape"].push_back(p.shape);
+                }
+                row[side==&r.upper ? "upper" : "lower"]=s;
+            }
+            out.push_back(row);
+        }
+        std::cout << out.dump() << '\n';
+        return 0;
+    }
     if (argc==2 && std::string_view(argv[1])=="--displaced-section") {
         const auto item=nlohmann::json::parse(std::cin);
         std::vector<aero::Point> points;
@@ -357,7 +406,7 @@ int main(int argc, char** argv) try {
         run(32,0.4,true);
         return 0;
     }
-    if (argc != 1) throw std::invalid_argument("usage: aero-verify [--reference-field | --endpoint-flux | --smooth-wall-increment | --displaced-section | --replay-edge | --fixed-trip | --envelope | --transition | --thwaites | --wake-inlet]");
+    if (argc != 1) throw std::invalid_argument("usage: aero-verify [--reference-field | --endpoint-flux | --smooth-wall-increment | --displaced-section | --coupled-section | --replay-edge | --fixed-trip | --envelope | --transition | --thwaites | --wake-inlet]");
     std::cout << std::setprecision(8) << "Mach N sweeps residual_inf mass_imbalance phi_error_inf\n";
     for (double mach : {0.0, 0.4}) {
         double previous = 0;

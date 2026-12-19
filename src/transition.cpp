@@ -44,6 +44,7 @@ struct Interval {
     EdgeSample end;
     double nu;
     AmplificationShape shape;
+    double tolerance;
 
     Pair rate(double x) const {
         const auto p=thwaites_sample(from,end,x,nu);
@@ -73,12 +74,9 @@ Pair kronrod(const Interval& f,double a,double b,double tolerance,int depth) {
     return {left.total+right.total,left.clamped+right.clamped};
 }
 
-// Absolute tolerance on N for one interval of the march.
-constexpr double interval_tolerance=1e-12;
-
 Pair integrate(const Interval& f,double x) {
     if (!(x>0)) return {0,0};
-    return kronrod(f,0,x,interval_tolerance,0);
+    return kronrod(f,0,x,f.tolerance,0);
 }
 
 void check_edge(std::span<const EdgeSample> edge) {
@@ -207,7 +205,7 @@ void march_difference_envelope(EnvelopeBranch& b) {
 
 // Interval k of an envelope branch ends at laminar.states[k].s.
 Interval interval(const EnvelopeBranch& b,std::size_t k) {
-    return {b.laminar.states[k-1],b.edge[k],b.nu,b.settings.shape};
+    return {b.laminar.states[k-1],b.edge[k],b.nu,b.settings.shape,b.settings.tolerance};
 }
 template<class F> double locate(const EnvelopeBranch& b,double s,F pick) {
     const auto& st=b.laminar.states;

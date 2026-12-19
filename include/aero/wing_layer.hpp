@@ -59,6 +59,11 @@ struct WingLayers {
     double marched_drag{}, marched_area{};  // area as a fraction of the strips' total
     double doubtful_area{};                 // strips flagged tip, root, kink, sweep, spanwise_flow or low_reynolds
 };
+// Transition and the layer along side.flow, whose lengths are per chord. Throws
+// LayerFailure or std::domain_error; what was found before that stays in `side`.
+// With `quick`, amplification is integrated to 1e-8 instead of 1e-12 and no further than the trip.
+void march_side(StripSide& side, double nu, const StripLayerSettings& settings, bool quick = false);
+
 // `lattice` and `solution` must come from `wing`.
 WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolution& solution,
                         const SectionFlow& section, const StripLayerSettings& settings);

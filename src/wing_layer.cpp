@@ -9,21 +9,30 @@
 #include <thread>
 
 namespace aero {
-namespace {
-constexpr double degrees = 180/std::numbers::pi;
-double norm(const Vec3& v) { return std::sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]); }
-double dot(const Vec3& a, const Vec3& b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
-Vec3 minus(const Vec3& a, const Vec3& b) { return {a[0]-b[0], a[1]-b[1], a[2]-b[2]}; }
-
-void march_side(StripSide& side, double nu, const StripLayerSettings& settings) {
+void march_side(StripSide& side, double nu, const StripLayerSettings& settings, bool quick) {
     const auto trip = settings.trip ? std::optional(side.flow.arc_at(*settings.trip)) : std::nullopt;
-    const auto plan = plan_onset(side.flow.edge, nu, trip, settings.envelope);
+    std::span<const EdgeSample> edge(side.flow.edge);
+    auto envelope = settings.envelope;
+    if (quick) {
+        envelope.tolerance = 1e-8;
+        if (trip) {
+            const auto past = std::upper_bound(edge.begin(), edge.end(), *trip, [](double s, const EdgeSample& e) { return s < e.s; });
+            edge = edge.first(std::min(edge.size(), static_cast<std::size_t>(past-edge.begin())+1));
+        }
+    }
+    const auto plan = plan_onset(edge, nu, trip, envelope);
     side.onset = plan.onset;
     side.onset_x = side.flow.x_at(plan.onset.s);
     auto branch = continue_onset(side.flow.edge, nu, plan, settings.at_separation, settings.transition_length, settings.model);
     side.onset = branch.onset;
     side.rows = std::move(branch.rows);
 }
+
+namespace {
+constexpr double degrees = 180/std::numbers::pi;
+double norm(const Vec3& v) { return std::sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]); }
+double dot(const Vec3& a, const Vec3& b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+Vec3 minus(const Vec3& a, const Vec3& b) { return {a[0]-b[0], a[1]-b[1], a[2]-b[2]}; }
 
 // The section flow at the strip's lift, both layers, and the drag; or why not.
 void march_strip(StripLayer& strip, const SectionFlow& section, const StripLayerSettings& settings) {
