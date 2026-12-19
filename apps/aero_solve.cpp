@@ -51,8 +51,9 @@ void write_json(const fs::path& file,const json& data) {
     stream << data.dump(2) << '\n';
     stream.close();
 }
-void write_layer(const fs::path& out,const aero::AirfoilLayer& bl,double nu,int stride) {
-    std::ofstream csv(out/"boundary_layer.csv");
+void write_layer(const fs::path& out,const aero::AirfoilLayer& bl,double nu,int stride,
+                 const std::string& stem="boundary_layer") {
+    std::ofstream csv(out/(stem+".csv"));
     csv.exceptions(std::ios::badbit|std::ios::failbit);
     csv << "branch,s,contour_arc,edge_speed,momentum_thickness,lambda,displacement_thickness\n"
         << std::setprecision(17);
@@ -73,7 +74,7 @@ void write_layer(const fs::path& out,const aero::AirfoilLayer& bl,double nu,int 
     write("upper",bl.upper,-1);
     write("lower",bl.lower,1);
     csv.close();
-    write_json(out/"boundary_layer.json",summary);
+    write_json(out/(stem+".json"),summary);
 }
 void write_fixed_trip(const fs::path& out,const aero::FixedTripLayer& bl,double nu,int stride,
                       double trip_fraction,double trip_x,double length,double density,double transition_length) {
@@ -481,6 +482,18 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
     if(!res.converged) result["failure"]={{"code","outer_solve"},{"message","basis or combined flow above tolerance"}};
     if(!c.wall_normal_speed.empty()) result["validity_flags"].push_back("prescribed_wall_speed_unforced_analytic_reference");
     if(res.converged && j.contains("boundary_layer")) {
+        // When a layer with a turbulent part stops, the laminar layer of one_way_thwaites on
+        // the same wall speeds, as laminar_layer.csv and .json: the edge speeds and where a
+        // laminar layer separates, without solving the flow again.
+        auto write_laminar=[&] {
+            if(layer_method!=LayerMethod::fixed_trip && layer_method!=LayerMethod::transition) return;
+            std::optional<aero::AirfoilLayer> laminar;
+            try {
+                laminar=aero::airfoil_laminar(res.surface,nu,stride);
+            } catch(const std::logic_error&) {   // LayerFailure included: then there is none to write
+            }
+            if(laminar) write_layer(out,*laminar,nu,stride,"laminar_layer");
+        };
         try {
             if(layer_method==LayerMethod::fixed_trip || layer_method==LayerMethod::transition) {
                 std::optional<aero::TripArcs> trip;
@@ -546,9 +559,11 @@ int run_airfoil(const aero::EmbeddedCase& base,const json& j,const fs::path& out
             result["status"]="failed";
             result["failure"]={{"code","boundary_layer"},{"message",where.str()},
                                {"side",e.side},{"s_over_c",e.s/c.length}};
+            write_laminar();
         } catch(const std::logic_error& e) {
             result["status"]="failed";
             result["failure"]={{"code","boundary_layer"},{"message",e.what()}};
+            write_laminar();
         }
     }
     write_json(out/"result.json",result);

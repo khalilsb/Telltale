@@ -113,6 +113,7 @@ With `one_way_transition`, `result.json` may carry these flags: `transition_at_l
 | File | Written when | Contents |
 |---|---|---|
 | `viscous_wake.json` | Trip and both sides reach the trailing edge | Wake inlet state, stations and drag |
+| `laminar_layer.csv`, `laminar_layer.json` | A `one_way_fixed_trip` or `one_way_transition` layer stops | The laminar layer of `one_way_thwaites` on the same wall speeds, in its `boundary_layer.csv` and `boundary_layer.json` format: the edge speeds, and where a laminar layer separates, without solving the flow again |
 | `field.csv`, `mesh.json` | `--field` | Potential, velocity and pressure in every cell, and the grid. With `grid.refined_region`, only the cells inside it. With `"frame": "trailing_edge_bisector"` the grid, the body and the velocities are in the turned frame, and `mesh.json` adds `frame_angle_deg` and `frame_pivot` to turn them back ([chapter 3](../theory/03-lift.md#sides-that-cross-the-chord-line)) |
 | `reconstruction.csv`, `leading_stencils.csv`, `nose_stencil.csv` | `--check-reconstruction` | Wall speeds recovered from exact potentials, and the cells used |
 | `prescribed_wall_flux.csv` | `wall_normal_speed` is given | Flux through each wall piece. With `"frame": "trailing_edge_bisector"` the cells are those of the turned solve |

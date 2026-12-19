@@ -1303,8 +1303,8 @@ script lists them in `KNOWN_UNMET`.
 [Chapter 9](../../docs/theory/09-verification.md#predicted-transition-on-cut-cell-wall-speeds)
 has the limits, the results and the mechanism.
 [transition-prediction.csv](transition-prediction.csv) holds every run. Rows marked
-`thwaites rerun` are cambered runs that stopped in the turbulent march after both onsets; their
-edge speeds come from a `one_way_thwaites` run of the same case.
+`laminar layer` are cambered runs that stopped in the turbulent march after both onsets; their
+edge speeds come from the `laminar_layer.csv` the stopped run writes.
 
 ![N error along the surface](../../docs/figures/transition-prediction.png)
 

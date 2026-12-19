@@ -90,7 +90,9 @@ For example, at 5° a trip at 30% chord fails with laminar separation, and a tri
 With `one_way_transition`, a case that stops in the boundary-layer march (laminar
 separation, or the turbulent closures at the onset) still writes `transition.json`, so you
 can see whether amplification or separation came first on each side. A case that fails
-while placing the trip, before the march, does not.
+while placing the trip, before the march, does not. A `one_way_fixed_trip` or
+`one_way_transition` case that stops also writes `laminar_layer.csv`: the laminar layer of
+`one_way_thwaites` on the same wall speeds, with the edge speed at each station.
 
 ## Coupled runs
 

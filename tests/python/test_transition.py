@@ -117,3 +117,24 @@ def test_failure_still_reports_the_onsets(tmp_path):
     assert load(tmp_path/"switch/transition.json")["upper"]["transition_cause"]=="laminar_separation"
     assert "transition_at_laminar_separation" in result["validity_flags"]
     assert result["validity_flags"].count("transition_at_laminar_separation")==1
+    assert not (tmp_path/"switch/laminar_layer.csv").exists()
+
+
+def test_a_stopped_layer_writes_the_laminar_one(tmp_path):
+    """A layer that stops also writes one_way_thwaites' laminar layer on the same wall speeds,
+    byte for byte what a one_way_thwaites run of the case writes as boundary_layer.csv/.json."""
+    case = load(CASE)
+    del case["boundary_layer"]["trip_x_over_c"]
+    case["freestream"]["dynamic_viscosity"] *= 40
+    code, result = solve(case, tmp_path/"fail")
+    assert code==1 and result["failure"]["code"]=="boundary_layer"
+    assert not (tmp_path/"fail/boundary_layer.csv").exists()
+    thwaites = copy.deepcopy(case)
+    thwaites["boundary_layer"] = {"method": "one_way_thwaites", "station_stride": case["boundary_layer"]["station_stride"]}
+    code, _ = solve(thwaites, tmp_path/"thwaites")
+    assert code==0
+    for suffix in (".csv", ".json"):
+        assert (tmp_path/"fail"/f"laminar_layer{suffix}").read_bytes()==(tmp_path/"thwaites"/f"boundary_layer{suffix}").read_bytes()
+    meta = load(tmp_path/"fail/laminar_layer.json")
+    assert meta["method"]=="one_way_thwaites"
+    assert {meta[s]["termination"] for s in ("upper", "lower")}=={"separation_criterion"}

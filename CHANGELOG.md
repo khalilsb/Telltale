@@ -180,6 +180,12 @@ a minor version may change case files or results.
   fits, as columns `tangential_speed_<fit>` of surface.csv (#61). edge-sources uses it to solve
   each case once for both of its fits, in place of once per fit: half the solves, and the same
   numbers bit for bit.
+- A `one_way_fixed_trip` or `one_way_transition` layer that stops also writes the laminar layer of
+  `one_way_thwaites` on the same wall speeds, as `laminar_layer.csv` and `laminar_layer.json`
+  (#61, [results](docs/guide/results.md#other-files)). transition-prediction reads its edge
+  speeds there, where it solved each cambered case that stopped a second time: 24 solves in
+  place of 28, and 390 processor-seconds of aero-solve in place of 535, with the same numbers
+  bit for bit.
 - The timing table and figure in the developer guide are measured again after the script pools
   (#61): CTest takes 33 minutes one test at a time, from 59, and 20 with `--jobs 16`, from 23.
 
