@@ -61,7 +61,18 @@ it means in the file.
 
 Many published files end with a small gap, and the solver needs a sharp edge. The command stops
 and reports the size of the gap. With `--close` it removes a thickness that grows evenly from zero
-at the nose to the whole gap at the tail. Each side moves by at most half the gap.
+at the nose to the whole gap at the tail. Each side moves by at most half the distance between
+the two ends.
+
+Many cambered files lay the thickness across the mean line, so the upper end lies slightly
+downstream of the lower one. Each side is then also stretched or shortened along x, by the same
+rule, so that both end at the midpoint of the two ends. Moving the points in y only would leave a
+hook at the tail:
+
+![The tail of a NACA 4415 file, closed in y only and as imported](../figures/guide/closed-tail.png)
+
+NACA 2412, 4415, 6412, 9412 and 6406 files closed this way carry the lift of the built-in
+sections within 0.3%. That difference comes from where the two closings take the thickness out.
 
 The built-in NACA sections are closed. They use −0.1036 as the last thickness coefficient instead
 of the original −0.1015. At 12% thickness that moves the wall by at most 0.13% of chord, at the

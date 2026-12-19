@@ -318,8 +318,8 @@ tables = { "refined-grid.csv" = "verification/airfoil/refined-grid.csv" }
 name = "coordinate-import"
 topic = "outer"
 script = "airfoil/coordinate_import.py"
-args = ["{solve}", "--plot", "{figures}/coordinate-import.png", "--plot-sections", "{figures}/guide/naca-sections.png"]
-makes = ["coordinate-import.png", "guide/naca-sections.png"]
+args = ["{solve}", "--plot", "{figures}/coordinate-import.png", "--plot-sections", "{figures}/guide/naca-sections.png", "--plot-closing", "{figures}/guide/closed-tail.png"]
+makes = ["coordinate-import.png", "guide/naca-sections.png", "guide/closed-tail.png"]
 
 [[figure]]
 name = "naca0012-panel"
