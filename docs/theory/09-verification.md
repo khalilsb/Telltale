@@ -106,12 +106,13 @@ All three are at 1° and $Re=4\times10^6$, with $N_{\text{crit}}=9$.
 - **Runs that stop:** on the cambered section at 320² and finer, every run stops in the turbulent
   march, with `Head entrainment shape outside attached model` on the upper side near the 16°
   trailing edge, where the exact edge speed falls to zero. That happens after both onsets, and
-  `transition.json` is already written. The study then takes the edge speeds from a
-  `one_way_thwaites` run of the same case. In a one-way run the edge speeds do not depend on the
-  layer method, and the replay matches the stopped run's onsets to $10^{-12}$ and its $N$ at
-  laminar separation to $10^{-9}$. In
+  `transition.json` is already written. A stopped run also writes the laminar layer of
+  `one_way_thwaites` on the same wall speeds, as `laminar_layer.csv`, and the study takes the edge
+  speeds from it. In a one-way run the edge speeds do not depend on the layer method, and the
+  replay matches the stopped run's onsets to $10^{-12}$ and its $N$ at laminar separation to
+  $10^{-9}$. In
   [transition-prediction.csv](../../verification/joukowski/transition-prediction.csv), the
-  `edges` column marks these runs `thwaites rerun`.
+  `edges` column marks these runs `laminar layer`.
 
 **Sampling floor.** On the exact edge speed at the solver's own stations, at strides 1 and 2,
 $|N-N_{\text{crit}}|$ at $s_N$ is below $10^{-3}$. The panel layout and the station stride are

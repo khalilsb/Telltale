@@ -269,7 +269,7 @@ def reference(verify, flow):
 def replay(verify, flow, s, u, ref, ends_at_separation=False):
     """Run the envelope on one branch's stations and edge speeds.
 
-    A branch from a one_way_thwaites run ends at the separation point Thwaites found;
+    A branch from a laminar layer (laminar_layer.csv) ends at the separation point Thwaites found;
     whether the replay detects it again there is rounding, so it counts as separated.
     """
     nu = nu_of(flow)
@@ -298,20 +298,13 @@ def solve(solve_exe, folder, name, case):
     proc = subprocess.run([str(solve_exe), "--case", str(path), "--out", str(out)], capture_output=True, text=True)
     result = json.loads((out/"result.json").read_text(encoding="utf-8"))
     status = "converged" if proc.returncode == 0 else f"failed: {result.get('failure', {}).get('message')}"
-    edges = "transition"
+    edges, layer = "transition", "boundary_layer"
     if not (out/"boundary_layer.csv").exists():
-        edges = "thwaites rerun"
-        # The edge speeds do not depend on the layer method in a one-way run; Thwaites
-        # writes them up to laminar separation, which lies past the reference onset.
-        layer = dict(method="one_way_thwaites", station_stride=case["boundary_layer"]["station_stride"])
-        thwaites = dict(case, case_id=name+"-edges", boundary_layer=layer)
-        path = folder/f"{name}-edges.json"
-        path.write_text(json.dumps(thwaites), encoding="utf-8")
-        subprocess.run([str(solve_exe), "--case", str(path), "--out", str(folder/(name+"-edges"))], check=True,
-                       capture_output=True)
-        out = folder/(name+"-edges")
-    rows = list(csv.DictReader(open(out/"boundary_layer.csv", encoding="utf-8", newline="")))
-    meta = json.loads((out/"boundary_layer.json").read_text(encoding="utf-8"))
+        # A run that stops writes the laminar layer of one_way_thwaites on the same wall
+        # speeds: the edge speeds up to laminar separation, which lies past the reference onset.
+        edges, layer = "laminar layer", "laminar_layer"
+    rows = list(csv.DictReader(open(out/f"{layer}.csv", encoding="utf-8", newline="")))
+    meta = json.loads((out/f"{layer}.json").read_text(encoding="utf-8"))
     plan = folder/name/"transition.json"
     plan = json.loads(plan.read_text(encoding="utf-8")) if plan.exists() else None
     branches = {}
@@ -332,7 +325,7 @@ def campaign(solve_exe, verify, folder, quick, extended=False):
         jobs += [(key, n, EXTRA_PLACEMENT, 1) for key, spec in study.items() for n in spec["grids"]]
         jobs += [(key, n, p, 1) for key in study for n in EXTENDED[key] for p in (*PLACEMENTS, EXTRA_PLACEMENT)]
     with ThreadPoolExecutor(workers(len(jobs), 3)) as pool:
-        # The finest grids first; at equal grids the cambered section, whose runs stop and run again.
+        # The finest grids first; at equal grids the cambered section, whose runs take longest.
         pending = {job: pool.submit(solve, solve_exe, folder, "-".join(map(str, job)),
                                     all_flows[job[0]].case_for(job[1], job[2], job[3]))
                    for job in sorted(jobs, key=lambda job: (-job[1], job[0] != "kt-cambered"))}
