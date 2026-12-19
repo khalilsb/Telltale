@@ -5,6 +5,11 @@ panel. The stream function is the same constant at every node, so the flow
 inside the body is at rest and the speed just outside equals the sheet
 strength. This is the formulation of XFOIL's inviscid part, written
 independently, and it shares no code with the cut-cell solver.
+
+The wall may also blow, and straight pieces of wake may carry sources, as a
+boundary layer does on the outer flow. The stream function of a source jumps
+across a cut. Each cut runs from its source away from the body, so the stream
+function stays constant inside.
 """
 import math
 
@@ -20,6 +25,14 @@ def _integrals(z, length):
     first = a*log(a)-b*log(b)-length
     big = lambda u: z*(u*log(u)-u)-(u*u/2*log(u)-u*u/4)
     return first.real, (big(a)-big(b)).real
+
+
+def _source_stream(z, length, cut):
+    """Im ∫ log(z-ξ) dξ for ξ from 0 to `length`, with the jump of each log along the direction `cut`."""
+    def part(u):
+        r = np.where(u == 0, 1, u)
+        return u*(np.log(-r/cut)+np.log(-cut+0j))
+    return (part(z)-part(z-length)-length).imag
 
 
 class Panels:
@@ -57,8 +70,11 @@ class Panels:
                 self.inside[j] += (w*bisector).real  # (u, v) along the bisector
         self.z = z
 
-    def solve(self, alpha_deg, speed=1.):
-        """Surface speed at the nodes (positive in the direction of the points), and the circulation."""
+    def solve(self, alpha_deg, speed=1., wall=None, wake=()):
+        """Surface speed at the nodes (positive in the direction of the points), and the circulation.
+
+        `wall` is the speed out of each panel. `wake` lists (start, end, source strength per length)
+        with complex ends, for pieces that lead away from the trailing edge."""
         n = len(self.edge)
         alpha = math.radians(alpha_deg)
         m = np.zeros((n+2, n+2))
@@ -74,9 +90,41 @@ class Panels:
         # condition is zero velocity along the bisector just inside the edge.
         m[n+1, :n+1] = self.inside
         rhs[n+1] = -speed*(np.exp(1j*alpha)*self.bisector.conjugate()).real
+        for k, strength in enumerate([] if wall is None else wall):
+            turn = self.edge[k]/self.length[k]
+            local = (self.z[:n]-self.start[k])/turn
+            local[k], local[(k+1) % n] = 0, self.length[k]
+            rhs[:n] -= strength/(2*math.pi)*_source_stream(local, self.length[k], -1j)
+        for start, end, strength in wake:
+            turn = (end-start)/abs(end-start)
+            rhs[:n] -= strength/(2*math.pi)*_source_stream((self.z[:n]-start)/turn, abs(end-start), 1+0j)
+        rhs[n+1] -= (self._of_sources(self.probe, wall, wake)*self.bisector).real
         gamma = np.linalg.solve(m, rhs)[:n+1]
         circulation = float(np.sum((gamma[:-1]+gamma[1:])/2*self.length))
         return gamma, circulation
+
+    def _of_sources(self, point, wall, wake):
+        """u - iv at a point off the pieces, from wall and wake sources."""
+        pieces = [] if wall is None else list(zip(self.start, self.start+self.edge, wall))
+        out = 0j
+        for start, end, strength in (*pieces, *wake):
+            turn = (end-start)/abs(end-start)
+            local = (point-start)/turn
+            out += strength/(2*math.pi)*(np.log(local)-np.log(local-abs(end-start)))/turn
+        return out
+
+    def velocity(self, point, gamma, alpha_deg, speed=1., wall=None, wake=()):
+        """u - iv at a point outside the body, from the result of `solve` and the same sources.
+
+        In the middle of a wake piece, the part along the piece is the mean of its two sides."""
+        out = speed*np.exp(-1j*math.radians(alpha_deg))+self._of_sources(point, wall, wake)
+        for k, length in enumerate(self.length):
+            turn = self.edge[k]/length
+            local = (point-self.start[k])/turn
+            first = np.log(local)-np.log(local-length)
+            second = (local*first-length)/length
+            out += 1j/(2*math.pi)*(gamma[k]*(first-second)+gamma[k+1]*second)/turn
+        return out
 
     def cp(self, alpha_deg, speed=1.):
         gamma, circulation = self.solve(alpha_deg, speed)

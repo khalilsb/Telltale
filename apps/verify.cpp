@@ -2,6 +2,7 @@
 #include "aero/laminar.hpp"
 #include "aero/fixed_trip.hpp"
 #include "aero/transition.hpp"
+#include "aero/section.hpp"
 #include "wake_io.hpp"
 #include "aero/transpiration.hpp"
 #include <nlohmann/json.hpp>
@@ -317,6 +318,20 @@ int main(int argc, char** argv) try {
         std::cout << replay_edge(nlohmann::json::parse(std::cin)).dump() << '\n';
         return 0;
     }
+    if (argc==2 && std::string_view(argv[1])=="--displaced-section") {
+        const auto item=nlohmann::json::parse(std::cin);
+        std::vector<aero::Point> points;
+        for (const auto& p:item.at("points")) points.push_back({p.at(0).get<double>(),p.at(1).get<double>()});
+        const aero::DisplacedSection section(points,item.at("wake_length"),item.at("wake_intervals"));
+        nlohmann::json out=nlohmann::json::array();
+        for (const auto& load:item.at("loads")) {
+            const auto wall=load.at("wall").get<std::vector<double>>(), wake=load.at("wake").get<std::vector<double>>();
+            const auto flow=section.solve(load.at("alpha"),wall,wake);
+            out.push_back({{"wall",flow.wall},{"wake",flow.wake},{"lift",flow.lift}});
+        }
+        std::cout << out.dump() << '\n';
+        return 0;
+    }
     if (argc==2 && std::string_view(argv[1])=="--smooth-wall-increment") {
         const auto item=nlohmann::json::parse(std::cin);
         const auto lengths=item.at("lengths").get<std::vector<double>>();
@@ -342,7 +357,7 @@ int main(int argc, char** argv) try {
         run(32,0.4,true);
         return 0;
     }
-    if (argc != 1) throw std::invalid_argument("usage: aero-verify [--reference-field | --endpoint-flux | --smooth-wall-increment | --replay-edge | --fixed-trip | --envelope | --transition | --thwaites | --wake-inlet]");
+    if (argc != 1) throw std::invalid_argument("usage: aero-verify [--reference-field | --endpoint-flux | --smooth-wall-increment | --displaced-section | --replay-edge | --fixed-trip | --envelope | --transition | --thwaites | --wake-inlet]");
     std::cout << std::setprecision(8) << "Mach N sweeps residual_inf mass_imbalance phi_error_inf\n";
     for (double mach : {0.0, 0.4}) {
         double previous = 0;
