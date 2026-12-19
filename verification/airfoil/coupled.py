@@ -1,9 +1,10 @@
 """Coupled runs on airfoils given by points (#27).
 
-Four groups of runs, all with displacement feedback on the wall and along the wake:
+Five groups of runs, all with displacement feedback on the wall and along the wake:
 
 - NACA 0012 from 0 to 5 degrees, Reynolds number 6 million, trip at x/c = 0.05, on two grid positions.
-- The same at 2 degrees with other panels, wakes, boxes and wall fits, one change at a time.
+- NACA 2412 at 0, 2 and 4 degrees with the same settings: the reference for the coupled wing strips (#75).
+- NACA 0012 at 2 degrees with other panels, wakes, boxes and wall fits, one change at a time.
 - The same at 2 degrees with ever shorter panels at the trailing edge, each run started from the one before.
 - The Joukowski airfoil of theory chapter 8: from its map, from the same panels given as points,
   and from fewer points with the wall fit for sharp edges.
@@ -35,7 +36,7 @@ from attached_feedback import chain  # noqa: E402
 REYNOLDS = 6e6
 PLACEMENTS = ("centered", "shifted")
 # What every run uses unless its group says otherwise.
-NACA = dict(panels=512, tail=.004, box=2.5, fit="focal_edges", start_fit="focal_nose", start_steps=4, wake_length=.5)
+NACA = dict(section="naca0012", panels=512, tail=.004, box=2.5, fit="focal_edges", start_fit="focal_nose", start_steps=4, wake_length=.5)
 CHANGES = {"as above": {}, "tail panel 0.002": dict(tail=.002), "768 panels": dict(panels=768),
            "wake 0.25 chords": dict(wake_length=.25), "wake 0.7 chords": dict(wake_length=.7),
            "box 5 chords": dict(box=5.), "8 starting solves": dict(start_steps=8),
@@ -46,7 +47,7 @@ TAILS = (.006, .004, .003, .002, .0015, .001)
 def naca(exe, root, label, alpha, cells, placement, start_from=None, **change):
     o = NACA | change
     across = round(cells*o["box"]/2.5)
-    case = coordinates.case(coordinates.load("naca0012"), "naca0012", alpha=alpha, cells=across, box=o["box"],
+    case = coordinates.case(coordinates.load(o["section"]), o["section"], alpha=alpha, cells=across, box=o["box"],
                             panels=o["panels"], tail=o["tail"])
     case["freestream"]["dynamic_viscosity"] = 1/REYNOLDS
     case["solver"]["wall_velocity_fit"] = o["fit"]
@@ -97,6 +98,8 @@ def run(exe, root, quick):
             for cells in ((160,) if quick else (160, 320)) for alpha in ((0., 2., 4.) if quick else (0., 1., 2., 3., 4., 5.))
             for p in PLACEMENTS if cells == 320 or alpha < 5]
     if not quick:
+        jobs += [("camber", f"{alpha:g} degrees", 320, p, naca, (alpha,), dict(section="naca2412"))
+                 for alpha in (0., 2., 4.) for p in PLACEMENTS]
         jobs += [("tail", "", cells, "centered", naca, (2.,), {}) for cells in (320, 160)]
         jobs += [("change", name, 160, p, naca, (2.,), change) for name, change in CHANGES.items() for p in PLACEMENTS]
     jobs += [("joukowski", wall, cells, p, joukowski, (), dict(wall=wall))
@@ -132,11 +135,11 @@ def run(exe, root, quick):
 
 def record(rows):
     for r in rows:
-        if r["group"] in ("incidence", "joukowski") and r["status"] != "criteria_met":
+        if r["group"] in ("incidence", "camber", "joukowski") and r["status"] != "criteria_met":
             raise AssertionError(f"{r['group']} {r['name']} {r['cells']} {r['placement']}: {r['status']}")
     for group, name, cells in dict.fromkeys((r["group"], r["name"], r["cells"]) for r in rows):
         pair = [r for r in rows if (r["group"], r["name"], r["cells"]) == (group, name, cells)]
-        label = {"incidence": "Coupled NACA 0012, ", "change": "Coupled NACA 0012, 2 degrees, ",
+        label = {"incidence": "Coupled NACA 0012, ", "camber": "Coupled NACA 2412, ", "change": "Coupled NACA 0012, 2 degrees, ",
                  "shorter tail": "Coupled NACA 0012, 2 degrees, started from a longer tail panel, tail panel ",
                  "joukowski": "Coupled Joukowski airfoil, 1 degree, from its "}[group]+f"{name}, {cells} cells"
         if any(r["status"] != "criteria_met" for r in pair):
