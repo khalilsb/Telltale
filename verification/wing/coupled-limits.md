@@ -20,6 +20,12 @@ before the strips' section flow and layers were first run coupled.
   [coupled.py](../airfoil/coupled.py), on 320² cells, mean of two grid positions. Its own lift
   lost still grows as the panels at the trailing edge shrink, so it is known only to about 7 to 8%.
   That is why the first limit is a whole point.
+- **Note of 19 December 2026, added before any strip was run on NACA 2412.** The 2D runs at 0° and 2°
+  converge as above. At 4° the 2D solver stops in its first solve: the upper layer separates at
+  the trailing edge before there is any displacement. The reference there comes from a run started at the
+  converged flow of 2°, by way of 3°, which never uses the gentler wall fit of the first four solves.
+  Everything else is the same, and both grid positions converge. Lift lost: 11.9 to 12.0% at 0°,
+  9.7 to 9.8% at 2°, 9.1% at 4°. The limits did not change.
 - The measured wing is not a blind test: the one-way wing has already been compared with these
   pressures, and missed two of the limits. Its result is reported whether or not it meets them, and
   nothing is tuned to it.
