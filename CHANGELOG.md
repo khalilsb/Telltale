@@ -71,6 +71,11 @@ a minor version may change case files or results.
   [guide](docs/guide/wing.md#mach-number)). Loads follow linear subsonic theory by Göthert's rule, checked against simple sweep
   theory, the lifting line and the rule applied outside the program. With `thickness` the result also says where the flow reaches the
   speed of sound. Not together with boundary layers. Without the field the output is unchanged.
+- Wing sections that vary along the span (#79): `camber` and `thickness` inside `sections` of `aero-wing`
+  ([chapter 12](docs/theory/12-wing-strips.md#sections-that-vary-along-the-span),
+  [guide](docs/guide/wing.md#sections-that-vary-along-the-span)), with boundary layers and at a Mach number too. On a tapered wing that is
+  18% thick at the root and 12% at the tip the lift is 0.3% below a 3D panel method. `aeroflow.thick_panel` now solves tapered wings
+  as well. Without the new fields the output is unchanged.
 - The implementation plan names its target, a regional turboprop like the ATR 42, and the steps towards it (#79 to #83).
 - Coupled runs of NACA 2412 in the two-dimensional study, with the wake along the chord line and along the
   bisector of the trailing edge ([chapter 8](docs/theory/08-coupling.md#a-cambered-section)).
