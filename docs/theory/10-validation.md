@@ -637,11 +637,34 @@ setting was adjusted after it. The script was then made faster: it starts the tu
 
 **This is not a validation of the coupled wing.** The section behind it has a lift slope of 0.102 per
 degree. That is the slope this wing seems to need, but Ladson measured 0.108 to 0.109 on the same section in
-another tunnel. The strips leave the thickness out, and with it the slope would be
-0.112 ([chapter 12](12-wing-strips.md#what-thickness-would-add)). The load would then be about as much too high as it is without
-the layers. So either something else lowers this wing's load by 5 to 6%, such as the treatment of the tunnel
-walls, or two errors cancel here. This one wing cannot tell them apart. The trend with speed below 60 psf was not
-run again and stays unexplained.
+another tunnel. These strips leave the thickness out, and the next section puts it in. The trend with speed below
+60 psf was not run again and stays unexplained.
+
+### With thickness as well
+
+![Section load with thickness and layers](../figures/semispan-thick.png)
+
+The same runs, with the thickness of the NACA 0012 in the lift as well as the layers
+([chapter 12](12-wing-strips.md#thickness-in-the-lift)). The limits and the code were committed first, with the
+expectation that the agreement would get worse, and the settings were not changed afterwards. This is **not a blind test** either.
+
+| Quantity | One-way | Layers | Thickness and layers | Limit | Met with both |
+|---|---:|---:|---:|---:|---|
+| Median error in section load, 36 points | 6.0% | 1.0% | 7.4% | 5% | **no** |
+| Largest error in section load | 15.5% | 13.2% | 17.4% | 10% | **no** |
+| Error in root bending at −4° | 8.2% | 3.1% | 9.9% | 7% | **no** |
+| Error in root bending at 4°, 6° and 8° | 3.6%, 3.9%, 3.3% | −1.3%, −1.1%, −1.9% | 5.2%, 5.4%, 4.4% | 7% | yes |
+
+- **The good agreement with the layers alone was two errors cancelling.** With both effects the load is
+  1 to 2% above that of the thin wing without layers, and so further from the measurement.
+- **This wing carries about 7% less load than the strips say**, and the reason is not known. The section behind the strips
+  has a slope 3.6% above Ladson's, which is part of it. The strips' error at a thick tip goes the other way. The tunnel
+  walls add 6% to the load, so how they act here, and what the report had already corrected for, is the first thing to look
+  into. This one wing cannot decide it.
+- At 95% of the semispan the error at 8° is 9%, where it was 13% with the layers alone.
+
+The semispan wing is **not validated**, and no result built on these strips should be called validated until that gap
+is explained.
 
 ## What this does not show
 

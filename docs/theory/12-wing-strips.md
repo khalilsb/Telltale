@@ -5,7 +5,7 @@ is induced drag only. This chapter adds the profile drag. Each strip of the latt
 treated as a two-dimensional airfoil that carries the strip's lift. The boundary layers of
 [chapter 6](06-boundary-layers.md) are marched on both sides of it, and the momentum they
 lose gives the drag of [chapter 7](07-viscous-wake.md). On request, the layers also take
-[their share of the lift](#strips-that-change-the-lift).
+[their share of the lift](#strips-that-change-the-lift), and the thickness [adds its own](#thickness-in-the-lift).
 
 ```mermaid
 flowchart LR
@@ -353,32 +353,117 @@ towards the stream, so the direction is an uncertainty of the model itself.
 at most 0.1 points, and a wake twice as long by less than that. The number of wake intervals matters more: 7.2%, 7.0% and 6.9% with 20, 40 and 80 on NACA 0012; 13.7%, 13.3% and 13.1% with 20, 40 and 80 on NACA 2412.
 The number is as settled as that of chapter 8: good to a few tenths of a point, not better.
 
-### What thickness would add
+## Thickness in the lift
 
-The strips feed back what the *layers* change, and nothing else. The lattice is a thin wing with the thin-section
-slope of $2\pi$ per radian. Thickness raises that slope, and the layers lower it, by nearly the same amount.
-For a tripped NACA 0012 at a Reynolds number of 6 million, per degree:
+The lattice is a thin wing, and its strips have the thin-section slope of $2\pi$ per radian. Thickness
+raises that slope, and the layers lower it, by nearly the same amount. With `thickness` in the case file the
+thickness acts on the lift too, with or without layers.
+
+### The method
+
+A lift coefficient $c_l$ needs the incidence $\alpha_{\text{thick}}(c_l)$ on the thick section and
+$\alpha_{\text{lattice}}(c_l)$ on the thin section that the lattice stands for. The strip meets the lattice at an
+incidence lowered by the difference,
+
+$$
+\Delta\alpha_j=\alpha_{\text{thick}}(c_{l,j})-\alpha_{\text{lattice}}(c_{l,j})
+\;+\;\underbrace{\alpha_{\text{layers}}(c_{l,j},Re_j)-\alpha_{\text{thick}}(c_{l,j})}_{\text{with layers, as above}} ,
+$$
+
+and the two are repeated as [above](#the-wing-around-them) until no lift changes by more than $10^{-5}$. The thick
+section needs less incidence for the same lift, so without layers $\Delta\alpha_j$ is usually negative and the wing gains lift.
+
+Without layers the flow about either section is linear in $(\cos\alpha,\sin\alpha)$, so its lift at 0° and at 90°
+gives it at every incidence:
+
+$$
+c_l(\alpha)=c_0\cos\alpha+c_{90}\sin\alpha,\qquad
+\alpha(c_l)=\arcsin\frac{c_l}{\sqrt{c_0^2+c_{90}^2}}-\arctan\frac{c_0}{c_{90}} .
+$$
+
+The **thin section is the lattice's own**: the same mean line, cut into the same even panels, with a vortex at each
+quarter chord and a control point at each three-quarter chord, in two-dimensional flow. A comparison with an exact thin
+section would count the lattice's own error as thickness. On a cambered wing that error
+[is not small](11-finite-wings.md#camber-needs-panels-along-the-chord).
+
+The forces are those of the new circulation in the true stream. The strip's lower incidence is a device to get the
+circulation right. It does not tilt the lift.
+
+### What it gives with thickness
+
+![Strips with thickness against a 3D panel method, towards the tip, to zero thickness, with camber, and section slopes](../figures/wing-thickness.png)
+
+The limits were agreed and committed before the first run
+([`thickness-limits.md`](../../verification/wing/thickness-limits.md)). `verification/wing/thickness.py` checks all but
+the first and the last, and runs as the CTest `wing-thickness`.
+
+| Check | Result | Limit | Met |
+|---|---|---|---|
+| Without `thickness`: output of `aero-wing`, 11 cases | identical | identical | yes |
+| Thickness to zero, no camber: change of lift | $6\times10^{-6}$ | 0.1% | yes |
+| Elliptic wing, aspect ratio 20, 4°: lift gained, and by the lifting line | 8.99% and 9.13% | 0.3 points | yes |
+| Rectangular NACA 0012 wing, aspect ratio 6, 4°, against a 3D panel method: lift | −1.12% | 1% | **no** |
+| The same: section load inboard of 90% of the semispan, largest | −3.8% | 2% | **no** |
+| Lift slope of the section with layers, against Ladson | +3.6% | 5% | yes |
+| NACA 0012 semispan wing: median and largest load error | 7.4% and 17.4% | 5% and 10% | **no** |
+
+The last row is in [chapter 10](10-validation.md#with-thickness-as-well).
+
+**The 3D panel method** (`aeroflow.thick_panel`) covers the real surface, tips included, with constant source and
+doublet panels (Morino's method). It shares nothing with the strips or the lattice. With $\phi$ the disturbance
+potential, $\mathbf n$ out of the body, $\Delta\phi$ its jump across the wake and $P$ just inside the surface at a distance $r$,
+
+$$
+0=\int_{\text{body}}\left[\phi\,\frac{\partial}{\partial n}\frac1r+\frac{\mathbf U_\infty\cdot\mathbf n}{r}\right]dS
++\int_{\text{wake}}\Delta\phi\,\frac{\partial}{\partial n}\frac1r\,dS .
+$$
+
+It is checked by itself first. On a sphere, and on a spheroid a tenth as thick, the error is at most 0.9% with 32 rings
+and is at least 3.4 times smaller than with 16. In the middle of a wing of aspect ratio 200 it has the lift of the two-dimensional
+section within 0.02%, extrapolated from three grids. On the rectangular wing its two finest grids differ by 0.19% in
+lift. The reference is the value extrapolated from three grids (`thick-panel.csv`).
+
+**The miss belongs to the tip.** The strips get most of the gain: the thin lattice has 7.5% too little lift, and the
+thick strips 1.1%. At the root the load is 0.4% low. The error grows towards the tip, to 2.2% at 0.6 chords from it and
+8% at 0.06. On a wing twice as long it is nearly the same at the same distance *in chords*. With a section half as
+thick it is about two thirds as large. A lattice twice as fine in both directions does not change it. So it comes from the thick tip,
+and not from the span or the panels: the flow passes around a blunt tip and not around a sharp edge, and
+a section knows nothing of that. This was looked into after the first comparison, so it has no limits. The panel
+method's flow stays attached around the square tip. A real one separates at its edges, so close to the tip this
+reference is not a measurement either.
+
+The tip counts less at larger aspect ratio. On elliptic wings the strips gain 8.99%, 7.98% and 6.86% at aspect ratios of 20,
+10 and 6. The lifting line, which overestimates short wings, gives 9.13%, 8.31% and 7.41%.
+
+**The section slopes.** For a NACA 0012 at a Reynolds number of 6 million, tripped at 0.05c, per degree, fitted from 1° to 5°:
 
 | Section | Lift slope |
 |---|---:|
-| Thin section: the one-way lattice strip | 0.1097 |
-| Thick, without layers | 0.1206 |
-| Thick, with layers | 0.1121 |
-| Thin, with layers: the coupled lattice strip | 0.1026 |
-| Measured by Ladson | 0.108 to 0.109 |
+| Thin: the one-way lattice strip | 0.1095 |
+| Thick, without layers | 0.1205 |
+| Thin, with layers: `displacement` coupling alone | 0.1024 |
+| Thick, with layers | 0.1119 |
+| Measured by Ladson, −4° to 4° | 0.1080 |
 
-The one-way strip is closest to the measured slope, because two omissions cancel. The coupled strip
-leaves out one effect instead of two, and lies about 5% below the measurement. **A coupled wing
-is therefore better physics but not necessarily a better prediction.** On the one wing compared
-with a measurement it did come out much closer
-([chapter 10](10-validation.md#with-strips-that-change-the-lift)), which this table does not explain. Adding the thickness
-to the strips is the natural next step.
+The thin strip without layers is closest to the measured slope, because two omissions cancel. With both effects the
+slope is 3.6% too high, and with the layers alone about 5% too low. **More physics does not give a better prediction
+here**, and the remaining 3.6% is unexplained.
+
+**The section above 4.5°.** There the laminar layer just ahead of the trip is close to separating. The coupled section
+can then settle on either of two states, up to 0.1% apart in lift, depending on where the iteration starts. This
+happens with and without `thickness`, and shows as scatter of that size.
 
 ## What this does not show
 
 - Agreement with a measured wing. The semispan wing of chapter 10 has pressures but no
   measured drag. No profile drag of a finite wing has been compared yet.
-- The effect of thickness on the lift, [as explained above](#what-thickness-would-add).
+- Thickness near a tip. The strips have too little load there, by 2% at 0.6 chords from a square tip and more
+  closer to it, [as explained above](#what-it-gives-with-thickness).
+- Thickness on a swept wing. The sections are compared as if unswept, while a strip swept by $\Lambda$ answers a change of
+  incidence with a slope of only $2\pi\cos\Lambda$. The gain is then too small. On an infinite NACA 0012 wing it is 10.1%
+  without sweep, 9.4% at 20° and 8.1% at 35°, where simple sweep theory gives at least 10.1% throughout. The lift is about 1%
+  low at 20° and 2 to 4% low at 35°. At the few degrees of a regional turboprop it does not matter.
+- The pressure jumps of a thick strip. Those in `panels` stay those of a thin one with the same lift.
 - The pressure along the chord with the layers in place. The lattice only sees a strip at a lower
   incidence, which takes load off the front, while a real layer takes it off mostly near the trailing edge.
 - Crossflow, so nothing about transition on swept wings.
@@ -397,5 +482,7 @@ to the strips is the natural next step.
 | Section with blowing and a wake | `aero::DisplacedSection` in `src/section.cpp` |
 | Section and layers coupled | `aero::couple_section` in `src/coupled_section.cpp` |
 | Lattice and strips coupled | `aero::couple_wing` in `src/coupled_wing.cpp`, `aero::StripResponse` in `src/wing.cpp` |
+| Thickness in the lift | `aero::lattice_section`, `aero::thicken_wing` in `src/wing.cpp` |
+| 3D panel method, as a reference | `python/aeroflow/thick_panel.py` |
 | Command and case file | `apps/aero_wing.cpp`, `schemas/wing.schema.json`, [Finite wings](../guide/wing.md#profile-drag) |
-| Checks and figures | `verification/wing/strips.py`, `verification/wing/coupled_wing.py`, `tests/python/test_wing.py`, `tests/python/test_displaced_section.py` |
+| Checks and figures | `verification/wing/strips.py`, `verification/wing/coupled_wing.py`, `verification/wing/thickness.py`, `tests/python/test_wing.py`, `tests/python/test_displaced_section.py` |

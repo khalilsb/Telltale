@@ -188,7 +188,7 @@ if(BUILD_TESTING)
     set_tests_properties(edge-sources transition-shape-rules nlf0416-cut-cells naca0012-ladson-free-transition
       transition-prediction naca0012-ladson-free-transition-finite-difference wing-strips
       naca0012-xfoil-finite-difference semispan-wing-held-back coupled-sharp-edge wing-coupled
-      semispan-wing-coupled PROPERTIES TIMEOUT 3600)
+      semispan-wing-coupled semispan-wing-thick wing-thickness PROPERTIES TIMEOUT 3600)
     foreach(cost IN ITEMS naca0012-ladson-free-transition:283
         naca0012-ladson-free-transition-finite-difference:230 nlf0416-cut-cells:182
         semispan-wing-coupled:134 edge-sources:129 naca0012-ladson-held-back:114 wing-strips:87

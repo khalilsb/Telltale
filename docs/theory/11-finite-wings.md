@@ -9,7 +9,7 @@ covered with horseshoe vortices, as in Katz and Plotkin, *Low-Speed Aerodynamics
 the known vortex sheet that a three-dimensional field solver will need
 ([decision on the refined grid](../decisions/refined-grid.md#what-came-next)).
 
-The model is inviscid, and the wing has no thickness. The wake is straight along the free
+The model is inviscid, and the wing has no thickness. [Chapter 12](12-wing-strips.md) adds both, strip by strip. The wake is straight along the free
 stream, so it turns with the incidence and sideslip, and the boundary condition uses
 $\sin\alpha$, not $\alpha$. Lift is therefore linear in incidence only to first order.
 
@@ -300,6 +300,25 @@ if the chord is refined with the span. The issue also asked for the boundary-lay
 comparisons of milestone M6 to pass first. They have not all passed: chapter 10 records the
 open ones.
 
+## Camber needs panels along the chord
+
+A panel's normal is square to the line from its front edge to its back edge. That line has the slope of the mean line
+near the panel's middle. The flow condition is applied a quarter of a panel further back, where the mean line already
+points further down. On a parabolic mean line of small camber in two dimensions, $n_c$ rows therefore miss $1/n_c$ of the lift that camber adds, and on a
+NACA 24xx nearly as much. The lift from incidence has no such error.
+
+On a rectangular NACA 24xx wing of aspect ratio 6 at 4°, with 40 strips:
+
+| Panels along the chord | 2 | 4 | 8 | 16 | 32 |
+|---|---:|---:|---:|---:|---:|
+| Zero-lift angle of the lattice's section (exact for a thin section: −2.08°) | −1.11° | −1.61° | −1.84° | −1.96° | −2.02° |
+| Lift coefficient | 0.3805 | 0.4182 | 0.4359 | 0.4444 | 0.4487 |
+| Lift coefficient with a [thickness](12-wing-strips.md#thickness-in-the-lift) of 12% | 0.4880 | 0.4896 | 0.4900 | 0.4900 | 0.4900 |
+
+The default of 4 rows leaves the lift of this wing about 8% low. Thickness in the lift also removes this error,
+because it compares the thick section with the lattice's own and not with an exact thin one.
+`verification/wing/thickness.py` records these numbers.
+
 ## Tunnel walls
 
 A wing tested in a closed tunnel is not in free air. The walls stop the stream from
@@ -346,8 +365,8 @@ already corrects for. `aero-wing` itself always computes free air.
 - Agreement with measurements within the tolerance set for it. On the NACA 0012 semispan wing
   of NASA TM-110148 the lattice's section load has a median error of 6%, nearly always too high, against a limit
   of 5% ([chapter 10](10-validation.md#the-naca-0012-semispan-wing)).
-- Thickness, compressibility and stall. [Chapter 12](12-wing-strips.md) adds profile drag and, on
-  request, the lift that the layers [take away](12-wing-strips.md#strips-that-change-the-lift).
+- Compressibility and stall. [Chapter 12](12-wing-strips.md) adds profile drag and, on request, the lift that the
+  layers [take away](12-wing-strips.md#strips-that-change-the-lift) and that [thickness adds](12-wing-strips.md#thickness-in-the-lift).
 - A wake that rolls up or follows the induced flow. The wake is straight along the free
   stream.
 - Kinks between sections. With cosine spacing a crank that does not fall on a strip edge is

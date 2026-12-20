@@ -118,6 +118,8 @@ def solve(exe, alpha, *, walls=True, mach=0., strips=STRIPS, chordwise=CHORDWISE
             break
     else:
         raise RuntimeError("the wall upwash did not converge")
+    if thickness and not point["thickness"]["converged"] or layer and not point["boundary_layer"]["coupling"]["converged"]:
+        raise RuntimeError(f"the strips did not converge at {alpha:g} degrees")
     jump = np.array([p["pressure_jump"] for p in point["panels"]]).reshape(chordwise, strips)/beta**2
     at = np.array([s["y"] for s in point["strips"]])/semi
     right = at > 0
@@ -341,7 +343,11 @@ COUPLED = dict(section_thickness=.12, reynolds=4.71e6, trip_x_over_c=.05, transi
                coupling="displacement")
 # The limit the first run, of d78279d, did not meet: at 8 degrees and 95% of the semispan.
 COUPLED_UNMET = {"4 to 8 degrees: largest |error| in section load": .131590}
-THICK_UNMET = {}
+THICK_UNMET = {
+    "-4 degrees: error in root bending": .0985574,
+    "4 to 8 degrees: median |error| in section load": .0736456,
+    "4 to 8 degrees: largest |error| in section load": .174228,
+}
 
 
 def coupled(exe, runs, args):

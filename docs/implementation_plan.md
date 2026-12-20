@@ -15,8 +15,11 @@ compressible integral boundary layer coupled by displacement mass flux.
 
 The solver is not intended to claim separated-flow, strong-shock-loss, powered,
 or general three-dimensional crossflow accuracy without separate physics and
-validation.  The first aircraft use remains power-off, attached cruise/climb
-ranking at matched lift.
+validation.  The target aircraft is a regional turboprop like the ATR 42: a nearly
+unswept wing of aspect ratio about 11, a T-tail, nacelles and propellers, at about
+Mach 0.5, where no shocks are needed.  The first aircraft use is power-off, attached
+cruise/climb ranking at matched lift.  The propeller slipstream
+[comes later](#towards-a-regional-turboprop).
 
 ## Non-negotiable numerical contracts
 
@@ -229,7 +232,7 @@ tolerances pass on holdouts.
   1.3% on the elliptic wing of aspect ratio 8 and within 2% on a cranked, swept wing. Boundary-layer
   strips and profile drag are in too (issue #41), with flags for tips, roots, kinks,
   sweep and spanwise flow, and no total when a strip separates. The layers can also displace the strips'
-  flow and take off lift (issue #75). The strips' thickness does not act on the lift yet. Still
+  flow and take off lift (issue #75). The strips' thickness can act on the lift too (issue #78). Still
   open: the 3D field (issue #40) and wake alignment. Started before the M6 comparisons passed: the NLF(1)-0416 upper-surface
   tolerance is not met.
 - Validate the NACA 0012 semispan wing before wingtip or wing–body production
@@ -241,12 +244,29 @@ tolerances pass on holdouts.
   −4°. The error grows as the speed falls, which is unexplained. A boundary layer alone is not
   expected to close the gap, because Ladson's section slope is within 1.5% of the lattice's.
   With layers that take off lift (issue #75) the median error is 1.0% and root bending is within 3.1%, but the
-  largest error is 13.2%, at 95% of the semispan and 8°. The strips leave out thickness, which would
-  undo most of that, so the wing is still not validated.
+  largest error is 13.2%, at 95% of the semispan and 8°. That was two errors cancelling: with thickness as well
+  (issue #78) the median is 7.4% and the largest error 17.4%. About 7% of the load is unexplained, so the
+  wing is still not validated.
 
 Exit: measured section pressures/span loading and a paired tip increment pass;
 near/far-field drag and load integration are consistent.  Only then proceed to
 clean-aircraft controls and, separately, weak-transonic fluxes.
+
+### Towards a regional turboprop
+
+In this order. The first three steps build on the lattice and its strips.
+
+| Step | Issue | What it adds |
+|---|---|---|
+| 1 | [#79](https://github.com/khalilsb/Telltale/issues/79) | Sections and thickness that vary along the span, and a Mach number correction |
+| 2 | [#80](https://github.com/khalilsb/Telltale/issues/80) | Wing, tail and fin in one case, with trim and stability |
+| 3 | [#81](https://github.com/khalilsb/Telltale/issues/81) | Propeller slipstream on the strips |
+| 4 | [#82](https://github.com/khalilsb/Telltale/issues/82) | Import of a surface mesh, for example from Pointwise |
+| 5 | [#83](https://github.com/khalilsb/Telltale/issues/83) | Fuselage and nacelles with a 3D panel method |
+| 6 | [#40](https://github.com/khalilsb/Telltale/issues/40) | The 3D field around the wing |
+
+No result for a tail or a fin is to be called validated while the load of the semispan wing above is unexplained.
+Compressible flow in the cut-cell solver ([#9](https://github.com/khalilsb/Telltale/issues/9)) is a separate task.
 
 ## Immediate work queue
 

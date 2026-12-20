@@ -26,13 +26,13 @@ plotting are in Python.
 | Boundary layer | Laminar, then turbulent from a fixed trip, on both surfaces |
 | Two-way coupling | Joukowski airfoil from 0° to 5°, and [NACA 0012](docs/theory/10-validation.md#naca-0012-with-displacement-feedback) from 0° to 4°, on two grid placements. Closes about two thirds of the lift gap to Ladson's data |
 | Viscous wake | Energy and shear transport along a straight or flow-aligned wake |
-| [Finite wing](docs/guide/wing.md) | Vortex lattice with sweep, taper, dihedral, twist and camber: span loads, induced drag, moments. Elliptic wings: span efficiency within 0.2% of lifting-line theory. Boundary layers on each strip add [profile drag](docs/theory/12-wing-strips.md), with doubtful strips flagged, and can [take off lift](docs/theory/12-wing-strips.md#strips-that-change-the-lift) |
+| [Finite wing](docs/guide/wing.md) | Vortex lattice with sweep, taper, dihedral, twist and camber: span loads, induced drag, moments. Elliptic wings: span efficiency within 0.2% of lifting-line theory. Boundary layers on each strip add [profile drag](docs/theory/12-wing-strips.md), with doubtful strips flagged, and can [take off lift](docs/theory/12-wing-strips.md#strips-that-change-the-lift). Thickness can [add lift](docs/theory/12-wing-strips.md#thickness-in-the-lift) |
 
 Current limits:
 
 - Flow around a body is incompressible, and coupled runs need a uniform grid.
-- Finite wings are an inviscid vortex lattice with no thickness, separate from the
-  field solver. Their boundary layers add drag and do not change the lift.
+- Finite wings are an inviscid vortex lattice, separate from the field solver. Boundary layers and thickness act strip by
+  strip, and change the lift only if the case asks for it.
 - Inviscid pressure drag should be zero. At 320² and 1° it is 0.0002 or less, against an
   estimated viscous drag of 0.008. See
   [leading-edge reconstruction](docs/theory/05-leading-edge.md).
@@ -44,7 +44,7 @@ Current limits:
   could be scored to judge. A rectangular NACA 0012 wing against Applin's pressures: at 60 psf
   the vortex lattice's section load has a median error of 6%, nearly always too high, outside
   the 5% tolerance frozen before the run. The largest error in the scored runs is 15.5%. It is
-  larger at lower speed, for reasons not yet known.
+  larger at lower speed, for reasons not yet known. With boundary layers and thickness in the lift the median is 7.4%.
 - Coupled runs on the Joukowski airfoil converge from 0° to 5° with a trip at 5% chord. With the trip at 10%, the 5°
   run stops with laminar separation in transition. Predicted transition
   (`one_way_transition`) works one way only: coupled runs still need a trip, and a layer that
