@@ -75,10 +75,10 @@ Rounded, and cut to the third incidence and the first strip:
 {"schema_version": "1.0",
  "geometry": {"span": 11.0, "area": 14.297, "mean_chord": 1.2998, "aspect_ratio": 8.463, "chordwise": 6, "spanwise": 40},
  "points": [{"alpha": 4.0, "beta": 0.0,
-             "far_field": {"lift": 0.4112, "drag": 0.006420, "side": 0.0},
-             "near_field": {"lift": 0.4113, "drag": 0.006216, "side": 0.0},
-             "span_efficiency": 0.9906, "moment": [0.0, -0.0753, 0.0], "root_bending": 0.04274,
-             "strips": [{"y": -5.4915, "chord": 1.0009, "circulation": 0.01522, "lift": 0.000727}, "..."]}, "..."]}
+             "far_field": {"lift": 0.4370, "drag": 0.007243, "side": 0.0},
+             "near_field": {"lift": 0.4371, "drag": 0.007013, "side": 0.0},
+             "span_efficiency": 0.9915, "moment": [0.0, -0.0742, 0.0], "root_bending": 0.04554,
+             "strips": [{"y": -5.4915, "chord": 1.0009, "circulation": 0.01623, "lift": 0.000797}, "..."]}, "..."]}
 ```
 
 - `far_field` holds lift, induced drag and side force from the Trefftz plane, as coefficients on
@@ -134,14 +134,14 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
 4° and for one strip near the root:
 
 ```json
-{"profile_drag": 0.00930, "total_drag": 0.01572,
- "marched": {"profile_drag": 0.00930, "area_fraction": 1.0}, "doubtful_area_fraction": 0.038,
+{"profile_drag": 0.00934, "total_drag": 0.01658,
+ "marched": {"profile_drag": 0.00934, "area_fraction": 1.0}, "doubtful_area_fraction": 0.038,
  "strips": ["...", {"y": 0.216, "chord": 1.576, "area_fraction": 0.0476, "reynolds": 3638645,
-   "lift_coefficient": 0.465, "section_alpha": 1.70, "sweep": 0.0, "spanwise_speed": 0.0097,
+   "lift_coefficient": 0.491, "section_alpha": 1.92, "sweep": 0.0, "spanwise_speed": 0.0097,
    "upper": {"transition_x_over_c": 0.05, "transition_cause": "trip",
-             "end": {"speed": 0.913, "theta": 0.00402, "delta_star": 0.00705, "H": 1.754}},
+             "end": {"speed": 0.913, "theta": 0.00408, "delta_star": 0.00720, "H": 1.764}},
    "lower": {"...": "..."},
-   "profile_drag": 0.00906, "flags": [], "failure": null}, "..."]}
+   "profile_drag": 0.00911, "flags": [], "failure": null}, "..."]}
 ```
 
 - `total_drag` is the profile drag plus the far-field induced drag.
@@ -188,14 +188,14 @@ Rounded, at 4°:
 
 | | One way | Coupled |
 |---|---:|---:|
-| Lift coefficient | 0.4112 | 0.3755 |
-| Induced drag coefficient | 0.00642 | 0.00536 |
-| Root bending | 0.0427 | 0.0390 |
+| Lift coefficient | 0.4370 | 0.3998 |
+| Induced drag coefficient | 0.00724 | 0.00607 |
+| Root bending | 0.0455 | 0.0416 |
 
 ```json
 "coupling": {"converged": true, "passes": 5, "coupled_area_fraction": 1.0,
-             "one_way": {"far_field": {"lift": 0.4112, "...": "..."}, "near_field": {"...": "..."},
-                         "moment": ["..."], "root_bending": 0.0427}}
+             "one_way": {"far_field": {"lift": 0.4370, "...": "..."}, "near_field": {"...": "..."},
+                         "moment": ["..."], "root_bending": 0.0455}}
 ```
 
 - **Check `converged` first.** It is true when the strips and the lattice agree and no strip failed.
@@ -231,17 +231,14 @@ number. `beta` must be 0, and `circulation` cannot be prescribed. It adds less t
 
 | | Thin | Thickness | Layers (`displacement`) | Both |
 |---|---:|---:|---:|---:|
-| Lift coefficient | 0.4112 | 0.4772 | 0.3755 | 0.4344 |
-| Induced drag coefficient | 0.00642 | 0.00863 | 0.00536 | 0.00716 |
-| Root bending | 0.0427 | 0.0497 | 0.0390 | 0.0452 |
-
-Part of the gain on this wing is not thickness. Six panels along the chord miss some of the lift from camber
-([chapter 11](../theory/11-finite-wings.md#camber-needs-panels-along-the-chord)), and this option puts it back.
+| Lift coefficient | 0.4370 | 0.4770 | 0.3998 | 0.4343 |
+| Induced drag coefficient | 0.00724 | 0.00862 | 0.00607 | 0.00716 |
+| Root bending | 0.0455 | 0.0497 | 0.0416 | 0.0452 |
 
 ```json
-"thickness": {"converged": true, "passes": 5, "zero_lift_alpha": {"lattice": -1.766, "section": -2.149},
-              "incidence_lowered": ["...", -0.833, "..."],
-              "thin": {"far_field": {"lift": 0.4112, "...": "..."}, "...": "..."}}
+"thickness": {"converged": true, "passes": 5, "zero_lift_alpha": {"lattice": -2.077, "section": -2.149},
+              "incidence_lowered": ["...", -0.521, "..."],
+              "thin": {"far_field": {"lift": 0.4370, "...": "..."}, "...": "..."}}
 ```
 
 - **Check `converged` first.** Every load in the result includes the thickness. `thin` keeps the loads without it and
@@ -264,16 +261,15 @@ Part of the gain on this wing is not thickness. Six panels along the chord miss 
 
 - Spanwise strips set the span loading and the induced drag. On an elliptic wing of aspect
   ratio 8, 40 strips of 4 panels give $e$ within 0.04% of 160 strips.
-- Chordwise panels matter for camber and the pitching moment. With $n$ of them the lattice misses about $1/n$ of the
-  lift that camber adds: with 4, a NACA 24xx wing at 4° has 8% too little lift
-  ([chapter 11](../theory/11-finite-wings.md#camber-needs-panels-along-the-chord)). Use 16 or more on a cambered
-  wing, or give `thickness`, which puts that lift back. One panel does not see the camber at all.
+- Chordwise panels matter for the pitching moment of a cambered wing. With 4 of them a NACA 24xx wing has its lift and root
+  bending within 0.2% of those with 32, but its pitching moment about the quarter chord is 8% too small. Use 8 for 2%, or 16 for 0.3%
+  ([chapter 11](../theory/11-finite-wings.md#camber-and-the-panels-along-the-chord)).
 - To bring the near-field drag to the far-field drag, refine the chord with the span. With 4
   chordwise panels, adding strips alone leaves it about 1% low on an elliptic wing and more
   than 2% low on the cranked wing above. Doubling both counts together closes the gap.
 - Keep panels from becoming much narrower in span than they are long in chord on wings with
   dihedral. With one chordwise panel and hundreds of strips, their near-field lift drifts away
-  from the far-field lift, by 0.5% at 320 strips on the cranked wing above.
+  from the far-field lift, by 0.8% at 320 strips on the cranked wing above.
 - `aero-wing` takes at most 8,192 panels, because the matrix is dense.
 
 ## Known limits

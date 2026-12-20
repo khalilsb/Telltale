@@ -277,19 +277,19 @@ this wing $e$ changes by $6\times10^{-4}$ from 1 to 16 chordwise panels.
 
 These figures hold for the unswept elliptic wing. On the cranked, swept wing with dihedral at
 5° the part left over is larger. With 4 chordwise panels the near-field drag is
-0.946, 0.969 and 0.974 of the far-field drag at 40, 160 and 320 strips, and 0.976 at 640 (run
-once, not in the script): it levels off about 2% low, at the error of the chordwise cut.
+0.944, 0.967 and 0.971 of the far-field drag at 40, 160 and 320 strips, and 0.974 at 640 (run
+once, not in the script): it levels off about 2.5% low, at the error of the chordwise cut.
 Doubling the strips and the chordwise panels together closes the gap at first order:
 
 | Panels | 20 × 1 | 40 × 2 | 80 × 4 | 160 × 8 |
 |---|---:|---:|---:|---:|
-| Near / far induced drag | 0.856 | 0.928 | 0.962 | 0.981 |
+| Near / far induced drag | 0.844 | 0.919 | 0.959 | 0.980 |
 
-The observed order is 0.96, and the check requires above 0.8 and the last ratio within 0.03
-of 1. The near-field lift is 0.3% above the far-field lift at 320 × 4. In 4° of sideslip the
-near-field side force is 0.82 of the far-field one. Side force at small sideslip is a
+The observed order is 0.99, and the check requires above 0.8 and the last ratio within 0.03
+of 1. The near-field lift is 0.4% above the far-field lift at 320 × 4. In 4° of sideslip the
+near-field side force is 0.77 of the far-field one. Side force at small sideslip is a
 product of two small angles, of the same order as the induced drag, and refining the lattice
-does not make the two agree: the ratio is 0.77 at 320 × 16. Side force and rolling moment
+does not make the two agree: the ratio is 0.76 at 320 × 16. Side force and rolling moment
 change sign with sideslip to $10^{-15}$.
 
 **What issue #17 asked for.** Induced drag agrees with lifting-line theory for an elliptic
@@ -300,24 +300,50 @@ if the chord is refined with the span. The issue also asked for the boundary-lay
 comparisons of milestone M6 to pass first. They have not all passed: chapter 10 records the
 open ones.
 
-## Camber needs panels along the chord
+## Camber and the panels along the chord
 
-A panel's normal is square to the line from its front edge to its back edge. That line has the slope of the mean line
-near the panel's middle. The flow condition is applied a quarter of a panel further back, where the mean line already
-points further down. On a parabolic mean line of small camber in two dimensions, $n_c$ rows therefore miss $1/n_c$ of the lift that camber adds, and on a
-NACA 24xx nearly as much. The lift from incidence has no such error.
+A panel is a straight line from its front edge to its back edge, and the flow condition is applied three quarters of the
+way along it. On a curved mean line the two do not belong together: the straight line has the slope of the mean line near the
+panel's middle, and at the control point a quarter of a panel further back the mean line already points further down. With
+the panel's own slope, $n_c$ rows miss $1/n_c$ of the lift that a parabolic mean line adds.
 
-On a rectangular NACA 24xx wing of aspect ratio 6 at 4°, with 40 strips:
+So the flow condition uses the slope of the mean line **at the control point**. The panel's normal is turned about the
+spanwise axis by
 
-| Panels along the chord | 2 | 4 | 8 | 16 | 32 |
-|---|---:|---:|---:|---:|---:|
-| Zero-lift angle of the lattice's section (exact for a thin section: −2.08°) | −1.11° | −1.61° | −1.84° | −1.96° | −2.02° |
-| Lift coefficient | 0.3805 | 0.4182 | 0.4359 | 0.4444 | 0.4487 |
-| Lift coefficient with a [thickness](12-wing-strips.md#thickness-in-the-lift) of 12% | 0.4880 | 0.4896 | 0.4900 | 0.4900 | 0.4900 |
+$$
+\delta_i=\arctan z_c'(\xi_i)-\arctan\frac{z_c(\xi_{i+1}^e)-z_c(\xi_i^e)}{\xi_{i+1}^e-\xi_i^e},\qquad
+\xi_i=\frac{i+\tfrac34}{n_c},\quad \xi_i^e=\frac{i}{n_c},\quad i=0,\dots,n_c-1 .
+$$
 
-The default of 4 rows leaves the lift of this wing about 8% low. Thickness in the lift also removes this error,
-because it compares the thick section with the lattice's own and not with an exact thin one.
-`verification/wing/thickness.py` records these numbers.
+Nothing else moves, and without camber $\delta_i=0$.
+
+**Why this is exact on a parabola.** In two dimensions the lattice solves
+$\sum_k \Gamma_k/\bigl(2\pi(x_i-x_k)\bigr)=\alpha-z_c'(x_i)$, with vortices at quarter points and control points at three-quarter points.
+Its total circulation is a weighted sum of the right-hand sides. Those weights are exact for a constant slope and also for a slope that is
+linear in $x$, which is James' result for a flat plate carried one degree further. The slope of a parabola is linear, so any number of
+rows gives its zero-lift angle of $-2m$ radians. The check finds it within the limit of $10^{-6}$ with 1, 2, 4 and 8 rows.
+
+![The slope at the control point, the zero-lift angle, and the loads of a wing as the panels are refined](../figures/wing-camber.png)
+
+A NACA mean line is two parabolas with different curvature. Thin-section theory gives a NACA 24xx zero lift at −2.077°:
+
+| Panels along the chord | 1 | 2 | 4 | 8 | 16 | 32 |
+|---|---:|---:|---:|---:|---:|---:|
+| Error of the zero-lift angle, slope of the panel | −100.0% | −46.4% | −22.5% | −11.1% | −5.6% | −2.8% |
+| Error of the zero-lift angle, slope at the control point | +7.21% | +4.78% | +0.80% | −0.10% | −0.10% | −0.09% |
+
+On a rectangular wing of aspect ratio 6 with this mean line, at 4° and with 40 strips:
+
+| Panels along the chord | 1 | 2 | 4 | 8 | 16 | 32 |
+|---|---:|---:|---:|---:|---:|---:|
+| Lift coefficient | 0.4542 | 0.4573 | 0.4535 | 0.4527 | 0.4528 | 0.4529 |
+| Pitching moment about the quarter chord | −0.0001 | −0.0294 | −0.0423 | −0.0452 | −0.0458 | −0.0459 |
+| Root bending | 0.05012 | 0.05071 | 0.05040 | 0.05034 | 0.05036 | 0.05036 |
+
+**The default of 4 rows is enough for the lift and the root bending.** The pitching moment needs more, because it
+depends on where along the chord the load sits. The limits were set by the developer and committed before the change was written
+([`camber-limits.md`](../../verification/wing/camber-limits.md)). `verification/wing/camber.py` checks them, as the CTest
+`wing-camber`.
 
 ## Tunnel walls
 

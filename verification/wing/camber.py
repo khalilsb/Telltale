@@ -45,7 +45,7 @@ def theory(m, p):
     for a, b in ((0., kink), (kink, math.pi)):
         theta = .5*(a+b)+.5*(b-a)*nodes
         total += .5*(b-a)*np.sum(weights*slope(.5*(1-np.cos(theta)), m, p)*(1-np.cos(theta)))
-    return math.degrees(-total/math.pi)
+    return math.degrees(total/math.pi)
 
 
 def flat_lattice(rows, m, p, at_control):
@@ -136,12 +136,11 @@ def plot(table, path):
     section.set(xlabel="Panels along the chord", ylabel="Error of the zero-lift angle (%)", title="NACA 24xx in two dimensions")
     for key, label, color, style in (("lift", "Lift", plotting.BLUE, "o-"), ("root_bending", "Root bending", plotting.ORANGE, "s--"),
                                      ("pitching_moment", "Pitching moment", plotting.INK, "^:")):
-        whole.semilogx(n, [100*(r[key]/table[-1][key]-1) for r in table], style, ms=5, lw=1.2, color=color, label=label)
-    whole.axhline(0, color=plotting.MUTED, lw=1)
-    whole.set(xlabel="Panels along the chord", ylabel=f"Change from {n[-1]} panels (%)",
+        whole.loglog(n[:-1], [100*abs(r[key]/table[-1][key]-1) for r in table[:-1]], style, ms=5, lw=1.2, color=color, label=label)
+    whole.set(xlabel="Panels along the chord", ylabel=f"Difference from {n[-1]} panels (%)",
               title=f"Rectangular wing, aspect ratio {ASPECT:g}, {ALPHA:g}°")
-    for ax in (section, whole):
-        ax.set_xticks(n, [str(v) for v in n])
+    for ax, ticks in ((section, n), (whole, n[:-1])):
+        ax.set_xticks(ticks, [str(v) for v in ticks])
         ax.minorticks_off()
     for ax in (sketch, section, whole):
         ax.grid(True)

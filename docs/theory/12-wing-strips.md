@@ -101,7 +101,7 @@ number of 3 million on the mean chord. On the left, the left half shows the lowe
 the right half the upper side. Two things change along the span. The washout and the downwash
 take lift off the strips towards the tip, and the falling chord lowers their Reynolds number to a
 third. On the upper side both delay transition, and the onset moves back. On the lower side they
-oppose each other: the onset first moves back and then, near the tip, forward. Tripping both sides at 0.05c raises the section drag by 40% to 60%.
+oppose each other: the onset first moves back and then, near the tip, forward. Tripping both sides at 0.05c raises the section drag by 45% to 66%.
 
 ![Edge speed and momentum thickness of one strip, and the drag polar](../figures/wing-profile-drag.png)
 
@@ -109,13 +109,13 @@ oppose each other: the onset first moves back and then, near the tip, forward. T
 
 The small break in the edge speed at $x/c=0.4$ belongs to the section. A four-digit mean line
 has a jump in curvature at its highest point, and in inviscid flow that makes the speed gradient
-infinite there, though only logarithmically. On the upper side of the strips from $y=1.7$ to 2.8
+infinite there, though only logarithmically. On the upper side of the strips from $y=2.0$ to 2.8
 the laminar layer reaches that point, separates on it, and is switched to turbulent. Further out
 it gets past, and the onset jumps back to 0.5c.
 
 More panels do not settle this. They resolve a steeper gradient, so more strips separate there:
-none of the 20 on each side with 100 section panels, 8 with 400 and 10 with 1,600. A strip that
-changes sides moves by up to 12% in drag, and the wing by 0.8% over that range. A real layer has
+5 of the 20 on each side with 100 section panels, 7 with 400 and 10 with 1,600. A strip that
+changes sides moves by up to 13% in drag, and the wing by 0.3% over that range. A real layer has
 a thickness and does not feel a gradient that short. A trip ahead of the point, or a section
 without camber, avoids the question.
 
@@ -184,7 +184,7 @@ Two other failures have nothing to do with lift near the trailing edge:
 |---|---|---|
 | Edge speed of every strip against the independent panel method in `aeroflow.panel`, cranked wing | $3\times10^{-10}$ | $10^{-9}$ |
 | Strip lift against the section's own circulation | $3\times10^{-11}$ | $10^{-9}$ |
-| Strip drag against the same layers replayed from the independent edge speeds, with the Squire–Young sum written again in Python; free transition, and tripped at 0.05c with the trip's position worked out again | $3\times10^{-10}$ relative | $10^{-7}$ |
+| Strip drag against the same layers replayed from the independent edge speeds, with the Squire–Young sum written again in Python; free transition, and tripped at 0.05c with the trip's position worked out again | $2\times10^{-10}$ relative | $10^{-7}$ |
 | Rectangular wing without lift against one section | $4\times10^{-16}$ | $10^{-12}$ |
 | Elliptic wing of aspect ratio 20 at 4°, against the section drag at the wing's $C_L$ and local Reynolds number, integrated over the ellipse | $-6\times10^{-5}$ | $2\times10^{-3}$ |
 
@@ -203,10 +203,10 @@ Change in the profile drag of the cranked wing at 4°:
 
 | Change | Tripped at 0.05c | Free transition |
 |---|---:|---:|
-| 400 section panels instead of 800 | +0.004% | −0.28% |
-| 40 strips instead of 160 | +0.01% | +0.03% |
-| Drag taken at $x/c=0.95$ instead of 0.98 | −2.6% | −3.3% |
-| Drag taken at $x/c=0.99$ instead of 0.98 | +0.9% | +1.2% |
+| 400 section panels instead of 800 | +0.004% | +0.03% |
+| 40 strips instead of 160 | +0.02% | −0.06% |
+| Drag taken at $x/c=0.95$ instead of 0.98 | −2.6% | −3.4% |
+| Drag taken at $x/c=0.99$ instead of 0.98 | +0.8% | +1.2% |
 
 With free transition the change with panels does not shrink steadily, because of the
 [break in the mean line](#the-break-at-the-top-of-the-mean-line). Otherwise the lattice and the
@@ -383,8 +383,8 @@ $$
 
 The **thin section is the lattice's own**: the same mean line, cut into the same even panels, with a vortex at each
 quarter chord and a control point at each three-quarter chord, in two-dimensional flow. A comparison with an exact thin
-section would count the lattice's own error as thickness. On a cambered wing that error
-[is not small](11-finite-wings.md#camber-needs-panels-along-the-chord).
+section would count the lattice's own error as thickness. With few panels on a cambered wing
+[some error is left](11-finite-wings.md#camber-and-the-panels-along-the-chord).
 
 The forces are those of the new circulation in the true stream. The strip's lower incidence is a device to get the
 circulation right. It does not tilt the lift.
