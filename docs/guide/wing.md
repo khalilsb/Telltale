@@ -204,7 +204,8 @@ Rounded, at 4°:
   the coupled strips next to it, so the lift is still an estimate for the whole wing. If no strip
   can be coupled, the lift is the one-way lift.
 - Each strip adds `incidence_lowered`, the incidence in degrees that its layers are worth, and
-  `one_way_circulation`.
+  `one_way_circulation`, its circulation without them. With [`thickness`](#lift-with-thickness) the first is the sum of
+  both effects, and the second includes the thickness.
 - Give a trip and a transition length. An abrupt trip, or a predicted onset that moves, can keep
   a strip from converging.
 - `section_thickness` shapes the flow that the layers see. It does not act on the lift by itself. On a real section,
@@ -245,10 +246,13 @@ Part of the gain on this wing is not thickness. Six panels along the chord miss 
 
 - **Check `converged` first.** Every load in the result includes the thickness. `thin` keeps the loads without it and
   without layers.
-- `incidence_lowered` is the incidence in degrees taken off each strip. It is usually negative: the strip gains lift.
+- `incidence_lowered` is the incidence in degrees that the thickness takes off each strip. It is usually negative: the
+  strip gains lift.
 - `zero_lift_alpha` is the zero-lift angle of the lattice's own thin section and of the thick one.
-- With `displacement` coupling, `coupling.one_way` holds the loads with thickness and without layers. Each strip's
-  `incidence_lowered_by_thickness` is the part of its `incidence_lowered` that comes from the thickness.
+- With `displacement` coupling, `converged`, `passes` and `incidence_lowered` in this block belong to the wing with
+  thickness and *without* layers, whose loads are in `coupling.one_way`. For the result itself check
+  `boundary_layer.coupling.converged`. There, each strip's `incidence_lowered` is the total of both effects, and
+  `incidence_lowered_by_thickness` the part from thickness.
 - Against a 3D panel method, a rectangular NACA 0012 wing of aspect ratio 6 has 1.1% too little lift, in place of 7.5%
   without `thickness`. The load is 2% low at 0.6 chords from the tip and 8% low right at it.
 - The sections are compared as if the wing were not swept. On a swept wing the gain is too small: the lift is about 1% low
@@ -288,7 +292,8 @@ Part of the gain on this wing is not thickness. Six panels along the chord miss 
   a third to a half too low
   ([chapter 10](../theory/10-validation.md#the-naca-0012-semispan-wing)). With `displacement` coupling the
   median at 60 psf is 1.0% and the largest error 13.2%, near the tip at 8°. That was two errors cancelling: with
-  [thickness as well](../theory/10-validation.md#with-thickness-as-well) they are 7.4% and 17.4%. About 7% of this
+  [thickness as well](../theory/10-validation.md#with-thickness-as-well) the median is 7.4% and the largest error 17.4%,
+  next to the root at −4°. Near the tip at 8° it is then 9%. About 7% of this
   wing's load is unexplained, so do not treat these wing loads as validated.
 - Wind-tunnel walls are not part of `aero-wing`. For a closed rectangular tunnel,
   `aeroflow.tunnel` in Python gives the incidence they add.

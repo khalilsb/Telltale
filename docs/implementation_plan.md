@@ -245,7 +245,7 @@ tolerances pass on holdouts.
   expected to close the gap, because Ladson's section slope is within 1.5% of the lattice's.
   With layers that take off lift (issue #75) the median error is 1.0% and root bending is within 3.1%, but the
   largest error is 13.2%, at 95% of the semispan and 8°. That was two errors cancelling: with thickness as well
-  (issue #78) the median is 7.4% and the largest error 17.4%. About 7% of the load is unexplained, so the
+  (issue #78) the median is 7.4% and the largest error 17.4%, next to the root at −4°. About 7% of the load is unexplained, so the
   wing is still not validated.
 
 Exit: measured section pressures/span loading and a paired tip increment pass;

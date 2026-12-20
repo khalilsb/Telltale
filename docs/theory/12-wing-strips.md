@@ -426,14 +426,17 @@ lift. The reference is the value extrapolated from three grids (`thick-panel.csv
 **The miss belongs to the tip.** The strips get most of the gain: the thin lattice has 7.5% too little lift, and the
 thick strips 1.1%. At the root the load is 0.4% low. The error grows towards the tip, to 2.2% at 0.6 chords from it and
 8% at 0.06. On a wing twice as long it is nearly the same at the same distance *in chords*. With a section half as
-thick it is about two thirds as large. A lattice twice as fine in both directions does not change it. So it comes from the thick tip,
+thick it is about two thirds as large near the tip, and 0.2% at the root. A lattice twice as fine in both directions does not change it. So it comes from the thick tip,
 and not from the span or the panels: the flow passes around a blunt tip and not around a sharp edge, and
 a section knows nothing of that. This was looked into after the first comparison, so it has no limits. The panel
 method's flow stays attached around the square tip. A real one separates at its edges, so close to the tip this
 reference is not a measurement either.
 
-The tip counts less at larger aspect ratio. On elliptic wings the strips gain 8.99%, 7.98% and 6.86% at aspect ratios of 20,
-10 and 6. The lifting line, which overestimates short wings, gives 9.13%, 8.31% and 7.41%.
+The error reaches the same number of chords inboard on both rectangular wings, so the tip counts less at larger aspect ratio.
+
+**The gain is smaller on short wings,** because the downwash takes part of it back. On elliptic wings the strips gain 8.99%,
+7.98% and 6.86% at aspect ratios of 20, 10 and 6. The lifting line, which overestimates short wings and knows nothing of a
+thick tip, falls in the same way: 9.13%, 8.31% and 7.41%. These wings were not compared with the 3D panel method.
 
 **The section slopes.** For a NACA 0012 at a Reynolds number of 6 million, tripped at 0.05c, per degree, fitted from 1° to 5°:
 

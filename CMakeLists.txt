@@ -191,8 +191,8 @@ if(BUILD_TESTING)
       semispan-wing-coupled semispan-wing-thick wing-thickness PROPERTIES TIMEOUT 3600)
     foreach(cost IN ITEMS naca0012-ladson-free-transition:283
         naca0012-ladson-free-transition-finite-difference:230 nlf0416-cut-cells:182
-        semispan-wing-coupled:134 edge-sources:129 naca0012-ladson-held-back:114 wing-strips:87
-        coupled-sharp-edge:85 coordinate-import:75 transition-prediction:58
+        semispan-wing-thick:152 semispan-wing-coupled:134 edge-sources:129 naca0012-ladson-held-back:114 wing-strips:87
+        coupled-sharp-edge:85 wing-thickness:82 coordinate-import:75 transition-prediction:58
         semispan-wing-held-back:55 nlf0416-coupled:43 naca0012-ladson:32
         nlf0416-transition-finite-difference:29 nlf0416-transition-held-back-finite-difference:28
         envelope-amplification:26 naca0012-xfoil-finite-difference:26 karman-trefftz-points:26
