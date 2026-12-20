@@ -224,12 +224,15 @@ def solve(case, alpha, beta=0., circulation=None):
     # Near field: Kutta-Joukowski on every piece of every ring at its midpoint.
     mid = .5*(s0+s1)
     velocity = t+np.einsum("pnk,n->pk", ring_velocities(mid), ring)
-    force = (ring[owner][:, None]*np.cross(velocity, s1-s0)).sum(axis=0)
+    pieces = ring[owner][:, None]*np.cross(velocity, s1-s0)
+    force = pieces.sum(axis=0)
     lift_axis = np.cross(t, [0., 1., 0.])
     lift_axis /= np.linalg.norm(lift_axis)
     side_axis = np.cross(lift_axis, t)
     q_area = .5*lat.area
-    near = {"lift": force@lift_axis/q_area, "drag": force@t/q_area, "side": force@side_axis/q_area}
+    near = {"lift": force@lift_axis/q_area, "drag": force@t/q_area, "side": force@side_axis/q_area,
+            "x": force[0]/q_area, "z": force[2]/q_area,      # and the two parts of the pitching moment about the origin
+            "z_fx": mid[:, 2]@pieces[:, 0]/q_area, "x_fz": mid[:, 0]@pieces[:, 2]/q_area}
     strip_circulation = ring.reshape(rows, strips)[-1]
     far = trefftz(nodes[-1], strip_circulation, t, lat.fraction)
     far = {k: v/q_area for k, v in far.items()}

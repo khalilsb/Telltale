@@ -93,12 +93,17 @@ def test_wing_example_matches_the_schema():
     validator.validate({**case, "boundary_layer": coupled})
     for bad in ({"drag_station_x_over_c": .98}, {"turbulent_model": "head"}, {"coupling": "two_way"}):
         assert not validator.is_valid({**case, "boundary_layer": {**coupled, **bad}})
-    for name in ("wing-coupled", "wing-thickness"):
+    for name in ("wing-coupled", "wing-thickness", "wing-mach"):
         validator.validate(json.loads((ROOT/f"examples/{name}.json").read_text(encoding="utf-8")))
     thick = {k: v for k, v in case.items() if k != "boundary_layer"} | {"thickness": .12}
     validator.validate(thick)
     for bad in ({"thickness": 0}, {"thickness": .5}, {"beta": 2}, {"circulation": [.1]}):
         assert not validator.is_valid({**thick, **bad})
+    fast = {**thick, "mach": .5}
+    validator.validate(fast)
+    for bad in ({"mach": 1}, {"mach": -.1}, {"beta": 2}, {"circulation": [.1]}, {"boundary_layer": layer}):
+        assert not validator.is_valid({**fast, **bad})
+    validator.validate({**case, "mach": 0})                  # Mach 0 is no Mach number
 
 
 def test_wing_guide_lists_every_schema_field():
@@ -364,6 +369,30 @@ def test_a_failed_strip_keeps_its_own_thickness_and_borrows_only_the_layers_part
 def test_aero_wing_rejects_thickness_it_cannot_use(case, message):
     with pytest.raises(RuntimeError, match=message):
         solved({**THICK, **case})
+
+
+@pytest.mark.parametrize("case, message", [
+    ({"mach": 1.}, "mach"), ({"mach": -.1}, "mach"), ({"beta": 3}, "beta"), ({"circulation": [.1]*16}, "prescribed"),
+    ({"boundary_layer": LAYER}, "incompressible")])
+def test_aero_wing_rejects_a_mach_number_it_cannot_use(case, message):
+    with pytest.raises(RuntimeError, match=message):
+        solved({**PLAIN, "alpha": 2., "mach": .5, **case})
+
+
+def test_a_mach_number_does_not_admit_more_camber():
+    for mach in (0, .7):                                     # 0.25 times b is below the limit of 0.2
+        with pytest.raises(RuntimeError, match="camber"):
+            solved(dict(THICK, camber={"maximum": .25}, mach=mach))
+
+
+def test_a_mach_number_raises_the_lift_and_says_where_the_flow_gets_fast():
+    still, moving = (solved(dict(THICK, **extra), alpha=3.) for extra in ({}, {"mach": .5}))
+    assert "mach" not in still
+    assert 1.05 < moving["far_field"]["lift"]/still["far_field"]["lift"] < 1/math.sqrt(.75)
+    assert moving["mach"]["critical_pressure"] == pytest.approx(-2.1334, abs=1e-4)
+    assert not moving["mach"]["reaches_sound"]
+    assert len(moving["mach"]["lowest_pressure"]) == len(moving["strips"])
+    assert solved(dict(THICK, mach=.9), alpha=3.)["mach"]["reaches_sound"]
 
 
 def test_lift_beyond_the_section_is_a_failure_not_a_crash():

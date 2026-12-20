@@ -67,6 +67,10 @@ a minor version may change case files or results.
   up to 3.8% too little load inboard of 90% of the semispan (limit 2%), an effect of the thick tip. On the semispan wing
   of NASA TM-110148 the median load error is 7.4% (limit 5%), the largest 17.4% (limit 10%), and root bending at −4° is
   9.9% off (limit 7%) ([chapter 10](docs/theory/10-validation.md#with-thickness-as-well)).
+- A Mach number for wings (#79): the field `mach` in `aero-wing` ([chapter 11](docs/theory/11-finite-wings.md#mach-number),
+  [guide](docs/guide/wing.md#mach-number)). Loads follow linear subsonic theory by Göthert's rule, checked against simple sweep
+  theory, the lifting line and the rule applied outside the program. With `thickness` the result also says where the flow reaches the
+  speed of sound. Not together with boundary layers. Without the field the output is unchanged.
 - The implementation plan names its target, a regional turboprop like the ATR 42, and the steps towards it (#79 to #83).
 - Coupled runs of NACA 2412 in the two-dimensional study, with the wake along the chord line and along the
   bisector of the trailing edge ([chapter 8](docs/theory/08-coupling.md#a-cambered-section)).

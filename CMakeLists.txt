@@ -149,6 +149,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/semispan.py" $<TARGET_FILE:aero-wing> --coupled)
     add_test(NAME semispan-wing-thick COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/semispan.py" $<TARGET_FILE:aero-wing> --thick)
+    add_test(NAME wing-mach COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/mach.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME wing-camber COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/camber.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME wing-thickness COMMAND "${Python3_EXECUTABLE}"

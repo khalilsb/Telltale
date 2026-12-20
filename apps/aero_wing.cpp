@@ -159,8 +159,13 @@ json loads(const aero::WingSolution& s) {
 }
 
 json run(const json& j) {
-    const aero::Wing wing = read_wing(j);
-    const aero::Lattice lattice = aero::build_lattice(wing, read_lattice(j));
+    // With a Mach number the wing that is solved is the stretched one; `real` is the one in the case.
+    const aero::Wing real_wing = read_wing(j);
+    const aero::Lattice real = aero::build_lattice(real_wing, read_lattice(j));
+    const double mach = j.value("mach", 0.), b = aero::stretching(mach);
+    const aero::Wing wing = mach > 0 ? aero::stretched(real_wing, b) : real_wing;
+    if (mach > 0 && j.contains("thickness")) aero::naca_section(real_wing.camber, real_wing.camber_position, 0.12, 20);   // as refused at Mach 0
+    const aero::Lattice lattice = mach > 0 ? aero::build_lattice(wing, read_lattice(j)) : real;
     std::vector<double> alphas;
     if (j.at("alpha").is_array()) alphas = j["alpha"].get<std::vector<double>>();
     else alphas.push_back(j["alpha"].get<double>());
@@ -178,6 +183,13 @@ json run(const json& j) {
         prescribed = j["circulation"].get<std::vector<double>>();
     }
     const bool with_panels = j.value("panels", false);
+    if (mach > 0) {
+        if (beta != 0) throw std::invalid_argument("a Mach number needs beta = 0");
+        if (prescribed) throw std::invalid_argument("a Mach number changes the circulation, so it cannot be prescribed");
+        if (j.contains("boundary_layer")) throw std::invalid_argument("the boundary layers are incompressible, so they cannot be used with a Mach number");
+        reference[1] *= b;
+        reference[2] *= b;
+    }
     std::optional<aero::StripLayerSettings> layer;
     std::optional<aero::SectionFlow> section;
     std::optional<aero::DisplacedSection> displaced;
@@ -213,8 +225,13 @@ json run(const json& j) {
         }
         thickness = aero::Thickness{thick, aero::lattice_section(wing, lattice.rows)};
     }
+    // In the lift the section keeps its full thickness, so that a long wing has the thick section's slope divided by b.
+    // With the thickness scaled too, as Goethert's rule has it for pressures, the gain would fall with the Mach number.
+    std::optional<aero::SectionFlow> thinner;
+    if (mach > 0 && thickness) thinner.emplace(aero::naca_section(wing.camber, wing.camber_position, b*j["thickness"].get<double>(), 400));
     json points = json::array();
-    for (double alpha : alphas) {
+    for (const double incidence : alphas) {
+        const double alpha = mach > 0 ? b*incidence : incidence;
         std::optional<aero::CoupledWing> coupled;
         std::optional<aero::ThickWing> thick;
         if (displaced) {
@@ -224,13 +241,34 @@ json run(const json& j) {
             thick = aero::thicken_wing(lattice, aero::StripResponse(lattice, alpha),
                                        aero::solve_wing(lattice, alpha, 0, reference), reference, *thickness);
         }
-        const auto s = coupled ? coupled->solution : thick ? thick->solution : prescribed
+        auto s = coupled ? coupled->solution : thick ? thick->solution : prescribed
             ? aero::solve_wing(lattice, alpha, beta, reference, std::span<const double>(*prescribed))
             : aero::solve_wing(lattice, alpha, beta, reference);
+        // Lowest pressure on each strip's section by Goethert's rule, at the strip's lift in the stretched flow.
+        json lowest = json::array();
+        bool sonic = false;
+        if (mach > 0 && thick) {
+            for (const auto& strip : s.strips) {
+                const auto at = thinner->alpha_for(2*strip.circulation/strip.chord);
+                if (!at) { lowest.push_back(nullptr); continue; }
+                double fastest = 0;
+                for (double v : thinner->speed(*at)) fastest = std::max(fastest, std::abs(v));
+                const double pressure = (1-fastest*fastest)/(b*b);
+                sonic = sonic || pressure < aero::critical_pressure(mach);
+                lowest.push_back(pressure);
+            }
+        }
+        if (mach > 0) {
+            s = aero::unstretched(std::move(s), lattice, real, incidence, b);
+            if (thick) {
+                thick->thin = aero::unstretched(std::move(thick->thin), lattice, real, incidence, b);
+                for (double& d : thick->lowered) d /= b;
+            }
+        }
         const double cl = s.far_field.lift, cd = s.far_field.drag;
         json point{{"alpha", s.alpha}, {"beta", s.beta}, {"near_field", forces(s.near_field)},
                    {"far_field", forces(s.far_field)},
-                   {"span_efficiency", cd > 0 ? cl*cl/(3.141592653589793*lattice.aspect_ratio*cd) : 0.},
+                   {"span_efficiency", cd > 0 ? cl*cl/(3.141592653589793*real.aspect_ratio*cd) : 0.},
                    {"moment", s.moment}, {"root_bending", s.root_bending}};
         json strips = json::array();
         for (const auto& st : s.strips)
@@ -238,8 +276,8 @@ json run(const json& j) {
         point["strips"] = strips;
         if (with_panels) {
             json panels = json::array();
-            for (std::size_t k = 0; k < lattice.panels.size(); ++k) {
-                const auto& p = lattice.panels[k];
+            for (std::size_t k = 0; k < real.panels.size(); ++k) {
+                const auto& p = real.panels[k];
                 panels.push_back({{"row", p.row}, {"strip", p.strip}, {"control", p.control}, {"normal", p.normal},
                                   {"area", p.area}, {"bound", {p.bound_start, p.bound_end}},
                                   {"circulation", s.circulation[k]}, {"pressure_jump", s.pressure_jump[k]}});
@@ -257,17 +295,29 @@ json run(const json& j) {
                                {"coupled_area_fraction", coupled->coupled_area}, {"one_way", loads(coupled->one_way)}};
             point["boundary_layer"] = out;
         } else if (layer) point["boundary_layer"] = layers_json(aero::march_strips(wing, lattice, s, *section, *layer), cd, with_stations);
+        if (mach > 0) {
+            point["mach"] = {{"number", mach}, {"critical_pressure", aero::critical_pressure(mach)}};
+            if (thick) {
+                point["mach"]["lowest_pressure"] = lowest;
+                point["mach"]["reaches_sound"] = sonic;
+            }
+        }
+        auto zero_lift = [&](const aero::LiftCurve& curve) {
+            auto at = curve.alpha_for(0);
+            if (at && mach > 0) *at /= b;
+            return optional(at);
+        };
         if (thick)
             point["thickness"] = {{"converged", thick->converged}, {"passes", thick->passes},
-                                  {"zero_lift_alpha", {{"lattice", optional(thickness->thin.alpha_for(0))},
-                                                       {"section", optional(thickness->thick.alpha_for(0))}}},
+                                  {"zero_lift_alpha", {{"lattice", zero_lift(thickness->thin)},
+                                                       {"section", zero_lift(thickness->thick)}}},
                                   {"incidence_lowered", thick->lowered}, {"thin", loads(thick->thin)}};
         points.push_back(point);
     }
     return {{"schema_version", "1.0"},
-            {"geometry", {{"span", lattice.span}, {"area", lattice.area}, {"mean_chord", lattice.mean_chord},
-                          {"aspect_ratio", lattice.aspect_ratio}, {"chordwise", lattice.rows},
-                          {"spanwise", lattice.strips}}},
+            {"geometry", {{"span", real.span}, {"area", real.area}, {"mean_chord", real.mean_chord},
+                          {"aspect_ratio", real.aspect_ratio}, {"chordwise", real.rows},
+                          {"spanwise", real.strips}}},
             {"points", points}};
 }
 }  // namespace

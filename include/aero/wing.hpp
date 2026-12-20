@@ -78,6 +78,7 @@ struct WingSolution {
     // About the reference point, around x, y, z by the right-hand rule: roll positive
     // with the right wing up, pitch nose up, yaw nose left (towards -y).
     Vec3 moment{};
+    Vec3 moment_along{};               // the part of `moment` from forces along x, which a Mach number scales differently
     double root_bending{};             // right half, about the x axis through the root, / (q S b); tip up positive
     std::vector<StripLoad> strips;
     std::vector<double> pressure_jump; // lower minus upper Cp per panel
@@ -127,6 +128,18 @@ struct ThickWing {
 // `response` and `thin` must come from `lattice`, at the same incidence and without sideslip.
 ThickWing thicken_wing(const Lattice& lattice, const StripResponse& response, WingSolution thin,
                        const Vec3& moment_reference, const Thickness& thickness);
+
+// Linear subsonic flow by Goethert's rule. With b = sqrt(1 - M^2), the flow about a wing at Mach M follows from the
+// incompressible flow about the same wing with y, z, twist and camber multiplied by b, at b times the
+// incidence: its pressures are those of that flow divided by b^2.
+double stretching(double mach);                  // b; throws unless 0 <= M < 1
+Wing stretched(const Wing& wing, double b);
+// The real wing's loads from those of the stretched one.
+// `flow` is the stretched lattice and `lattice` the real one, with the same panels. Coefficients are on the real
+// wing's area, chord and span: twist turns the two areas by different angles.
+WingSolution unstretched(WingSolution solution, const Lattice& flow, const Lattice& lattice, double alpha_degrees, double b);
+// Pressure coefficient at which the flow reaches the speed of sound, in air. Minus infinity at Mach 0.
+double critical_pressure(double mach);
 
 // Far-field forces of a wake leaving the points `trace` along t, with
 // circulation strip_circulation[j] between trace[j] and trace[j+1]. The

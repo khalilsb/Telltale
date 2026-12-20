@@ -1,8 +1,8 @@
 # Finite wings
 
 `aero-wing` computes the loads of a finite wing with a vortex lattice: span loading,
-lift, induced drag, moments and root bending. The lattice is inviscid, has no thickness and no
-compressibility. [Chapter 11](../theory/11-finite-wings.md) derives it and shows how it
+lift, induced drag, moments and root bending. The lattice is inviscid, has no thickness and, without a
+[Mach number](#mach-number), no compressibility. [Chapter 11](../theory/11-finite-wings.md) derives it and shows how it
 was checked. With a `boundary_layer` block it also gives the [profile drag](#profile-drag), and if
 you ask for it, [the lift the layers take away](#lift-with-boundary-layers). The field `thickness` adds
 [the lift that thickness gives](#lift-with-thickness).
@@ -56,6 +56,7 @@ It prints nothing when the case is valid.
 | `maximum` | Maximum camber / chord: 0.02 for a NACA 24xx |
 | `position` | Its position / chord: 0.4 for a NACA 24xx. Default 0.4 |
 | `thickness` | Maximum thickness / chord, such as 0.12, acting on the lift. Default: a thin wing. See [below](#lift-with-thickness) |
+| `mach` | Mach number of the free stream, below 1. Default 0, incompressible. See [below](#mach-number) |
 | `lattice` | Panels. Default 4 chordwise and 40 spanwise, cosine spacing |
 | `chordwise` | Panels along each chord, evenly spaced |
 | `spanwise` | Strips across the whole span, an even number, for cosine spacing |
@@ -257,6 +258,36 @@ number. `beta` must be 0, and `circulation` cannot be prescribed. It adds less t
 - It is not necessarily closer to a measurement. On the one measured wing the errors
   [grew](../theory/10-validation.md#with-thickness-as-well).
 
+## Mach number
+
+With `mach` the loads follow linear subsonic theory ([chapter 11](../theory/11-finite-wings.md#mach-number)).
+[examples/wing-mach.json](../../examples/wing-mach.json) is the wing with thickness above and
+
+```json
+"mach": 0.5
+```
+
+`beta` must be 0, `circulation` cannot be prescribed, and a `boundary_layer` block is refused, because the layers are incompressible.
+Rounded, at 4°:
+
+| | Mach 0 | Mach 0.5 |
+|---|---:|---:|
+| Lift coefficient | 0.4770 | 0.5300 |
+| Induced drag coefficient | 0.00862 | 0.01064 |
+| Root bending | 0.0497 | 0.0552 |
+
+```json
+"mach": {"number": 0.5, "critical_pressure": -2.133, "lowest_pressure": ["...", -1.00, "..."], "reaches_sound": false}
+```
+
+- `critical_pressure` is the pressure coefficient at which air reaches the speed of sound at this Mach number.
+- With `thickness`, `lowest_pressure` gives the lowest pressure coefficient on each strip's section, and `reaches_sound` is true if any
+  strip goes below the critical one. **Do not use the loads then.** The estimate is on the optimistic side: a real suction peak is
+  stronger, so keep a margin.
+- Everything else in the result belongs to the real wing at this Mach number: the geometry, the strips, the circulation and the pressure
+  jumps.
+- With `thickness` the lift is probably too low above about Mach 0.6.
+
 ## Choosing the lattice
 
 - Spanwise strips set the span loading and the induced drag. On an elliptic wing of aspect
@@ -274,7 +305,8 @@ number. `beta` must be 0, and `circulation` cannot be prescribed. It adds less t
 
 ## Known limits
 
-- The lift, the induced drag and the pressures have no compressibility. Thickness changes them only with `thickness`,
+- The lift, the induced drag and the pressures have compressibility only with `mach`, by linear theory and without shock waves, and
+  never together with boundary layers. Thickness changes them only with `thickness`,
   and viscosity only with `"coupling": "displacement"`. Both act as a change of each strip's incidence: the pressure
   jumps in `panels` are those of an inviscid strip with the right lift, not with the right shape.
 - Profile drag has not been compared with a measured wing. With the default settings the section
