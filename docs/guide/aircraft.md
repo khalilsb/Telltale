@@ -78,9 +78,9 @@ surface, so the fin keeps its load up to the joint. It needs four things:
 
 - The leading and trailing edges of the two meet at the joint, within 5% of the chord, before any surface is turned. Twist of the other surface moves its trailing edge: up to 2.8° fits with the leading edges together, and up to about 5.5° with
   the end of the fin at the middle height of the twisted chord.
-- The joint lies on a strip edge of the other surface. Its middle always is one, and so are its tips.
+- The joint lies on a strip edge of the other surface. Its middle always is one, and so are its tips. The program takes the nearest one along the span of those within the 5%.
 - Both have the same number of panels along the chord.
-- The fin has no camber and no twist at the joint. It may lean, but then the other surface must not have camber or twist there either.
+- The fin has no camber and no twist at the joint. If the other surface has camber or twist there, the fin must also stand upright, and a short fin may have only little twist further along.
 
 The end of the fin follows the other surface when that is turned by its `setting`, and the free end stays where it is. This suits a tailplane that trims the aircraft. A joined fin cannot have a setting of its own.
 For a wing with winglets, leave the wing's `setting` at 0, choose the incidence with `alpha` and turn the tail instead. The winglets then keep their shape.
@@ -93,10 +93,10 @@ For a wing with winglets, leave the wing's `setting` at 0, choose the incidence 
 | Fin or winglet with camber or toe-in at the joint, leaning winglet on a wing with camber or twist | Not available yet |
 | Fin between two surfaces | Not available yet, because only one end can be joined |
 
-The program stops with a message if a joint does not fit. It also stops if two surfaces that are not joined to each other touch, overlap or pass through each other.
+The program stops with a message if a joint does not fit. It also stops if two surfaces that are not joined to each other touch, overlap or pass through each other. An end of a fin needs a gap of 1% of its chord to them.
 
-**Choosing panels.** Double the number of strips to see whether the result still changes. The strips beside a joint should be narrow compared with the height of the fin. For a fin or winglet on a wing, double `chordwise` along with
-`spanwise`. With more strips alone the near-field side force and the yawing moment of the whole aircraft get worse, by up to 10% in a trial at 8°. The wake of one
+**Choosing panels.** Double the number of strips to see whether the result still changes. The strips beside a joint should be narrow compared with the height of the fin. For a fin or winglet on a wing, or on a tailplane that carries lift, double `chordwise` along with
+`spanwise`. With more strips alone the near-field side force and the yawing moment of the whole aircraft get worse, by up to 10% in a trial at 8°. The side forces of the two fins of a cross-shaped tail drift apart in the same way. The wake of one
 surface at another is less accurate near the tips of the surface that sheds it: with 40 strips the error is 10% at 90% of its semispan
 ([chapter 13](../theory/13-several-surfaces.md#a-wake-that-meets-another-surface)).
 

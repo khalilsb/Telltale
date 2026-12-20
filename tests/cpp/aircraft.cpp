@@ -229,6 +229,23 @@ void joint() {
     };
     accepted(shaped(0, 0, -1, 0), "a fin that leans on a flat wing");
     for (const auto& s : {shaped(.02, 0, 0, 0), shaped(0, 2, 0, 0), shaped(0, -1, 0, 0), shaped(0, 0, -1, .04)}) check(refused(s, "at the joint"), "a fin that is not flat at the joint");
+    // The end may be up to 5% of the chord beside the strip edge, or above it.
+    auto beside = shaped(0, 0, 0, 0);
+    beside[1].position[1] = .03;
+    accepted(beside, "a fin a little beside the strip edge");
+    beside = shaped(0, 0, -1, 0);
+    beside[1].position[2] = .03;
+    accepted(beside, "a fin that leans, a little above the wing");
+    // Washout and dihedral: a strip edge beside the tip can fit better than the tip itself.
+    for (double height : {.4, 1.5})
+        for (int strips : {40, 80, 120, 160}) {
+            const aero::Wing wing{{{0, 0, 0, 2.57}, {4.9, 0, 0, 2.57}, {12.28, .3, .32, 1.41, -2}}, .02, .4}, small{{{0, 0, 0, 1.41}, {height, 0, 0, 1.41}}};
+            std::vector<aero::Surface> s{surface("wing", wing, 4, strips), surface("left", small, 4, 8, {.3, -12.28, .32}, 0, true), surface("right", small, 4, 8, {.3, 12.28, .32}, 0, true)};
+            s[1].joined_to = s[2].joined_to = "wing";
+            accepted(s, "winglets on the example's wing");
+            const auto p = place(s);
+            check(p[1].edge == 0 && p[2].edge == strips, "a winglet is joined at the tip, "+std::to_string(strips)+" strips");
+        }
     accepted(pair(flat_wing(0, 0), {0, 0, .05}, false), "a gap");
     accepted(pair(flat_wing(0, 0), {1.1, 0, -.5}, false), "a fin behind the wing");
     for (const auto& s : {pair(flat_wing(.04, 0), {0, 0, 0}, false), pair(flat_wing(0, 2), {0, 0, 0}, false), pair(flat_wing(0, 0), {0, .1, 0}, false),
@@ -250,6 +267,10 @@ void joint() {
         accepted(crossed, "two wings behind each other");
         accepted(fins, "two fins behind each other");
     }
+    auto line = std::vector<aero::Surface>{surface("lower", plate, 2, 4, {}, 0, true), surface("upper", plate, 2, 4, {0, 0, 1.015}, 0, true)};
+    accepted(line, "two fins in line with a gap");
+    line[1].position[2] = 1.005;
+    check(refused(line, "upper"), "two fins in line that almost touch");
     // A fin above and one below may share a strip edge. Two fins that stand on one surface must not touch.
     auto two = pair(flat_wing(0, 0), {0, 0, 0}, true);
     two.push_back(two[1]);

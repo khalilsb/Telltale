@@ -60,9 +60,11 @@ def place_all(surfaces):
             continue
         h = [o["name"] for o in surfaces].index(s["joined_to"])
         gaps = {(k, e): np.linalg.norm(level[g][[0, -1], k]-level[h][[0, -1], e], axis=1).max() for k in (0, -1) for e in range(level[h].shape[1])}
-        (k, e), gap = min(gaps.items(), key=lambda item: item[1])
-        if gap > .05*np.linalg.norm(level[g][-1, k]-level[g][0, k]):
+        fits = [(k, e) for (k, e), gap in gaps.items() if gap < .05*np.linalg.norm(level[g][-1, k]-level[g][0, k])]
+        if not fits:
             raise ValueError(f"{s['name']} does not end on a strip edge of {s['joined_to']}")
+        span = 2 if surfaces[h].get("vertical") else 1                  # the nearest along the span of the other surface
+        k, e = min(fits, key=lambda at: abs(level[g][0, at[0], span]-level[h][0, at[1], span]))
         one, host = out[g], out[h].lat.nodes[:, e]
         nodes = one.lat.nodes
         height = nodes[0, :, 2]
