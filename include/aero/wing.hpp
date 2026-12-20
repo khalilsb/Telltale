@@ -135,8 +135,9 @@ double stretching(double mach);                  // b; throws unless 0 <= M < 1
 Wing stretched(const Wing& wing, double b);
 // The real wing's loads from those of the stretched one, to first order in the slopes: the part of the pitching
 // moment that the drag adds through a height is of third order and is not scaled on its own.
-// `lattice` is the real wing's, with the same panels.
-WingSolution unstretched(WingSolution solution, const Lattice& lattice, double alpha_degrees, double b);
+// `flow` is the stretched lattice and `lattice` the real one, with the same panels. Coefficients are on the real
+// wing's area, chord and span: twist turns the two areas by different angles.
+WingSolution unstretched(WingSolution solution, const Lattice& flow, const Lattice& lattice, double alpha_degrees, double b);
 // Pressure coefficient at which the flow reaches the speed of sound, in air. Minus infinity at Mach 0.
 double critical_pressure(double mach);
 

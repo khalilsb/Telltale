@@ -396,15 +396,17 @@ Wing stretched(const Wing& wing, double b) {
     return out;
 }
 
-WingSolution unstretched(WingSolution s, const Lattice& lattice, double alpha_degrees, double b) {
+WingSolution unstretched(WingSolution s, const Lattice& flow, const Lattice& lattice, double alpha_degrees, double b) {
     const double b2 = b*b, b3 = b2*b;
+    // Without twist the stretched wing has b times the area, and the same mean chord.
+    const double area = flow.area/(b*lattice.area);
     s.alpha = alpha_degrees;
     // Lift is pressure times dx dy over S, and dy / S does not change. Drag is that times a slope, which is b times smaller.
-    auto real = [&](WingForces& f) { f.lift /= b2; f.side /= b2; f.drag /= b3; };
+    auto real = [&](WingForces& f) { f.lift *= area/b2; f.side *= area/b2; f.drag *= area/b3; };
     real(s.near_field);
     real(s.far_field);
-    s.moment = {s.moment[0]/b2, s.moment[1]/b2, s.moment[2]/b3};
-    s.root_bending /= b2;
+    s.moment = {area*s.moment[0]/b2, area*area*s.moment[1]/b2, area*s.moment[2]/b3};   // pitch is on the mean chord too
+    s.root_bending *= area/b2;
     for (double& g : s.circulation) g /= b2;
     for (double& p : s.pressure_jump) p /= b2;
     for (int j = 0; j < lattice.strips; ++j) {

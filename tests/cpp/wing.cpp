@@ -206,7 +206,8 @@ void mach_number() {
         const double b = aero::stretching(mach), alpha = 0.1;
         const aero::LatticeSettings settings{4, 0, aero::SpanSpacing::sections};
         const auto real = aero::build_lattice(wing, settings);
-        const auto s = aero::unstretched(aero::solve_wing(aero::build_lattice(aero::stretched(wing, b), settings), b*alpha, 0), real, alpha, b);
+        const auto flow = aero::build_lattice(aero::stretched(wing, b), settings);
+        const auto s = aero::unstretched(aero::solve_wing(flow, b*alpha, 0), flow, real, alpha, b);
         // Two strips, each a swept wing far from the tip and the kink.
         const double c = std::cos(sweep*pi/180), wanted = 2*pi*c/std::sqrt(1-mach*mach*c*c)*alpha*pi/180;
         std::ostringstream text;

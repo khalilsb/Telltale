@@ -254,9 +254,9 @@ json run(const json& j) {
             }
         }
         if (mach > 0) {
-            s = aero::unstretched(std::move(s), real, incidence, b);
+            s = aero::unstretched(std::move(s), lattice, real, incidence, b);
             if (thick) {
-                thick->thin = aero::unstretched(std::move(thick->thin), real, incidence, b);
+                thick->thin = aero::unstretched(std::move(thick->thin), lattice, real, incidence, b);
                 for (double& d : thick->lowered) d /= b;
             }
         }

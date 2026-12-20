@@ -63,21 +63,26 @@ def outside(exe, mach):
     case = dict(GENERAL, lattice={"chordwise": 4, "spanwise": 24}, alpha=[alpha], moment_reference=[.3, 0, 0], panels=True)
     flow = dict(case, alpha=[b*alpha], camber=dict(case["camber"], maximum=b*case["camber"]["maximum"]),
                 sections=[dict(s, y=b*s["y"], z=b*s["z"], twist=b*s["twist"]) for s in case["sections"]])
-    there, here = points(exe, flow)[0], points(exe, case, mach)[0]
+    stretched, real = wing.run(exe, flow), wing.run(exe, dict(case, mach=mach))
+    there, here = stretched["points"][0], real["points"][0]
     worst = 0.
+    # Forces and moments, not coefficients: the two wings have different areas. A width adds one power of b, a lever across
+    # the span another.
+    before, after = stretched["geometry"], real["geometry"]
     for field in ("far_field", "near_field"):
-        for name, power in (("lift", 2), ("drag", 3)):
-            worst = max(worst, abs(here[field][name]/(there[field][name]/b**power)-1))
-    worst = max(worst, abs(here["root_bending"]/(there["root_bending"]/b**2)-1), abs(here["moment"][1]/(there["moment"][1]/b**2)-1),
-                abs(here["span_efficiency"]/there["span_efficiency"]-1))
+        for name, power in (("lift", 3), ("drag", 4)):
+            worst = max(worst, abs(here[field][name]*after["area"]/(there[field][name]*before["area"]/b**power)-1))
+    for mine, rule, size, power in ((here["root_bending"], there["root_bending"], "span", 4),
+                                    (here["moment"][1], there["moment"][1], "mean_chord", 3)):
+        worst = max(worst, abs(mine*after["area"]*after[size]/(rule*before["area"]*before[size]/b**power)-1))
+    worst = max(worst, abs(here["span_efficiency"]/there["span_efficiency"]-1))
     for name in ("circulation", "pressure_jump"):
         mine, rule = (np.array([p[name] for p in q["panels"]]) for q in (here, there))
         worst = max(worst, np.abs(mine-rule/b**2).max()/np.abs(mine).max())
     plain = points(exe, case)[0]
     for a, r in zip(here["strips"], plain["strips"]):        # the strips are those of the real wing
         worst = max(worst, abs(a["y"]-r["y"]), abs(a["chord"]-r["chord"]))
-    area = wing.run(exe, case)["geometry"]["area"]
-    return worst, sum(s["lift"] for s in here["strips"])/area/here["near_field"]["lift"]-1, here["far_field"]["lift"]/plain["far_field"]["lift"]-1
+    return worst, sum(s["lift"] for s in here["strips"])/after["area"]/here["near_field"]["lift"]-1, here["far_field"]["lift"]/plain["far_field"]["lift"]-1
 
 
 def thick(exe, table):
