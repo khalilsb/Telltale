@@ -1,0 +1,56 @@
+#pragma once
+#include "aero/wing.hpp"
+#include <span>
+#include <string>
+#include <vector>
+
+// Several lifting surfaces that feel each other, such as a wing, a tailplane and a fin. Each is a vortex lattice as in
+// wing.hpp, with a straight wake along the free stream, in the same axes.
+namespace aero {
+struct Surface {
+    std::string name;
+    Wing wing;               // in its own axes, with the first section at y = 0
+    LatticeSettings lattice;
+    Vec3 position{};         // where the origin of its axes lies
+    // Degrees about its own y axis through `position`, nose up positive.
+    double setting{};
+    // A fin: one half only, from the root upwards. Its own y axis points up and its upper side to the left (-y).
+    bool vertical{};
+};
+struct PlacedSurface {
+    std::string name;
+    Lattice lattice;             // moved to its place; the areas and the span are its own
+    std::vector<double> width;   // per strip edge: the mean width of the strips beside it
+};
+PlacedSurface place(const Surface& surface);
+
+// Part of a vortex line's velocity that another surface feels at distance d from it, for strips of width s beside the
+// line. A row of lines stands for a smooth sheet. Close to a line its velocity has no bound, and the sheet's does.
+double wake_core(double distance, double width);
+
+struct AircraftReference {
+    double area{}, chord{}, span{};
+    Vec3 point{};                  // the moments are about it
+};
+struct SurfaceStrip {
+    Vec3 at{};                     // middle of its leading edge
+    double chord{}, circulation{};
+};
+// Coefficients as in WingSolution, all on the same reference.
+struct SurfaceLoads {
+    WingForces force;              // near field
+    Vec3 moment{};
+    std::vector<double> circulation;   // per panel
+    std::vector<SurfaceStrip> strips;
+};
+struct AircraftSolution {
+    double alpha{}, beta{};
+    WingForces near_field;         // the sum of the surfaces'
+    WingForces far_field;          // from all wakes together
+    Vec3 moment{};
+    std::vector<SurfaceLoads> surfaces;
+};
+// Solves for the circulation, or uses `circulation` (one value per panel, surface after surface) if given.
+AircraftSolution solve_aircraft(std::span<const PlacedSurface> surfaces, double alpha_degrees, double beta_degrees,
+                                const AircraftReference& reference, std::span<const double> circulation = {});
+}  // namespace aero

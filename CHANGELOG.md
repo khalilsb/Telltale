@@ -76,6 +76,9 @@ a minor version may change case files or results.
   [guide](docs/guide/wing.md#sections-that-vary-along-the-span)), with boundary layers and at a Mach number too. On a tapered wing that is
   18% thick at the root and 12% at the tip the lift is 0.3% below a 3D panel method. `aeroflow.thick_panel` now solves tapered wings
   as well. Without the new fields the output is unchanged.
+- `aero-aircraft`, a program for several lifting surfaces that feel each other, such as a wing, a tailplane and a fin (#80)
+  ([chapter 13](docs/theory/13-several-surfaces.md), [guide](docs/guide/aircraft.md)). It gives the loads of each surface and of all together, at
+  incidence and in sideslip. It is inviscid, without thickness or a Mach number, and no measurement has been compared with it. `aero-wing` is unchanged.
 - The implementation plan names its target, a regional turboprop like the ATR 42, and the steps towards it (#79 to #83).
 - Coupled runs of NACA 2412 in the two-dimensional study, with the wake along the chord line and along the
   bisector of the trailing edge ([chapter 8](docs/theory/08-coupling.md#a-cambered-section)).

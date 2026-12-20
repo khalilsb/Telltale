@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(Telltale LANGUAGES CXX)
 add_library(aeroflow src/potential.cpp src/transpiration.cpp src/cut_graph.cpp
   src/cylinder.cpp src/airfoil.cpp src/laminar.cpp src/difference_layer.cpp src/fixed_trip.cpp src/transition.cpp src/viscous_wake.cpp
-  src/wake_transport.cpp src/wing.cpp src/section.cpp src/wing_layer.cpp src/coupled_section.cpp src/coupled_wing.cpp)
+  src/wake_transport.cpp src/wing.cpp src/section.cpp src/wing_layer.cpp src/coupled_section.cpp src/coupled_wing.cpp src/aircraft.cpp)
 # Refined grids need a 2D AMReX with embedded boundaries and linear solvers.
 option(TELLTALE_AMREX "Build the refined grid on AMReX" OFF)
 if(TELLTALE_AMREX)
@@ -27,6 +27,9 @@ target_link_libraries(aero-solve PRIVATE aeroflow)
 add_executable(aero-wing apps/aero_wing.cpp)
 target_include_directories(aero-wing PRIVATE "${NLOHMANN_INCLUDE_DIR}")
 target_link_libraries(aero-wing PRIVATE aeroflow)
+add_executable(aero-aircraft apps/aero_aircraft.cpp)
+target_include_directories(aero-aircraft PRIVATE "${NLOHMANN_INCLUDE_DIR}")
+target_link_libraries(aero-aircraft PRIVATE aeroflow)
 include(CTest)
 if(BUILD_TESTING)
   add_executable(test-laminar tests/cpp/laminar.cpp)
@@ -51,6 +54,9 @@ if(BUILD_TESTING)
   add_executable(test-wing tests/cpp/wing.cpp)
   target_link_libraries(test-wing PRIVATE aeroflow)
   add_test(NAME vortex-lattice COMMAND test-wing)
+  add_executable(test-aircraft tests/cpp/aircraft.cpp)
+  target_link_libraries(test-aircraft PRIVATE aeroflow)
+  add_test(NAME several-surfaces COMMAND test-aircraft)
   find_package(Python3 QUIET COMPONENTS Interpreter)
   if(Python3_Interpreter_FOUND)
     add_test(NAME manufactured-order COMMAND "${Python3_EXECUTABLE}"
@@ -153,6 +159,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/mach.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME wing-varying COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/varying.py" $<TARGET_FILE:aero-wing> $<TARGET_FILE:aero-verify>)
+    add_test(NAME aircraft-surfaces COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/aircraft/surfaces.py" $<TARGET_FILE:aero-aircraft> $<TARGET_FILE:aero-wing>)
     add_test(NAME wing-camber COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/camber.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME wing-thickness COMMAND "${Python3_EXECUTABLE}"

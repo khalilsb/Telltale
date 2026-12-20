@@ -78,13 +78,17 @@ class Lattice:
         return self.nodes.shape[1]-1
 
 
-def lattice(case):
-    """The lattice `aero-wing` builds for a case dictionary."""
+def lattice(case, half=False):
+    """The lattice `aero-wing` builds for a case dictionary, or the right half alone."""
     sections = case["sections"]
     settings = case.get("lattice", {})
     rows = settings.get("chordwise", 4)
     semi = sections[-1]["y"]
-    if settings.get("spacing", "cosine") == "cosine":
+    if half and settings.get("spacing", "cosine") == "cosine":
+        n = settings.get("spanwise", 40)
+        edges = semi*np.sin(np.pi*np.arange(n+1)/(2*n))**2
+        fraction = (semi*np.sin(np.pi*(np.arange(n)+.5)/(2*n))**2-edges[:-1])/np.diff(edges)
+    elif settings.get("spacing", "cosine") == "cosine":
         n = settings.get("spanwise", 40)
         edges = -semi*np.cos(np.pi*np.arange(n+1)/n)
         edges[n//2] = 0.
@@ -92,7 +96,7 @@ def lattice(case):
         fraction = (mid-edges[:-1])/np.diff(edges)
     else:
         right = np.array([d["y"] for d in sections])
-        edges = np.concatenate([-right[:0:-1], right])
+        edges = right if half else np.concatenate([-right[:0:-1], right])
         fraction = np.full(len(edges)-1, .5)
     stations = [d["y"] for d in sections]
     lines = [d.get("camber", case.get("camber", {})) for d in sections]
@@ -124,7 +128,7 @@ def lattice(case):
     a, b = nodes[:-1, :-1], nodes[:-1, 1:]
     d, c = nodes[1:, :-1], nodes[1:, 1:]
     area = .5*float(np.abs(np.cross(c-a, b-d)[..., 2]).sum())
-    return Lattice(nodes, fraction, np.array([[turn(i, y) for y in .5*(edges[:-1]+edges[1:])] for i in range(rows)]), area, 2*semi)
+    return Lattice(nodes, fraction, np.array([[turn(i, y) for y in .5*(edges[:-1]+edges[1:])] for i in range(rows)]), area, semi if half else 2*semi)
 
 
 def _segments(points, a, b):
@@ -187,11 +191,9 @@ def _rings(lat):
             np.array(wake_start), np.array(wake_sign), np.array(wake_owner))
 
 
-def solve(case, alpha, beta=0., circulation=None):
-    """Horseshoe circulation per panel (row-major, as `aero-wing`), and the loads."""
-    lat = lattice(case)
-    t = freestream(alpha, beta)
-    nodes, rows, strips = lat.nodes, lat.rows, lat.strips
+def controls(lat):
+    """Control points and unit normals, one row per panel."""
+    nodes = lat.nodes
     a, b = nodes[:-1, :-1], nodes[:-1, 1:]
     d, c = nodes[1:, :-1], nodes[1:, 1:]
     left, right = a+.75*(d-a), b+.75*(c-b)
@@ -210,6 +212,15 @@ def solve(case, alpha, beta=0., circulation=None):
     slope = np.tan(lat.turn.reshape(-1))[:, None]
     normal = normal-slope*dot(m, normal)/(1+slope*dot(m, gradient))*gradient
     normal /= np.linalg.norm(normal, axis=1)[:, None]
+    return control, normal
+
+
+def solve(case, alpha, beta=0., circulation=None):
+    """Horseshoe circulation per panel (row-major, as `aero-wing`), and the loads."""
+    lat = lattice(case)
+    t = freestream(alpha, beta)
+    nodes, rows, strips = lat.nodes, lat.rows, lat.strips
+    control, normal = controls(lat)
     s0, s1, owner, w0, wsign, wowner = _rings(lat)
     n = rows*strips
 

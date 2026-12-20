@@ -19,12 +19,14 @@ flowchart TB
         POT["potential<br/>compressible square"]
         TR["transpiration"]
         WING["wing<br/>vortex lattice"]
+        PLANE["aircraft<br/>several lattices"]
         STRIP["section, wing_layer,<br/>coupled_section, coupled_wing<br/>strips of a wing"]
     end
     subgraph "Programs, apps/"
         SOLVE["aero-solve"]
         VER["aero-verify"]
         WINGAPP["aero-wing"]
+        PLANEAPP["aero-aircraft"]
     end
     subgraph "Python"
         PKG["python/aeroflow"]
@@ -45,6 +47,8 @@ flowchart TB
     VER --> TR
     WINGAPP --> WING
     WINGAPP --> STRIP
+    PLANEAPP --> PLANE
+    PLANE --> WING
     STRIP --> WING
     STRIP --> TRANS
     STRIP --> WAKE

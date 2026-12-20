@@ -74,10 +74,12 @@ void check_wing(const Wing& wing, const LatticeSettings& settings) {
             && !(section.mean_line->position > 0 && section.mean_line->position < 1))
             throw std::invalid_argument("the camber position must lie between 0 and 1");
     if (settings.chordwise < 1) throw std::invalid_argument("chordwise panels must be at least 1");
-    if (settings.spacing == SpanSpacing::cosine && (settings.spanwise < 2 || settings.spanwise%2))
+    if (settings.spacing == SpanSpacing::cosine && !settings.half && (settings.spanwise < 2 || settings.spanwise%2))
         throw std::invalid_argument("spanwise panels must be even and at least 2");
+    if (settings.half && settings.spacing == SpanSpacing::cosine && settings.spanwise < 1)
+        throw std::invalid_argument("spanwise panels must be at least 1");
     const long long strips = settings.spacing == SpanSpacing::cosine
-        ? settings.spanwise : 2*static_cast<long long>(s.size()-1);
+        ? settings.spanwise : (settings.half ? 1 : 2)*static_cast<long long>(s.size()-1);
     if (static_cast<long long>(settings.chordwise)*strips > max_panels)
         throw std::invalid_argument("more than " + std::to_string(max_panels) +
                                     " panels: the dense matrix would need more than 0.5 GB");
@@ -190,7 +192,12 @@ Lattice build_lattice(const Wing& wing, const LatticeSettings& settings) {
     check_wing(wing, settings);
     const double semi = wing.sections.back().y;
     std::vector<double> edges, controls;
-    if (settings.spacing == SpanSpacing::cosine) {
+    if (settings.half && settings.spacing == SpanSpacing::cosine) {
+        const int n = settings.spanwise;
+        for (int k = 0; k <= n; ++k) edges.push_back(k == n ? semi : 0.5*semi*(1-std::cos(pi*k/n)));
+        for (int j = 0; j < n; ++j)
+            controls.push_back((0.5*semi*(1-std::cos(pi*(j+0.5)/n))-edges[j])/(edges[j+1]-edges[j]));
+    } else if (settings.spacing == SpanSpacing::cosine) {
         const int n = settings.spanwise;
         for (int k = 0; k <= n; ++k) edges.push_back(2*k == n ? 0. : -semi*std::cos(pi*k/n));
         for (int j = 0; j < n; ++j) {
@@ -198,7 +205,7 @@ Lattice build_lattice(const Wing& wing, const LatticeSettings& settings) {
             controls.push_back((y-edges[j])/(edges[j+1]-edges[j]));
         }
     } else {
-        for (auto s = wing.sections.rbegin(); s != wing.sections.rend(); ++s) if (s->y > 0) edges.push_back(-s->y);
+        for (auto s = wing.sections.rbegin(); s != wing.sections.rend() && !settings.half; ++s) if (s->y > 0) edges.push_back(-s->y);
         for (const auto& s : wing.sections) edges.push_back(s.y);
         controls.assign(edges.size()-1, 0.5);
     }
@@ -250,7 +257,7 @@ Lattice build_lattice(const Wing& wing, const LatticeSettings& settings) {
             lattice.panels.push_back(p);
         }
     }
-    lattice.span = 2*semi;
+    lattice.span = settings.half ? semi : 2*semi;
     lattice.mean_chord = lattice.area/lattice.span;
     lattice.aspect_ratio = lattice.span*lattice.span/lattice.area;
     return lattice;
