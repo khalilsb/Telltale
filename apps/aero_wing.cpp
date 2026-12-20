@@ -29,6 +29,8 @@ aero::Wing read_wing(const json& j) {
         wing.camber = line.camber;
         wing.camber_position = line.position;
     }
+    if (j.contains("thickness") && !(j["thickness"].get<double>() > 0 && j["thickness"].get<double>() <= 0.4))
+        throw std::invalid_argument("thickness must be above 0 and at most 0.4 chords");
     // A section without its own thickness has the wing's, if any section has one.
     if (std::any_of(wing.sections.begin(), wing.sections.end(), [](const auto& s) { return s.thickness.has_value(); }))
         for (auto& s : wing.sections) {

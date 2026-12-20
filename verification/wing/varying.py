@@ -235,7 +235,8 @@ def tapered(exe, table):
     lift, load = rows[0, 3], rows[1:, 3]
     name = f"Tapered wing, aspect ratio {ASPECT:g}, {100*THICKNESS[0]:g}% to {100*THICKNESS[1]:g}% thick, {ALPHA:g} degrees"
     mean = THICKNESS[0]+(THICKNESS[1]-THICKNESS[0])*(1+2*TAPER)/(3*(1+TAPER))        # over the area
-    for label, thickness in (("", THICKNESS), (", one mean thickness everywhere", (mean, mean)), (", thin", None)):
+    for label, thickness in (("", THICKNESS), (", one mean thickness everywhere", (mean, mean)), (", thin", None),
+                             (", root and tip thickness swapped", THICKNESS[::-1])):
         mine, spanwise = strips(exe, thickness)
         error = spanwise/load-1
         judged = dict(below=TAPERED) if not label else {}

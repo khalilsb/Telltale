@@ -69,10 +69,14 @@ void check_wing(const Wing& wing, const LatticeSettings& settings) {
             throw std::invalid_argument("chords must be positive, except zero at the tip");
     if (wing.camber != 0 && !(wing.camber_position > 0 && wing.camber_position < 1))
         throw std::invalid_argument("the camber position must lie between 0 and 1");
-    for (const auto& section : s)
+    for (const auto& section : s) {
         if (section.mean_line && section.mean_line->camber != 0
             && !(section.mean_line->position > 0 && section.mean_line->position < 1))
             throw std::invalid_argument("the camber position must lie between 0 and 1");
+        // Here and not only at the strips, whose middles can miss a section.
+        if (section.thickness && !(*section.thickness > 0 && *section.thickness <= 0.4))
+            throw std::invalid_argument("section thickness must be above 0 and at most 0.4 chords");
+    }
     if (settings.chordwise < 1) throw std::invalid_argument("chordwise panels must be at least 1");
     if (settings.spacing == SpanSpacing::cosine && (settings.spanwise < 2 || settings.spanwise%2))
         throw std::invalid_argument("spanwise panels must be even and at least 2");

@@ -227,7 +227,7 @@ lift of its thick section ([chapter 12](../theory/12-wing-strips.md#thickness-in
 ```
 
 The section is a NACA four-digit one on the case's `camber`. `thickness` is at most 0.4,
-and the camber then at most 0.2. In a case with a `boundary_layer` block, `section_thickness` must be the same
+and the camber then at most 0.2. In a case with a `boundary_layer` block and one thickness for the whole wing, `section_thickness` must be the same
 number. `beta` must be 0, and `circulation` cannot be prescribed. It adds less than a second per incidence. Rounded, at 4°:
 
 | | Thin | Thickness | Layers (`displacement`) | Both |
@@ -278,7 +278,8 @@ A real wing is thicker at the root than at the tip, and often has another camber
   its middle.
 - A section without its own `camber` has the wing's. A section without its own `thickness` has the wing's too. If any section has a
   thickness, they all need one, from either place.
-- In a `boundary_layer` block leave out `section_thickness`: the layers then run on each strip's own section.
+- If the sections have their own thickness, leave `section_thickness` out of a `boundary_layer` block: the layers then run on each strip's own
+  section. If only the camber varies, the block still needs it.
 - With one section for the whole wing the result gives one pair of zero-lift angles. Here `zero_lift_alpha` holds a list for the lattice and
   one for the section, with a value for each strip, and `section_thickness` lists the thickness of each strip:
 

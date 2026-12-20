@@ -122,6 +122,9 @@ def test_wing_example_matches_the_schema():
     for bad in ({"mach": 1}, {"mach": -.1}, {"beta": 2}, {"circulation": [.1]}, {"boundary_layer": layer}):
         assert not validator.is_valid({**fast, **bad})
     validator.validate({**case, "mach": 0})                  # Mach 0 is no Mach number
+    partly = {"sections": [{"y": 0, "chord": 1, "thickness": .18}, {"y": 2, "chord": 1}], "alpha": 2}
+    assert not validator.is_valid(partly)                    # the other section has no thickness from anywhere
+    validator.validate({**partly, "thickness": .12})
     own = {**case, "sections": [{**s, "thickness": .15, "camber": {"maximum": .01}} for s in case["sections"]],
            "boundary_layer": {k: v for k, v in layer.items() if k != "section_thickness"}}
     validator.validate(own)
@@ -462,6 +465,16 @@ def test_sections_that_vary_at_a_mach_number():
     assert twice["mach"]["lowest_pressure"] == pytest.approx(once["mach"]["lowest_pressure"], rel=1e-12)
 
 
+def test_the_lowest_pressure_is_that_of_each_strips_own_section():
+    # A very long wing with one strip between each pair of sections: its strips are two-dimensional.
+    def long(thickness):
+        return {"sections": [{"y": 1e4*k, "chord": 1, "thickness": t} for k, t in enumerate(thickness)], "lattice": {"chordwise": 4, "spacing": "sections"}, "mach": .5}
+    varying = solved(long((.18, .16, .14, .12)), alpha=3.)["mach"]["lowest_pressure"][3:]
+    uniform = [solved(long((t,)*4), alpha=3.)["mach"]["lowest_pressure"][3] for t in (.17, .15, .13)]
+    assert varying == pytest.approx(uniform, rel=2e-3)
+    assert min(abs(a/b-1) for a, b in zip(uniform, uniform[1:])) > .01
+
+
 def test_layers_on_sections_that_vary():
     layer = {k: v for k, v in LAYER.items() if k != "section_thickness"}
     case = dict(sections(thickness=(.18, .12)), boundary_layer=layer)
@@ -478,7 +491,10 @@ def test_layers_on_sections_that_vary():
     (dict(PLAIN, sections=[dict(PLAIN["sections"][0], thickness=.12), PLAIN["sections"][1]]), "every section"),
     (dict(sections(thickness=(.18, .12)), beta=3), "beta"),
     (sections(camber=({"maximum": .02, "position": 1.}, {"maximum": .02})), "position"),
-    (sections(thickness=(.18, .5)), "thickness")])
+    (sections(thickness=(.18, .5)), "thickness"),
+    # These are in range at the middle of every strip.
+    (dict(sections(thickness=(.12, -.01)), lattice={"chordwise": 2, "spanwise": 2}), "thickness"),
+    (dict(sections(thickness=(.12, .12)), thickness=.9), "thickness")])
 def test_aero_wing_rejects_sections_it_cannot_use(case, message):
     with pytest.raises(RuntimeError, match=message):
         solved(case)

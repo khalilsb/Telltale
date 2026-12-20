@@ -64,7 +64,7 @@
     "mach": { "description": "Mach number of the free stream, below 1, by linear subsonic theory. Optional, default 0. Needs beta = 0, no prescribed circulation and no boundary_layer", "type": "number", "minimum": 0, "exclusiveMaximum": 1 },
     "thickness": { "description": "Maximum thickness / chord of a NACA four-digit section on this case's camber, such as 0.12, acting on the lift. Optional; without it the lift is that of a thin wing. Needs beta = 0 and no prescribed circulation, and must equal boundary_layer.section_thickness if that is given", "type": "number", "exclusiveMinimum": 0, "maximum": 0.4 },
     "boundary_layer": {
-      "description": "Boundary-layer strips and profile drag. Optional. Needs beta = 0. The section is a NACA four-digit section with this case's camber, at most 0.2",
+      "description": "Boundary-layer strips and profile drag. Optional. Needs beta = 0. Each strip has a NACA four-digit section with the camber, at most 0.2, of its place on the wing",
       "type": "object",
       "additionalProperties": false,
       "required": ["reynolds"],
@@ -97,7 +97,8 @@
   },
   "allOf": [
     { "if": { "properties": { "sections": { "contains": { "required": ["thickness"] } } } },
-      "then": { "properties": { "circulation": false, "beta": { "const": 0 }, "boundary_layer": { "properties": { "section_thickness": false } } } },
+      "then": { "properties": { "circulation": false, "beta": { "const": 0 }, "boundary_layer": { "properties": { "section_thickness": false } } },
+                "anyOf": [ { "required": ["thickness"] }, { "properties": { "sections": { "items": { "required": ["thickness"] } } } } ] },
       "else": { "properties": { "boundary_layer": { "required": ["section_thickness"] } } } },
     { "if": { "required": ["thickness"] },
       "then": { "properties": { "circulation": false, "beta": { "const": 0 } } } },
