@@ -153,7 +153,8 @@ Each point then also has `derivatives` and `neutral_point`, and the result has `
 
 - `derivatives` holds the change of the loads **per degree** of incidence, of sideslip, and of the setting of each surface that is not joined to another one.
 - `neutral_point` gives its $x$, and how far it lies behind `moment_reference` in units of the reference chord. If `moment_reference` is the centre of gravity, the second number is the
-  static margin. Positive is stable.
+  static margin. Positive is stable. It is `null` if the force along $z$ does not change with incidence, as for a fin alone without sideslip. In sideslip a fin alone has a very small such force, and
+  the point it gives means nothing.
 - `trim` gives the `setting` of the surface, the number of `passes` of Newton's method, and the loads of the trimmed aircraft in `point`. Each pass solves the lattice five times. The
   far-field lift is the one that was asked for, and the pitching moment is zero. `alpha` in the case has no effect on it. With a `beta`, the side force and the rolling and yawing moments remain.
 
