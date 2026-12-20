@@ -68,6 +68,9 @@ $$
 \mathbf n=\frac{(C-A)\times(B-D)}{\lvert (C-A)\times(B-D)\rvert}.
 $$
 
+With camber this normal is then turned to the slope of the mean line
+([below](#camber-and-the-panels-along-the-chord)), for the flow condition and for the pressure jump. The area stays that of the flat panel.
+
 In two dimensions a vortex at the quarter chord with the flow condition at the three-quarter
 chord gives the exact lift of a flat plate. That is why each panel uses these two lines.
 
@@ -287,7 +290,7 @@ Doubling the strips and the chordwise panels together closes the gap at first or
 
 The observed order is 0.99, and the check requires above 0.8 and the last ratio within 0.03
 of 1. The near-field lift is 0.4% above the far-field lift at 320 × 4. In 4° of sideslip the
-near-field side force is 0.77 of the far-field one. Side force at small sideslip is a
+near-field side force is 0.78 of the far-field one. Side force at small sideslip is a
 product of two small angles, of the same order as the induced drag, and refining the lattice
 does not make the two agree: the ratio is 0.76 at 320 × 16. Side force and rolling moment
 change sign with sideslip to $10^{-15}$.
@@ -295,7 +298,7 @@ change sign with sideslip to $10^{-15}$.
 **What issue #17 asked for.** Induced drag agrees with lifting-line theory for an elliptic
 wing: $e$ is between 0.998 and 1 at aspect ratios 4 to 20. On that wing near- and far-field
 induced drag agree within 1.3% at 160 × 8 panels. On the cranked, swept wing they agree
-within 2% at 160 × 8. Except on an unswept wing with one chordwise panel, the gap closes only
+within 2.1% at 160 × 8. Except on an unswept wing with one chordwise panel, the gap closes only
 if the chord is refined with the span. The issue also asked for the boundary-layer
 comparisons of milestone M6 to pass first. They have not all passed: chapter 10 records the
 open ones.
@@ -307,15 +310,22 @@ way along it. On a curved mean line the two do not belong together: the straight
 panel's middle, and at the control point a quarter of a panel further back the mean line already points further down. With
 the panel's own slope, $n_c$ rows miss $1/n_c$ of the lift that a parabolic mean line adds.
 
-So the flow condition uses the slope of the mean line **at the control point**. The panel's normal is turned about the
-spanwise axis by
+So the flow condition uses the slope of the mean line **at the control point**. The panel's chord direction $\mathbf t$ is turned
+towards the mean line, in the plane of constant $y$ in which camber is defined, by
 
 $$
 \delta_i=\arctan z_c'(\xi_i)-\arctan\frac{z_c(\xi_{i+1}^e)-z_c(\xi_i^e)}{\xi_{i+1}^e-\xi_i^e},\qquad
 \xi_i=\frac{i+\tfrac34}{n_c},\quad \xi_i^e=\frac{i}{n_c},\quad i=0,\dots,n_c-1 .
 $$
 
-Nothing else moves, and without camber $\delta_i=0$.
+The surface at the control point also contains the line $\mathbf s$ along the strip's width at $\xi_i$, which camber does not change. The new normal
+is $\mathbf t'\times\mathbf s$, scaled to 1, with $\mathbf t'$ the turned direction. On an unswept wing without dihedral this is a turn of
+$\mathbf n$ by $\delta_i$ about the $y$ axis. Otherwise it is not: turning $\mathbf n$ itself by $\delta_i$ would be too much by $1/\cos\Gamma$ with
+dihedral $\Gamma$, and would lose the part that acts in sideslip on a swept wing. Nothing else moves, and without camber $\delta_i=0$.
+
+Two exact results for long wings with a parabolic mean line of height $m$ check this in `tests/cpp/wing.cpp`, with 1, 2 and 4 rows: dihedral
+does not change the zero-lift incidence of $-2m$ radians, and at zero incidence the halves of a wing swept by $\Lambda$, in sideslip $\beta$, carry the circulation
+$2\pi m c\,U\cos(\Lambda\mp\beta)$.
 
 **Why this is exact on a parabola.** In two dimensions the lattice solves
 $\sum_k \Gamma_k/\bigl(2\pi(x_i-x_k)\bigr)=\alpha-z_c'(x_i)$, with vortices at quarter points and control points at three-quarter points.
@@ -332,6 +342,9 @@ A NACA mean line is two parabolas with different curvature. Thin-section theory 
 | Error of the zero-lift angle, slope of the panel | −100.0% | −46.4% | −22.5% | −11.1% | −5.6% | −2.8% |
 | Error of the zero-lift angle, slope at the control point | +7.21% | +4.78% | +0.80% | −0.10% | −0.10% | −0.09% |
 
+The first row is for a lattice with all its points on the chord line and small angles. The second is for `aero-wing`, whose points lie on the mean
+line. What is left of its error from 8 rows on is not a panel error: with small angles the same slopes give 0.02% or less.
+
 On a rectangular wing of aspect ratio 6 with this mean line, at 4° and with 40 strips:
 
 | Panels along the chord | 1 | 2 | 4 | 8 | 16 | 32 |
@@ -340,10 +353,25 @@ On a rectangular wing of aspect ratio 6 with this mean line, at 4° and with 40 
 | Pitching moment about the quarter chord | −0.0001 | −0.0294 | −0.0423 | −0.0452 | −0.0458 | −0.0459 |
 | Root bending | 0.05012 | 0.05071 | 0.05040 | 0.05034 | 0.05036 | 0.05036 |
 
-**The default of 4 rows is enough for the lift and the root bending.** The pitching moment needs more, because it
-depends on where along the chord the load sits. The limits were set by the developer and committed before the change was written
+**For this mean line the default of 4 rows is enough for the lift and the root bending.** The pitching moment needs more, because it
+depends on where along the chord the load sits.
+
+A mean line with its top further forward or aft needs more rows for the lift as well, because few control points then see the short, steep
+part. The error of the lift on the same wing with 2% camber, against 64 rows:
+
+| Position of the top | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4 rows | +1.9% | +1.7% | −0.1% | +0.1% | −0.2% | −0.3% | −1.8% | +0.2% | −14.4% |
+| 8 rows | +1.4% | +0.3% | 0.0% | 0.0% | 0.0% | −0.2% | −0.3% | −0.2% | +0.9% |
+| 16 rows | +0.2% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | −0.3% | 0.0% |
+
+If no control point lies behind the top, which is at $p>1-1/(4n_c)$, the lift from camber even has the wrong sign. Use at least 16 rows with the top
+ahead of 0.3 or behind 0.6. The table was added after the review and has no limits.
+
+The limits were set by the developer and committed before the change was written
 ([`camber-limits.md`](../../verification/wing/camber-limits.md)). `verification/wing/camber.py` checks them, as the CTest
-`wing-camber`.
+`wing-camber`. One of them, that wings without camber give the same bytes as before, needs the old program and was checked by hand on
+14 cases.
 
 ## Mach number
 
@@ -362,13 +390,14 @@ With $\bar y=by$ and $\bar z=bz$ it becomes Laplace's equation, which the lattic
 
 ```mermaid
 flowchart LR
-    A["Wing at Mach M"] -->|"y, z, twist, camber,<br/>incidence × b"| B["Thinner, narrower wing"]
+    A["Wing at Mach M"] -->|"y, z, twist, camber,<br/>incidence × b"| B["Narrower, flatter wing"]
     B --> C["Lattice, strips<br/>(incompressible)"]
     C -->|"lift, circulation ÷ b²<br/>induced drag ÷ b³"| D["Loads at Mach M"]
 ```
 
 The chord does not change, so the real wing has $1/b^2$ times the lift and circulation. Induced drag is lift times a slope, and slopes are
-$b$ times larger on the real wing, so it has $1/b^3$ times the induced drag coefficient. Span efficiency is the same for both wings:
+$1/b$ times those of the stretched wing, so it has $1/b^3$ times the induced drag coefficient. The same holds for a moment from a force along the
+stream at a height above or below the reference point, which grows faster than the moment of the lift. Span efficiency is the same for both wings:
 
 $$
 \frac{C_L^2}{\pi A\,C_{D_i}}=\frac{\bar C_L^2/b^4}{\pi\,(\bar A/b)\,\bar C_{D_i}/b^3}=\frac{\bar C_L^2}{\pi\bar A\,\bar C_{D_i}} .
@@ -386,7 +415,8 @@ and for a long wing swept by $\Lambda$, simple sweep theory gives $2\pi\cos\Lamb
 ![Lift slope of swept and elliptic wings against Mach number, and where a NACA 0012 reaches the speed of sound](../figures/wing-mach.png)
 
 The limits were set by the developer and committed before the first run
-([`mach-limits.md`](../../verification/wing/mach-limits.md)). `verification/wing/mach.py` checks them, as the CTest `wing-mach`. Where
+([`mach-limits.md`](../../verification/wing/mach-limits.md)). `verification/wing/mach.py` checks all but the first, as the CTest `wing-mach`. The first needs
+the program from before the change and was checked by hand. Where
 several Mach numbers are checked they are 0.3, 0.5 and 0.7, and the table gives the largest difference.
 
 | Check | Result | Limit |
@@ -397,7 +427,7 @@ several Mach numbers are checked they are 0.3, 0.5 and 0.7, and the table gives 
 | The same swept by 30°, against simple sweep theory | $1\times10^{-5}$ | 0.5% |
 | Elliptic wing, aspect ratio 50: rise of the lift slope, against the lifting line | 0.20% | 0.5% |
 | Elliptic wing, aspect ratio 8: change of the span efficiency | 0.0006 | 0.005 |
-| Cranked wing with camber, twist and dihedral, against the rule applied in Python | $7\times10^{-16}$ | $10^{-10}$ |
+| Cranked wing with camber, twist and dihedral, against the rule applied in Python | $4\times10^{-15}$ | $10^{-10}$ |
 
 At aspect ratio 20 the rise is 0.84% below the lifting line's at Mach 0.7. The lifting line overestimates short wings, and a Mach
 number makes the wing act like a shorter one.
@@ -408,9 +438,9 @@ were on the area of the stretched wing, which has less twist. They are now on th
 ### Thickness and the Mach number
 
 With [`thickness`](12-wing-strips.md#thickness-in-the-lift) each strip keeps the lift curve of its section at **full** thickness, so a
-long wing has the thick section's slope divided by $b$. The rule above would multiply the thickness by $b$ as well. To first order in the
-thickness both are allowed. They differ in what thickness does to the lift slope, which is an effect of second order. Two sources
-decide it:
+long wing has the thick section's slope divided by $b$. The rule, applied to the whole surface, would multiply the thickness by $b$ as well. Linear theory
+allows both, because it drops products of disturbances, and the part of the lift slope that comes from thickness is thickness times incidence.
+The second-order theory decides it, and measurements do not contradict it:
 
 - Kaplan's second-order theory (NACA Report 834, 1946, equation 53) gives the lift of an ellipse of thickness ratio $t$ over its lift at
   Mach 0. With $\mu=1/b$,
@@ -422,8 +452,8 @@ $$
 - McCroskey's review of tests on NACA 0012 (NASA TM-100019, 1987, equation 1) has $b\,c_{l_\alpha}$ depend on the Reynolds number only,
   within 2% below Mach 0.5.
 
-So the slope rises at least as fast as $1/b$. With the thickness multiplied by $b$ it would rise more slowly, by 1.2% at Mach 0.5. With the
-full thickness it rises as $1/b$. That is 0.5%, 1.9% and 6.8% less than Kaplan's result at Mach 0.3, 0.5 and 0.7, where $t$ is read as the part by
+By Kaplan's result the slope of a thick section rises faster than $1/b$. With the thickness multiplied by $b$ it would rise more slowly than that, by 1.2% at
+Mach 0.5, which is within the scatter of the measurements but further from the theory. With the full thickness it rises as $1/b$. That is 0.5%, 1.9% and 6.8% less than Kaplan's result at Mach 0.3, 0.5 and 0.7, where $t$ is read as the part by
 which thickness raises the slope at Mach 0. **Above about Mach 0.6 the lift of a thick wing is therefore probably too low.** This choice was
 made after the first run and has no limit.
 
@@ -511,4 +541,4 @@ already corrects for. `aero-wing` itself always computes free air.
 
 The CTest `vortex-lattice` checks Biot–Savart against closed forms, the Trefftz plane on an
 elliptic load, symmetry, sideslip, that the strip loads sum to the wing's, and bad input.
-`wing-lifting-line` runs the script above, and its numbers are in the [verification report](../verification.md).
+`wing-lifting-line` runs `lifting_line.py`, and its numbers are in the [verification report](../verification.md).

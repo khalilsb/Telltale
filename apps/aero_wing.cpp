@@ -164,6 +164,7 @@ json run(const json& j) {
     const aero::Lattice real = aero::build_lattice(real_wing, read_lattice(j));
     const double mach = j.value("mach", 0.), b = aero::stretching(mach);
     const aero::Wing wing = mach > 0 ? aero::stretched(real_wing, b) : real_wing;
+    if (mach > 0 && j.contains("thickness")) aero::naca_section(real_wing.camber, real_wing.camber_position, 0.12, 20);   // as refused at Mach 0
     const aero::Lattice lattice = mach > 0 ? aero::build_lattice(wing, read_lattice(j)) : real;
     std::vector<double> alphas;
     if (j.at("alpha").is_array()) alphas = j["alpha"].get<std::vector<double>>();

@@ -61,8 +61,8 @@ def slope(exe, aspect, mach):
 
 def outside(exe, mach):
     """The cranked wing's loads by the rule: stretch the case here, solve it without a Mach number, scale the result."""
-    b, alpha = stretch(mach), 5.
-    case = dict(GENERAL, lattice={"chordwise": 4, "spanwise": 24}, alpha=[alpha], moment_reference=[.3, 0, 0], panels=True)
+    b, alpha, about = stretch(mach), 5., (.3, 0, -.5)
+    case = dict(GENERAL, lattice={"chordwise": 4, "spanwise": 24}, alpha=[alpha], moment_reference=list(about), panels=True)
     flow = dict(case, alpha=[b*alpha], camber=dict(case["camber"], maximum=b*case["camber"]["maximum"]),
                 sections=[dict(s, y=b*s["y"], z=b*s["z"], twist=b*s["twist"]) for s in case["sections"]])
     stretched, real = wing.run(exe, flow), wing.run(exe, dict(case, mach=mach))
@@ -74,9 +74,11 @@ def outside(exe, mach):
     for field in ("far_field", "near_field"):
         for name, power in (("lift", 3), ("drag", 4)):
             worst = max(worst, abs(here[field][name]*after["area"]/(there[field][name]*before["area"]/b**power)-1))
-    for mine, rule, size, power in ((here["root_bending"], there["root_bending"], "span", 4),
-                                    (here["moment"][1], there["moment"][1], "mean_chord", 3)):
-        worst = max(worst, abs(mine*after["area"]*after[size]/(rule*before["area"]*before[size]/b**power)-1))
+    worst = max(worst, abs(here["root_bending"]*after["area"]*after["span"]/(there["root_bending"]*before["area"]*before["span"]/b**4)-1))
+    # The pitching moment from the independent lattice, which keeps the forces along x and z apart.
+    near = wing.solve(flow, b*alpha)[1]
+    pitch = (near["z_fx"]-b*about[2]*near["x"])/b**5-(near["x_fz"]-about[0]*near["z"])/b**3
+    worst = max(worst, abs(here["moment"][1]*after["area"]*after["mean_chord"]/(pitch*before["area"])-1))
     worst = max(worst, abs(here["span_efficiency"]/there["span_efficiency"]-1))
     for name in ("circulation", "pressure_jump"):
         mine, rule = (np.array([p[name] for p in q["panels"]]) for q in (here, there))

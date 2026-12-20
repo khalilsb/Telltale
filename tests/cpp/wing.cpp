@@ -215,6 +215,19 @@ void mach_number() {
         check(near(2*s.strips[0].circulation, wanted, 1e-3*wanted), text.str());
         check(near(s.strips[0].y, real.node(0, 0)[1]/2, 1e-6), "strips of the real wing");
     }
+    // Lowering the reference point by one chord adds the force along x times one chord to the pitching moment.
+    aero::Wing cranked = rectangle(3, 2);
+    cranked.sections[1] = {3, 1, 0.4, 0.4, -3};
+    for (double mach : {0.3, 0.7}) {
+        const double b = aero::stretching(mach), alpha = 2;
+        const auto real = aero::build_lattice(cranked, {4, 12}), flow = aero::build_lattice(aero::stretched(cranked, b), {4, 12});
+        auto at = [&](double height) { return aero::unstretched(aero::solve_wing(flow, b*alpha, 0, {0, 0, b*height}), flow, real, alpha, b); };
+        const auto low = at(-1), high = at(0);
+        const double along = high.near_field.drag*std::cos(alpha*pi/180)-high.near_field.lift*std::sin(alpha*pi/180);
+        std::ostringstream text;
+        text << "pitching moment about a lower point at Mach " << mach << ": " << (low.moment[1]-high.moment[1])*real.mean_chord/along-1;
+        check(near((low.moment[1]-high.moment[1])*real.mean_chord, along, 1e-3*std::abs(along)), text.str());
+    }
     check(near(aero::critical_pressure(0.5), -2.1334, 1e-4) && near(aero::critical_pressure(1), 0, 1e-12), "critical pressure coefficient");
     for (double mach : {-0.1, 1., 1.2}) {
         bool refused = false;
@@ -239,6 +252,21 @@ void thick_wing() {
     for (int rows : {1, 2, 4, 8}) {
         const double zero = *aero::lattice_section(parabola, rows).alpha_for(0)*degree;
         check(near(zero, -2e-4, 2e-10), said("zero lift of a parabola with few rows", zero));
+    }
+    // The same on long wings whose panels do not lie along y. With dihedral the zero-lift incidence stays. Swept and in
+    // sideslip each side meets the flow across its leading edge, cos(sweep -+ beta), and carries 2 pi m c times that.
+    for (int rows : {1, 2, 4}) {
+        const double span = 1e4, m = 1e-4, sweep = 30*degree, beta = 8*degree;
+        aero::Wing raised = parabola;
+        raised.sections = {{0, 0, 0, 1, 0}, {span, 0, span, 1, 0}};
+        const aero::LatticeSettings settings{rows, 0, aero::SpanSpacing::sections};
+        for (const auto& strip : aero::solve_wing(aero::build_lattice(raised, settings), -2*m/degree, 0).strips)
+            check(near(strip.circulation/(2*pi*m), 0, 1e-3), said("zero lift of a parabola with 45 degrees of dihedral", strip.circulation));
+        aero::Wing swept = parabola;
+        swept.sections = {{0, 0, 0, 1, 0}, {span, span*std::tan(sweep), 0, 1, 0}};
+        const auto side = aero::solve_wing(aero::build_lattice(swept, settings), 0, beta/degree).strips;
+        check(near(side[0].circulation/(2*pi*m), std::cos(sweep+beta), 1e-3) && near(side[1].circulation/(2*pi*m), std::cos(sweep-beta), 1e-3),
+              said("a swept parabola in sideslip, right side", side[1].circulation/(2*pi*m)));
     }
 
     // In the middle of a wing of enormous span a strip is in two-dimensional flow.

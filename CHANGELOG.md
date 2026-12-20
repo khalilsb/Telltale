@@ -40,7 +40,7 @@ a minor version may change case files or results.
   It gives span loads, near- and far-field forces, moments and root bending. Elliptic wings
   of aspect ratio 4 to 20 have a span efficiency of 0.998 to 1. On the elliptic wing of
   aspect ratio 8 the near-field drag is within 1.3% of the far-field drag at 160 × 8 panels,
-  and on a cranked, swept wing within 2%. In general the chordwise and
+  and on a cranked, swept wing within 2.1%. In general the chordwise and
   spanwise panels must be refined together for the two to converge. An independent
   ring-vortex lattice in `aeroflow.wing` reproduces the circulation to 2e-15.
 - Profile drag of a finite wing: a `boundary_layer` block in `aero-wing`
@@ -58,10 +58,6 @@ a minor version may change case files or results.
   semispan wing of NASA TM-110148 the largest load error is 13.2%, limit 10%. The median error falls from
   6.0% to 1.0%, which the next entry shows to be two errors cancelling
   ([chapter 10](docs/theory/10-validation.md#with-strips-that-change-the-lift)).
-- A Mach number for wings (#79): the field `mach` in `aero-wing` ([chapter 11](docs/theory/11-finite-wings.md#mach-number),
-  [guide](docs/guide/wing.md#mach-number)). Loads follow linear subsonic theory by Göthert's rule, checked against simple sweep
-  theory, the lifting line and the rule applied outside the program. With `thickness` the result also says where the flow reaches the
-  speed of sound. Not together with boundary layers. Without the field the output is unchanged.
 - Thickness that changes the lift of a wing (#78): the field `thickness` in `aero-wing`
   ([chapter 12](docs/theory/12-wing-strips.md#thickness-in-the-lift), [guide](docs/guide/wing.md#lift-with-thickness)),
   alone or with boundary layers. Each strip gets the lift of its thick section, compared with the lattice's own thin
@@ -71,6 +67,10 @@ a minor version may change case files or results.
   up to 3.8% too little load inboard of 90% of the semispan (limit 2%), an effect of the thick tip. On the semispan wing
   of NASA TM-110148 the median load error is 7.4% (limit 5%), the largest 17.4% (limit 10%), and root bending at −4° is
   9.9% off (limit 7%) ([chapter 10](docs/theory/10-validation.md#with-thickness-as-well)).
+- A Mach number for wings (#79): the field `mach` in `aero-wing` ([chapter 11](docs/theory/11-finite-wings.md#mach-number),
+  [guide](docs/guide/wing.md#mach-number)). Loads follow linear subsonic theory by Göthert's rule, checked against simple sweep
+  theory, the lifting line and the rule applied outside the program. With `thickness` the result also says where the flow reaches the
+  speed of sound. Not together with boundary layers. Without the field the output is unchanged.
 - The implementation plan names its target, a regional turboprop like the ATR 42, and the steps towards it (#79 to #83).
 - Coupled runs of NACA 2412 in the two-dimensional study, with the wake along the chord line and along the
   bisector of the trailing edge ([chapter 8](docs/theory/08-coupling.md#a-cambered-section)).

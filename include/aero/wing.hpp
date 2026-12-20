@@ -78,6 +78,7 @@ struct WingSolution {
     // About the reference point, around x, y, z by the right-hand rule: roll positive
     // with the right wing up, pitch nose up, yaw nose left (towards -y).
     Vec3 moment{};
+    Vec3 moment_along{};               // the part of `moment` from forces along x, which a Mach number scales differently
     double root_bending{};             // right half, about the x axis through the root, / (q S b); tip up positive
     std::vector<StripLoad> strips;
     std::vector<double> pressure_jump; // lower minus upper Cp per panel
@@ -133,8 +134,7 @@ ThickWing thicken_wing(const Lattice& lattice, const StripResponse& response, Wi
 // incidence: its pressures are those of that flow divided by b^2.
 double stretching(double mach);                  // b; throws unless 0 <= M < 1
 Wing stretched(const Wing& wing, double b);
-// The real wing's loads from those of the stretched one, to first order in the slopes: the part of the pitching
-// moment that the drag adds through a height is of third order and is not scaled on its own.
+// The real wing's loads from those of the stretched one.
 // `flow` is the stretched lattice and `lattice` the real one, with the same panels. Coefficients are on the real
 // wing's area, chord and span: twist turns the two areas by different angles.
 WingSolution unstretched(WingSolution solution, const Lattice& flow, const Lattice& lattice, double alpha_degrees, double b);

@@ -229,7 +229,7 @@ tolerances pass on holdouts.
   *Status:* the vortex lattice, `aero-wing`, is in (issue #17), with spanwise circulation,
   section loads, root bending and independent Trefftz-plane induced drag. Elliptic wings have
   $e$ within 0.2% of the lifting line. At 160 × 8 panels near- and far-field drag agree within
-  1.3% on the elliptic wing of aspect ratio 8 and within 2% on a cranked, swept wing. Boundary-layer
+  1.3% on the elliptic wing of aspect ratio 8 and within 2.1% on a cranked, swept wing. Boundary-layer
   strips and profile drag are in too (issue #41), with flags for tips, roots, kinks,
   sweep and spanwise flow, and no total when a strip separates. The layers can also displace the strips'
   flow and take off lift (issue #75). The strips' thickness can act on the lift too (issue #78). Still

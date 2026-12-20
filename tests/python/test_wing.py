@@ -379,6 +379,12 @@ def test_aero_wing_rejects_a_mach_number_it_cannot_use(case, message):
         solved({**PLAIN, "alpha": 2., "mach": .5, **case})
 
 
+def test_a_mach_number_does_not_admit_more_camber():
+    for mach in (0, .7):                                     # 0.25 times b is below the limit of 0.2
+        with pytest.raises(RuntimeError, match="camber"):
+            solved(dict(THICK, camber={"maximum": .25}, mach=mach))
+
+
 def test_a_mach_number_raises_the_lift_and_says_where_the_flow_gets_fast():
     still, moving = (solved(dict(THICK, **extra), alpha=3.) for extra in ({}, {"mach": .5}))
     assert "mach" not in still

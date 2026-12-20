@@ -18,4 +18,10 @@ condition now uses the slope at the control point itself. Nodes, vortices and co
 The zero-lift angles with 1 and 2 panels, the pitching moment and the root bending are reported without a limit. A NACA mean line
 has a kink in its curvature at the position of maximum camber, so few panels are not exact on it.
 
+**After the review, the same day.** The first version turned each panel's normal about the axis square to the normal and the chord. That is
+right on a wing without sweep and dihedral. With dihedral $\Gamma$ it turned too far, by $1/\cos\Gamma$, and with sweep it left out the
+spanwise part, which acts in sideslip. The independent lattice did the same, so the comparison did not show it. Both now turn the
+normal about the line through the control points. Exact results for long wings with 45° of dihedral, and with 30° of sweep in sideslip, are
+tests in `tests/cpp/wing.cpp`. No limit changed.
+
 Every result is reported whether or not it meets its limit, and nothing is tuned to it.

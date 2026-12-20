@@ -35,4 +35,9 @@ estimate of the lowest pressure still uses the multiplied thickness. The compari
 
 Boundary layers with a Mach number are refused, because the layers are incompressible.
 
+**After the review, the same day.** The pitching moment was scaled as if all of it came from forces across the stream. The part from
+forces along it, times a height, was too small by $b^2$, which shows when `moment_reference` lies above or below the wing. The check on the cranked
+wing did the same, with its reference in the plane of the root. It now takes both parts from the independent lattice, about a point half a
+unit below the root. No limit changed.
+
 Every result is reported whether or not it meets its limit, and nothing is tuned to it.
