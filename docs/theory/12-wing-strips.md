@@ -1,10 +1,11 @@
-# 12. Profile drag of a wing: boundary-layer strips
+# 12. Boundary layers on a wing: strips
 
 The lattice of [chapter 11](11-finite-wings.md) has no thickness and no viscosity, so its drag
 is induced drag only. This chapter adds the profile drag. Each strip of the lattice is
 treated as a two-dimensional airfoil that carries the strip's lift. The boundary layers of
 [chapter 6](06-boundary-layers.md) are marched on both sides of it, and the momentum they
-lose gives the drag of [chapter 7](07-viscous-wake.md).
+lose gives the drag of [chapter 7](07-viscous-wake.md). On request, the layers also take
+[their share of the lift](#strips-that-change-the-lift).
 
 ```mermaid
 flowchart LR
@@ -18,9 +19,9 @@ flowchart LR
     E -. "separates" .-> X["Strip reported<br/>as failed"]
 ```
 
-The coupling is one-way. The layers do not change the lift, the induced drag or the pressure.
-They therefore do not explain or repair the lattice's excess lift on the semispan wing of
-[chapter 10](10-validation.md#the-naca-0012-semispan-wing).
+By default the coupling is one-way: the layers do not change the lift, the induced drag or the
+pressure. Everything up to [Section drag against measurements](#section-drag-against-measurements)
+is about this case.
 
 ## Edge speed of a strip
 
@@ -231,12 +232,155 @@ stops where the laminar layer separates ahead of the trip, while a strip switche
 there. The lift differs too: chapter 10 uses the measured *angle*, where the inviscid lift is 6% to 17% too
 high, and a strip uses the measured lift.
 
+## Strips that change the lift
+
+So far the layers took nothing off the lift. With `"coupling": "displacement"` they do. The idea is that of
+[chapter 8](08-coupling.md): the outer flow must go around the layers and the wake, not
+around the wall. Here it is solved strip by strip, with the panel method in place of the cut
+cells.
+
+```mermaid
+flowchart TB
+    L["Lattice:<br/>lift of each strip"] --> P
+    subgraph S ["Each strip, at that lift"]
+        P["Panel method with wall<br/>blowing and wake sources"] --> M["Layers and wake:<br/>marched on its speeds"]
+        M --> D["Growth of the mass defect:<br/>new blowing and sources"]
+        D -- "until they agree" --> P
+    end
+    S --> A["Extra incidence the<br/>strip needs for its lift"]
+    A -- "taken off the strip's incidence,<br/>until the lifts stand still" --> L
+```
+
+### One section with its layers
+
+A layer of displacement thickness $\delta^*$ under an edge speed $U_e$ lacks the flow
+$m=U_e\delta^*$. The outer flow must leave room for it, which a source on the wall of strength
+
+$$
+\sigma(s)=\frac{d}{ds}\bigl(U_e\,\delta^*\bigr)
+$$
+
+does. In the wake the same holds for the defect of both layers together. The stream function of
+[the section](#edge-speed-of-a-strip) gets one more term for each wall panel and each interval of the wake,
+
+$$
+\psi(z_i)=U_\infty(y_i\cos\alpha-x_i\sin\alpha)
+ +\frac1{2\pi}\sum_k\int_k\gamma\,\ln|z_i-z|\,ds
+ +\frac1{2\pi}\sum_k\sigma_k\int_k\theta(z_i-z)\,ds
+ +\frac1{2\pi}\sum_j\sigma^w_j\int_j\theta(z_i-z)\,ds=\psi_0 ,
+$$
+
+where $\theta$ is the angle of $z_i-z$. That angle jumps by $2\pi$ somewhere around each source. The
+jump is put outside the body, square to the wall or downstream along the wake. Inside, $\psi$ is then
+constant as before, and the wall speed is still $\gamma$. A source carries no circulation, so the
+lift is still $2\oint\gamma\,ds$; the sources change it by changing $\gamma$ through the Kutta condition.
+
+Everything is linear in $(\cos\alpha,\sin\alpha,\sigma,\sigma^w)$. One matrix solved once therefore serves every
+strip, every incidence and every pass. The mass defect $m$ is continuous, and each panel blows its
+growth from one end to the other:
+
+$$
+\sigma_k=\frac{m_{k+1}-m_k}{s_{k+1}-s_k}.
+$$
+
+The section has 512 panels, none shorter than 0.004 of a side at the trailing edge, as in
+[chapter 8](08-coupling.md#what-the-lift-loss-depends-on), or than 0.001 at the nose. The wake
+is half a chord long in 40 intervals, along the bisector of the trailing edge.
+
+**The iteration.** Blowing and sources are mixed with those of earlier passes (Anderson mixing, eight
+passes deep, with a weight of 0.5). Two things need care:
+
+- *The trailing edge.* Without displacement, the speed falls so steeply there that every layer
+  separates. The first passes therefore continue the speed from $x/c=0.95$ in a straight line. The true speed is
+  then brought in by quarters, each time the residual falls below 0.005. If a layer separates, the last
+  step is halved. The converged answer uses the true speed only.
+- *The nose.* Evenly graded panels are far shorter at the nose than the layer is thick. The
+  blowing then zigzags from panel to panel near stagnation, hence the shortest panel there.
+
+A strip has converged when, three passes in a row, blowing and sources change by less than $10^{-4}$ of
+the free stream and the lift by less than $10^{-5}$.
+
+### The wing around them
+
+At the lift $c_l$ that the lattice gives it, a strip needs the incidence $\alpha_{\text{layers}}(c_l)$ with
+its layers and $\alpha_{\text{bare}}(c_l)$ without them. The difference
+
+$$
+\Delta\alpha_j=\alpha_{\text{layers}}(c_{l,j},Re_j)-\alpha_{\text{bare}}(c_{l,j})
+$$
+
+is what the layers cost it. The lattice is solved again with the strip's incidence lowered by
+$\Delta\alpha_j$ (`incidence_lowered`), which gives new lifts, and so on until no lift
+changes by more than $10^{-5}$. Four or five passes are usual. The lattice matrix does not change, so it is also
+solved only once.
+
+A strip that cannot be coupled takes $\Delta\alpha$ from its coupled neighbours, by a straight line in $y$
+or, at a tip, the value of the last one. It is still reported as failed, and the profile drag is withheld.
+
+Now the layers run to the trailing edge, so there is no drag station. The two layers join there, and
+Squire–Young carries them from the edge to the far wake. Only `energy_shear_lag` is
+allowed, because the wake needs the shear stress the layers bring with them.
+
+### What it gives
+
+![Lift lost by strips and by the cut-cell solver, sensitivity, span and Reynolds number](../figures/wing-coupled.png)
+
+The limits were agreed and committed before the first coupled strip was run
+([`coupled-limits.md`](../../verification/wing/coupled-limits.md)). `verification/wing/coupled_wing.py`
+checks them, and runs as the CTest `wing-coupled` with one Reynolds number instead of four.
+
+| Check | Result | Limit |
+|---|---|---|
+| No displacement gives the one-way wing (`test-wing`) | $2\times10^{-17}$ | $10^{-12}$ |
+| NACA 0012, 1° to 5°: part of the lift lost, against the cut-cell solver | within 0.27 points | 1 point |
+| NACA 2412, 0°, 2° and 4°: the same, wake along the bisector | within 0.34 points | 1 point |
+| The same, wake along the chord line | within 0.74 points | 1 point |
+| Profile drag of all of these against the cut-cell solver | within 0.67% | 5% |
+| Elliptic wing, aspect ratio 20, 4°: part of the lift lost, against the lifting line | within 0.08 points | 0.3 points |
+| The same wing at 3, 6, 12 and 24 million | 6.37%, 5.75%, 5.22%, 4.77% | falls at every step |
+
+The section checks compare two outer flows, a panel method and cut cells, that share the layer
+equations. They check the coupling, not the boundary-layer model. The lifting line uses the coupled
+section's own lift curve, so it checks the loop around the strips.
+
+**The wake's direction counts.** On NACA 2412 the bisector of the trailing edge points 3.8° below the chord
+line. At 0°, turning the wake from the chord line to the bisector raises the lift lost by 1.6 points in the cut-cell solver
+and by 0.6 in the strips. Both move the same way, but not equally far, and the reason is not known. It is why the strips lose
+slightly too much with one wake and slightly too little with the other. A real wake leaves near the bisector and then bends
+towards the stream, so the direction is an uncertainty of the model itself.
+
+**What the strip's own settings do.** Shorter or longer panels at the ends, or 768 panels, move the lift lost by
+at most 0.1 points, and a wake twice as long by less than that. The number of wake intervals matters more: 7.2%, 7.0% and 6.9% with 20, 40 and 80 on NACA 0012; 13.7%, 13.3% and 13.1% with 20, 40 and 80 on NACA 2412.
+The number is as settled as that of chapter 8: good to a few tenths of a point, not better.
+
+### What thickness would add
+
+The strips feed back what the *layers* change, and nothing else. The lattice is a thin wing with the thin-section
+slope of $2\pi$ per radian. Thickness raises that slope, and the layers lower it, by nearly the same amount.
+For a tripped NACA 0012 at a Reynolds number of 6 million, per degree:
+
+| Section | Lift slope |
+|---|---:|
+| Thin section: the one-way lattice strip | 0.1097 |
+| Thick, without layers | 0.1206 |
+| Thick, with layers | 0.1121 |
+| Thin, with layers: the coupled lattice strip | 0.1026 |
+| Measured by Ladson | 0.108 to 0.109 |
+
+The one-way strip is closest to the measured slope, because two omissions cancel. The coupled strip
+leaves out one effect instead of two, and lies about 5% below the measurement. **A coupled wing
+is therefore better physics but not necessarily a better prediction.** On the one wing compared
+with a measurement it did come out much closer
+([chapter 10](10-validation.md#with-strips-that-change-the-lift)), which this table does not explain. Adding the thickness
+to the strips is the natural next step.
+
 ## What this does not show
 
 - Agreement with a measured wing. The semispan wing of chapter 10 has pressures but no
   measured drag. No profile drag of a finite wing has been compared yet.
-- Any effect of the layers on the lift. That needs the two-way coupling of
-  [chapter 8](08-coupling.md), strip by strip.
+- The effect of thickness on the lift, [as explained above](#what-thickness-would-add).
+- The pressure along the chord with the layers in place. The lattice only sees a strip at a lower
+  incidence, which takes load off the front, while a real layer takes it off mostly near the trailing edge.
 - Crossflow, so nothing about transition on swept wings.
 - Sideslip. `aero-wing` refuses a boundary layer with `beta` other than zero.
 - Transition near 0.4c on a cambered four-digit section, as explained above.
@@ -250,5 +394,8 @@ high, and a strip uses the measured lift.
 |---|---|
 | Section panel method | `aero::SectionFlow`, `aero::naca_section` in `src/section.cpp` |
 | Strips, flags, sum | `aero::march_strips` in `src/wing_layer.cpp` |
+| Section with blowing and a wake | `aero::DisplacedSection` in `src/section.cpp` |
+| Section and layers coupled | `aero::couple_section` in `src/coupled_section.cpp` |
+| Lattice and strips coupled | `aero::couple_wing` in `src/coupled_wing.cpp`, `aero::StripResponse` in `src/wing.cpp` |
 | Command and case file | `apps/aero_wing.cpp`, `schemas/wing.schema.json`, [Finite wings](../guide/wing.md#profile-drag) |
-| Checks and figures | `verification/wing/strips.py`, `tests/python/test_wing.py` |
+| Checks and figures | `verification/wing/strips.py`, `verification/wing/coupled_wing.py`, `tests/python/test_wing.py`, `tests/python/test_displaced_section.py` |

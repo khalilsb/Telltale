@@ -26,7 +26,7 @@ plotting are in Python.
 | Boundary layer | Laminar, then turbulent from a fixed trip, on both surfaces |
 | Two-way coupling | Joukowski airfoil from 0° to 5°, and [NACA 0012](docs/theory/10-validation.md#naca-0012-with-displacement-feedback) from 0° to 4°, on two grid placements. Closes about two thirds of the lift gap to Ladson's data |
 | Viscous wake | Energy and shear transport along a straight or flow-aligned wake |
-| [Finite wing](docs/guide/wing.md) | Vortex lattice with sweep, taper, dihedral, twist and camber: span loads, induced drag, moments. Elliptic wings: span efficiency within 0.2% of lifting-line theory. Boundary layers on each strip add [profile drag](docs/theory/12-wing-strips.md), with doubtful strips flagged |
+| [Finite wing](docs/guide/wing.md) | Vortex lattice with sweep, taper, dihedral, twist and camber: span loads, induced drag, moments. Elliptic wings: span efficiency within 0.2% of lifting-line theory. Boundary layers on each strip add [profile drag](docs/theory/12-wing-strips.md), with doubtful strips flagged, and can [take off lift](docs/theory/12-wing-strips.md#strips-that-change-the-lift) |
 
 Current limits:
 

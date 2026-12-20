@@ -298,6 +298,23 @@ side and 0.004 on the lower, so panels of 0.004 are as long as the layers are th
 panels resolve lengths at which a thin-layer model no longer holds, because the pressure then
 changes across the layer.
 
+### A cambered section
+
+NACA 2412 runs with the same settings, at 320², mean of two grid positions. Its trailing edge points down, and the
+direction given to the wake matters more than the grid. The bisector of the edge lies 3.8° below the chord line:
+
+| Incidence | Lift lost, wake along the chord line | Wake along the bisector |
+|---:|---:|---:|
+| 0° | 11.9% | 13.6% |
+| 2° | 9.8% | 10.7% |
+| 4° | 9.1% | 9.8% |
+
+Both grid positions agree to 0.1 points. Camber loads the rear of the section, where the layers are thickest, so it
+loses more than NACA 0012, and most at low incidence. At 4° the first solve stops, because the upper layer separates at
+the trailing edge before there is any displacement. That run starts from the converged flow at 3°, and that
+one from 2°. These runs are the reference for the strips of a wing
+([chapter 12](12-wing-strips.md#what-it-gives)).
+
 ### The Joukowski airfoil from points
 
 The same driver must give the results above when the Joukowski airfoil is given as points. At 1° and 320²:
@@ -330,7 +347,8 @@ one-way lift at 0°, and less as the Reynolds number grows
 | Iteration and mixing | `verification/joukowski/attached_feedback.py` |
 | Drag balance | `verification/joukowski/drag_budget.py`, `verification/joukowski/drag_gap.py` |
 | Incidence sweep | `verification/joukowski/incidence.py` |
-| Sharp trailing edge, sensitivity, Joukowski from points | `verification/airfoil/coupled.py`, table `coupled.csv` |
+| Sharp trailing edge, sensitivity, NACA 2412, Joukowski from points | `verification/airfoil/coupled.py`, table `coupled.csv` |
+| The same coupling on the strips of a wing, with a panel method | `src/coupled_section.cpp`, [chapter 12](12-wing-strips.md#strips-that-change-the-lift) |
 | NLF(1)-0416 in the turned frame | `verification/airfoil/nlf0416_coupled.py`, table `nlf0416-coupled.csv` |
 | One-dimensional channel with a known answer | `verification/attached/channel.py` |
 

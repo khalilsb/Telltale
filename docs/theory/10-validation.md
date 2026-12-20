@@ -610,6 +610,38 @@ also near the trailing edge. The station is
 0.035 chords from the tip, under the vortex that rolls up around it. The lattice's wake is
 flat. This station was left out of the tolerance beforehand.
 
+### With strips that change the lift
+
+![Section load with and without the layers' displacement](../figures/semispan-coupled.png)
+
+The same scored runs, with a boundary layer on every strip that displaces the flow
+([chapter 12](12-wing-strips.md#strips-that-change-the-lift)): a tripped NACA 0012 section at the report's Reynolds number
+of 4.71 million. Tunnel walls, lattice and metric are unchanged. The runs had already been seen without
+the layers, so this is **not a blind test**. The limits and settings were committed before the run, and nothing
+was adjusted after it.
+
+| Quantity | One-way | Coupled | Limit | Met |
+|---|---:|---:|---:|---|
+| Median error in section load, 36 points | 6.0% | 1.0% | 5% | yes |
+| Largest error in section load | 15.5% | 13.2% | 10% | **no** |
+| Error in root bending at −4° | 8.2% | 3.1% | 7% | yes |
+| Error in root bending at 4°, 6° and 8° | 3.6%, 3.9%, 3.3% | −1.3%, −1.1%, −1.9% | 7% | yes |
+
+- **The layers take about 5% off the load** inboard and 4% near the tip. That is as much as the
+  lattice had too much: at 4°, 6° and 8° the median error falls from 5.7% to 0.6%.
+- **The miss is at 95% of the semispan at 8°**, where the load is now 13% too low. The one-way wing was
+  10% too low there. It is the only one of the 36 points beyond 10%. The flow around the tip adds load
+  there that a flat wake does not have, and the layers can only take load away.
+- The errors at −4° are still the largest inboard, up to 9%, for the reason given above: the zero of the 0° run.
+
+**This is not a validation of the coupled wing.** The section behind it has a lift slope of 0.102 per
+degree. That is the slope this wing seems to need, but Ladson measured 0.108 to 0.109 on the same section in
+another tunnel. The strips leave the thickness out, and with it the slope would be
+0.112 ([chapter 12](12-wing-strips.md#what-thickness-would-add)). The load would then be about as much too high as it is without
+the layers. So either something else lowers this wing's load by 5 to 6%, such as the treatment of the tunnel
+walls, or two errors cancel here. This one wing cannot tell them apart. The trend with speed below 60 psf was not
+run again and stays unexplained.
+
 ## What this does not show
 
 - Coupled lift at 6° and above. The laminar layer separates ahead of the trip there, before the first update.
@@ -623,7 +655,7 @@ flat. This station was left out of the tolerance beforehand.
   speeds ([issue #34](https://github.com/khalilsb/Telltale/issues/34)).
 - Laminar bubbles. The model switches to turbulent at laminar separation, so where the real
   layer reattaches downstream the onset is early.
-- A wing whose boundary layer changes its lift, a swept or tapered wing, and drag. The semispan
+- A swept or tapered wing, and drag. The semispan
   test measured pressures only, so the profile drag of [chapter 12](12-wing-strips.md) has no
   measured wing behind it.
 - Free transition on NACA 0012 against measured transition points. The comparison with XFOIL is
