@@ -162,8 +162,8 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/refined_grid.py" $<TARGET_FILE:aero-solve>)
       add_test(NAME nlf0416-refined COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/verification/airfoil/nlf0416_refined.py" $<TARGET_FILE:aero-solve> --quick)
-      set_tests_properties(refined-region PROPERTIES COST 196 TIMEOUT 3600 PROCESSORS 4)
-      set_tests_properties(nlf0416-refined PROPERTIES COST 269 TIMEOUT 3600 PROCESSORS 4)
+      set_tests_properties(refined-region PROPERTIES COST 34 TIMEOUT 3600 PROCESSORS 4)
+      set_tests_properties(nlf0416-refined PROPERTIES COST 94 TIMEOUT 3600 PROCESSORS 4)
     endif()
     add_test(NAME cylinder-refinement COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/cylinder/sweep.py" $<TARGET_FILE:aero-solve>)
@@ -188,15 +188,15 @@ if(BUILD_TESTING)
     set_tests_properties(edge-sources transition-shape-rules nlf0416-cut-cells naca0012-ladson-free-transition
       transition-prediction naca0012-ladson-free-transition-finite-difference wing-strips
       naca0012-xfoil-finite-difference semispan-wing-held-back coupled-sharp-edge wing-coupled
-      semispan-wing-coupled semispan-wing-thick wing-thickness PROPERTIES TIMEOUT 3600)
-    foreach(cost IN ITEMS edge-sources:467 transition-shape-rules:413 nlf0416-cut-cells:397
-        naca0012-ladson-free-transition:321 transition-prediction:203
-        naca0012-ladson-free-transition-finite-difference:184 wing-strips:160
-        semispan-wing-coupled:168 naca0012-xfoil-finite-difference:150 wing-coupled:129
-        semispan-wing-held-back:120 coupled-sharp-edge:110
-        nlf0416-coupled:99 naca0012-ladson-held-back:95 nlf0416-transition-finite-difference:86
-        karman-trefftz-points:85 nlf0416-transition-held-back-finite-difference:81
-        envelope-amplification:77 nlf0416-brackets:71 naca0012-panel:67)
+      semispan-wing-coupled PROPERTIES TIMEOUT 3600)
+    foreach(cost IN ITEMS naca0012-ladson-free-transition:283
+        naca0012-ladson-free-transition-finite-difference:230 nlf0416-cut-cells:182
+        semispan-wing-coupled:134 edge-sources:129 naca0012-ladson-held-back:114 wing-strips:87
+        coupled-sharp-edge:85 coordinate-import:75 transition-prediction:58
+        semispan-wing-held-back:55 nlf0416-coupled:43 naca0012-ladson:32
+        nlf0416-transition-finite-difference:29 nlf0416-transition-held-back-finite-difference:28
+        envelope-amplification:26 naca0012-xfoil-finite-difference:26 karman-trefftz-points:26
+        transition-shape-rules:26 nlf0416-brackets:25)
       string(REPLACE ":" ";" cost "${cost}")
       list(GET cost 0 name)
       list(GET cost 1 seconds)
