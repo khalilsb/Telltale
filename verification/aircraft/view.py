@@ -31,7 +31,8 @@ def draw(ax, case, point, limit, title):
         nodes = placed.lat.nodes
         front, back = nodes[0], nodes[-1]
         corners = [[front[k], front[k+1], back[k+1], back[k]] for k in range(len(front)-1)]
-        ax.add_collection3d(Poly3DCollection(corners, facecolors=colors(norm(lift_coefficients(result))), edgecolors=plotting.INK, linewidths=.25))
+        ax.add_collection3d(Poly3DCollection(corners, facecolors=colors(norm(lift_coefficients(result))), edgecolors=plotting.INK, linewidths=.25,
+                                              clip_on=False))
     ax.set(xlim=(-1, 17), ylim=(-12.5, 12.5), zlim=(-2, 6), title=title)
     ax.set_box_aspect((18, 25, 8), zoom=1.55)
     ax.view_init(elev=24, azim=-142)
@@ -71,7 +72,7 @@ def main():
     along(ax, alone["surfaces"][0], 1, "Tailplane alone", plotting.INK, "--")
     along(ax, next(s for s in straight["surfaces"] if s["name"] == "tailplane"), 1, "Behind the wing", plotting.BLUE)
     along(ax, next(s for s in slipping["surfaces"] if s["name"] == "tailplane"), 1, "Behind the wing, in sideslip", plotting.ORANGE)
-    ax.set(xlabel="Span position on the tailplane (m)", ylabel="Lift coefficient of the strip", title="Tailplane", ylim=(0, .42))
+    ax.set(xlabel="Span position on the tailplane (m)", ylabel="Lift coefficient of the strip", title="Tailplane", ylim=(-.06, .42))
     ax.legend(frameon=False, fontsize=8, loc="upper center", ncols=3)
     ax.grid(True)
     ax = fig.add_subplot(grid[1, 1])

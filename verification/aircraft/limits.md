@@ -75,4 +75,6 @@ The developer set these limits too, and the owner has not reviewed them.
 | Example aircraft at 4 degrees and 5 degrees of sideslip, 12 and 48 strips on the fin: lift, side force, pitching and yawing moment | each changes by less than 2% |
 | The same with all strips doubled | each changes by less than 3% |
 
+**Correction, the same day.** The "17% to 26%" above came from comparing fins with different control points. With the same panels the cut fin had 6% to 15% less side force. No limit depends on it.
+
 The limits of the first table stay. In its last row the height of the tail is now counted from the wake itself, which leaves at the trailing edge, and not from the quarter chord.

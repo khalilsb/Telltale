@@ -86,7 +86,7 @@ $$
 with the jump of 1 at the foot that the fin needs. The drag is half that of an elliptic wing of span 2, so $D_i=\pi\rho/16$.
 
 **What went wrong before.** The first version had no joints, and the factor acted on every line of another surface. Its limits were all met. A review then cut a fin in two, and the halves together had
-17% to 26% less side force than the whole. The factor weakened one of the two lines at the cut and not the other. The factor also acted on the lines across the stream, where it has no meaning, and changed the
+6% to 15% less side force than the whole, also with more strips. The factor weakened one of the two lines at the cut and not the other. The factor also acted on the lines across the stream, where it has no meaning, and changed the
 lift of two wings half a chord apart by 6%. Both are corrected, and both are now checked.
 
 ## Loads
