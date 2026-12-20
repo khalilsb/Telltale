@@ -112,7 +112,8 @@ Do not delete `build/`. It holds the only copy of the saved campaigns behind som
 up to `N` at once, with pytest beside them. On the development laptop, 22 logical processors
 on a power-limited hybrid chip, CTest takes 34 minutes one test at a time and 20 with
 `--jobs 16`. Before the slow scripts ran their cases in pools it took 59 and 23, without the two
-tests of coupled wings that have come since. Most tests slow by 1 to 4 times when they share the
+tests of coupled wings that have come since. The two tests of wings with thickness came after these measurements and take
+another 4 minutes, one at a time. Most tests slow by 1 to 4 times when they share the
 machine, and a few by up to 7. Under `--jobs 16` the processors the tests
 reserve fill all 16 slots for the whole run, so less work would shorten it and more workers
 would not.
