@@ -22,4 +22,7 @@ reported with it.
 
 The lifting line lies above the lattice by 1.2% in lift at this aspect ratio, which is why those two limits are wider.
 
+The tapered wing, chosen before its first run: chord 1 at the root and 0.5 at the tip, a straight quarter-chord line, symmetric
+sections, no twist, tips cut off square. It is compared on the lattice of the rectangular wing, 80 strips by 8 panels.
+
 Every result is reported whether or not it meets its limit, and nothing is tuned to it.
