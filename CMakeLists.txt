@@ -147,6 +147,10 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/semispan.py" $<TARGET_FILE:aero-wing> --held-back)
     add_test(NAME semispan-wing-coupled COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/semispan.py" $<TARGET_FILE:aero-wing> --coupled)
+    add_test(NAME semispan-wing-thick COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/semispan.py" $<TARGET_FILE:aero-wing> --thick)
+    add_test(NAME wing-thickness COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/thickness.py" $<TARGET_FILE:aero-wing> $<TARGET_FILE:aero-verify>)
     add_test(NAME wing-strips COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/strips.py" $<TARGET_FILE:aero-wing> $<TARGET_FILE:aero-verify>)
     add_test(NAME wing-coupled COMMAND "${Python3_EXECUTABLE}"
@@ -170,12 +174,13 @@ if(BUILD_TESTING)
     # seconds of the slow tests on the development laptop, starts the longest first
     # on a build with no timing history; ctest keeps its own afterwards. TIMEOUT
     # lifts the 1500 s default for tests that slow down when the machine is shared.
-    set_tests_properties(edge-sources wing-coupled semispan-wing-coupled PROPERTIES PROCESSORS 8)
+    set_tests_properties(edge-sources wing-coupled semispan-wing-coupled semispan-wing-thick PROPERTIES PROCESSORS 8)
     set_tests_properties(naca0012-ladson naca0012-ladson-held-back coupled-sharp-edge
       naca0012-ladson-free-transition naca0012-ladson-free-transition-finite-difference
       nlf0416-cut-cells nlf0416-coupled transition-shape-rules joukowski-focal-nose
       wing-strips naca0012-xfoil naca0012-xfoil-finite-difference naca0012-panel karman-trefftz-points
-      semispan-wing semispan-wing-held-back envelope-amplification wing-lifting-line PROPERTIES PROCESSORS 4)
+      semispan-wing semispan-wing-held-back envelope-amplification wing-lifting-line
+      wing-thickness PROPERTIES PROCESSORS 4)
     set_tests_properties(transition-prediction PROPERTIES PROCESSORS 3)
     set_tests_properties(joukowski-fixed-trip two-equation-reference PROPERTIES PROCESSORS 2)
     set_tests_properties(nlf0416-transition nlf0416-transition-held-back nlf0416-transition-finite-difference
@@ -183,7 +188,7 @@ if(BUILD_TESTING)
     set_tests_properties(edge-sources transition-shape-rules nlf0416-cut-cells naca0012-ladson-free-transition
       transition-prediction naca0012-ladson-free-transition-finite-difference wing-strips
       naca0012-xfoil-finite-difference semispan-wing-held-back coupled-sharp-edge wing-coupled
-      semispan-wing-coupled PROPERTIES TIMEOUT 3600)
+      semispan-wing-coupled semispan-wing-thick wing-thickness PROPERTIES TIMEOUT 3600)
     foreach(cost IN ITEMS edge-sources:467 transition-shape-rules:413 nlf0416-cut-cells:397
         naca0012-ladson-free-transition:321 transition-prediction:203
         naca0012-ladson-free-transition-finite-difference:184 wing-strips:160

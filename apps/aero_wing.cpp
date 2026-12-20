@@ -153,6 +153,10 @@ json layers_json(const aero::WingLayers& layers, double induced, bool with_stati
 }
 
 json forces(const aero::WingForces& f) { return {{"lift", f.lift}, {"drag", f.drag}, {"side", f.side}}; }
+json loads(const aero::WingSolution& s) {
+    return {{"near_field", forces(s.near_field)}, {"far_field", forces(s.far_field)},
+            {"moment", s.moment}, {"root_bending", s.root_bending}};
+}
 
 json run(const json& j) {
     const aero::Wing wing = read_wing(j);
@@ -191,11 +195,36 @@ json run(const json& j) {
             section.emplace(aero::naca_section(wing.camber, wing.camber_position, layer->thickness, layer->section_panels));
         }
     }
+    std::optional<aero::Thickness> thickness;
+    if (j.contains("thickness")) {
+        if (beta != 0) throw std::invalid_argument("thickness in the lift needs beta = 0");
+        if (prescribed) throw std::invalid_argument("thickness changes the circulation, so it cannot be prescribed");
+        const double t = j["thickness"].get<double>();
+        if (layer && layer->thickness != t)
+            throw std::invalid_argument("boundary_layer.section_thickness must equal thickness");
+        aero::LiftCurve thick;
+        if (displaced) {   // the very section the layers are coupled to
+            const std::vector<double> wall(displaced->panels()), wake(displaced->intervals());
+            thick = {displaced->solve(0, wall, wake).lift, displaced->solve(90, wall, wake).lift};
+        } else {
+            if (!section) section.emplace(aero::naca_section(wing.camber, wing.camber_position, t,
+                                                             aero::StripLayerSettings{}.section_panels));
+            thick = {section->lift(0), section->lift(90)};
+        }
+        thickness = aero::Thickness{thick, aero::lattice_section(wing, lattice.rows)};
+    }
     json points = json::array();
     for (double alpha : alphas) {
         std::optional<aero::CoupledWing> coupled;
-        if (displaced) coupled = aero::couple_wing(wing, lattice, alpha, reference, *displaced, *layer);
-        const auto s = coupled ? coupled->solution : prescribed
+        std::optional<aero::ThickWing> thick;
+        if (displaced) {
+            coupled = aero::couple_wing(wing, lattice, alpha, reference, *displaced, *layer, {}, thickness ? &*thickness : nullptr);
+            thick = std::move(coupled->thick);
+        } else if (thickness) {
+            thick = aero::thicken_wing(lattice, aero::StripResponse(lattice, alpha),
+                                       aero::solve_wing(lattice, alpha, 0, reference), reference, *thickness);
+        }
+        const auto s = coupled ? coupled->solution : thick ? thick->solution : prescribed
             ? aero::solve_wing(lattice, alpha, beta, reference, std::span<const double>(*prescribed))
             : aero::solve_wing(lattice, alpha, beta, reference);
         const double cl = s.far_field.lift, cd = s.far_field.drag;
@@ -221,15 +250,18 @@ json run(const json& j) {
             auto out = layers_json(coupled->layers, cd, with_stations);
             for (std::size_t k = 0; k < coupled->layers.strips.size(); ++k) {
                 out["strips"][k]["incidence_lowered"] = coupled->layers.strips[k].lowered;
+                if (thick) out["strips"][k]["incidence_lowered_by_thickness"] = coupled->layers.strips[k].lowered_by_thickness;
                 out["strips"][k]["one_way_circulation"] = coupled->one_way.strips[k].circulation;
             }
-            const auto& o = coupled->one_way;
             out["coupling"] = {{"converged", coupled->converged}, {"passes", coupled->passes},
-                               {"coupled_area_fraction", coupled->coupled_area},
-                               {"one_way", {{"near_field", forces(o.near_field)}, {"far_field", forces(o.far_field)},
-                                            {"moment", o.moment}, {"root_bending", o.root_bending}}}};
+                               {"coupled_area_fraction", coupled->coupled_area}, {"one_way", loads(coupled->one_way)}};
             point["boundary_layer"] = out;
         } else if (layer) point["boundary_layer"] = layers_json(aero::march_strips(wing, lattice, s, *section, *layer), cd, with_stations);
+        if (thick)
+            point["thickness"] = {{"converged", thick->converged}, {"passes", thick->passes},
+                                  {"zero_lift_alpha", {{"lattice", optional(thickness->thin.alpha_for(0))},
+                                                       {"section", optional(thickness->thick.alpha_for(0))}}},
+                                  {"incidence_lowered", thick->lowered}, {"thin", loads(thick->thin)}};
         points.push_back(point);
     }
     return {{"schema_version", "1.0"},

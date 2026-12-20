@@ -47,7 +47,8 @@ struct StripLayer {
     double sweep{};               // quarter-chord line, degrees
     double spanwise_speed{};      // half the shed vorticity beside the strip
     std::optional<double> section_alpha;  // degrees, two-dimensional flow with this lift
-    double lowered{};             // coupled wing only: degrees the layers take off the strip's incidence
+    double lowered{};             // coupled wing only: degrees taken off the strip's incidence in the lattice
+    double lowered_by_thickness{};  // the part of that due to the section's thickness, if it acts on the lift
     StripSide upper, lower;
     std::optional<double> drag;   // profile drag / (q c), per unit width
     std::vector<std::string> flags;

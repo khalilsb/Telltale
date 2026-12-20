@@ -4,6 +4,7 @@
 #include <cmath>
 #include <numbers>
 #include <stdexcept>
+#include <utility>
 
 namespace aero {
 namespace {
@@ -26,18 +27,24 @@ void bridge(std::vector<double>& value, const std::vector<bool>& known, const st
 
 CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha, const Vec3& moment_reference,
                         const DisplacedSection& section, const StripLayerSettings& layer,
-                        const CouplingSettings& settings) {
+                        const CouplingSettings& settings, const Thickness* thickness) {
     if (layer.trip && !(*layer.trip > 0 && *layer.trip < 1))
         throw std::invalid_argument("the trip must lie between the nose and the trailing edge");
     CoupledWing out;
     out.one_way = solve_wing(lattice, alpha, 0, moment_reference);
     out.layers = list_strips(wing, lattice, out.one_way, layer.reynolds);
     const StripResponse response(lattice, alpha);
+    if (thickness) {
+        out.thick = thicken_wing(lattice, response, std::move(out.one_way), moment_reference, *thickness);
+        out.one_way = out.thick->solution;
+    }
     const int n = lattice.strips;
     const double lift_per_degree = std::numbers::pi*std::numbers::pi/90;
     std::vector<double> lowered(n), circulation;
     std::vector<CoupledSection> strips(n);
     std::vector<bool> coupled(n);
+    std::vector<double> by_thickness(n);
+    bool carried = true;   // every strip's lift is one that both sections can carry
     double step = 1, last_change = INFINITY;
     for (out.passes = 1; ; ++out.passes) {
         circulation = response.circulation(lowered);
@@ -61,11 +68,20 @@ CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha, 
             if (coupled[j]) wanted[j] = strips[j].alpha-strips[j].alpha_one_way;
         }
         bridge(wanted, coupled, out.layers.strips);
+        if (thickness) {
+            carried = true;
+            for (int j = 0; j < n; ++j) {
+                const auto part = thickness->lowered(lift[j]);
+                carried = carried && part;
+                by_thickness[j] = part.value_or(0);
+                wanted[j] += by_thickness[j];
+            }
+        }
         double change = 0;
         for (int j = 0; j < n; ++j) change = std::max(change, std::abs(wanted[j]-lowered[j])*lift_per_degree);
         const bool still = change <= CouplingSettings::lift_tolerance;
         if (still || out.passes == CoupledWing::max_passes) {
-            out.converged = still && std::all_of(coupled.begin(), coupled.end(), [](bool c) { return c; });
+            out.converged = still && carried && std::all_of(coupled.begin(), coupled.end(), [](bool c) { return c; });
             break;
         }
         // Near its highest lift a section answers a small change of lift with a large one of incidence.
@@ -81,6 +97,7 @@ CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha, 
         auto& strip = out.layers.strips[j];
         auto& found = strips[j];
         strip.lowered = lowered[j];
+        strip.lowered_by_thickness = by_thickness[j];
         strip.section_alpha = found.alpha;
         strip.upper = std::move(found.upper);
         strip.lower = std::move(found.lower);
