@@ -5,6 +5,7 @@ The limits are in varying-limits.md, committed before the change was written. Ch
 - The same section at every station against one section for the whole wing.
 - The native lattice against the independent one, with a mean line that varies along a cranked wing.
 - A very long wing: every strip against the two-dimensional panel method for its own section.
+- The same with two mean lines whose highest points differ, which is no four-digit line. Added later, without a limit.
 - The same wing with layers, against the coupled section of each strip.
 - An elliptic wing of aspect ratio 20 with camber that grows towards the tip, against Prandtl's lifting line.
 - A tapered wing, 18% thick at the root and 12% at the tip, against the 3D panel method of aeroflow.thick_panel
@@ -45,12 +46,17 @@ def between(ends, part):
     return ends[0]+part*(ends[1]-ends[0])
 
 
-def points(camber, thickness, half=200):
-    """A four-digit section as `Panels` wants it: the thickness laid off square to the mean line."""
+def points(camber, thickness, half=200, other=None, part=0.):
+    """A four-digit section as `Panels` wants it: the thickness laid off square to the mean line.
+
+    With `other`, (camber, position), the line is mixed with that one, `part` of the way."""
+    def mixed(of_line, x):
+        line = of_line(x, camber, POSITION)
+        return line if other is None else (1-part)*line+part*of_line(x, *other)
     x = .5*(1+np.cos(np.linspace(0, math.pi, half+1)))
     y = naca(x, thickness)
     y[0] = 0.
-    line, angle = height(x, camber, POSITION), np.arctan(slope(x, camber, POSITION))
+    line, angle = mixed(height, x), np.arctan(mixed(slope, x))
     upper = np.column_stack([x-np.sin(angle)*y, line+np.cos(angle)*y])
     lower = np.column_stack([x+np.sin(angle)*y, line-np.cos(angle)*y])
     return np.vstack([upper, lower[::-1][1:-1]])
@@ -127,6 +133,24 @@ def against_sections(exe, table):
         ends = [2*Panels(points(between(CAMBER, e), between(THICKNESS, e))).solve(alpha)[1] for e in (0., 1.)]
         check(f"Very long wing, {alpha:g} degrees: section lift at the tip - at the root", ends[1]-ends[0])
         table += [dict(group=f"section {alpha:g}", value=m, result=a, reference=b) for m, a, b in zip(middle, lift, wanted)]
+
+
+def two_positions(exe):
+    """From a 2% line with its top at 0.4 to a 3% line with its top at 0.15: lattice of 32 rows, so that its own error is small."""
+    other = (.03, .15)
+    case = {"sections": [{"y": 0, "chord": 1, "camber": {"maximum": .02, "position": POSITION}},
+                         {"y": 1e6, "chord": 1, "camber": {"maximum": other[0], "position": other[1]}}],
+            "thickness": .12, "lattice": {"spacing": "sections", "chordwise": 32}}
+    flow = Panels(points(.02, .12, other=other, part=.5))
+    for alpha in (0., ALPHA):
+        point = wing.run(exe, dict(case, alpha=alpha))["points"][0]
+        assert point["thickness"]["converged"]
+        check(f"Very long wing, mean lines with their tops at 0.4 and 0.15, {alpha:g} degrees: lift of the strip / the mixed section by "
+              "the 2D panel method - 1", 2*point["strips"][1]["circulation"]/(2*flow.solve(alpha)[1])-1)
+    ends = [2*Panels(points(m, .12, other=(m, p), part=1.)).solve(0.)[1] for m, p in ((.025, .275), (.025, .4))]
+    mixed = 2*flow.solve(0.)[1]
+    check("The same at 0 degrees: lift of the four-digit section with the mean camber and position / the mixed section - 1", ends[0]/mixed-1)
+    check("The same at 0 degrees: lift with the mean camber and the position 0.4 / the mixed section - 1", ends[1]/mixed-1)
 
 
 def against_coupled(exe, verify, table):
@@ -275,6 +299,7 @@ def main():
     same_everywhere(exe)
     independent(exe)
     against_sections(exe, table)
+    two_positions(exe)
     against_coupled(exe, verify, table)
     lifting_line(exe, table)
     tapered(exe, table)
