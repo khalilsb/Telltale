@@ -32,6 +32,12 @@ Vec3 velocity(const Line& line, const Vec3& t, const Vec3& p, bool apart) {
 
 bool apart(const PlacedSurface& a, const PlacedSurface& b) { return &a != &b && (a.body < 0 || a.body != b.body); }
 
+// How many strips a surface has beside strip edge h of the one that it is joined to, or beside its own if others are joined to it.
+int strips_beside(const PlacedSurface& s, int h) {
+    if (s.end >= 0) return s.edge == h ? 1 : 0;
+    return h == 0 || h == s.lattice.strips ? 1 : 2;
+}
+
 // The lines of one lattice: the bound vortex of every panel, and along every strip edge the pieces between the
 // panels' edges and quarter points, then the wake. A panel's horseshoe is its bound vortex and what lies behind it.
 struct Lines {
@@ -166,6 +172,7 @@ namespace {
 constexpr double touching = 0.01;   // of the chord: an end this close to another surface lies on it
 constexpr double fitting = 0.05;    // of the chord: how far the edges of a joined end may be from those of the other surface
 constexpr double shortest = 0.5, longest = 1.5;   // how much a joint may change the height of a fin
+constexpr double flat = 0.5;        // degrees: how far the joint may turn a panel of the fin while nothing has a setting
 
 // Distance between the leading edges and between the trailing edges of two strip edges, the larger over the chord.
 double misfit(const Lattice& a, int k, const Lattice& b, int h) {
@@ -179,7 +186,7 @@ double distance(const Vec3& a, const Vec3& b, const Vec3& p) {
     return norm(r-(l2 > 0 ? std::clamp(dot(r, along)/l2, 0., 1.) : 0.)*along);
 }
 
-// Whether the middle of the end's chord lies on a strip edge of the other surface. This also finds two fins in one plane.
+// Whether the middle of the end's chord lies on a strip edge of the other surface.
 bool ends_on(const Lattice& a, int k, const Lattice& b) {
     const Vec3 &front = a.node(0, k), &back = a.node(a.rows, k);
     const double chord = norm(back-front);
@@ -189,12 +196,26 @@ bool ends_on(const Lattice& a, int k, const Lattice& b) {
     return false;
 }
 
-// Whether the straight piece from a to b meets the triangle p, q, r. A piece in its plane does not.
+constexpr double slack = 1e-9;
+// The same for a piece parallel to the triangle: it has to lie in its plane, with an end inside or across one of its sides.
+bool meets_in_plane(const Vec3& a, const Vec3& b, const Vec3& p, const Vec3& q, const Vec3& r) {
+    const Vec3 n = cross(q-p, r-p);
+    const double twice = norm(n), size = norm(q-p)+norm(r-p);
+    if (twice == 0 || std::abs(dot(a-p, n)) > slack*size*twice) return false;
+    auto side = [&n](const Vec3& u, const Vec3& v, const Vec3& w) { return dot(cross(v-u, w-u), n); };
+    const double least = slack*twice*twice, along = slack*norm(b-a)*size*twice;
+    for (const auto& w : {a, b}) if (side(p, q, w) >= -least && side(q, r, w) >= -least && side(r, p, w) >= -least) return true;
+    auto opposite = [](double u, double v, double margin) { return (u > margin && v < -margin) || (u < -margin && v > margin); };
+    for (const auto& [u, v] : {std::pair{p, q}, std::pair{q, r}, std::pair{r, p}})
+        if (opposite(side(u, v, a), side(u, v, b), least) && opposite(side(a, b, u), side(a, b, v), along)) return true;
+    return false;
+}
+
+// Whether the straight piece from a to b meets the triangle p, q, r.
 bool meets(const Vec3& a, const Vec3& b, const Vec3& p, const Vec3& q, const Vec3& r) {
-    constexpr double slack = 1e-9;
     const Vec3 d = b-a, e = q-p, f = r-p, h = cross(d, f);
     const double det = dot(e, h);
-    if (std::abs(det) <= slack*norm(d)*norm(e)*norm(f)) return false;
+    if (std::abs(det) <= slack*norm(d)*norm(e)*norm(f)) return meets_in_plane(a, b, p, q, r);
     const Vec3 s = a-p, g = cross(s, e);
     const double u = dot(s, h)/det, v = dot(d, g)/det, w = dot(f, g)/det;
     return u >= -slack && v >= -slack && u+v <= 1+slack && w >= -slack && w <= 1+slack;
@@ -217,6 +238,8 @@ bool cut(const Lattice& a, const Lattice& b) {
     auto pierces = [](const Lattice& from, const Lattice& through) {
         Vec3 low = through.nodes[0], high = low;
         for (const auto& n : through.nodes) for (int k = 0; k < 3; ++k) { low[k] = std::min(low[k], n[k]); high[k] = std::max(high[k], n[k]); }
+        const double margin = slack*norm(high-low);
+        for (int k = 0; k < 3; ++k) { low[k] -= margin; high[k] += margin; }
         auto piece = [&](const Vec3& p, const Vec3& q) {
             for (int k = 0; k < 3; ++k) if (std::max(p[k], q[k]) < low[k] || std::min(p[k], q[k]) > high[k]) return false;
             for (const auto& panel : through.panels) {
@@ -246,8 +269,8 @@ void attach(PlacedSurface& guest, int k, const PlacedSurface& host, int h) {
     for (int i = 0; i <= own.rows; ++i) {
         const Vec3 shift = host.lattice.node(i, h)-before.node(i, k);
         if (const double part = 1+shift[2]/height; part < shortest || part > longest)
-            throw std::invalid_argument("turning \""+host.name+"\" changes the height of this surface by more than half, because its free end stays where it is. "
-                                        "Turn \""+host.name+"\" by the twist of its sections instead, and give this surface the sections that fit it");
+            throw std::invalid_argument("to meet \""+host.name+"\" its height would have to change by more than half, because its free end stays where it is. "
+                                        "Make it higher, or leave the setting of \""+host.name+"\" at 0 and turn the aircraft with alpha");
         for (int j = 0; j <= own.strips; ++j) {
             auto& node = own.nodes[i*(own.strips+1)+j];
             node = j == k ? host.lattice.node(i, h) : node+(before.node(0, j)[2]-foot)/height*shift;
@@ -267,6 +290,16 @@ void attach(PlacedSurface& guest, int k, const PlacedSurface& host, int h) {
         p.normal += once+1/(1+dot(from, to))*cross(axis, once);
     }
     guest.width[k] = host.width[h];
+    guest.end = k;
+    guest.edge = h;
+}
+
+// The largest angle in degrees between the normals of the same panels.
+double largest_turn(const Lattice& a, const Lattice& b) {
+    double out = 0;
+    for (std::size_t k = 0; k < a.panels.size(); ++k)
+        out = std::max(out, std::atan2(norm(cross(a.panels[k].normal, b.panels[k].normal)), dot(a.panels[k].normal, b.panels[k].normal))*180/pi);
+    return out;
 }
 }  // namespace
 
@@ -301,7 +334,15 @@ std::vector<PlacedSurface> place(std::span<const Surface> surfaces) {
         if (!(best < fitting))
             throw std::invalid_argument(where+"neither end lies on a strip edge of \""+at->name+"\". Their leading and trailing edges must meet there within 5% of the chord, and the nearest are "
                                         +std::to_string(static_cast<int>(std::ceil(100*std::min(best, 1e6))))+"% apart");
-        try { attach(out[g], end, out[h], edge); } catch (const std::invalid_argument& e) { throw std::invalid_argument(where+e.what()); }
+        try {
+            // The end takes the corners of the other surface, so a shape of its own would be lost there.
+            auto joined = level[g];
+            attach(joined, end, level[h], edge);
+            if (const double turn = largest_turn(own, joined.lattice); turn > flat)
+                throw std::invalid_argument("its panels would turn by up to "+std::to_string(static_cast<int>(std::ceil(turn)))+" degrees to meet \""+at->name+"\". A joined surface must be without camber and twist at the joint, "
+                                            "and it may lean only if \""+at->name+"\" has no camber or twist there either");
+            attach(out[g], end, out[h], edge);
+        } catch (const std::invalid_argument& e) { throw std::invalid_argument(where+e.what()); }
         out[g].body = out[h].body = static_cast<int>(h);
     }
     // The factor keeps two surfaces in the same place from making the matrix singular, so look for them here.
@@ -316,10 +357,17 @@ std::vector<PlacedSurface> place(std::span<const Surface> surfaces) {
     for (std::size_t k = 0; k < out.size(); ++k) reach.push_back(longer(out[k], surfaces[k].vertical));
     for (std::size_t a = 0; a < out.size(); ++a)
         for (std::size_t b = 0; b < out.size(); ++b) {
-            if (!surfaces[a].vertical || !apart(out[a], out[b])) continue;
+            if (!surfaces[a].vertical || a == b) continue;
             const std::string where = "surface \""+out[a].name+"\": ", other = "\""+out[b].name+"\"";
-            const auto& own = level[a].lattice;
-            const bool end = ends_on(own, 0, level[b].lattice) || ends_on(own, own.strips, level[b].lattice);
+            const auto& own = out[a].lattice;
+            if (!apart(out[a], out[b])) {
+                if (out[a].end < 0 || out[b].end < 0) continue;   // one is joined to the other
+                if (out[a].edge == out[b].edge) {
+                    if ((out[a].end == 0) != (out[b].end == 0)) continue;   // one above and one below
+                    throw std::invalid_argument(where+"it is joined to the same side of the same strip edge as "+other);
+                }
+            }
+            const bool end = ends_on(own, 0, out[b].lattice) || ends_on(own, own.strips, out[b].lattice);
             if (!end && !cut(reach[a], reach[b])) continue;
             if (!surfaces[a].joined_to.empty())
                 throw std::invalid_argument(where+"it also touches "+other+". A surface can be joined at one end only, so leave a gap there");
@@ -330,7 +378,7 @@ std::vector<PlacedSurface> place(std::span<const Surface> surfaces) {
     for (std::size_t a = 0; a < out.size(); ++a)
         for (std::size_t b = 0; b < a; ++b)
             if (!surfaces[a].vertical && !surfaces[b].vertical && cut(reach[a], reach[b]))
-                throw std::invalid_argument("surfaces \""+out[b].name+"\" and \""+out[a].name+"\" pass through each other");
+                throw std::invalid_argument("surfaces \""+out[b].name+"\" and \""+out[a].name+"\" touch or pass through each other");
     return out;
 }
 
@@ -394,9 +442,17 @@ AircraftSolution solve_aircraft(std::span<const PlacedSurface> surfaces, double 
         Vec3 v = t;
         for (std::size_t q = 0; q < all.size(); ++q)
             if (q != k && all[q].strength != 0) v += all[q].strength*velocity(all[q].line, t, middle, apart(surfaces[s.surface], surfaces[all[q].surface]));
-        const Vec3 f = s.strength*cross(v, s.line.b-s.line.a);
-        force[s.surface] += f;
-        moment[s.surface] += cross(middle-reference.point, f);
+        const Vec3 f = s.strength*cross(v, s.line.b-s.line.a), m = cross(middle-reference.point, f);
+        auto charge = [&](std::size_t a, double part) { force[a] += part*f; moment[a] += part*m; };
+        // Along the edge of a joint the surfaces each have a line, and these nearly cancel. The force on them together is shared
+        // by all strips beside the edge. Each surface with its own line alone would get a load that grows with the strips.
+        const auto& own = surfaces[s.surface];
+        const int h = own.body < 0 || s.strip_left == s.strip_right ? -1 : own.end < 0 ? s.strip_right : s.strip_right == own.end ? own.edge : -1;
+        if (h < 0) { charge(s.surface, 1); continue; }
+        int beside = 0;
+        for (const auto& b : surfaces) if (b.body == own.body) beside += strips_beside(b, h);
+        for (std::size_t b = 0; b < surfaces.size(); ++b)
+            if (const int n = surfaces[b].body == own.body ? strips_beside(surfaces[b], h) : 0) charge(b, static_cast<double>(n)/beside);
     }
     Vec3 total{};
     const Vec3 arm{reference.span, reference.chord, reference.span};

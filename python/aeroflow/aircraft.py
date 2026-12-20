@@ -32,6 +32,7 @@ class Placed:
     frame: np.ndarray      # its own axes: own point @ frame.T + at
     at: np.ndarray
     body: int = -1         # joined surfaces share a number
+    joint: tuple = ()      # of a joined one: the number of the other, its own strip edge there, and that of the other
 
 
 def place(surface):
@@ -75,6 +76,29 @@ def place_all(surfaces):
         one.lat.nodes, one.control, one.normal = nodes, control@one.frame.T+one.at, normal@one.frame.T
         out[g].width[k] = out[h].width[e]
         out[g].body = out[h].body = h
+        out[g].joint = (h, k, e)
+    return out
+
+
+def _share_joints(placed, systems, pieces):
+    """On the edge of a joint, take the pieces of all surfaces together and give each an equal part for every strip it has beside it."""
+    edges = {}
+    for j, p in enumerate(placed):
+        if p.joint:
+            h, k, e = p.joint
+            last = placed[h].lat.strips
+            edges.setdefault((h, e), [(h, 1 if e in (0, last) else 2)]).append((j, 1))
+    out = [f.sum(axis=0) for f in pieces]          # force and moment, six numbers
+    for (h, e), members in edges.items():
+        line = placed[h].lat.nodes[:, e]
+        corners = {tuple(x) for x in np.concatenate([line, line[:-1]+.25*(line[1:]-line[:-1])])}
+        together = np.zeros(6)
+        for j, _ in members:
+            on = np.array([tuple(a) in corners and tuple(b) in corners for a, b in zip(*systems[j][:2])])
+            together += pieces[j][on].sum(axis=0)
+            out[j] = out[j]-pieces[j][on].sum(axis=0)
+        for j, n in members:
+            out[j] = out[j]+together*n/sum(m for _, m in members)
     return out
 
 
@@ -121,15 +145,17 @@ def solve(case, alpha, beta=0.):
         return {"lift": force@lift_axis/q_area, "drag": force@t/q_area, "side": force@side_axis/q_area}
 
     out = {"circulation": [], "surfaces": []}
+    pieces = []
     for j, p in enumerate(placed):
         s0, s1, owner = systems[j][:3]
         mid = .5*(s0+s1)
         v = t+sum(np.einsum("pnk,n->pk", velocities(mid, k, joined[j][k]), rings[k]) for k in range(len(placed)))
-        pieces = rings[j][owner][:, None]*np.cross(v, s1-s0)
-        out["surfaces"].append({"name": p.name, "near_field": named(pieces.sum(axis=0)),
-                                "moment": np.cross(mid-about, pieces).sum(axis=0)/(q_area*arms)})
+        force = rings[j][owner][:, None]*np.cross(v, s1-s0)
+        pieces.append(np.hstack([force, np.cross(mid-about, force)]))
         grid = rings[j].reshape(p.lat.rows, -1)
         out["circulation"].append(np.diff(grid, axis=0, prepend=0).ravel())
+    for p, loads in zip(placed, _share_joints(placed, systems, pieces)):
+        out["surfaces"].append({"name": p.name, "near_field": named(loads[:3]), "moment": loads[3:]/(q_area*arms)})
 
     # Trefftz plane, as complex numbers: side + i lift.
     z = [p.lat.nodes[-1]@side_axis+1j*(p.lat.nodes[-1]@lift_axis) for p in placed]

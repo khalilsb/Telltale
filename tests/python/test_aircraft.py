@@ -87,6 +87,19 @@ def test_a_fin_joined_to_a_plate_carries_load_to_its_foot():
     assert root(joined_to="plate") > .9 and root(position=[0, 0, 5]) < .5
 
 
+def test_joined_surfaces_share_the_force_on_their_edge():
+    # With a fin above and one below the tailplane: the program as the independent lattice, for each surface.
+    half = {"sections": [{"y": 0, "chord": 1}, {"y": .8, "x_leading": .2, "chord": .7}], "lattice": {"chordwise": 2, "spanwise": 4}, "vertical": True, "joined_to": "plate"}
+    below = dict(half, sections=[{"y": 0, "x_leading": -.1, "chord": .8}, {"y": .6, "chord": 1}], name="below", position=[0, 0, -.6])
+    case = {"surfaces": [dict(PLATE, lattice={"chordwise": 2, "spanwise": 8}, setting=3), dict(half, name="above"), below], "alpha": 4, "beta": 5,
+            "reference": {"area": 2., "chord": 1., "span": 2.}, "moment_reference": [.2, 0, .1]}
+    mine, theirs = solved(case), aircraft.solve(case, 4., 5.)
+    for one, other in zip(mine["surfaces"], theirs["surfaces"], strict=True):
+        assert one["near_field"] == pytest.approx(other["near_field"], abs=1e-13) and one["moment"] == pytest.approx(list(other["moment"]), abs=1e-13)
+    for key, whole in mine["near_field"].items():
+        assert sum(s["near_field"][key] for s in mine["surfaces"]) == pytest.approx(whole, abs=1e-14)
+
+
 def test_a_prescribed_circulation_is_used():
     free = solved({"surfaces": [PLATE], "alpha": 3})
     load = [s["circulation"] for s in free["surfaces"][0]["strips"]]
@@ -120,6 +133,9 @@ def test_a_half_lattice_starts_at_the_root():
     ({"surfaces": [PLATE, dict(FIN, joined_to="plate"), dict(PLATE, name="upper", position=[0, 0, 1])]}, '"upper".*one end only'), ({"surfaces": [PLATE, dict(FIN, joined_to="tail")]}, "tail"),
     ({"surfaces": [dict(PLATE, lattice={"spanwize": 4})]}, "spanwize"), ({"surfaces": [dict(PLATE, camber={"maximum": .02, "positon": .3})]}, "positon"),
     ({"surfaces": [dict(PLATE, position=[0, 0, 1, 5])]}, "three numbers"), ({"moment_reference": [0, 0]}, "three numbers"),
+    ({"surfaces": [PLATE, dict(FIN, joined_to="plate", camber={"maximum": .02, "position": .4}, lattice={"chordwise": 1, "spanwise": 3}, sections=[{"y": 0, "chord": 1, "twist": 2}, {"y": 1, "chord": 1}])]}, "without camber and twist at the joint"),
+    ({"surfaces": [PLATE, dict(PLATE, name="rear", position=[.5, 0, 0])]}, "touch or pass through"), ({"surfaces": [FIN, dict(FIN, name="dorsal", position=[.5, 0, .3])]}, "passes through"),
+    ({"surfaces": [PLATE, dict(FIN, joined_to="plate"), dict(FIN, name="twin", joined_to="plate", sections=[{"y": 0, "chord": 1}, {"y": .6, "chord": 1}])]}, "same side"),
     ({"surfaces": {"a": PLATE}}, "list"), ({"surfaces": [dict(PLATE, name="")]}, "name"), ({"surfaces": [PLATE, dict(PLATE, name="twin")]}, "same place"),
     ({"surfaces": [dict(PLATE, circulation=[.1]*4), AWAY]}, "every surface"), ({"surfaces": [dict(PLATE, circulation=[.1]*4)], "alpha": [1, 2]}, "single alpha"),
     ({"surfaces": [dict(PLATE, lattice={"chordwise": 64, "spanwise": 100}), dict(AWAY, lattice={"chordwise": 64, "spanwise": 100})]}, "8192")])
