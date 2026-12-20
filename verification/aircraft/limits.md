@@ -1,0 +1,50 @@
+# Limits for several surfaces in one case
+
+Set on 20 December 2026 ([issue #80](https://github.com/khalilsb/Telltale/issues/80)) and committed before the change was written
+or run. The developer set them, and the owner has not reviewed them.
+
+## What is built
+
+A new program, `aero-aircraft`, solves several lifting surfaces that feel each other. `aero-wing` does not change.
+
+- Each surface has its own `sections`, `camber` and `lattice`, as in `aero-wing`, and a `position`, a setting angle and, for a fin, `vertical`.
+  A vertical surface has one half only, from its root upwards.
+- The wakes are straight and follow the free stream, as in `aero-wing`. They do not roll up and do not bend around the tail.
+- All coefficients use one area, chord and span, given in the case. Without them those of the first surface are used.
+- Lift, drag and side force of the whole aircraft come from all the wakes together, far downstream. Each surface also has its own near-field forces
+  and moments, about one common point.
+- Thickness, boundary layers and a Mach number are refused in this first step.
+
+**The wake near the tail.** A wake is a sheet, but the lattice has a few vortex lines in its place. A control point of the tail that comes near
+one would see a velocity without bound. Between different surfaces, each line's velocity is therefore multiplied by
+
+$$
+f=1-(1-2u)\,e^{-u},\qquad u=d^2/s^2,
+$$
+
+with $d$ the distance to the line and $s$ the width of the strips beside it. Within one surface nothing is changed. The factor is chosen so that the error of a smooth sheet
+has no term of first order in $s$. Beyond about four strip widths it is 1. A trial in Python before these limits were set, for the wake of an elliptic load far downstream and not with
+the program, gave errors of at most 0.1% in the plane of the wake and 2.3% beside it, with 40 strips.
+
+## Limits
+
+| Check | Limit |
+|---|---|
+| `aero-wing`, every example | byte-identical |
+| One surface alone in `aero-aircraft`, cranked and cambered wing at incidence and sideslip, against `aero-wing`: every load | relative difference below 1e-12 |
+| A wing with a setting angle, against the same wing at that much more incidence: loads along and across the stream | relative difference below 1e-10 |
+| A rectangular fin alone in sideslip, against the same surface laid flat at that incidence in `aero-wing` | relative difference below 1e-10 |
+| Two wings 10,000 spans apart, once sideways and once in height, against two separate runs: every load | relative difference below 1e-6 |
+| Wing, tailplane and fin at incidence and sideslip, against an independent lattice in Python: circulation | relative difference below 1e-10 |
+| Two wings with elliptic load one above the other, at gaps of 0.1, 0.2 and 0.5 spans: the part of the induced drag that comes from the other wing, against Prandtl's integral | within 1% |
+| The same load on wing and tail, with the tail 1 to 10 spans behind: far-field drag of the whole (Munk) | relative change below 1e-12 |
+| Near-field minus far-field drag of the whole in the same cases | change below 2% of the drag |
+| Elliptic wing, aspect ratio 20, small tail 20 spans behind and in the plane of the wake: downwash at the tail, against $2C_L/(\pi A)$ | within 2% |
+| The same with the tail moved through the wake in 81 steps from 0.1 span below it to 0.1 above: downwash, against the continuous sheet | within 4% of the downwash in the plane of the wake |
+
+The independent lattice shares the vortex lines and the factor $f$ with the program, so it cannot show that they are right. The last five rows
+do not use it. Their references are formulas for continuous sheets.
+
+The downwash at the tail is taken from the lift of the tail: its lift with the wing present, against its lift alone at two incidences.
+
+Every result is reported whether or not it meets its limit, and nothing is tuned to it.
