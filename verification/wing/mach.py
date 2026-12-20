@@ -115,6 +115,7 @@ def thick(exe, table):
         low, high = (2*p["strips"][0]["circulation"] for p in points(exe, long, mach, alpha=[-STEP, STEP]))
         return (high-low)/math.radians(2*STEP)
     still = section_slope(0.)
+    table.append(dict(group="section slope", name="per radian", mach=0., result=still, reference=2*math.pi))
     for mach in MACHS:
         rise, second = section_slope(mach)/still, kaplan(mach, still/(2*math.pi)-1)
         check(f"NACA 0012 section, Mach {mach:g}: rise of the lift slope times b - 1 (measured below Mach 0.5: 0 within 0.02)",
@@ -185,7 +186,7 @@ def main():
 
 def plot(table, path):
     plt = plotting.pyplot()
-    fig, (long, line, sound) = plt.subplots(1, 3, figsize=(15.5, 4.4), layout="constrained")
+    fig, ((long, line), (section, sound)) = plt.subplots(2, 2, figsize=(11.5, 8.4), layout="constrained")
     m = np.linspace(0, .75, 150)
     for sweep, color in ((0., plotting.BLUE), (SWEEP, plotting.ORANGE)):
         rows = [r for r in table if r["group"] == "long" and r["name"] == f"{sweep:g}"]
@@ -198,12 +199,18 @@ def plot(table, path):
         line.plot([r["mach"] for r in rows], [r["result"] for r in rows], "o", ms=6, color=color, label=f"aero-wing, aspect ratio {aspect}")
     line.plot(m, 1/np.sqrt(1-m*m), ":", color=plotting.MUTED, lw=1.2, label="Section alone, 1/b")
     line.set(xlabel="Mach number", ylabel="Lift slope / its value at Mach 0", title="Elliptic wings")
+    rows = [r for r in table if r["group"] == "section"]
+    gain = next(r["result"] for r in table if r["group"] == "section slope")/(2*math.pi)-1
+    section.plot(m, 1/np.sqrt(1-m*m), ":", color=plotting.MUTED, lw=1.5, label="Measured trend below Mach 0.5, 1/b")
+    section.plot(m, [kaplan(v, gain) for v in m], "--", color=plotting.ORANGE, lw=1.2, label="Kaplan, second order")
+    section.plot([r["mach"] for r in rows], [r["result"] for r in rows], "o", ms=6, color=plotting.BLUE, label="aero-wing")
+    section.set(xlabel="Mach number", ylabel="Lift slope / its value at Mach 0", title="NACA 0012 section, with thickness")
     rows = [r for r in table if r["group"] == "critical"]
     sound.plot([r["result"] for r in rows], [r["mach"] for r in rows], "o-", ms=6, lw=1.2, color=plotting.BLUE,
                label="First sonic point, linear theory")
     sound.axhline(.5, color=plotting.MUTED, lw=1, ls="--", label="Mach 0.5")
     sound.set(xlabel="Section lift coefficient", ylabel="Mach number", ylim=(.3, .9), title="NACA 0012: where the flow reaches the speed of sound")
-    for ax in (long, line, sound):
+    for ax in (long, line, section, sound):
         ax.grid(True)
         ax.legend(frameon=False, fontsize=8)
     plotting.save(fig, path)
