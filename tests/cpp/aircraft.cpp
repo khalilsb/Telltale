@@ -16,7 +16,7 @@ using aero::Vec3;
 
 const aero::Wing cranked{{{0, 0, 0, 1, 2}, {1, .2, .05, .8, 1}, {2.5, .7, .3, .4, -2}}, .03, .3};
 aero::Surface surface(const char* name, aero::Wing wing, int chordwise, int spanwise, Vec3 position = {}, double setting = 0, bool vertical = false) {
-    return {name, std::move(wing), {chordwise, spanwise}, position, setting, vertical};
+    return {name, std::move(wing), {chordwise, spanwise}, position, setting, vertical, {}};
 }
 aero::AircraftReference own(const aero::PlacedSurface& s, Vec3 point = {}) {
     return {s.lattice.area, s.lattice.mean_chord, s.lattice.span, point};
@@ -69,13 +69,13 @@ void fin_alone() {
 
 std::vector<aero::Surface> aircraft(Vec3 tail) {
     const aero::Wing tailplane{{{0, 0, 0, .6}, {1, .1, 0, .4}}}, fin{{{0, 0, 0, .9}, {1.2, .5, 0, .6}}};
-    return {surface("wing", cranked, 3, 14), surface("tailplane", tailplane, 2, 10, tail, -1),
-            surface("fin", fin, 2, 7, {tail[0]-.5, 0, tail[2]-1.2}, 0, true)};
+    std::vector<aero::Surface> out{surface("wing", cranked, 3, 14), surface("tailplane", tailplane, 2, 10, tail, -1),
+                                   surface("fin", fin, 2, 7, {tail[0]-.5, 0, tail[2]-1.2}, 0, true)};
+    out[2].joined_to = "tailplane";
+    return out;
 }
 std::vector<aero::PlacedSurface> place(const std::vector<aero::Surface>& all) {
-    std::vector<aero::PlacedSurface> out;
-    for (const auto& s : all) out.push_back(aero::place(s));
-    return out;
+    return aero::place(std::span<const aero::Surface>(all));
 }
 
 void together() {
@@ -88,6 +88,11 @@ void together() {
     aero::WingForces sum{};
     for (const auto& s : right.surfaces) { sum.lift += s.force.lift; sum.drag += s.force.drag; sum.side += s.force.side; }
     check(worst(sum, right.near_field) < 1e-14, "the surfaces' forces add up");
+    for (int k = 0; k < 3; ++k) {
+        double moment = 0;
+        for (const auto& s : right.surfaces) moment += s.moment[k];
+        check(near(moment, right.moment[k], 1e-14), "the surfaces' moments add up");
+    }
     const auto straight = aero::solve_aircraft(placed, 4, 0, reference);
     check(near(straight.surfaces[2].force.side, 0, 1e-13), "no side force on the fin without sideslip");
     // The wing lowers the incidence of the tail.
@@ -117,6 +122,62 @@ void far_apart() {
     }
 }
 
+// A fin cut in two and joined again is the whole fin.
+void cut_in_two() {
+    const auto plate = [](std::vector<double> edges) {
+        aero::Wing out;
+        for (double y : edges) out.sections.push_back({y-edges[0], 0, 0, 1});
+        return out;
+    };
+    const std::vector<double> low{0, .2, .5, .8, 1}, high{1, 1.5, 2};
+    auto fin = [&](const char* name, std::vector<double> edges) {
+        auto out = surface(name, plate(edges), 3, 0, {0, 0, edges[0]}, 0, true);
+        out.lattice.spacing = aero::SpanSpacing::sections;
+        return out;
+    };
+    const auto whole = place({fin("whole", {0, .2, .5, .8, 1, 1.5, 2})});
+    const auto reference = own(whole[0], {.3, 0, .2});
+    for (const char* guest : {"high", "low"}) {
+        std::vector<aero::Surface> parts{fin("low", low), fin("high", high)};
+        parts[parts[0].name == guest ? 0 : 1].joined_to = parts[0].name == guest ? "high" : "low";
+        const auto a = aero::solve_aircraft(whole, 2, 5, reference), b = aero::solve_aircraft(place(parts), 2, 5, reference);
+        double largest = std::max(worst(a.near_field, b.near_field), worst(a.far_field, b.far_field));
+        for (int k = 0; k < 3; ++k) largest = std::max(largest, std::abs(a.moment[k]-b.moment[k]));
+        check(largest < 1e-13, std::string("a fin cut in two, ")+guest+" joined to the other: "+std::to_string(largest*1e12)+"e-12");
+    }
+}
+
+void joint() {
+    auto all = aircraft({5, 0, 1.3});
+    all[1].setting = -6;
+    const auto placed = place(all);
+    const auto &tail = placed[1].lattice, &fin = placed[2].lattice;
+    for (int i = 0; i <= fin.rows; ++i) check(fin.node(i, fin.strips) == tail.node(i, tail.strips/2), "the fin's end follows the tailplane");
+    const auto flat = aero::place(all[2]).lattice;
+    for (int i = 0; i <= fin.rows; ++i) check(fin.node(i, 0) == flat.node(i, 0), "its foot stays where it is");
+    bool inside = true;
+    for (const auto& p : fin.panels) {
+        const double top = .25*fin.node(p.row, fin.strips)[2]+.75*fin.node(p.row+1, fin.strips)[2];
+        inside = inside && p.control[2] < top && p.control[1] == 0;
+    }
+    check(inside, "the fin's control points stay below its end");
+    auto refused = [](std::vector<aero::Surface> s, const std::string& why) {
+        try { place(s); } catch (const std::invalid_argument& e) { return std::string(e.what()).find(why) != std::string::npos; }
+        return false;
+    };
+    const auto good = aircraft({5, 0, 1.3});
+    auto changed = [&good](auto&& change) { auto s = good; change(s); return s; };
+    check(refused(changed([](auto& s) { s[2].joined_to.clear(); }), "joined_to"), "an end on a surface without a joint");
+    check(refused(changed([](auto& s) { s[2].joined_to = "none"; }), "none"), "a joint to nothing");
+    check(refused(changed([](auto& s) { s[2].joined_to = "fin"; }), "fin"), "a joint to itself");
+    check(refused(changed([](auto& s) { s[2].joined_to = "wing"; s[2].lattice.chordwise = 3; }), "neither end"), "a joint to a surface elsewhere");
+    check(refused(changed([](auto& s) { s[2].position[2] -= .02; }), "neither end"), "an end that does not meet the tailplane");
+    check(refused(changed([](auto& s) { s[2].setting = 1; }), "setting"), "a joined surface with a setting");
+    check(refused(changed([](auto& s) { s[2].lattice.chordwise = 3; }), "chord"), "rows that do not match");
+    check(refused(changed([](auto& s) { s[1].joined_to = "fin"; s[2].joined_to.clear(); }), "vertical"), "a tailplane joined to a fin");
+    check(refused(changed([](auto& s) { auto twin = s[0]; twin.name = "twin"; s.push_back(twin); }), "same place"), "a surface given twice");
+}
+
 // The wake meets the control points of the tail head on, and nothing jumps.
 void through_the_wake() {
     const aero::Wing flat{{{0, 0, 0, 1}, {3, 0, 0, 1}}}, small{{{0, 0, 0, .4}, {1, 0, 0, .4}}};
@@ -140,6 +201,8 @@ int main() {
     fin_alone();
     together();
     far_apart();
+    cut_in_two();
+    joint();
     through_the_wake();
     if (failures) return 1;
     std::cout << "several surfaces: all checks passed\n";

@@ -41,9 +41,10 @@ high for a reason we do not know ([chapter 10](../theory/10-validation.md)), and
     },
     {
       "name": "fin",
-      "sections": [{"y": 0, "chord": 3.6}, {"y": 4.5, "x_leading": 1.8, "chord": 2.1}],
+      "sections": [{"y": 0, "chord": 3.6}, {"y": 4.5, "x_leading": 1.8, "chord": 2.0}],
       "position": [11.8, 0, -0.5],
       "vertical": true,
+      "joined_to": "tailplane",
       "lattice": {"chordwise": 4, "spanwise": 12}
     }
   ],
@@ -65,14 +66,26 @@ that it does not know. `schemas/aircraft.schema.json` describes the format.
 | `position` | Where the origin of the surface's own axes lies. Default the origin |
 | `setting` | Setting angle in degrees about the surface's own $y$ axis, nose up positive. It adds to the incidence. On a fin, positive turns the nose to the left. Default 0 |
 | `vertical` | `true` for a fin. It then has only the half given by `sections`, with `y` as the height, and `spanwise` may be odd. Default `false` |
+| `joined_to` | For a vertical surface: name of the surface that one of its ends lies on. See below |
 | `circulation` | Prescribe the circulation of every panel instead of solving for it, the leading-edge row first, each row from the left tip or the fin's root. For all surfaces or for none, with a single `alpha` |
 | `alpha` | Incidence in degrees, one value or a list |
 | `beta` | Sideslip in degrees, positive with the wind from the right. Default 0 |
 | `reference` | The `area`, `chord` and `span` that all coefficients use. Default those of the first surface |
 | `moment_reference` | Point the moments are taken about. Default the origin |
 
-**Choosing panels.** If a fin carries a tailplane, let the fin's tip end on it: here the top of the fin lies on the tailplane's middle. A wake that passes close to another
-surface needs strips that are not much wider than the distance between them. Double the number of strips to see whether the result still changes.
+**A fin that ends on a tailplane or a wing.** Name that surface in `joined_to`. In the example the top of the fin lies on the middle of the tailplane. The program then treats the two as one
+surface, so the fin keeps its load up to the joint. It needs three things:
+
+- The leading and trailing edges of the two meet at the joint, within 1% of the chord, before any surface is turned.
+- The joint lies on a strip edge of the other surface. Its middle always is one, and so are its tips.
+- Both have the same number of panels along the chord.
+
+The end of the fin follows the tailplane when that is turned by its `setting`. A joined fin cannot have a setting of its own. If a fin ends on a line of another surface and has no `joined_to`, the program
+says so and stops. It does not notice a fin that ends between two strip edges, and such a fin loses its load there as at a free tip.
+
+**Choosing panels.** Double the number of strips to see whether the result still changes. The strips beside a joint should be narrow compared with the height of the fin. The wake of one
+surface at another is less accurate near the tips of the surface that sheds it: with 40 strips the error is 10% at 90% of its semispan
+([chapter 13](../theory/13-several-surfaces.md#a-wake-that-meets-another-surface)).
 
 ## The result
 
@@ -113,8 +126,9 @@ The example at 4°, with its moments about a point near the wing's quarter chord
 The wing's downwash takes 47% of the lift off the tailplane. From 0° to 4° the tailplane's lift grows by 75% of what it would
 alone. In the other direction the effect is small: the tail changes the wing's lift by 0.1%.
 
-In 5° of sideslip the fin carries a side force of −0.0495 and turns the nose into the wind: the yawing moment is −0.0254. Part of its load
-carries over to the tailplane on top of it, which then lifts more on the side the wind comes from. That is the jump in the picture.
+In 5° of sideslip the side force is −0.0556, and the nose turns into the wind: the yawing moment is −0.0284. Part of the fin's load
+carries over to the tailplane on top of it, which then lifts more on the side the wind comes from. That is the jump in the picture. The tailplane also helps the fin: together they have 30%
+more side force than the fin alone.
 
 ## Limits of the model
 

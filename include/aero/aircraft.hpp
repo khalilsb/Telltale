@@ -16,16 +16,23 @@ struct Surface {
     double setting{};
     // A fin: one half only, from the root upwards. Its own y axis points up and its upper side to the left (-y).
     bool vertical{};
+    // Name of the surface that one end of this one lies on, such as a fin's on a tailplane. Only for a vertical surface.
+    std::string joined_to{};
 };
 struct PlacedSurface {
     std::string name;
     Lattice lattice;             // moved to its place; the areas and the span are its own
     std::vector<double> width;   // per strip edge: the mean width of the strips beside it
+    int body = -1;               // surfaces with the same number, if not negative, are joined
 };
 PlacedSurface place(const Surface& surface);
+// All surfaces, with the joined ones attached: their end takes the nodes of the strip edge it lies on, also when that
+// surface is turned, and their strips stretch with it. Throws if an end does not fit, or lies on a surface without being joined.
+std::vector<PlacedSurface> place(std::span<const Surface> surfaces);
 
-// Part of a vortex line's velocity that another surface feels at distance d from it, for strips of width s beside the
-// line. A row of lines stands for a smooth sheet. Close to a line its velocity has no bound, and the sheet's does.
+// Part of the velocity of a wake's vortex line that another surface feels at distance d from it, for strips of width s
+// beside the line. A row of lines stands for a smooth sheet. Close to a line its velocity has no bound, and the sheet's
+// does. Joined surfaces feel each other's lines in full, as one surface does its own.
 double wake_core(double distance, double width);
 
 struct AircraftReference {

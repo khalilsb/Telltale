@@ -1,8 +1,8 @@
 """Independent lattice of several lifting surfaces, to check `aero-aircraft`, and references for the wakes between them.
 
 As in `aeroflow.wing`, the surfaces are made of closed vortex rings with a horseshoe wake. What the two programs share
-is the choice of the vortex lines and of the factor `core` for the lines of another surface. The references at the end
-are for continuous wakes and share neither.
+is the choice of the vortex lines, of the factor `core` for the wakes of another surface, and of how surfaces are joined.
+The references at the end are for continuous wakes and share none of it.
 """
 import json
 import math
@@ -17,7 +17,7 @@ from aeroflow import wing
 
 
 def core(distance, width):
-    """Part of a line's velocity that another surface feels. Tends to 1 with the distance, and to 0 as its square on the line."""
+    """Part of the velocity of a wake's line that another surface feels. Tends to 1 with the distance, and to 0 as its square on the line."""
     u = (distance/width)**2
     return 1+(2*u-1)*np.exp(-u)
 
@@ -29,6 +29,7 @@ class Placed:
     control: np.ndarray
     normal: np.ndarray
     width: np.ndarray      # per strip edge
+    body: int = -1         # joined surfaces share a number
 
 
 def place(surface):
@@ -47,44 +48,62 @@ def place(surface):
     return Placed(surface["name"], lat, control@turn.T+at, normal@turn.T, width)
 
 
-def _distances(points, a, b=None, t=None):
-    """From each point to each line: a -> b, or from a along t without end."""
+def place_all(surfaces):
+    """Every surface in its place. The end of a joined one takes the nodes of the strip edge it lies on."""
+    out = [place(s) for s in surfaces]
+    level = [place(dict(s, setting=0.)).lat.nodes for s in surfaces]
+    for g, s in enumerate(surfaces):
+        if "joined_to" not in s:
+            continue
+        h = [o["name"] for o in surfaces].index(s["joined_to"])
+        gaps = {(k, e): np.linalg.norm(level[g][:, k]-level[h][:, e], axis=1).max() for k in (0, -1) for e in range(level[h].shape[1])}
+        (k, e), gap = min(gaps.items(), key=lambda item: item[1])
+        if gap > .01*np.linalg.norm(level[g][-1, k]-level[g][0, k]):
+            raise ValueError(f"{s['name']} does not end on a strip edge of {s['joined_to']}")
+        nodes, host = out[g].lat.nodes, out[h].lat.nodes[:, e]
+        bottom, top = nodes[:, -1-k if k == 0 else 0, 2].copy(), nodes[:, k, 2].copy()
+        rise = host[:, 2]-top
+        rows = len(nodes)-1
+        # The control points lie at three quarters of their panels.
+        low, high, up = (.25*v[:-1]+.75*v[1:] for v in (bottom, top, rise))
+        row = np.repeat(np.arange(rows), nodes.shape[1]-1)
+        out[g].control[:, 2] += up[row]*(out[g].control[:, 2]-low[row])/(high[row]-low[row])
+        nodes[..., 2] += (rise/(top-bottom))[:, None]*(nodes[..., 2]-bottom[:, None])
+        nodes[:, k] = host
+        out[g].width[k] = out[h].width[e]
+        out[g].body = out[h].body = h
+    return out
+
+
+def _distances(points, a, t):
+    """From each point to each wake line, from a along t without end."""
     r = points[:, None, :]-a[None, :, :]
-    along = b-a if t is None else np.broadcast_to(t, a.shape)
-    part = np.einsum("psk,sk->ps", r, along)/np.einsum("sk,sk->s", along, along)[None, :]
-    part = np.clip(part, 0, 1 if t is None else None)
-    return np.linalg.norm(r-part[..., None]*along[None, :, :], axis=-1)
+    return np.linalg.norm(r-np.maximum(r@t, 0)[..., None]*t, axis=-1)
 
 
 def solve(case, alpha, beta=0.):
     """Horseshoe circulation of each surface, forces and moments of each, and the far-field forces of all."""
     t = wing.freestream(alpha, beta)
-    placed = [place(s) for s in case["surfaces"]]
+    placed = place_all(case["surfaces"])
+    joined = [[p is q or p.body == q.body >= 0 for q in placed] for p in placed]
     systems = []
     for p in placed:
         s0, s1, owner, w0, sign, wake_owner = wing._rings(p.lat)
-        # The width beside each piece: that of the strip edge it lies on, or of its strip for the pieces across the stream.
-        edge_of = {tuple(x): k for i in range(p.lat.rows+1) for k, x in enumerate(p.lat.nodes[i])}
-        for i in range(p.lat.rows):
-            quarter = p.lat.nodes[i]+.25*(p.lat.nodes[i+1]-p.lat.nodes[i])
-            edge_of |= {tuple(x): k for k, x in enumerate(quarter)}
-        ends = np.array([[edge_of[tuple(a)], edge_of[tuple(b)]] for a, b in zip(s0, s1)])
-        widths = p.width[ends].mean(axis=1)
-        wake_widths = p.width[[edge_of[tuple(a)] for a in w0]]
-        systems.append((s0, s1, owner, w0, sign, wake_owner, widths, wake_widths, p.lat.rows*p.lat.strips))
+        edge_of = {tuple(x): k for k, x in enumerate(p.lat.nodes[-1])}
+        widths = p.width[[edge_of[tuple(a)] for a in w0]]
+        systems.append((s0, s1, owner, w0, sign, wake_owner, widths, p.lat.rows*p.lat.strips))
 
-    def velocities(points, k, other):
-        s0, s1, owner, w0, sign, wake_owner, widths, wake_widths, n = systems[k]
+    def velocities(points, k, whole):
+        s0, s1, owner, w0, sign, wake_owner, widths, n = systems[k]
         pieces, wakes = wing._segments(points, s0, s1), wing._semi_infinite(points, w0, t)
-        if other:
-            pieces = pieces*core(_distances(points, s0, s1), widths)[..., None]
-            wakes = wakes*core(_distances(points, w0, t=t), wake_widths)[..., None]
+        if not whole:
+            wakes = wakes*core(_distances(points, w0, t), widths)[..., None]
         v = np.zeros((len(points), n, 3))
         np.add.at(v, (slice(None), owner), pieces)
         np.add.at(v, (slice(None), wake_owner), sign[None, :, None]*wakes)
         return v
 
-    influence = np.block([[np.einsum("pnk,pk->pn", velocities(p.control, k, j != k), p.normal) for k in range(len(placed))]
+    influence = np.block([[np.einsum("pnk,pk->pn", velocities(p.control, k, joined[j][k]), p.normal) for k in range(len(placed))]
                           for j, p in enumerate(placed)])
     rings = np.linalg.solve(influence, -np.concatenate([p.normal@t for p in placed]))
     rings = np.split(rings, np.cumsum([s[-1] for s in systems])[:-1])
@@ -102,7 +121,7 @@ def solve(case, alpha, beta=0.):
     for j, p in enumerate(placed):
         s0, s1, owner = systems[j][:3]
         mid = .5*(s0+s1)
-        v = t+sum(np.einsum("pnk,n->pk", velocities(mid, k, j != k), rings[k]) for k in range(len(placed)))
+        v = t+sum(np.einsum("pnk,n->pk", velocities(mid, k, joined[j][k]), rings[k]) for k in range(len(placed)))
         pieces = rings[j][owner][:, None]*np.cross(v, s1-s0)
         out["surfaces"].append({"name": p.name, "near_field": named(pieces.sum(axis=0)),
                                 "moment": np.cross(mid-about, pieces).sum(axis=0)/(q_area*arms)})
@@ -118,7 +137,7 @@ def solve(case, alpha, beta=0.):
         w = np.zeros(len(at), complex)
         for k, other in enumerate(placed):
             gap = at[:, None]-z[k][None, :]
-            part = core(np.abs(gap), other.width) if j != k else 1.
+            part = 1. if joined[j][k] else core(np.abs(gap), other.width)
             shed = -np.diff(last[k], prepend=0., append=0.)
             w += (1j*shed*part/(2*np.pi*np.conj(gap))).sum(axis=1)
         ds = np.diff(z[j])
