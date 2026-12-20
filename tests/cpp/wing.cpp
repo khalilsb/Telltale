@@ -206,14 +206,14 @@ void thick_wing() {
         const auto flat = aero::lattice_section(rectangle(1), rows);
         check(std::abs(flat.zero) < 1e-12 && near(flat.ninety, 2*pi, 1e-12), "a flat strip has the exact slope");
     }
-    // The slope of the mean line is taken in the middle of each panel, a quarter panel ahead of its control point: a
-    // parabola of height m has zero lift at -2m(1-1/rows) radians and not at -2m.
+    // The slope of the mean line is taken at the control points: a parabola of height m has zero lift at -2m radians
+    // with any number of rows.
     aero::Wing parabola = rectangle(1);
     parabola.camber = 1e-4;
     parabola.camber_position = 0.5;
     for (int rows : {1, 2, 4, 8}) {
         const double zero = *aero::lattice_section(parabola, rows).alpha_for(0)*degree;
-        check(near(zero, -2e-4*(1-1./rows), 1e-10), said("zero lift of a parabola with few rows", zero));
+        check(near(zero, -2e-4, 2e-10), said("zero lift of a parabola with few rows", zero));
     }
 
     // In the middle of a wing of enormous span a strip is in two-dimensional flow.

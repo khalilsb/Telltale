@@ -35,6 +35,17 @@ double mean_line(const Wing& wing, double xi) {
     return xi < p ? m/(p*p)*(2*p*xi-xi*xi) : m/((1-p)*(1-p))*(1-2*p+2*p*xi-xi*xi);
 }
 
+// How much steeper the mean line is at the control point of a row than the panel's straight
+// line from edge to edge, in radians. The flow condition belongs to the slope at that point: with
+// the panel's own slope a lattice of n rows misses about 1/n of the lift from camber.
+double slope_excess(const Wing& wing, int row, int rows) {
+    const double m = wing.camber, p = wing.camber_position;
+    if (m == 0) return 0;
+    const double front = static_cast<double>(row)/rows, back = static_cast<double>(row+1)/rows, xi = front+0.75*(back-front);
+    const double slope = 2*m*(p-xi)/(xi < p ? p*p : (1-p)*(1-p));
+    return std::atan(slope)-std::atan2(mean_line(wing, back)-mean_line(wing, front), back-front);
+}
+
 WingSection section_at(const Wing& wing, double y) {
     const auto& s = wing.sections;
     const double a = std::abs(y);
@@ -193,7 +204,8 @@ Lattice build_lattice(const Wing& wing, const LatticeSettings& settings) {
                                      s.z-x*std::sin(theta)+z*std::cos(theta)});
         }
     }
-    for (int i = 0; i < lattice.rows; ++i)
+    for (int i = 0; i < lattice.rows; ++i) {
+        const double excess = slope_excess(wing, i, lattice.rows);
         for (int j = 0; j < lattice.strips; ++j) {
             const Vec3 &a = lattice.node(i, j), &b = lattice.node(i, j+1);
             const Vec3 &d = lattice.node(i+1, j), &c = lattice.node(i+1, j+1);
@@ -206,10 +218,16 @@ Lattice build_lattice(const Wing& wing, const LatticeSettings& settings) {
             p.control = left+controls[j]*(right-left);
             const Vec3 n = cross(c-a, b-d);
             p.normal = unit(n);
+            if (excess != 0) {   // a steeper surface tips its normal upstream
+                const Vec3 back = c+d-a-b;
+                const Vec3 along = unit(back-dot(back, p.normal)*p.normal);
+                p.normal = std::cos(excess)*p.normal-std::sin(excess)*along;
+            }
             p.area = 0.5*norm(n);
             lattice.area += 0.5*std::abs(n[2]);
             lattice.panels.push_back(p);
         }
+    }
     lattice.span = 2*semi;
     lattice.mean_chord = lattice.area/lattice.span;
     lattice.aspect_ratio = lattice.span*lattice.span/lattice.area;
@@ -378,13 +396,16 @@ LiftCurve lattice_section(const Wing& wing, int chordwise) {
     }
     for (std::size_t i = 0; i < n; ++i) {
         const double dx = x[i+1]-x[i], dz = z[i+1]-z[i], length = std::hypot(dx, dz);
+        // The panel turned to the mean line's slope at its control point.
+        const double excess = slope_excess(wing, static_cast<int>(i), chordwise);
+        const double tx = dx*std::cos(excess)-dz*std::sin(excess), tz = dx*std::sin(excess)+dz*std::cos(excess);
         for (std::size_t k = 0; k < n; ++k) {
             // From the vortex a quarter along panel k to the control point three quarters along panel i.
             const double rx = x[i]+0.75*dx-(x[k]+0.25*(x[k+1]-x[k])), rz = z[i]+0.75*dz-(z[k]+0.25*(z[k+1]-z[k]));
-            a[i*n+k] = (rx*dx+rz*dz)/(length*2*pi*(rx*rx+rz*rz));
+            a[i*n+k] = (rx*tx+rz*tz)/(length*2*pi*(rx*rx+rz*rz));
         }
-        b[2*i] = -dz/length;
-        b[2*i+1] = dx/length;
+        b[2*i] = -tz/length;
+        b[2*i+1] = tx/length;
     }
     detail::solve_dense(a, b, 2, "singular vortex-lattice matrix");
     LiftCurve out;

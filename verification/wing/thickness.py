@@ -242,7 +242,7 @@ def to_zero(exe, table):
         check(f"{section} wing, aspect ratio {ASPECT:g}: change of lift as the thickness goes to zero", left,
               **({} if camber else dict(below=ZERO)))
         table += [dict(group=section, name="thickness", value=t, result=g, reference=math.nan) for t, g in zip((0., *THIN), (left, *gains))]
-    # The lattice takes the slope of the mean line too far forward, by a quarter of a panel.
+    # The flow condition takes the slope of the mean line at each control point, so few panels are enough (#85).
     for rows in (2, 4, 8, 16, 32):
         point, thin = rectangular(exe, THICKNESS, camber=.02, lattice=(40, rows))
         zero = point["thickness"]["zero_lift_alpha"]

@@ -41,7 +41,7 @@ struct Panel {
     int row{}, strip{};    // row 0 at the leading edge, strip 0 at the left tip
     Vec3 bound_start{}, bound_end{};  // quarter-chord line, towards +y
     Vec3 control{};        // three-quarter-chord line
-    Vec3 normal{};         // unit, upward
+    Vec3 normal{};         // unit, upward: of the panel, turned by the mean line's slope at the control point against the panel's own
     double area{};         // true area
 };
 struct Lattice {
