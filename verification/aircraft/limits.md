@@ -100,3 +100,29 @@ The reviewer had tried the first two of these in the independent lattice, so the
 | Fin with its foot on a wing with 2% camber, 5 degrees of sideslip, 4 panels along the chord against 8: side force, and circulation of the strip at the foot | each changes by less than 3% |
 | Fin with 45 degrees of cant on a plate with a setting of 5 degrees, against the independent lattice with normals from its moved corners: circulation | relative difference below 1e-10 |
 | A fin through a tailplane, on a wing between two strip edges, on a cambered or twisted wing without a joint, and between two surfaces | refused, with the name of the other surface |
+
+## Third amendment, 20 December 2026
+
+A third review looked at the corrected joint, again before anything was published. All limits above were met with these errors too. The totals of the aircraft were right in the layouts above.
+
+- **The loads of a single joined surface did not settle.** Where a fin meets another surface, a line of each lies on the same edge. The two nearly cancel, but each surface was charged with the force on
+  its own line in full. With more strips a winglet took more and more side force, and the wing lost as much: 0.014, 0.016 and 0.021 with 8, 16 and 32 strips on the winglet.
+- **A fin with camber or twist of its own was flattened at the joint**, and lost 30% to 50% of the side force that its shape gives.
+- **Contact that was still not noticed.** Two surfaces that overlap in one plane, and two fins on the same surface that touch each other.
+
+**The change.**
+
+- The force on the edge that joined surfaces share is that on the net strength of their lines. It is divided among the surfaces in proportion to the number of strips that each has beside the edge: two for a surface that goes on
+  across it, one for each other. The total does not change.
+- A fin is refused if the joint turns any of its panels by more than 0.5 degrees while all settings are zero. So a joined fin is flat and untwisted at the joint. It may lean if the other surface is flat there.
+- Two surfaces that overlap in one plane are refused. So are two fins on the same surface that touch each other. Only a fin above and a fin below may share a strip edge.
+
+The way to divide the force was tried in the independent lattice on the winglets, so the first row was roughly known. The second was not tried. The developer set the limits, and the owner has not reviewed them.
+
+| Check | Limit |
+|---|---|
+| Wing at 5 degrees with an upright winglet on each tip, 4 panels along the chord and 8, 16 and 32 strips on the winglet, and 8 panels with 16 strips: near-field side force of one winglet, against the first | each within 5% |
+| Example aircraft at 4 degrees and 5 degrees of sideslip, 2 and 4 times the strips on tailplane and fin: near-field side force of the fin and near-field lift of the tailplane | each changes by less than 5% |
+| In all these cases, the forces of the surfaces added up, against the near field of the whole | difference below 1e-12 |
+| A joined fin with 2% camber or turned by 2 degrees of twist, two wings that overlap in one plane, two fins that overlap in one plane, two fins on one tailplane that cross | refused, with the name of a surface |
+| A fin above and a fin below on the same strip edge, a flat fin on a wing with 4% camber, a flat fin with 45 degrees of cant on a flat plate | solved |
