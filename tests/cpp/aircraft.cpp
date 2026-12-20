@@ -209,11 +209,71 @@ void joint() {
     check(refused(changed([](auto& s) { s[2].joined_to = "none"; }), "none"), "a joint to nothing");
     check(refused(changed([](auto& s) { s[2].joined_to = "fin"; }), "fin"), "a joint to itself");
     check(refused(changed([](auto& s) { s[2].joined_to = "wing"; s[2].lattice.chordwise = 3; }), "neither end"), "a joint to a surface elsewhere");
-    check(refused(changed([](auto& s) { s[2].position[2] -= .02; }), "neither end"), "an end that does not meet the tailplane");
+    check(refused(changed([](auto& s) { s[2].position[2] -= .2; }), "neither end"), "an end that does not meet the tailplane");
     check(refused(changed([](auto& s) { s[2].setting = 1; }), "setting"), "a joined surface with a setting");
     check(refused(changed([](auto& s) { s[2].lattice.chordwise = 3; }), "chord"), "rows that do not match");
     check(refused(changed([](auto& s) { s[1].joined_to = "fin"; s[2].joined_to.clear(); }), "vertical"), "a tailplane joined to a fin");
     check(refused(changed([](auto& s) { auto twin = s[0]; twin.name = "twin"; s.push_back(twin); }), "same place"), "a surface given twice");
+
+    auto accepted = [](const std::vector<aero::Surface>& s, const std::string& what) {
+        try { place(s); } catch (const std::invalid_argument& e) { check(false, what+": "+e.what()); }
+    };
+    // Every row of the fin follows evenly, forward as well as up, and the normals stay square to its panels.
+    all[1].setting = 20;
+    all[2].lattice.spanwise = 30;
+    all[2].wing.sections[1].z = -.3;   // cant
+    all[2].position[1] = -.3;
+    accepted(all, "a canted fin");
+    const auto bent = place(all);
+    const auto& l = bent[2].lattice;
+    bool even = true, square = true;
+    for (int i = 0; i <= l.rows; ++i)
+        for (int j = 1; j < l.strips; ++j) {
+            const auto a = l.node(i, j-1), b = l.node(i, j), c = l.node(i, j+1);
+            even = even && near((b[0]-a[0])/(b[2]-a[2]), (c[0]-b[0])/(c[2]-b[2]), 1e-9);
+        }
+    for (const auto& p : l.panels) {
+        const auto a = l.node(p.row, p.strip), b = l.node(p.row, p.strip+1), c = l.node(p.row+1, p.strip+1), d = l.node(p.row+1, p.strip);
+        double one = 0, two = 0;
+        for (int k = 0; k < 3; ++k) { one += (c[k]-a[k])*p.normal[k]; two += (b[k]-d[k])*p.normal[k]; }
+        square = square && near(one, 0, 1e-13) && near(two, 0, 1e-13);
+    }
+    check(even, "the rows of a fin stay straight when the tailplane turns");
+    check(square, "the normals of a canted fin turn with its panels");
+
+    // Contact without a joint.
+    const auto flat_wing = [](double camber, double twist) {
+        aero::Wing w;
+        w.sections = {{0, 0, 0, 1, twist}, {3, 0, 0, 1, twist}};
+        w.camber = camber;
+        return w;
+    };
+    aero::Wing plate;
+    plate.sections = {{0, 0, 0, 1}, {1, 0, 0, 1}};
+    auto pair = [&](const aero::Wing& host, aero::Vec3 at, bool joined) {
+        std::vector<aero::Surface> s{surface("host", host, 4, 12), surface("fin", plate, 4, 6, at, 0, true)};
+        if (joined) s[1].joined_to = "host";
+        return s;
+    };
+    accepted(pair(flat_wing(.04, 0), {0, 0, 0}, true), "a fin on a cambered wing");   // only the edges have to meet
+    accepted(pair(flat_wing(0, 2), {0, 0, 0}, true), "a fin on a twisted wing");
+    accepted(pair(flat_wing(0, 0), {0, 0, .05}, false), "a gap");
+    accepted(pair(flat_wing(0, 0), {1.1, 0, -.5}, false), "a fin behind the wing");
+    for (const auto& s : {pair(flat_wing(.04, 0), {0, 0, 0}, false), pair(flat_wing(0, 2), {0, 0, 0}, false), pair(flat_wing(0, 0), {0, .1, 0}, false),
+                          pair(flat_wing(0, 0), {.6, 0, 0}, false), pair(flat_wing(0, 0), {0, 0, -.37}, false)})
+        check(refused(s, "host"), "a fin that touches or passes through a wing without a joint");
+    auto between = pair(flat_wing(0, 0), {0, 0, 0}, true);
+    between.push_back(surface("upper", flat_wing(0, 0), 4, 12, {0, 0, 1}));
+    check(refused(between, "upper"), "a fin between two surfaces");
+    auto crossed = std::vector<aero::Surface>{surface("flat", flat_wing(0, 0), 4, 12, {0, 0, .2}), surface("steep", flat_wing(0, 0), 4, 12, {0, 0, 0}, -30)};
+    check(refused(crossed, "steep"), "two wings through each other");
+    auto tip = pair(flat_wing(0, 0), {0, 0, 0}, true);
+    tip[0].wing.sections[1].x_leading = 5;
+    tip[1].position = {5, 3, 0};
+    tip[1].wing.sections[1].y = .4;
+    accepted(tip, "a fin on the tip of a swept wing");
+    tip[0].setting = 5;
+    check(refused(tip, "height"), "a short fin far from the axis of the wing that turns");
 }
 
 // The wake meets the control points of the tail head on, and nothing jumps.

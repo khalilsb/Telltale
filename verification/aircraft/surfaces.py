@@ -33,6 +33,7 @@ ALONE, TURNED, APART, INDEPENDENT = 1e-12, 1e-10, 1e-6, 1e-10       # limits.md
 BIPLANE, MUNK, NEAR_FAR = .01, 1e-12, .02
 DOWNWASH, THROUGH = .02, .04
 CUT, ON_PLATE, CLOSE, FIN_STRIPS, ALL_STRIPS = 1e-10, .02, .005, .02, .03
+TURNED_TAIL, ON_CAMBER = .03, .03
 EXAMPLE = Path(__file__).resolve().parents[2]/"examples/aircraft.json"
 
 CRANKED = dict(sections=[dict(y=0, chord=1, twist=2), dict(y=1, x_leading=.2, z=.05, chord=.8), dict(y=2.5, x_leading=.7, z=.3, chord=.4, twist=-2)],
@@ -229,7 +230,7 @@ def strips(exe):
     def example(**factor):
         surfaces = [dict(s, lattice=dict(s["lattice"], spanwise=factor.get(s["name"], 1)*s["lattice"]["spanwise"])) for s in case["surfaces"]]
         p = aircraft.run(exe, dict(case, surfaces=surfaces, alpha=ALPHA, beta=5.))["points"][0]
-        return {"lift": p["far_field"]["lift"], "side force": p["far_field"]["side"], "side force in the near field": p["near_field"]["side"],
+        return {"drag": p["far_field"]["drag"], "drag in the near field": p["near_field"]["drag"], "lift": p["far_field"]["lift"], "side force": p["far_field"]["side"], "side force in the near field": p["near_field"]["side"],
                 "pitching moment": p["moment"][1], "yawing moment": p["moment"][2]}
 
     start = example()
@@ -237,7 +238,45 @@ def strips(exe):
     for name, limit, more in (("four times the strips on the fin", FIN_STRIPS, example(fin=4)),
                               ("all strips doubled", ALL_STRIPS, example(wing=2, tailplane=2, fin=2))):
         for key, value in more.items():
-            check(f"The same with {name}: {key} / before - 1", value/start[key]-1, below=limit)
+            # The limits leave out the drag: the wakes of wing and fin cross in sideslip, and there it depends on the strips.
+            check(f"The same with {name}: {key} / before - 1", value/start[key]-1, **({} if "drag" in key else {"below": limit}))
+
+
+def turned_tail(exe):
+    """The fin of the example follows its tailplane, also far from the usual settings and with narrow strips."""
+    case = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+    for setting in (15., -15.):
+        for factor in (1, 2, 4):
+            surfaces = [dict(s, setting=setting) if s["name"] == "tailplane" else dict(s, lattice=dict(s["lattice"], spanwise=factor*s["lattice"]["spanwise"]))
+                        for s in case["surfaces"] if s["name"] != "wing"]
+            p = aircraft.run(exe, dict(case, surfaces=surfaces, alpha=0., beta=5.))["points"][0]
+            check(f"Tailplane at {setting:g} degrees and fin with {surfaces[1]['lattice']['spanwise']} strips in sideslip: lift in the near field / in the far field - 1",
+                  p["near_field"]["lift"]/p["far_field"]["lift"]-1, below=TURNED_TAIL)
+
+
+def on_a_wing(exe):
+    def loads_of(camber, rows, strips, alpha):
+        host = dict(name="wing", sections=[dict(y=0, chord=1), dict(y=3, chord=1)], lattice=dict(chordwise=rows, spanwise=strips), camber=dict(maximum=camber, position=.4))
+        fin = dict(name="fin", sections=[dict(y=0, chord=1), dict(y=1, chord=1)], lattice=dict(chordwise=rows, spanwise=strips//2), vertical=True, joined_to="wing")
+        p = aircraft.run(exe, dict(surfaces=[host, fin], alpha=alpha, beta=5.))["points"][0]
+        return p["far_field"]["side"], p["surfaces"][1]["strips"][0]["circulation"], p["near_field"]["side"]/p["far_field"]["side"]-1
+
+    four, eight = loads_of(.02, 4, 24, 0.), loads_of(.02, 8, 24, 0.)
+    for k, what in enumerate(("side force", "circulation of the strip at the foot")):
+        check(f"Fin on a wing with 2% camber, in sideslip: {what} with 4 panels along the chord / with 8 - 1", four[k]/eight[k]-1, below=ON_CAMBER)
+    # On a wing with lift the near field needs narrower panels along the chord as well. Reported, without a limit.
+    for rows, n in ((4, 24), (4, 48), (8, 48), (16, 48)):
+        check(f"Fin on a wing at 8 degrees, in sideslip, {rows} panels along the chord and {n//2} strips: side force in the near field / in the far field - 1", loads_of(0., rows, n, 8.)[2])
+
+
+def canted(exe):
+    fin = dict(name="fin", sections=[dict(y=0, chord=1), dict(y=.5, z=-.5, chord=1)], lattice=dict(chordwise=3, spanwise=8), vertical=True, joined_to="plate")
+    plate = dict(name="plate", sections=[dict(y=0, chord=1), dict(y=2, chord=1)], lattice=dict(chordwise=3, spanwise=14), setting=5.)
+    case = dict(surfaces=[plate, fin], alpha=2., beta=5., reference=dict(area=2., chord=1., span=2.))
+    mine, theirs = aircraft.run(exe, case)["points"][0], aircraft.solve(case, 2., 5.)
+    summed = [np.array(g).reshape(3, -1).sum(axis=0) for g in theirs["circulation"]]
+    check("Fin with 45 degrees of cant on a plate set at 5 degrees: circulation against the independent lattice, largest difference / largest circulation",
+          max(np.abs([s["circulation"] for s in one["strips"]]-g).max() for one, g in zip(mine["surfaces"], summed))/max(np.abs(g).max() for g in summed), below=INDEPENDENT)
 
 
 def fin_loads(exe):
@@ -266,6 +305,9 @@ def main():
     cut_in_two(exe)
     on_a_plate(exe)
     strips(exe)
+    turned_tail(exe)
+    on_a_wing(exe)
+    canted(exe)
     table = two_loads(exe)+downwash(exe)+fin_loads(exe)
     if args.csv:
         with args.csv.open("w", newline="", encoding="utf-8") as stream:

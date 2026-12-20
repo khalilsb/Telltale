@@ -78,3 +78,25 @@ The developer set these limits too, and the owner has not reviewed them.
 **Correction, the same day.** The "17% to 26%" above came from comparing fins with different control points. With the same panels the cut fin had 6% to 15% less side force. No limit depends on it.
 
 The limits of the first table stay. In its last row the height of the tail is now counted from the wake itself, which leaves at the trailing edge, and not from the quarter chord.
+
+## Second amendment, 20 December 2026
+
+A review of the joint found more errors, again before anything was published. All limits above were met with them.
+
+- **A turned tailplane folded the fin.** The fin's end followed the tailplane forward, but the strips beside it only moved up or down. With 24 strips and a setting of 15 degrees they crossed the joint, and the
+  near-field lift was 2.6 instead of 1.2.
+- **Camber.** A fin could not be joined to a wing with more than about 1% of camber, although the edges met.
+- **Contact that was not noticed.** A fin that passes through another surface, that stands on it between two strip edges, or whose other end lies on a third surface was solved without a word.
+- **Canted fins** kept the normals they had before the joint was moved.
+
+**The change.** The whole shift of the fin's end, forward and up, is spread over the fin in proportion to height, and control points and normals follow from the moved corners. The leading and trailing edges have to
+meet within 5% of the chord, and nothing else has to. Two surfaces that touch or cut each other and are not joined are refused.
+
+The reviewer had tried the first two of these in the independent lattice, so the results of the first two rows were roughly known. The developer set the limits, and the owner has not reviewed them.
+
+| Check | Limit |
+|---|---|
+| Tailplane and fin of the example, no incidence, 5 degrees of sideslip, settings of 15 and -15 degrees, 12, 24 and 48 strips on the fin: near-field lift of both, against the far field | within 3% |
+| Fin with its foot on a wing with 2% camber, 5 degrees of sideslip, 4 panels along the chord against 8: side force, and circulation of the strip at the foot | each changes by less than 3% |
+| Fin with 45 degrees of cant on a plate with a setting of 5 degrees, against the independent lattice with normals from its moved corners: circulation | relative difference below 1e-10 |
+| A fin through a tailplane, on a wing between two strip edges, on a cambered or twisted wing without a joint, and between two surfaces | refused, with the name of the other surface |

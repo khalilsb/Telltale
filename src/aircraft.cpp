@@ -4,6 +4,7 @@
 #include <cmath>
 #include <numbers>
 #include <stdexcept>
+#include <utility>
 
 namespace aero {
 namespace {
@@ -162,13 +163,14 @@ PlacedSurface place(const Surface& surface) {
 }
 
 namespace {
-constexpr double touching = 0.01;   // of the chord: an end this close to a strip edge of another surface lies on it
+constexpr double touching = 0.01;   // of the chord: an end this close to another surface lies on it
+constexpr double fitting = 0.05;    // of the chord: how far the edges of a joined end may be from those of the other surface
+constexpr double shortest = 0.5, longest = 1.5;   // how much a joint may change the height of a fin
 
-// Largest distance between the nodes of two strip edges with the same number of rows, over the chord.
+// Distance between the leading edges and between the trailing edges of two strip edges, the larger over the chord.
 double misfit(const Lattice& a, int k, const Lattice& b, int h) {
-    double out = 0;
-    for (int i = 0; i <= a.rows; ++i) out = std::max(out, norm(a.node(i, k)-b.node(i, h)));
-    return out/norm(a.node(a.rows, k)-a.node(0, k));
+    const double front = norm(a.node(0, k)-b.node(0, h)), back = norm(a.node(a.rows, k)-b.node(b.rows, h));
+    return std::max(front, back)/norm(a.node(a.rows, k)-a.node(0, k));
 }
 
 double distance(const Vec3& a, const Vec3& b, const Vec3& p) {
@@ -177,7 +179,7 @@ double distance(const Vec3& a, const Vec3& b, const Vec3& p) {
     return norm(r-(l2 > 0 ? std::clamp(dot(r, along)/l2, 0., 1.) : 0.)*along);
 }
 
-// Whether the middle of the end's chord lies on a strip edge of the other surface.
+// Whether the middle of the end's chord lies on a strip edge of the other surface. This also finds two fins in one plane.
 bool ends_on(const Lattice& a, int k, const Lattice& b) {
     const Vec3 &front = a.node(0, k), &back = a.node(a.rows, k);
     const double chord = norm(back-front);
@@ -187,32 +189,83 @@ bool ends_on(const Lattice& a, int k, const Lattice& b) {
     return false;
 }
 
+// Whether the straight piece from a to b meets the triangle p, q, r. A piece in its plane does not.
+bool meets(const Vec3& a, const Vec3& b, const Vec3& p, const Vec3& q, const Vec3& r) {
+    constexpr double slack = 1e-9;
+    const Vec3 d = b-a, e = q-p, f = r-p, h = cross(d, f);
+    const double det = dot(e, h);
+    if (std::abs(det) <= slack*norm(d)*norm(e)*norm(f)) return false;
+    const Vec3 s = a-p, g = cross(s, e);
+    const double u = dot(s, h)/det, v = dot(d, g)/det, w = dot(f, g)/det;
+    return u >= -slack && v >= -slack && u+v <= 1+slack && w >= -slack && w <= 1+slack;
+}
+
+// The nodes, with the ends of a fin a little longer, so that one that only touches another surface reaches through it.
+Lattice longer(const PlacedSurface& s, bool vertical) {
+    Lattice out = s.lattice;
+    if (!vertical) return out;
+    for (int i = 0; i <= out.rows; ++i)
+        for (const auto& [end, next] : {std::pair{0, 1}, std::pair{out.strips, out.strips-1}}) {
+            const Vec3 away = s.lattice.node(i, end)-s.lattice.node(i, next);
+            out.nodes[i*(out.strips+1)+end] += touching*norm(out.node(out.rows, end)-out.node(0, end))/norm(away)*away;
+        }
+    return out;
+}
+
+// Whether two surfaces touch or cut each other: a piece of a row or of a strip edge of one goes through a panel of the other.
+bool cut(const Lattice& a, const Lattice& b) {
+    auto pierces = [](const Lattice& from, const Lattice& through) {
+        Vec3 low = through.nodes[0], high = low;
+        for (const auto& n : through.nodes) for (int k = 0; k < 3; ++k) { low[k] = std::min(low[k], n[k]); high[k] = std::max(high[k], n[k]); }
+        auto piece = [&](const Vec3& p, const Vec3& q) {
+            for (int k = 0; k < 3; ++k) if (std::max(p[k], q[k]) < low[k] || std::min(p[k], q[k]) > high[k]) return false;
+            for (const auto& panel : through.panels) {
+                const int r = panel.row, s = panel.strip;
+                const Vec3 &u = through.node(r, s), &v = through.node(r+1, s+1);
+                if (meets(p, q, u, through.node(r, s+1), v) || meets(p, q, u, v, through.node(r+1, s))) return true;
+            }
+            return false;
+        };
+        for (int i = 0; i <= from.rows; ++i)
+            for (int j = 0; j <= from.strips; ++j)
+                if ((j < from.strips && piece(from.node(i, j), from.node(i, j+1))) || (i < from.rows && piece(from.node(i, j), from.node(i+1, j)))) return true;
+        return false;
+    };
+    return pierces(a, b) || pierces(b, a);
+}
+
+Vec3 unit(const Vec3& v) { return (1/norm(v))*v; }
+
 void attach(PlacedSurface& guest, int k, const PlacedSurface& host, int h) {
     auto& own = guest.lattice;
-    const int free_end = own.strips-k;
-    // How far each row's end has to go up or down. The strips follow in proportion, so none is crossed.
-    std::vector<double> rise(own.rows+1);
-    for (int i = 0; i <= own.rows; ++i) rise[i] = host.lattice.node(i, h)[2]-own.node(i, k)[2];
     const auto before = own;
-    auto part = [&](const Vec3& p, int row, double below) {
-        const double z0 = (1-below)*before.node(row, free_end)[2]+below*before.node(row+1, free_end)[2];
-        const double z1 = (1-below)*before.node(row, k)[2]+below*before.node(row+1, k)[2];
-        return (p[2]-z0)/(z1-z0)*((1-below)*rise[row]+below*rise[row+1]);
-    };
-    for (int i = 0; i <= own.rows; ++i)
+    const int free_end = own.strips-k;
+    const double foot = before.node(0, free_end)[2], height = before.node(0, k)[2]-foot;
+    // The end goes to the other surface's corners. The rest follows in proportion to height, forward as well as up, so that no
+    // strips cross. The free end stays where it is.
+    for (int i = 0; i <= own.rows; ++i) {
+        const Vec3 shift = host.lattice.node(i, h)-before.node(i, k);
+        if (const double part = 1+shift[2]/height; part < shortest || part > longest)
+            throw std::invalid_argument("turning \""+host.name+"\" changes the height of this surface by more than half, because its free end stays where it is. "
+                                        "Turn \""+host.name+"\" by the twist of its sections instead, and give this surface the sections that fit it");
         for (int j = 0; j <= own.strips; ++j) {
             auto& node = own.nodes[i*(own.strips+1)+j];
-            if (j == k) node = host.lattice.node(i, h);
-            else node[2] += i < own.rows ? part(before.node(i, j), i, 0) : part(before.node(i, j), i-1, 1);
+            node = j == k ? host.lattice.node(i, h) : node+(before.node(0, j)[2]-foot)/height*shift;
         }
-    for (int i = 0; i < own.rows; ++i)
-        for (int j = 0; j < own.strips; ++j) {
-            auto& p = own.panels[i*own.strips+j];
-            auto quarter = [&](int e) { const Vec3 &a = own.node(i, e), &b = own.node(i+1, e); return a+0.25*(b-a); };
-            p.bound_start = quarter(j);
-            p.bound_end = quarter(j+1);
-            p.control[2] += part(p.control, i, 0.75);
-        }
+    }
+    for (auto& p : own.panels) {
+        auto along = [&](const Lattice& l, int edge, double part) { const Vec3 &a = l.node(p.row, edge), &b = l.node(p.row+1, edge); return a+part*(b-a); };
+        auto upward = [&p](const Lattice& l) {
+            return unit(cross(l.node(p.row+1, p.strip+1)-l.node(p.row, p.strip), l.node(p.row, p.strip+1)-l.node(p.row+1, p.strip)));
+        };
+        p.bound_start = along(own, p.strip, .25);
+        p.bound_end = along(own, p.strip+1, .25);
+        const Vec3 left = along(own, p.strip, .75);
+        p.control = left+own.control_fraction[p.strip]*(along(own, p.strip+1, .75)-left);
+        // The normal turns with the panel. Its part from the mean line's slope goes along.
+        const Vec3 from = upward(before), to = upward(own), axis = cross(from, to), once = cross(axis, p.normal);
+        p.normal += once+1/(1+dot(from, to))*cross(axis, once);
+    }
     guest.width[k] = host.width[h];
 }
 }  // namespace
@@ -229,15 +282,9 @@ std::vector<PlacedSurface> place(std::span<const Surface> surfaces) {
     for (Surface s : surfaces) { s.setting = 0; level.push_back(place(s)); }
     for (std::size_t g = 0; g < surfaces.size(); ++g) {
         const auto& s = surfaces[g];
+        if (s.joined_to.empty()) continue;
         const auto& own = level[g].lattice;
         const std::string where = "surface \""+s.name+"\": ";
-        if (s.joined_to.empty()) {
-            if (!s.vertical) continue;
-            for (std::size_t h = 0; h < surfaces.size(); ++h)
-                if (h != g && surfaces[h].joined_to != s.name && (ends_on(own, 0, level[h].lattice) || ends_on(own, own.strips, level[h].lattice)))
-                    throw std::invalid_argument(where+"one end lies on \""+surfaces[h].name+"\". Give it \"joined_to\": \""+surfaces[h].name+"\", or move it away");
-            continue;
-        }
         const auto at = std::find_if(surfaces.begin(), surfaces.end(), [&](const Surface& o) { return o.name == s.joined_to; });
         if (at == surfaces.end() || &*at == &s) throw std::invalid_argument(where+"there is no other surface called \""+s.joined_to+"\" to join");
         const std::size_t h = at-surfaces.begin();
@@ -251,9 +298,10 @@ std::vector<PlacedSurface> place(std::span<const Surface> surfaces) {
         for (int k : {0, own.strips})
             for (int e = 0; e <= host.strips; ++e)
                 if (const double m = misfit(own, k, host, e); m < best) { best = m; end = k; edge = e; }
-        if (!(best < touching))
-            throw std::invalid_argument(where+"neither end lies on a strip edge of \""+at->name+"\". Their leading and trailing edges must meet there within 1% of the chord");
-        attach(out[g], end, out[h], edge);
+        if (!(best < fitting))
+            throw std::invalid_argument(where+"neither end lies on a strip edge of \""+at->name+"\". Their leading and trailing edges must meet there within 5% of the chord, and the nearest are "
+                                        +std::to_string(static_cast<int>(std::ceil(100*std::min(best, 1e6))))+"% apart");
+        try { attach(out[g], end, out[h], edge); } catch (const std::invalid_argument& e) { throw std::invalid_argument(where+e.what()); }
         out[g].body = out[h].body = static_cast<int>(h);
     }
     // The factor keeps two surfaces in the same place from making the matrix singular, so look for them here.
@@ -263,6 +311,26 @@ std::vector<PlacedSurface> place(std::span<const Surface> surfaces) {
                 for (const auto& q : out[b].lattice.panels)
                     if (norm(p.control-q.control) < 1e-6*out[a].lattice.mean_chord)
                         throw std::invalid_argument("surfaces \""+out[b].name+"\" and \""+out[a].name+"\" lie in the same place");
+    // Surfaces that are not joined must not touch: their lines would lie on each other without cancelling.
+    std::vector<Lattice> reach;
+    for (std::size_t k = 0; k < out.size(); ++k) reach.push_back(longer(out[k], surfaces[k].vertical));
+    for (std::size_t a = 0; a < out.size(); ++a)
+        for (std::size_t b = 0; b < out.size(); ++b) {
+            if (!surfaces[a].vertical || !apart(out[a], out[b])) continue;
+            const std::string where = "surface \""+out[a].name+"\": ", other = "\""+out[b].name+"\"";
+            const auto& own = level[a].lattice;
+            const bool end = ends_on(own, 0, level[b].lattice) || ends_on(own, own.strips, level[b].lattice);
+            if (!end && !cut(reach[a], reach[b])) continue;
+            if (!surfaces[a].joined_to.empty())
+                throw std::invalid_argument(where+"it also touches "+other+". A surface can be joined at one end only, so leave a gap there");
+            if (end) throw std::invalid_argument(where+"one end lies on "+other+". Give it \"joined_to\": "+other+", or move it away");
+            throw std::invalid_argument(where+"it touches or passes through "+other+". If its end lies there, use \"joined_to\": "+other+" and let it meet a strip edge. "
+                                        "If it goes through, split it there into two surfaces that are both joined to "+other);
+        }
+    for (std::size_t a = 0; a < out.size(); ++a)
+        for (std::size_t b = 0; b < a; ++b)
+            if (!surfaces[a].vertical && !surfaces[b].vertical && cut(reach[a], reach[b]))
+                throw std::invalid_argument("surfaces \""+out[b].name+"\" and \""+out[a].name+"\" pass through each other");
     return out;
 }
 
