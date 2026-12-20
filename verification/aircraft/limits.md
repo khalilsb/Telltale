@@ -48,3 +48,31 @@ do not use it. Their references are formulas for continuous sheets.
 The downwash at the tail is taken from the lift of the tail: its lift with the wing present, against its lift alone at two incidences.
 
 Every result is reported whether or not it meets its limit, and nothing is tuned to it.
+
+## Amendment after the review, 20 December 2026
+
+Everything above is as it was first committed. A review of the finished program, before it was published, found two errors in the choice of where the factor $f$ acts.
+Both met all the limits above.
+
+- **A fin that ends on a tailplane or a wing.** The vortex lines of the two surfaces lie on each other there and should cancel. The factor weakened one and not the other, so the fin
+  carried its load as if it had a free tip. A fin cut into two halves had 17% to 26% less side force than the whole one, and more strips did not help.
+- **Vortex lines across the stream.** The factor stands for a sheet of lines along the stream. On the lines across the stream it has no reason, and it changed the lift of two wings half a chord apart
+  by up to 6%.
+
+The statement above that the error "has no term of first order in $s$" holds in the plane of the wake only. Beside it the error is of first order, and near the tips of the wing that sheds the wake it is much larger.
+
+**The change.** A vertical surface can be joined to another one with `joined_to`. Its end then takes the panel corners of the other surface, also when that one is turned, and the two act on
+each other without any factor, as one surface. Between surfaces that are not joined the factor acts only on the wakes behind the trailing edges.
+
+This scheme was chosen after trials in a scratch copy of the independent lattice, so the results of the first, third, fourth and fifth row below were roughly known when their limits were set. The second row was not tried.
+The developer set these limits too, and the owner has not reviewed them.
+
+| Check | Limit |
+|---|---|
+| Fin in sideslip cut into two joined surfaces, with 10 and 10 strips and with 20 and 4: every load, against one fin with the same panels | relative difference below 1e-10 |
+| Fin with the load $\sqrt{1-z^2}$ on a wide plate with the load $\pm\frac12(\sqrt{1+y^2}-\lvert y\rvert)$, the flow about a fin and its mirror image: far-field drag, against $\pi/16$ per unit density | within 2% |
+| Two wings of aspect ratio 20, half a chord apart in height: lift with 40 strips, against 160 strips | within 0.5% |
+| Example aircraft at 4 degrees and 5 degrees of sideslip, 12 and 48 strips on the fin: lift, side force, pitching and yawing moment | each changes by less than 2% |
+| The same with all strips doubled | each changes by less than 3% |
+
+The limits of the first table stay. In its last row the height of the tail is now counted from the wake itself, which leaves at the trailing edge, and not from the quarter chord.
