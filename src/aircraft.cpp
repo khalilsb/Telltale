@@ -240,4 +240,87 @@ AircraftSolution solve_aircraft(std::span<const PlacedSurface> surfaces, double 
     for (double* v : {&out.far_field.lift, &out.far_field.drag, &out.far_field.side}) *v /= scale;
     return out;
 }
+
+namespace {
+std::vector<PlacedSurface> placed(std::span<const Surface> surfaces) {
+    std::vector<PlacedSurface> out;
+    for (const auto& s : surfaces) out.push_back(place(s));
+    return out;
+}
+
+// Near-field force along x, y, z from its components along the lift, the stream and the side.
+Vec3 along_axes(const WingForces& f, const Vec3& t) {
+    Vec3 lift = cross(t, Vec3{0, 1, 0});
+    lift = (1/norm(lift))*lift;
+    return f.lift*lift+f.drag*t+f.side*cross(lift, t);
+}
+
+LoadSlope slope(const AircraftSolution& up, const AircraftSolution& down, double difference) {
+    auto of = [difference](double a, double b) { return (a-b)/difference; };
+    auto forces = [&of](const WingForces& a, const WingForces& b) {
+        return WingForces{of(a.lift, b.lift), of(a.drag, b.drag), of(a.side, b.side)};
+    };
+    const Vec3 a = along_axes(up.near_field, freestream(up.alpha, up.beta)), b = along_axes(down.near_field, freestream(down.alpha, down.beta));
+    LoadSlope out{forces(up.near_field, down.near_field), forces(up.far_field, down.far_field)};
+    for (int k = 0; k < 3; ++k) {
+        out.moment[k] = of(up.moment[k], down.moment[k]);
+        out.force[k] = of(a[k], b[k]);
+    }
+    return out;
+}
+}  // namespace
+
+Stability stability(std::span<const Surface> surfaces, double alpha_degrees, double beta_degrees, const AircraftReference& reference) {
+    constexpr double h = Stability::step;
+    Stability out;
+    const auto here = placed(surfaces);
+    auto at = [&](double alpha, double beta) { return solve_aircraft(here, alpha, beta, reference); };
+    out.alpha = slope(at(alpha_degrees+h, beta_degrees), at(alpha_degrees-h, beta_degrees), 2*h);
+    out.beta = slope(at(alpha_degrees, beta_degrees+h), at(alpha_degrees, beta_degrees-h), 2*h);
+    for (std::size_t k = 0; k < surfaces.size(); ++k) {
+        auto turned = [&](double by) {
+            auto all = here;
+            Surface s = surfaces[k];
+            s.setting += by;
+            all[k] = place(s);
+            return solve_aircraft(all, alpha_degrees, beta_degrees, reference);
+        };
+        out.setting.push_back(slope(turned(h), turned(-h), 2*h));
+    }
+    // Moving the reference point back by d adds d times the force along z to the moment.
+    if (std::abs(out.alpha.force[2]) > 1e-12)
+        out.neutral_x = reference.point[0]-out.alpha.moment[1]*reference.chord/out.alpha.force[2];
+    return out;
+}
+
+Trim trim(std::vector<Surface> surfaces, std::size_t turned, double lift, double beta_degrees, const AircraftReference& reference) {
+    if (turned >= surfaces.size()) throw std::invalid_argument("trim needs one of the surfaces");
+    if (surfaces[turned].vertical) throw std::invalid_argument("a vertical surface cannot trim the pitching moment");
+    if (!std::isfinite(lift)) throw std::invalid_argument("the lift to trim for must be finite");
+    constexpr double h = Stability::step;
+    auto all = placed(surfaces);
+    auto at = [&](double alpha, double setting) {
+        surfaces[turned].setting = setting;
+        all[turned] = place(surfaces[turned]);
+        return solve_aircraft(all, alpha, beta_degrees, reference);
+    };
+    Trim out;
+    out.setting = surfaces[turned].setting;
+    for (out.passes = 1; ; ++out.passes) {
+        out.solution = at(out.alpha, out.setting);
+        const double miss = out.solution.far_field.lift-lift, moment = out.solution.moment[1];
+        if (std::abs(miss) < Trim::tolerance && std::abs(moment) < Trim::tolerance) return out;
+        if (out.passes == Trim::max_passes) break;
+        const auto a1 = at(out.alpha+h, out.setting), a0 = at(out.alpha-h, out.setting);
+        const auto s1 = at(out.alpha, out.setting+h), s0 = at(out.alpha, out.setting-h);
+        const double la = (a1.far_field.lift-a0.far_field.lift)/(2*h), ls = (s1.far_field.lift-s0.far_field.lift)/(2*h);
+        const double ma = (a1.moment[1]-a0.moment[1])/(2*h), ms = (s1.moment[1]-s0.moment[1])/(2*h);
+        const double det = la*ms-ls*ma;
+        if (!(std::abs(det) > 1e-9*(std::abs(la*ms)+std::abs(ls*ma)))) break;   // the surface turns the aircraft no other way than incidence does
+        out.alpha -= (miss*ms-moment*ls)/det;
+        out.setting -= (moment*la-miss*ma)/det;
+        if (!(std::abs(out.alpha) < 90-h && std::abs(out.setting) < 90-h)) break;
+    }
+    throw std::runtime_error("no trimmed state found for this lift");
+}
 }  // namespace aero

@@ -117,6 +117,32 @@ void far_apart() {
     }
 }
 
+void stability_and_trim() {
+    const auto all = aircraft({5, 0, 1.3});
+    const auto placed = place(all);
+    const aero::AircraftReference reference = own(placed[0], {.5, 0, .1});
+    const auto s = aero::stability(all, 4, 0, reference);
+    // About the neutral point the pitching moment does not change with incidence.
+    auto about = reference;
+    about.point[0] = s.neutral_x.value();
+    const auto there = aero::stability(all, 4, 0, about);
+    check(std::abs(there.alpha.moment[1]) < 1e-10 && std::abs(s.alpha.moment[1]) > 1e-3, "no change of moment about the neutral point");
+    check(*s.neutral_x > reference.point[0], "the tail puts the neutral point behind the reference point");
+    // Sideslip changes nothing but side force, roll and yaw, to first order, and the fin turns the nose into the wind.
+    check(near(s.beta.near_field.lift, 0, 1e-10) && near(s.beta.moment[1], 0, 1e-10) && s.beta.moment[2] < -1e-4 && s.beta.near_field.side < -1e-4,
+          "sideslip of a symmetric aircraft");
+    // Turning the tail up lowers the nose. Turning the fin leaves the lift alone.
+    check(s.setting.size() == 3 && s.setting[1].moment[1] < -1e-3 && near(s.setting[2].near_field.lift, 0, 1e-9), "settings of the surfaces");
+    const auto t = aero::trim(all, 1, .5, 0, reference);
+    auto again = all;
+    again[1].setting = t.setting;
+    const auto check_run = aero::solve_aircraft(place(again), t.alpha, 0, reference);
+    check(near(check_run.far_field.lift, .5, 1e-10) && near(check_run.moment[1], 0, 1e-10) && t.passes < 8,
+          "trimmed, in "+std::to_string(t.passes)+" passes");
+    auto refused = [&](std::size_t k) { try { aero::trim(all, k, .5, 0, reference); } catch (const std::exception&) { return true; } return false; };
+    check(refused(2) && refused(3), "a fin or a missing surface cannot trim");
+}
+
 // The wake meets the control points of the tail head on, and nothing jumps.
 void through_the_wake() {
     const aero::Wing flat{{{0, 0, 0, 1}, {3, 0, 0, 1}}}, small{{{0, 0, 0, .4}, {1, 0, 0, .4}}};
@@ -140,6 +166,7 @@ int main() {
     fin_alone();
     together();
     far_apart();
+    stability_and_trim();
     through_the_wake();
     if (failures) return 1;
     std::cout << "several surfaces: all checks passed\n";
