@@ -45,7 +45,7 @@ def theory(m, p):
     for a, b in ((0., kink), (kink, math.pi)):
         theta = .5*(a+b)+.5*(b-a)*nodes
         total += .5*(b-a)*np.sum(weights*slope(.5*(1-np.cos(theta)), m, p)*(1-np.cos(theta)))
-    return math.degrees(-total/math.pi)
+    return math.degrees(total/math.pi)
 
 
 def flat_lattice(rows, m, p, at_control):
