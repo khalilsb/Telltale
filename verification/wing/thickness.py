@@ -300,8 +300,8 @@ def slopes(exe, verify, table):
         assert all(p["boundary_layer"]["coupling"]["converged"] for p in result)
         return [2*p["strips"][0]["circulation"] for p in result]
     strip, thin = lifts(thickness=THICKNESS), lifts()
-    # From 4.6 degrees the laminar layer ahead of the trip is close to separating, and the section settles on
-    # either of two states up to 0.1% apart in lift, with or without thickness in the wing.
+    # Above about 4.5 degrees the coupled section itself does not settle on one answer to better than about 0.1% in lift
+    # (issue #86). The limit went to 5 degrees at first, and was missed there for that reason.
     apart = [abs(a-r["lift"]) for a, r in zip(strip, rows)]
     name = "Strip of a very long wing with thickness and layers against its section"
     check(f"{name}, 1 to 4 degrees: largest difference in lift", max(apart[:-1]), below=1e-4)
