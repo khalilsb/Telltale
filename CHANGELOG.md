@@ -67,8 +67,6 @@ a minor version may change case files or results.
   up to 3.8% too little load inboard of 90% of the semispan (limit 2%), an effect of the thick tip. On the semispan wing
   of NASA TM-110148 the median load error is 7.4% (limit 5%), the largest 17.4% (limit 10%), and root bending at −4° is
   9.9% off (limit 7%) ([chapter 10](docs/theory/10-validation.md#with-thickness-as-well)).
-- The wing chapters now say that few chordwise panels miss part of the lift from camber: 8% of the lift of a NACA 24xx
-  wing at 4° with the default of 4 ([chapter 11](docs/theory/11-finite-wings.md#camber-needs-panels-along-the-chord)).
 - The implementation plan names its target, a regional turboprop like the ATR 42, and the steps towards it (#79 to #83).
 - Coupled runs of NACA 2412 in the two-dimensional study, with the wake along the chord line and along the
   bisector of the trailing edge ([chapter 8](docs/theory/08-coupling.md#a-cambered-section)).
@@ -215,6 +213,11 @@ a minor version may change case files or results.
 
 ### Fixed
 
+- Camber on wings with few panels along the chord (#85, [chapter 11](docs/theory/11-finite-wings.md#camber-and-the-panels-along-the-chord)).
+  `aero-wing` took the mean line's slope from each panel's straight line, while the flow condition is applied further back.
+  With the default of 4 panels a NACA 24xx wing at 4° had 8% too little lift. The slope now comes from the control point, and
+  the lift is within 0.2% of 32 panels. **Every load of a cambered wing changes.** The normals in `panels` turn with the
+  slope. Wings without camber give the same bytes as before.
 - `aero airfoil --close` no longer leaves a hook at the tail of cambered files whose thickness is
   laid across the mean line (#56, [guide](docs/guide/own-airfoil.md#open-trailing-edges)). It moved
   the points in y only, while the upper end lies downstream of the lower one. Files with closely

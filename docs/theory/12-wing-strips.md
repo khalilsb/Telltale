@@ -383,8 +383,8 @@ $$
 
 The **thin section is the lattice's own**: the same mean line, cut into the same even panels, with a vortex at each
 quarter chord and a control point at each three-quarter chord, in two-dimensional flow. A comparison with an exact thin
-section would count the lattice's own error as thickness. On a cambered wing that error
-[is not small](11-finite-wings.md#camber-needs-panels-along-the-chord).
+section would count the lattice's own error as thickness. With few panels on a cambered wing
+[some error is left](11-finite-wings.md#camber-and-the-panels-along-the-chord).
 
 The forces are those of the new circulation in the true stream. The strip's lower incidence is a device to get the
 circulation right. It does not tilt the lift.
