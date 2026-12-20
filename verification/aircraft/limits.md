@@ -106,7 +106,7 @@ The reviewer had tried the first two of these in the independent lattice, so the
 A third review looked at the corrected joint, again before anything was published. All limits above were met with these errors too. The totals of the aircraft were right in the layouts above.
 
 - **The loads of a single joined surface did not settle.** Where a fin meets another surface, a line of each lies on the same edge. The two nearly cancel, but each surface was charged with the force on
-  its own line in full. With more strips a winglet took more and more side force, and the wing lost as much: 0.014, 0.016 and 0.021 with 8, 16 and 32 strips on the winglet.
+  its own line in full. With more strips a winglet took more and more side force, and the wing lost as much: 0.014, 0.017 and 0.021 with 8, 16 and 32 strips on the winglet.
 - **A fin with camber or twist of its own was flattened at the joint**, and lost 30% to 50% of the side force that its shape gives.
 - **Contact that was still not noticed.** Two surfaces that overlap in one plane, and two fins on the same surface that touch each other.
 
@@ -126,3 +126,20 @@ The way to divide the force was tried in the independent lattice on the winglets
 | In all these cases, the forces of the surfaces added up, against the near field of the whole | difference below 1e-12 |
 | A joined fin with 2% camber or turned by 2 degrees of twist, two wings that overlap in one plane, two fins that overlap in one plane, two fins on one tailplane that cross | refused, with the name of a surface |
 | A fin above and a fin below on the same strip edge, a flat fin on a wing with 4% camber, a flat fin with 45 degrees of cant on a flat plate | solved |
+
+## Fourth amendment, 20 December 2026
+
+A review of that change looked at the layouts the program accepts. It found no wrong total. The results of the third amendment were known by then, and its limits stay. The middle one of the three side forces given there was misquoted as 0.016, and is now right.
+
+- **The wrong strip edge.** The joint was made at the strip edge whose ends fit best. On a wing with washout and dihedral that can be the one beside the tip, if the strips there are narrow. It is now the one nearest along the span, of those that fit within 5% of the chord.
+- **Fins refused without a reason.** A flat fin that stands a little beside the strip edge leans when its end is moved onto it. The test of 0.5 degrees counted that as a change of shape. It now leaves out the shift that all rows have in common.
+- **Two fins in line** needed a gap of 2% of the chord, and other surfaces 1%. It is now 1% for both.
+
+The developer set these limits after reading the trials of the review, and the owner has not reviewed them.
+
+| Check | Limit |
+|---|---|
+| Wing of the example without a setting, with upright winglets 0.4 and 1.5 high at its tips, 40, 80, 120 and 160 strips on the wing | joined at the tip |
+| Flat upright fin 3% of the chord beside a strip edge, and one with 45 degrees of cant 3% above it, on a flat wing | solved |
+| The fins with camber or twist of the third amendment | still refused |
+| Two fins in line with a gap of 1.5% of the chord, and of 0.5% | solved, and refused |

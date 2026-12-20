@@ -68,17 +68,17 @@ as a difference between the two halves of the other surface. In the lattice the 
 
 That only works if every point feels both lines alike. So a vertical surface can be *joined* to another one:
 
-- Its end takes the panel corners of the strip edge that it lies on. The two share one line there, and behind it one line in the wake.
+- Its end takes the panel corners of the strip edge that it lies on: the nearest along the span, of those that fit. The two share one line there, and behind it one line in the wake.
 - This also holds when the tailplane is turned. The fin's end then follows it, forward and up, and no gap opens. The free end of the fin stays where it is, and the corners in between take a share
   of the shift in proportion to their height. The rows of the fin stay straight, so its strips never cross. Control points and normals follow from the moved corners.
 - Joined surfaces act on each other without any factor, as if they were one.
 
 For this the leading and the trailing edges of the two must meet at the joint within 5% of the chord, with the same number of panels along the chord. The other surface may have camber and a little twist.
-The fin may not: its end takes the corners of the other surface, so a shape of its own would be lost there. The program refuses a fin if the joint turns any of its panels by more than 0.5° while all settings are zero.
+The fin may not: its end takes the corners of the other surface, so a shape of its own would be lost there. The program refuses a fin if the joint turns any of its panels by more than 0.5° while all settings are zero. A shift of the whole end does not count.
 That also rules out a fin that leans on a surface with camber.
 
 It refuses a setting that changes the height of the fin by more than half, and surfaces that touch, overlap or pass through each other without being joined to each other. It finds contact by intersecting the rows and strip edges of one
-surface with the panels of the other, also within one plane, with the ends of the fin made 1% of the chord longer.
+surface with the panels of the other, also within one plane, with the ends of the fin made 1% of the chord longer. A later review found fins that were joined one strip beside the tip, and flat fins that were refused without a reason. Both are corrected.
 
 **An exact load to test it.** Far downstream, the flow across the stream about a fin on an endless plate is half of that about the fin and its mirror image. For an elliptic load
 $\Gamma=\sqrt{1-z^2}$ on a fin of height 1, the potential on the plate gives the plate the load
@@ -107,7 +107,7 @@ All coefficients use one area, chord and span.
 ### The force on a shared edge
 
 On the edge of a joint each surface has a line. The strengths are large and nearly cancel, and the velocity across the edge grows as the strips beside it get narrower. If each surface is charged with the force on its own line, the two forces grow too, in opposite
-directions. An upright winglet on a wing at 5° got a side force coefficient of 0.0142, 0.0167 and 0.0209 with 8, 16 and 32 strips, and even a lift, which pressure on an upright plate cannot give.
+directions. An upright winglet on a wing at 5° got a side force coefficient of 0.0142, 0.0167 and 0.0208 with 8, 16 and 32 strips, and even a lift, which pressure on an upright plate cannot give.
 
 The two lines are really one, and only their net strength has a meaning. So the program adds up the forces on all lines of the edge, and gives every surface a share in proportion to the number of strips it has beside the edge: two for a surface that
 goes on across it, and one for a surface that ends there. The side force of the winglet is then 0.0095, 0.0096 and 0.0097. The sum is the same as before, so the forces and moments of the whole aircraft do not change.
