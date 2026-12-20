@@ -58,6 +58,10 @@ a minor version may change case files or results.
   semispan wing of NASA TM-110148 the largest load error is 13.2%, limit 10%. The median error falls from
   6.0% to 1.0%, which the next entry shows to be two errors cancelling
   ([chapter 10](docs/theory/10-validation.md#with-strips-that-change-the-lift)).
+- A Mach number for wings (#79): the field `mach` in `aero-wing` ([chapter 11](docs/theory/11-finite-wings.md#mach-number),
+  [guide](docs/guide/wing.md#mach-number)). Loads follow linear subsonic theory by Göthert's rule, checked against simple sweep
+  theory, the lifting line and the rule applied outside the program. With `thickness` the result also says where the flow reaches the
+  speed of sound. Not together with boundary layers. Without the field the output is unchanged.
 - Thickness that changes the lift of a wing (#78): the field `thickness` in `aero-wing`
   ([chapter 12](docs/theory/12-wing-strips.md#thickness-in-the-lift), [guide](docs/guide/wing.md#lift-with-thickness)),
   alone or with boundary layers. Each strip gets the lift of its thick section, compared with the lattice's own thin

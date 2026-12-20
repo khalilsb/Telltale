@@ -345,6 +345,104 @@ depends on where along the chord the load sits. The limits were set by the devel
 ([`camber-limits.md`](../../verification/wing/camber-limits.md)). `verification/wing/camber.py` checks them, as the CTest
 `wing-camber`.
 
+## Mach number
+
+Air is compressible, and at Mach 0.5 that matters: a section gains about 15% of lift slope. With `mach` in the case, the loads follow
+**linear subsonic theory**. For small disturbances of a stream at Mach $M<1$ the disturbance potential satisfies the Prandtl–Glauert equation,
+
+$$
+b^2\,\phi_{xx}+\phi_{yy}+\phi_{zz}=0,\qquad b=\sqrt{1-M^2} .
+$$
+
+With $\bar y=by$ and $\bar z=bz$ it becomes Laplace's equation, which the lattice already solves. **Göthert's rule** follows:
+
+1. Multiply $y$, $z$, twist, camber and incidence by $b$. Leave $x$ as it is.
+2. Solve that wing in incompressible flow.
+3. Divide its pressures by $b^2$.
+
+```mermaid
+flowchart LR
+    A["Wing at Mach M"] -->|"y, z, twist, camber,<br/>incidence × b"| B["Thinner, narrower wing"]
+    B --> C["Lattice, strips<br/>(incompressible)"]
+    C -->|"lift, circulation ÷ b²<br/>induced drag ÷ b³"| D["Loads at Mach M"]
+```
+
+The chord does not change, so the real wing has $1/b^2$ times the lift and circulation. Induced drag is lift times a slope, and slopes are
+$b$ times larger on the real wing, so it has $1/b^3$ times the induced drag coefficient. Span efficiency is the same for both wings:
+
+$$
+\frac{C_L^2}{\pi A\,C_{D_i}}=\frac{\bar C_L^2/b^4}{\pi\,(\bar A/b)\,\bar C_{D_i}/b^3}=\frac{\bar C_L^2}{\pi\bar A\,\bar C_{D_i}} .
+$$
+
+The stretched wing has the aspect ratio $bA$. It is shorter, so it loses more lift to downwash, and a finite wing gains less than
+the section's $1/b$. On an elliptic wing the lifting line gives
+
+$$
+\frac{C_{L_\alpha}(M)}{C_{L_\alpha}(0)}=\frac{A+2}{bA+2},
+$$
+
+and for a long wing swept by $\Lambda$, simple sweep theory gives $2\pi\cos\Lambda/\sqrt{1-M^2\cos^2\Lambda}$.
+
+![Lift slope of swept and elliptic wings against Mach number, and where a NACA 0012 reaches the speed of sound](../figures/wing-mach.png)
+
+The limits were set by the developer and committed before the first run
+([`mach-limits.md`](../../verification/wing/mach-limits.md)). `verification/wing/mach.py` checks them, as the CTest `wing-mach`. Where
+several Mach numbers are checked they are 0.3, 0.5 and 0.7, and the table gives the largest difference.
+
+| Check | Result | Limit |
+|---|---|---|
+| No `mach`: output of `aero-wing`, 14 cases | identical | identical |
+| `mach` of 0 against none | identical | identical |
+| Middle of a very long wing: lift slope against $2\pi/b$ | $1\times10^{-5}$ | 0.1% |
+| The same swept by 30°, against simple sweep theory | $1\times10^{-5}$ | 0.5% |
+| Elliptic wing, aspect ratio 50: rise of the lift slope, against the lifting line | 0.20% | 0.5% |
+| Elliptic wing, aspect ratio 8: change of the span efficiency | 0.0006 | 0.005 |
+| Cranked wing with camber, twist and dihedral, against the rule applied in Python | $7\times10^{-16}$ | $10^{-10}$ |
+
+At aspect ratio 20 the rise is 0.84% below the lifting line's at Mach 0.7. The lifting line overestimates short wings, and a Mach
+number makes the wing act like a shorter one.
+
+The first run missed the last limit, by $3\times10^{-5}$ in the span efficiency at Mach 0.3. The forces were right, but the coefficients
+were on the area of the stretched wing, which has less twist. They are now on the real wing's area, and the limit is unchanged.
+
+### Thickness and the Mach number
+
+With [`thickness`](12-wing-strips.md#thickness-in-the-lift) each strip keeps the lift curve of its section at **full** thickness, so a
+long wing has the thick section's slope divided by $b$. The rule above would multiply the thickness by $b$ as well. To first order in the
+thickness both are allowed. They differ in what thickness does to the lift slope, which is an effect of second order. Two sources
+decide it:
+
+- Kaplan's second-order theory (NACA Report 834, 1946, equation 53) gives the lift of an ellipse of thickness ratio $t$ over its lift at
+  Mach 0. With $\mu=1/b$,
+
+$$
+\frac{L(M)}{L(0)}=\mu+\frac{t}{1+t}\left[\mu(\mu-1)+\tfrac14(\gamma+1)(\mu^2-1)^2\right].
+$$
+
+- McCroskey's review of tests on NACA 0012 (NASA TM-100019, 1987, equation 1) has $b\,c_{l_\alpha}$ depend on the Reynolds number only,
+  within 2% below Mach 0.5.
+
+So the slope rises at least as fast as $1/b$. With the thickness multiplied by $b$ it would rise more slowly, by 1.2% at Mach 0.5. With the
+full thickness it rises as $1/b$. That is 0.5%, 1.9% and 6.8% less than Kaplan's result at Mach 0.3, 0.5 and 0.7, where $t$ is read as the part by
+which thickness raises the slope at Mach 0. **Above about Mach 0.6 the lift of a thick wing is therefore probably too low.** This choice was
+made after the first run and has no limit.
+
+### Where the theory ends
+
+
+When the flow reaches the speed of sound, this theory ends. The pressure coefficient there, in air, is
+
+$$
+C_p^*=\frac{2}{\gamma M^2}\left[\left(\frac{2+(\gamma-1)M^2}{\gamma+1}\right)^{\gamma/(\gamma-1)}-1\right],\qquad\gamma=1.4 .
+$$
+
+With `thickness` the result compares it with the lowest pressure on each strip's section, by Göthert's rule with the thickness
+multiplied by $b$. On a NACA 0012 the two meet at Mach 0.74 without lift, 0.59 at a section lift coefficient of 0.4 and 0.50 at 0.6.
+Linear theory makes suction peaks too weak, so a real section gets there at a lower Mach number. Shock waves are outside this method. For a
+regional turboprop at Mach 0.5 they are not needed, as long as this check stays clear by a good margin.
+
+The boundary layers are incompressible, so a case with both `mach` and `boundary_layer` is refused.
+
 ## Tunnel walls
 
 A wing tested in a closed tunnel is not in free air. The walls stop the stream from
@@ -391,7 +489,7 @@ already corrects for. `aero-wing` itself always computes free air.
 - Agreement with measurements within the tolerance set for it. On the NACA 0012 semispan wing
   of NASA TM-110148 the lattice's section load has a median error of 6%, nearly always too high, against a limit
   of 5% ([chapter 10](10-validation.md#the-naca-0012-semispan-wing)).
-- Compressibility and stall. [Chapter 12](12-wing-strips.md) adds profile drag and, on request, the lift that the
+- Compressibility beyond [linear theory](#mach-number), shock waves and stall. [Chapter 12](12-wing-strips.md) adds profile drag and, on request, the lift that the
   layers [take away](12-wing-strips.md#strips-that-change-the-lift) and that [thickness adds](12-wing-strips.md#thickness-in-the-lift).
 - A wake that rolls up or follows the induced flow. The wake is straight along the free
   stream.
@@ -408,7 +506,7 @@ already corrects for. `aero-wing` itself always computes free air.
 | Lattice, solve, near and far field | `aero::build_lattice`, `aero::solve_wing`, `aero::trefftz` in `src/wing.cpp` |
 | Command and case file | `apps/aero_wing.cpp`, `schemas/wing.schema.json`, [Finite wings](../guide/wing.md) |
 | Independent references | `python/aeroflow/wing.py` |
-| Checks and figures | `verification/wing/lifting_line.py` |
+| Checks and figures | `lifting_line.py`, `camber.py` and `mach.py` in `verification/wing` |
 | Tunnel walls | `python/aeroflow/tunnel.py` |
 
 The CTest `vortex-lattice` checks Biot–Savart against closed forms, the Trefftz plane on an

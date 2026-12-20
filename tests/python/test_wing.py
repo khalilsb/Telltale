@@ -93,12 +93,17 @@ def test_wing_example_matches_the_schema():
     validator.validate({**case, "boundary_layer": coupled})
     for bad in ({"drag_station_x_over_c": .98}, {"turbulent_model": "head"}, {"coupling": "two_way"}):
         assert not validator.is_valid({**case, "boundary_layer": {**coupled, **bad}})
-    for name in ("wing-coupled", "wing-thickness"):
+    for name in ("wing-coupled", "wing-thickness", "wing-mach"):
         validator.validate(json.loads((ROOT/f"examples/{name}.json").read_text(encoding="utf-8")))
     thick = {k: v for k, v in case.items() if k != "boundary_layer"} | {"thickness": .12}
     validator.validate(thick)
     for bad in ({"thickness": 0}, {"thickness": .5}, {"beta": 2}, {"circulation": [.1]}):
         assert not validator.is_valid({**thick, **bad})
+    fast = {**thick, "mach": .5}
+    validator.validate(fast)
+    for bad in ({"mach": 1}, {"mach": -.1}, {"beta": 2}, {"circulation": [.1]}, {"boundary_layer": layer}):
+        assert not validator.is_valid({**fast, **bad})
+    validator.validate({**case, "mach": 0})                  # Mach 0 is no Mach number
 
 
 def test_wing_guide_lists_every_schema_field():
