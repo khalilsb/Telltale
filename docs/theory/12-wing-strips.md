@@ -101,7 +101,7 @@ number of 3 million on the mean chord. On the left, the left half shows the lowe
 the right half the upper side. Two things change along the span. The washout and the downwash
 take lift off the strips towards the tip, and the falling chord lowers their Reynolds number to a
 third. On the upper side both delay transition, and the onset moves back. On the lower side they
-oppose each other: the onset first moves back and then, near the tip, forward. Tripping both sides at 0.05c raises the section drag by 45% to 66%.
+oppose each other: the onset first moves back and then, near the tip, forward. Tripping both sides at 0.05c raises the section drag by 41% to 66%.
 
 ![Edge speed and momentum thickness of one strip, and the drag polar](../figures/wing-profile-drag.png)
 
