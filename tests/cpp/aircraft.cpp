@@ -154,8 +154,12 @@ void stability_and_trim() {
     check(near(units.setting, t.setting, 1e-8) && near(units.alpha, t.alpha, 1e-8), "trimmed in other units");
     auto steep = all;
     steep[1].setting = 89.995;
-    try { aero::stability(steep, 4, 0, reference); check(false, "no room for the step"); }
-    catch (const std::invalid_argument& e) { check(std::string(e.what()).find("tailplane") != std::string::npos, "the surface without room for the step is named"); }
+    auto names_it = [](auto&& run) {
+        try { run(); } catch (const std::invalid_argument& e) { return std::string(e.what()).find("derivatives turn \"tailplane\"") != std::string::npos; }
+        return false;
+    };
+    check(names_it([&] { aero::stability(steep, 4, 0, reference); }), "derivatives without room for the step");
+    check(names_it([&] { aero::trim(steep, 1, .5, 0, reference); }), "trim without room for the step");
     auto refused = [&](std::size_t k) { try { aero::trim(all, k, .5, 0, reference); } catch (const std::exception&) { return true; } return false; };
     check(refused(2) && refused(3), "a fin or a missing surface cannot trim");
 }

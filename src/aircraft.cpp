@@ -490,12 +490,17 @@ LoadSlope slope(const AircraftSolution& up, const AircraftSolution& down, double
 }
 }  // namespace
 
+namespace {
+void room_for_the_step(const Surface& s) {
+    if (std::abs(s.setting) > 90-Stability::step)
+        throw std::invalid_argument("derivatives turn \""+s.name+"\" by 0.01 degrees, so its setting must stay that far from 90");
+}
+}  // namespace
+
 Stability stability(std::span<const Surface> surfaces, double alpha_degrees, double beta_degrees, const AircraftReference& reference) {
     constexpr double h = Stability::step;
     Stability out;
-    for (const auto& s : surfaces)
-        if (std::abs(s.setting) > 90-h)
-            throw std::invalid_argument("derivatives turn \""+s.name+"\" by 0.01 degrees, so its setting must stay that far from 90");
+    for (const auto& s : surfaces) room_for_the_step(s);
     const auto here = place(surfaces);
     auto at = [&](double alpha, double beta) { return solve_aircraft(here, alpha, beta, reference); };
     out.alpha = slope(at(alpha_degrees+h, beta_degrees), at(alpha_degrees-h, beta_degrees), 2*h);
@@ -521,6 +526,7 @@ Trim trim(std::vector<Surface> surfaces, std::size_t turned, double lift, double
     if (turned >= surfaces.size()) throw std::invalid_argument("trim needs one of the surfaces");
     if (surfaces[turned].vertical) throw std::invalid_argument("a vertical surface cannot trim the pitching moment");
     if (!std::isfinite(lift)) throw std::invalid_argument("the lift to trim for must be finite");
+    room_for_the_step(surfaces[turned]);
     constexpr double h = Stability::step;
     auto at = [&](double alpha, double setting) {
         surfaces[turned].setting = setting;
