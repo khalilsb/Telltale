@@ -5,10 +5,11 @@ experiment/README.md, committed before any measured load was computed. The devel
 may be run as often as needed; the held-back set is run once, with --held-back.
 
     python semispan.py aero-wing [--held-back] [--csv table.csv] [--plot fig.png] [--chordwise fig.png] [--walls fig.png]
-    python semispan.py aero-wing --coupled [--csv table.csv] [--plot fig.png]
+    python semispan.py aero-wing --coupled | --thick [--csv table.csv] [--plot fig.png]
 
 With --coupled the strips' boundary layers displace the flow (#75). The scored held-back runs are then compared
-with and without that. They had been seen before, so this is not a blind test; see coupled-limits.md.
+with and without that. With --thick the section's thickness acts on the lift as well (#78). The runs had been seen
+before, so neither is a blind test; see coupled-limits.md and thickness-limits.md.
 """
 import argparse
 from collections import defaultdict
@@ -84,7 +85,7 @@ def root_bending(eta, load):
 
 # ---------------------------------------------------------------- the lattice
 
-def solve(exe, alpha, *, walls=True, mach=0., strips=STRIPS, chordwise=CHORDWISE, layer=None, twist=None):
+def solve(exe, alpha, *, walls=True, mach=0., strips=STRIPS, chordwise=CHORDWISE, layer=None, thickness=None, twist=None):
     """Section load against eta, and the panels' pressure jump, for the wing at alpha.
 
     The walls' upwash is added as a twist and iterated, from `twist` if given. Mach number enters by the
@@ -103,6 +104,8 @@ def solve(exe, alpha, *, walls=True, mach=0., strips=STRIPS, chordwise=CHORDWISE
                 "lattice": {"chordwise": chordwise, "spanwise": strips}, "alpha": [beta*alpha], "panels": True}
         if layer:
             case["boundary_layer"] = layer
+        if thickness:
+            case["thickness"] = thickness
         point = wing.run(exe, case)["points"][0]
         if not walls:
             break
@@ -115,6 +118,8 @@ def solve(exe, alpha, *, walls=True, mach=0., strips=STRIPS, chordwise=CHORDWISE
             break
     else:
         raise RuntimeError("the wall upwash did not converge")
+    if thickness and not point["thickness"]["converged"] or layer and not point["boundary_layer"]["coupling"]["converged"]:
+        raise RuntimeError(f"the strips did not converge at {alpha:g} degrees")
     jump = np.array([p["pressure_jump"] for p in point["panels"]]).reshape(chordwise, strips)/beta**2
     at = np.array([s["y"] for s in point["strips"]])/semi
     right = at > 0
@@ -338,13 +343,19 @@ COUPLED = dict(section_thickness=.12, reynolds=4.71e6, trip_x_over_c=.05, transi
                coupling="displacement")
 # The limit the first run, of d78279d, did not meet: at 8 degrees and 95% of the semispan.
 COUPLED_UNMET = {"4 to 8 degrees: largest |error| in section load": .131590}
+THICK_UNMET = {
+    "-4 degrees: error in root bending": .0985574,
+    "4 to 8 degrees: median |error| in section load": .0736456,
+    "4 to 8 degrees: largest |error| in section load": .174228,
+}
 
 
 def coupled(exe, runs, args):
-    rows, label, failures = [], "semispan wing, coupled strips, 60 psf, suction on", []
+    kind, thickness, unmet = ("thick, coupled", COUPLED["section_thickness"], THICK_UNMET) if args.thick else ("coupled", None, COUPLED_UNMET)
+    rows, label, failures = [], f"semispan wing, {kind} strips, 60 psf, suction on", []
 
     def record(name, value, below):
-        known = COUPLED_UNMET.get(name)
+        known = unmet.get(name)
         try:
             check(f"{label}, {name}", value, below=below, known_unmet=known is not None)
         except AssertionError as error:
@@ -354,7 +365,7 @@ def coupled(exe, runs, args):
 
     def both(alpha):
         one_way, _, twist = solve(exe, alpha)
-        return one_way, solve(exe, alpha, layer=COUPLED, twist=twist)[0]
+        return one_way, solve(exe, alpha, layer=COUPLED, thickness=thickness, twist=twist)[0]
     angles = (4, 6, 8)
     with ThreadPoolExecutor(len(angles)) as pool:
         found = dict(zip(angles, pool.map(both, angles)))
@@ -364,32 +375,32 @@ def coupled(exe, runs, args):
         measured = np.array([section_load(run[e])-section_load(zero[e]) for e in eta])
         # The wing is symmetric: at -4 degrees it carries the load of 4 degrees the other way.
         plain, with_layers = (math.copysign(1, alpha)*load(eta) for load in found[abs(alpha)])
-        for name, load in (("one-way", plain), ("coupled", with_layers)):
+        for name, load in (("one-way", plain), (kind, with_layers)):
             error = load/measured-1
             rows += [dict(alpha=alpha, eta=e, strips=name, measured=m, load=v, error=d)
                      for e, m, v, d in zip(eta, measured, load, error)]
-            if name == "coupled":
+            if name == kind:
                 record(f"{alpha} degrees: error in root bending", root_bending(eta, load)/root_bending(eta, measured)-1, BENDING_LIMIT)
-        print(alpha, "one-way", np.round(100*(plain/measured-1), 1), "coupled", np.round(100*(with_layers/measured-1), 1), flush=True)
-    error = np.array([r["error"] for r in rows if r["strips"] == "coupled" and r["eta"] < OUTERMOST])
+        print(alpha, "one-way", np.round(100*(plain/measured-1), 1), kind, np.round(100*(with_layers/measured-1), 1), flush=True)
+    error = np.array([r["error"] for r in rows if r["strips"] == kind and r["eta"] < OUTERMOST])
     record("4 to 8 degrees: median |error| in section load", np.median(np.abs(error)), MEDIAN_LIMIT)
     record("4 to 8 degrees: largest |error| in section load", np.abs(error).max(), MAX_LIMIT)
     check(f"{label}, 4 to 8 degrees: mean error in section load", error.mean())
     if args.csv:
         write(args.csv, rows)
     if args.plot:
-        plot_coupled(rows, args.plot)
+        plot_coupled(rows, args.plot, kind)
     if failures:
         raise AssertionError("\n".join(failures))
 
 
-def plot_coupled(rows, path):
+def plot_coupled(rows, path, kind):
     plt = plotting.pyplot()
     fig, (load, miss) = plt.subplots(1, 2, figsize=(11, 4.4), layout="constrained")
-    styles = {"one-way": (plotting.ORANGE, "--"), "coupled": (plotting.BLUE, "-")}
+    styles = {"one-way": (plotting.ORANGE, "--"), kind: (plotting.BLUE, "-")}
     for alpha in (4, 6, 8):
         some = [r for r in rows if r["alpha"] == alpha]
-        tap = [r for r in some if r["strips"] == "coupled"]
+        tap = [r for r in some if r["strips"] == kind]
         load.plot([r["eta"] for r in tap], [r["measured"] for r in tap], "o", color=plotting.INK, ms=5, label="Measured" if alpha == 4 else None)
         for name, (color, dash) in styles.items():
             mine = [r for r in some if r["strips"] == name]
@@ -527,13 +538,14 @@ def main():
     parser.add_argument("executable", type=Path, help="aero-wing")
     parser.add_argument("--held-back", action="store_true", help="run the held-back set (once, when frozen)")
     parser.add_argument("--coupled", action="store_true", help="the scored runs with strips whose layers displace the flow")
+    parser.add_argument("--thick", action="store_true", help="the same, with the section's thickness in the lift")
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--plot", type=Path)
     parser.add_argument("--chordwise", type=Path)
     parser.add_argument("--walls", type=Path)
     args = parser.parse_args()
     exe = args.executable.resolve()
-    if args.coupled:
+    if args.coupled or args.thick:
         return coupled(exe, measurements(), args)
     runs, model = measurements(), Model(exe)
     model.prefetch(wanted(runs, args.held_back))

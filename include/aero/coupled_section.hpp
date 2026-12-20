@@ -53,7 +53,8 @@ CoupledSection couple_section(const DisplacedSection& section, SectionTarget tar
 // that difference, and the two are repeated until the lift of every strip stands still.
 struct CoupledWing {
     static constexpr int max_passes = 40;
-    WingSolution one_way, solution;       // without and with the layers' displacement
+    WingSolution one_way, solution;       // without and with the layers' displacement; both with thickness if asked for
+    std::optional<ThickWing> thick;       // with thickness: the wing without layers, which is one_way, and the thin one
     WingLayers layers;
     bool converged{};                     // the lifts stand still and every strip's layers are coupled
     int passes{};
@@ -61,8 +62,9 @@ struct CoupledWing {
 };
 // A strip whose layers cannot be coupled is lowered as its nearest coupled neighbours are, by a
 // straight line across the span, and is reported as failed. `layer.drag_station` is not used: the
-// layers run to the trailing edge.
+// layers run to the trailing edge. With `thickness`, whose thick section must be `section`, each strip is also
+// lowered by its own thickness part.
 CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha_degrees, const Vec3& moment_reference,
                         const DisplacedSection& section, const StripLayerSettings& layer,
-                        const CouplingSettings& settings = {});
+                        const CouplingSettings& settings = {}, const Thickness* thickness = nullptr);
 }  // namespace aero

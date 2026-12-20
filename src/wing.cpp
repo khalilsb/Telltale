@@ -361,4 +361,74 @@ std::vector<double> StripResponse::circulation(std::span<const double> lowered) 
     }
     return out;
 }
+
+std::optional<double> LiftCurve::alpha_for(double lift) const {
+    const double ratio = lift/std::hypot(zero, ninety);
+    if (!(std::abs(ratio) <= 1)) return std::nullopt;
+    return (std::asin(ratio)-std::atan2(zero, ninety))*180/pi;
+}
+
+LiftCurve lattice_section(const Wing& wing, int chordwise) {
+    if (chordwise < 1) throw std::invalid_argument("chordwise panels must be at least 1");
+    const std::size_t n = chordwise;
+    std::vector<double> x(n+1), z(n+1), a(n*n), b(2*n);
+    for (std::size_t i = 0; i <= n; ++i) {
+        x[i] = static_cast<double>(i)/n;
+        z[i] = mean_line(wing, x[i]);
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+        const double dx = x[i+1]-x[i], dz = z[i+1]-z[i], length = std::hypot(dx, dz);
+        for (std::size_t k = 0; k < n; ++k) {
+            // From the vortex a quarter along panel k to the control point three quarters along panel i.
+            const double rx = x[i]+0.75*dx-(x[k]+0.25*(x[k+1]-x[k])), rz = z[i]+0.75*dz-(z[k]+0.25*(z[k+1]-z[k]));
+            a[i*n+k] = (rx*dx+rz*dz)/(length*2*pi*(rx*rx+rz*rz));
+        }
+        b[2*i] = -dz/length;
+        b[2*i+1] = dx/length;
+    }
+    detail::solve_dense(a, b, 2, "singular vortex-lattice matrix");
+    LiftCurve out;
+    for (std::size_t k = 0; k < n; ++k) {
+        out.zero += 2*b[2*k];
+        out.ninety += 2*b[2*k+1];
+    }
+    return out;
+}
+
+std::optional<double> Thickness::lowered(double lift) const {
+    const auto with = thick.alpha_for(lift), without = thin.alpha_for(lift);
+    if (!with || !without) return std::nullopt;
+    return *with-*without;
+}
+
+ThickWing thicken_wing(const Lattice& lattice, const StripResponse& response, WingSolution thin,
+                       const Vec3& moment_reference, const Thickness& thickness) {
+    ThickWing out;
+    const std::size_t n = lattice.strips;
+    const double lift_per_degree = pi*pi/90;
+    out.lowered.assign(n, 0);
+    std::vector<double> circulation;
+    for (out.passes = 1; ; ++out.passes) {
+        circulation = response.circulation(out.lowered);
+        std::vector<double> lift(n), wanted(n);
+        for (std::size_t p = 0; p < circulation.size(); ++p) lift[lattice.panels[p].strip] += circulation[p];
+        double change = 0;
+        bool carried = true;
+        for (std::size_t j = 0; j < n; ++j) {
+            const auto lowered = thickness.lowered(2*lift[j]/thin.strips[j].chord);
+            carried = carried && lowered;
+            wanted[j] = lowered.value_or(0);
+            change = std::max(change, std::abs(wanted[j]-out.lowered[j])*lift_per_degree);
+        }
+        const bool still = change <= ThickWing::lift_tolerance;
+        if (still || out.passes == ThickWing::max_passes) {
+            out.converged = still && carried;
+            break;
+        }
+        out.lowered = std::move(wanted);
+    }
+    out.solution = solve_wing(lattice, thin.alpha, 0, moment_reference, std::span<const double>(circulation));
+    out.thin = std::move(thin);
+    return out;
+}
 }  // namespace aero

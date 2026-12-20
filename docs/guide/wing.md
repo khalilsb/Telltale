@@ -4,7 +4,8 @@
 lift, induced drag, moments and root bending. The lattice is inviscid, has no thickness and no
 compressibility. [Chapter 11](../theory/11-finite-wings.md) derives it and shows how it
 was checked. With a `boundary_layer` block it also gives the [profile drag](#profile-drag), and if
-you ask for it, [the lift the layers take away](#lift-with-boundary-layers).
+you ask for it, [the lift the layers take away](#lift-with-boundary-layers). The field `thickness` adds
+[the lift that thickness gives](#lift-with-thickness).
 
 ```powershell
 .\build\msvc\Release\aero-wing.exe --case examples\wing.json --out build\wing.json
@@ -54,6 +55,7 @@ It prints nothing when the case is valid.
 | `camber` | NACA four-digit mean line on every section. Default flat |
 | `maximum` | Maximum camber / chord: 0.02 for a NACA 24xx |
 | `position` | Its position / chord: 0.4 for a NACA 24xx. Default 0.4 |
+| `thickness` | Maximum thickness / chord, such as 0.12, acting on the lift. Default: a thin wing. See [below](#lift-with-thickness) |
 | `lattice` | Panels. Default 4 chordwise and 40 spanwise, cosine spacing |
 | `chordwise` | Panels along each chord, evenly spaced |
 | `spanwise` | Strips across the whole span, an even number, for cosine spacing |
@@ -202,23 +204,70 @@ Rounded, at 4°:
   the coupled strips next to it, so the lift is still an estimate for the whole wing. If no strip
   can be coupled, the lift is the one-way lift.
 - Each strip adds `incidence_lowered`, the incidence in degrees that its layers are worth, and
-  `one_way_circulation`.
+  `one_way_circulation`, its circulation without them. With [`thickness`](#lift-with-thickness) the first is the sum of
+  both effects, and the second includes the thickness.
 - Give a trip and a transition length. An abrupt trip, or a predicted onset that moves, can keep
   a strip from converging.
-- The layers are coupled, the thickness is not. The lattice is still a thin wing.
-  On a real section, thickness raises the lift slope by nearly as much as the layers lower it, so
-  **the coupled lift is not always closer to a measurement than the one-way lift**
-  ([chapter 12](../theory/12-wing-strips.md#what-thickness-would-add)).
+- `section_thickness` shapes the flow that the layers see. It does not act on the lift by itself. On a real section,
+  thickness raises the lift slope by nearly as much as the layers lower it, so give
+  [`thickness`](#lift-with-thickness) as well.
 - The method is for attached layers. With the trip at 0.05c, a NACA 0012 strip couples up to a section
   lift coefficient of about 1.0 at a Reynolds number of 6 million and 0.85 at 3 million, and a
   NACA 2412 strip up to about 0.95 at both.
+
+## Lift with thickness
+
+A thick section has a steeper lift slope than a thin one, by 10% for a NACA 0012. With `thickness` each strip gets the
+lift of its thick section ([chapter 12](../theory/12-wing-strips.md#thickness-in-the-lift)).
+[examples/wing-thickness.json](../../examples/wing-thickness.json) is the wing above with
+
+```json
+"thickness": 0.12
+```
+
+The section is a NACA four-digit one on the case's `camber`, the same along the whole span. `thickness` is at most 0.4,
+and the camber then at most 0.2. In a case with a `boundary_layer` block, `section_thickness` must be the same
+number. `beta` must be 0, and `circulation` cannot be prescribed. It adds less than a second per incidence. Rounded, at 4°:
+
+| | Thin | Thickness | Layers (`displacement`) | Both |
+|---|---:|---:|---:|---:|
+| Lift coefficient | 0.4112 | 0.4772 | 0.3755 | 0.4344 |
+| Induced drag coefficient | 0.00642 | 0.00863 | 0.00536 | 0.00716 |
+| Root bending | 0.0427 | 0.0497 | 0.0390 | 0.0452 |
+
+Part of the gain on this wing is not thickness. Six panels along the chord miss some of the lift from camber
+([chapter 11](../theory/11-finite-wings.md#camber-needs-panels-along-the-chord)), and this option puts it back.
+
+```json
+"thickness": {"converged": true, "passes": 5, "zero_lift_alpha": {"lattice": -1.766, "section": -2.149},
+              "incidence_lowered": ["...", -0.833, "..."],
+              "thin": {"far_field": {"lift": 0.4112, "...": "..."}, "...": "..."}}
+```
+
+- **Check `converged` first.** Every load in the result includes the thickness. `thin` keeps the loads without it and
+  without layers.
+- `incidence_lowered` is the incidence in degrees that the thickness takes off each strip. It is usually negative: the
+  strip gains lift.
+- `zero_lift_alpha` is the zero-lift angle of the lattice's own thin section and of the thick one.
+- With `displacement` coupling, `converged`, `passes` and `incidence_lowered` in this block belong to the wing with
+  thickness and *without* layers, whose loads are in `coupling.one_way`. For the result itself check
+  `boundary_layer.coupling.converged`. There, each strip's `incidence_lowered` is the total of both effects, and
+  `incidence_lowered_by_thickness` the part from thickness.
+- Against a 3D panel method, a rectangular NACA 0012 wing of aspect ratio 6 has 1.1% too little lift, in place of 7.5%
+  without `thickness`. The load is 2% low at 0.6 chords from the tip and 8% low right at it.
+- The sections are compared as if the wing were not swept. On a swept wing the gain is too small: the lift is about 1% low
+  at 20° of sweep and 2 to 4% low at 35°.
+- It is not necessarily closer to a measurement. On the one measured wing the errors
+  [grew](../theory/10-validation.md#with-thickness-as-well).
 
 ## Choosing the lattice
 
 - Spanwise strips set the span loading and the induced drag. On an elliptic wing of aspect
   ratio 8, 40 strips of 4 panels give $e$ within 0.04% of 160 strips.
-- Chordwise panels matter for camber and the pitching moment. Four to eight are
-  usually enough. One panel does not see the camber at all.
+- Chordwise panels matter for camber and the pitching moment. With $n$ of them the lattice misses about $1/n$ of the
+  lift that camber adds: with 4, a NACA 24xx wing at 4° has 8% too little lift
+  ([chapter 11](../theory/11-finite-wings.md#camber-needs-panels-along-the-chord)). Use 16 or more on a cambered
+  wing, or give `thickness`, which puts that lift back. One panel does not see the camber at all.
 - To bring the near-field drag to the far-field drag, refine the chord with the span. With 4
   chordwise panels, adding strips alone leaves it about 1% low on an elliptic wing and more
   than 2% low on the cranked wing above. Doubling both counts together closes the gap.
@@ -229,8 +278,8 @@ Rounded, at 4°:
 
 ## Known limits
 
-- The lift, the induced drag and the pressures have no thickness and no compressibility. Viscosity
-  changes them only with `"coupling": "displacement"`, and then as a lower incidence of each strip: the pressure
+- The lift, the induced drag and the pressures have no compressibility. Thickness changes them only with `thickness`,
+  and viscosity only with `"coupling": "displacement"`. Both act as a change of each strip's incidence: the pressure
   jumps in `panels` are those of an inviscid strip with the right lift, not with the right shape.
 - Profile drag has not been compared with a measured wing. With the default settings the section
   drag behind it is 1.8% low on average against Ladson's NACA 0012 at 6 million, tripped, with
@@ -242,7 +291,9 @@ Rounded, at 4°:
   The error is larger at lower speed, up to 30% at 15 psf. At 99% of the semispan the load is
   a third to a half too low
   ([chapter 10](../theory/10-validation.md#the-naca-0012-semispan-wing)). With `displacement` coupling the
-  median at 60 psf is 1.0% and the largest error 13.2%, near the tip at 8°. That may be partly luck, because
-  thickness is [left out](../theory/12-wing-strips.md#what-thickness-would-add).
+  median at 60 psf is 1.0% and the largest error 13.2%, near the tip at 8°. That was two errors cancelling: with
+  [thickness as well](../theory/10-validation.md#with-thickness-as-well) the median is 7.4% and the largest error 17.4%,
+  next to the root at −4°. Near the tip at 8° it is then 9%. About 7% of this
+  wing's load is unexplained, so do not treat these wing loads as validated.
 - Wind-tunnel walls are not part of `aero-wing`. For a closed rectangular tunnel,
   `aeroflow.tunnel` in Python gives the incidence they add.

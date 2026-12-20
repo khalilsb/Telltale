@@ -532,6 +532,22 @@ makes = ["wing-coupled.png"]
 tables = { "coupled-wing.csv" = "verification/wing/coupled-wing.csv" }
 
 [[figure]]
+name = "wing-thickness"
+topic = "wing"
+script = "wing/thickness.py"
+args = ["{wing}", "{verify}", "--csv", "{figures}/tables/wing-thickness.csv", "--plot", "{figures}/wing-thickness.png"]
+makes = ["wing-thickness.png"]
+tables = { "wing-thickness.csv" = "verification/wing/wing-thickness.csv" }
+
+[[figure]]
+name = "semispan-thick"
+topic = "validation"
+script = "wing/semispan.py"
+args = ["{wing}", "--thick", "--csv", "{figures}/tables/semispan-thick.csv", "--plot", "{figures}/semispan-thick.png"]
+makes = ["semispan-thick.png"]
+tables = { "semispan-thick.csv" = "verification/wing/semispan-thick.csv" }
+
+[[figure]]
 name = "semispan-coupled"
 topic = "validation"
 script = "wing/semispan.py"

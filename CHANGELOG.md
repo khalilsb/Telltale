@@ -56,8 +56,20 @@ a minor version may change case files or results.
   loads without it under `coupling.one_way`. A strip loses as much lift as the cut-cell solver coupled in two
   dimensions, within 0.7 points on NACA 0012 and 2412. One limit agreed before the runs is not met: against the
   semispan wing of NASA TM-110148 the largest load error is 13.2%, limit 10%. The median error falls from
-  6.0% to 1.0%. Thickness is still left out of the lift, so that agreement may be partly luck
+  6.0% to 1.0%, which the next entry shows to be two errors cancelling
   ([chapter 10](docs/theory/10-validation.md#with-strips-that-change-the-lift)).
+- Thickness that changes the lift of a wing (#78): the field `thickness` in `aero-wing`
+  ([chapter 12](docs/theory/12-wing-strips.md#thickness-in-the-lift), [guide](docs/guide/wing.md#lift-with-thickness)),
+  alone or with boundary layers. Each strip gets the lift of its thick section, compared with the lattice's own thin
+  section. Without the field every output is byte-identical. A new 3D panel method, `aeroflow.thick_panel`, is the
+  reference. Limits agreed before the runs are met for zero thickness, the lifting line and Ladson's slope, and **missed
+  in two places**. Against the panel method a rectangular wing of aspect ratio 6 has 1.12% too little lift (limit 1%) and
+  up to 3.8% too little load inboard of 90% of the semispan (limit 2%), an effect of the thick tip. On the semispan wing
+  of NASA TM-110148 the median load error is 7.4% (limit 5%), the largest 17.4% (limit 10%), and root bending at −4° is
+  9.9% off (limit 7%) ([chapter 10](docs/theory/10-validation.md#with-thickness-as-well)).
+- The wing chapters now say that few chordwise panels miss part of the lift from camber: 8% of the lift of a NACA 24xx
+  wing at 4° with the default of 4 ([chapter 11](docs/theory/11-finite-wings.md#camber-needs-panels-along-the-chord)).
+- The implementation plan names its target, a regional turboprop like the ATR 42, and the steps towards it (#79 to #83).
 - Coupled runs of NACA 2412 in the two-dimensional study, with the wake along the chord line and along the
   bisector of the trailing edge ([chapter 8](docs/theory/08-coupling.md#a-cambered-section)).
 - A comparison of the vortex lattice with the NACA 0012 semispan wing of NASA TM-110148

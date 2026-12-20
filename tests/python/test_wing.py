@@ -9,7 +9,9 @@ import jsonschema
 import numpy as np
 import pytest
 
-from aeroflow import wing
+from aeroflow import thick_panel, wing
+from aeroflow.coordinates import naca4
+from aeroflow.panel import Panels
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -48,6 +50,22 @@ def test_trefftz_plane_of_an_elliptic_load_at_cosine_midpoints():
     assert f["side"] == pytest.approx(0, abs=1e-14)
 
 
+def test_thick_panels_mirror_and_turn_with_the_incidence():
+    y, edge, up = thick_panel.rectangular_wing(4, .12, 3., 8, 4)
+    _, _, down = thick_panel.rectangular_wing(4, .12, -3., 8, 4)
+    _, _, whole = thick_panel.rectangular_wing(4, .12, 3., 8, 4, whole=True)
+    assert np.allclose(whole, np.r_[up[::-1], up], atol=1e-11) and np.allclose(up, -down, atol=1e-11)
+    thin = wing.solve({"sections": [{"y": 0, "chord": 1}, {"y": 2, "chord": 1}], "lattice": {"chordwise": 4, "spanwise": 16}}, 3.)[2]
+    assert 1.0 < thick_panel.lift_coefficient(edge, up)/thin["lift"] < 1.12
+
+
+def test_thick_panels_refuse_an_open_body():
+    corners = np.array([[[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]], float)
+    centre, normal = thick_panel.panels(corners)
+    with pytest.raises(ValueError, match="close"):
+        thick_panel.influence(centre, corners, normal, False)
+
+
 def test_elliptic_builder():
     case = wing.elliptic(8, 40, 2)
     s = case["sections"]
@@ -75,8 +93,12 @@ def test_wing_example_matches_the_schema():
     validator.validate({**case, "boundary_layer": coupled})
     for bad in ({"drag_station_x_over_c": .98}, {"turbulent_model": "head"}, {"coupling": "two_way"}):
         assert not validator.is_valid({**case, "boundary_layer": {**coupled, **bad}})
-    json_path = ROOT/"examples/wing-coupled.json"
-    validator.validate(json.loads(json_path.read_text(encoding="utf-8")))
+    for name in ("wing-coupled", "wing-thickness"):
+        validator.validate(json.loads((ROOT/f"examples/{name}.json").read_text(encoding="utf-8")))
+    thick = {k: v for k, v in case.items() if k != "boundary_layer"} | {"thickness": .12}
+    validator.validate(thick)
+    for bad in ({"thickness": 0}, {"thickness": .5}, {"beta": 2}, {"circulation": [.1]}):
+        assert not validator.is_valid({**thick, **bad})
 
 
 def test_wing_guide_lists_every_schema_field():
@@ -255,6 +277,93 @@ def test_a_strip_that_cannot_be_coupled_takes_its_neighbours_incidence():
     coupling = layer["coupling"]
     assert not coupling["converged"] and .9 < coupling["coupled_area_fraction"] < 1
     assert layer["profile_drag"] is None and layer["marched"]["profile_drag"] > 0
+
+
+THICK = dict(PLAIN, thickness=.12)
+LOADS = ("near_field", "far_field", "moment", "root_bending")
+
+
+def solved(case, alpha=2.):
+    return wing.run(aero_wing(), dict(case, alpha=alpha))["points"][0]
+
+
+def test_thickness_raises_the_lift_and_keeps_the_thin_wing_beside_it():
+    point, bare = solved(THICK), solved(PLAIN)
+    thick = point["thickness"]
+    assert thick["converged"] and thick["passes"] <= 6
+    assert thick["thin"] == {k: bare[k] for k in LOADS}
+    assert 1.04 < point["far_field"]["lift"]/bare["far_field"]["lift"] < 1.1
+    assert all(d < 0 for d in thick["incidence_lowered"]) and len(thick["incidence_lowered"]) == 8
+    assert thick["zero_lift_alpha"]["lattice"] == pytest.approx(0, abs=1e-12)
+    # The forces are taken in the true stream, not in the one that meets the strips.
+    near = [p["near_field"]["lift"]/p["far_field"]["lift"] for p in (point, bare)]
+    assert near[0] == pytest.approx(near[1], abs=1e-3)
+    drag = [p["near_field"]["drag"]/p["far_field"]["drag"] for p in (point, bare)]
+    assert drag[0] == pytest.approx(drag[1], abs=.02)
+    assert "thickness" not in bare
+
+
+def test_the_incidence_thickness_adds_is_the_difference_of_the_two_sections():
+    point = solved(dict(THICK, camber={"maximum": .02}, thickness=.15), alpha=3.)
+    section = Panels(naca4("2415", 200)[:-1])
+    zero, ninety = (2*section.solve(a)[1] for a in (0., 90.))
+    found = point["thickness"]["zero_lift_alpha"]
+    assert found["section"] == pytest.approx(-math.degrees(math.atan2(zero, ninety)), abs=1e-3)
+    assert found["section"] < found["lattice"] < 0           # two rows miss part of the camber's lift
+    thin = wing.solve(dict(PLAIN, camber={"maximum": .02}, sections=[{"y": 0, "chord": 1}, {"y": 1e6, "chord": 1}],
+                           lattice={"chordwise": 2, "spacing": "sections"}), found["lattice"])[0]
+    assert abs(2*thin.sum()) < 1e-5                          # the lattice itself carries nothing at its angle
+    for lowered, s in zip(point["thickness"]["incidence_lowered"], point["strips"]):
+        cl = 2*s["circulation"]/s["chord"]
+        thick_alpha = math.degrees(math.asin(cl/math.hypot(zero, ninety))-math.atan2(zero, ninety))
+        # Near zero lift the lattice's section has the slope of a flat plate to second order in the camber.
+        thin_alpha = found["lattice"]+math.degrees(math.asin(cl/(2*math.pi)))
+        assert lowered == pytest.approx(thick_alpha-thin_alpha, abs=.02)
+
+
+def test_one_way_layers_leave_the_thick_wing_alone():
+    bare = solved(THICK)
+    point = solved(dict(THICK, boundary_layer=LAYER))
+    layer = point.pop("boundary_layer")
+    assert point == bare
+    assert layer["total_drag"] == pytest.approx(layer["profile_drag"]+point["far_field"]["drag"], rel=1e-12)
+    for s, t in zip(layer["strips"], point["strips"]):
+        assert s["lift_coefficient"] == pytest.approx(2*t["circulation"]/t["chord"], rel=1e-12)
+
+
+def test_thickness_and_layers_together():
+    bare, thin, both = solved(THICK), solved(dict(PLAIN, boundary_layer=COUPLED)), solved(dict(THICK, boundary_layer=COUPLED))
+    coupling = both["boundary_layer"]["coupling"]
+    assert coupling["converged"] and both["thickness"]["converged"]
+    # The two section grids differ slightly, so this is not exact.
+    assert coupling["one_way"]["far_field"]["lift"] == pytest.approx(bare["far_field"]["lift"], rel=1e-3)
+    assert both["thickness"]["thin"] == thin["boundary_layer"]["coupling"]["one_way"]
+    lifts = [p["far_field"]["lift"] for p in (thin, both, bare)]
+    assert lifts == sorted(lifts) and lifts[0] < lifts[1] < lifts[2]
+    assert all("incidence_lowered_by_thickness" not in s for s in thin["boundary_layer"]["strips"])
+    for s in both["boundary_layer"]["strips"]:
+        assert s["incidence_lowered_by_thickness"] < 0 < s["incidence_lowered"]-s["incidence_lowered_by_thickness"]
+
+
+def test_a_failed_strip_keeps_its_own_thickness_and_borrows_only_the_layers_part():
+    case = {"sections": [{"y": 0, "chord": 1}, {"y": 2, "chord": .002}], "lattice": {"chordwise": 2, "spanwise": 12},
+            "thickness": .12, "boundary_layer": COUPLED}
+    strips = solved(case)["boundary_layer"]
+    end, inboard = strips["strips"][0], strips["strips"][1]
+    assert end["failure"] and not inboard["failure"] and not strips["coupling"]["converged"]
+    layers = [s["incidence_lowered"]-s["incidence_lowered_by_thickness"] for s in (end, inboard)]
+    assert layers[0] == pytest.approx(layers[1], abs=1e-3)
+    share = [s["incidence_lowered_by_thickness"]/s["lift_coefficient"] for s in (end, inboard)]
+    assert share[0] == pytest.approx(share[1], rel=.01)    # about proportional to each strip's own lift
+    assert abs(end["lift_coefficient"]-inboard["lift_coefficient"]) > .01
+
+
+@pytest.mark.parametrize("case,message", [
+    ({"beta": 3}, "beta"), ({"circulation": [.1]*16}, "prescribed"), ({"thickness": 0}, "thickness"), ({"thickness": .5}, "thickness"),
+    ({"boundary_layer": dict(LAYER, section_thickness=.1)}, "must equal"), ({"camber": {"maximum": .3}}, "camber")])
+def test_aero_wing_rejects_thickness_it_cannot_use(case, message):
+    with pytest.raises(RuntimeError, match=message):
+        solved({**THICK, **case})
 
 
 def test_lift_beyond_the_section_is_a_failure_not_a_crash():

@@ -198,6 +198,76 @@ void coupled_wing() {
     for (std::size_t k = 0; k < lowered.size(); ++k) off = std::max(off, std::abs(lowered[k]-lower.circulation[k]));
     check(off < 2e-6, "an evenly lowered wing: " + std::to_string(off));
 }
+// The lattice in two dimensions, and the thickness of a strip's section in the lift.
+void thick_wing() {
+    auto said = [](const std::string& what, double value) { std::ostringstream s; s << what << ": " << value; return s.str(); };
+    const double degree = pi/180;
+    for (int rows : {1, 2, 3, 4, 8, 16}) {
+        const auto flat = aero::lattice_section(rectangle(1), rows);
+        check(std::abs(flat.zero) < 1e-12 && near(flat.ninety, 2*pi, 1e-12), "a flat strip has the exact slope");
+    }
+    // The slope of the mean line is taken in the middle of each panel, a quarter panel ahead of its control point: a
+    // parabola of height m has zero lift at -2m(1-1/rows) radians and not at -2m.
+    aero::Wing parabola = rectangle(1);
+    parabola.camber = 1e-4;
+    parabola.camber_position = 0.5;
+    for (int rows : {1, 2, 4, 8}) {
+        const double zero = *aero::lattice_section(parabola, rows).alpha_for(0)*degree;
+        check(near(zero, -2e-4*(1-1./rows), 1e-10), said("zero lift of a parabola with few rows", zero));
+    }
+
+    // In the middle of a wing of enormous span a strip is in two-dimensional flow.
+    for (double camber : {0., 0.02}) for (double twist : {0., 1.5}) {
+        aero::Wing wing = rectangle(1e6, twist);
+        wing.camber = camber;
+        const auto lattice = aero::build_lattice(wing, {4, 0, aero::SpanSpacing::sections});
+        const auto thin = aero::solve_wing(lattice, 4, 0);
+        const aero::SectionFlow flow(aero::naca_section(camber, 0.4, 0.12, 400));
+        const aero::Thickness thickness{{flow.lift(0), flow.lift(90)}, aero::lattice_section(wing, 4)};
+        const double a = (4+twist)*degree;
+        const double section = thickness.thin.zero*std::cos(a)+thickness.thin.ninety*std::sin(a);
+        check(near(2*thin.strips[0].circulation, section, 1e-5), said("a strip is the lattice's section", 2*thin.strips[0].circulation-section));
+        const auto thick = aero::thicken_wing(lattice, aero::StripResponse(lattice, 4), thin, {}, thickness);
+        const double lift = 2*thick.solution.strips[0].circulation, wanted = flow.lift(4+twist);
+        // Lowering by d adds -d to the stream instead of turning it, which makes it faster by d*d/2.
+        const double d = thick.lowered[0]*degree, faster = 0.5*d*d*lift*flow.lift(90)/(2*pi);
+        check(thick.converged && near(lift, wanted+faster, 5e-5),
+              said("a strip of a long wing has the thick section's lift", lift-wanted-faster));
+    }
+
+    const aero::Wing wing = rectangle(3);
+    const auto lattice = aero::build_lattice(wing, {3, 12, aero::SpanSpacing::cosine});
+    const aero::DisplacedSection section(aero::naca_section(0, 0.4, 0.12, 200, aero::ShortestPanels{0.004, 0.002}), 0.5, 20);
+    const std::vector<double> wall(section.panels()), wake(section.intervals());
+    const aero::Thickness thickness{{section.solve(0, wall, wake).lift, section.solve(90, wall, wake).lift}, aero::lattice_section(wing, 3)};
+    auto thicken = [&](double alpha) {
+        return aero::thicken_wing(lattice, aero::StripResponse(lattice, alpha), aero::solve_wing(lattice, alpha, 0), {}, thickness);
+    };
+    const auto up = thicken(3), down = thicken(-3), level = thicken(0);
+    check(std::abs(level.solution.far_field.lift) < 1e-12, "a flat thick wing carries nothing at zero incidence");
+    check(near(up.solution.far_field.lift, -down.solution.far_field.lift, 1e-10), "a flat thick wing upside down");
+    const double gain = up.solution.far_field.lift/up.thin.far_field.lift;
+    check(up.converged && gain > 1.04 && gain < 1.1, said("thickness adds lift", gain));
+
+    // Layers that displace nothing leave the thick wing.
+    aero::StripLayerSettings layer;
+    layer.reynolds = 6e6;
+    layer.trip = 0.05;
+    layer.transition_length = 0.01;
+    layer.model = aero::TurbulentModel::energy_shear_lag;
+    aero::CouplingSettings none;
+    none.strength = 0;
+    const auto coupled = aero::couple_wing(wing, lattice, 3, {}, section, layer, none, &thickness);
+    double gap = 0;
+    for (std::size_t k = 0; k < coupled.solution.circulation.size(); ++k)
+        gap = std::max(gap, std::abs(coupled.solution.circulation[k]-up.solution.circulation[k]));
+    check(gap < 1e-12, said("no displacement gives the thick wing", gap));
+
+    // A lift the section cannot carry is said, not hidden.
+    const aero::Thickness weak{{0, 0.1}, aero::lattice_section(wing, 3)};
+    check(!weak.lowered(1) && !aero::thicken_wing(lattice, aero::StripResponse(lattice, 3), aero::solve_wing(lattice, 3, 0), {}, weak).converged,
+          "a lift beyond the section");
+}
 }  // namespace
 
 int main() {
@@ -208,6 +278,7 @@ int main() {
     flat_wing_at_zero_incidence();
     bad_input();
     coupled_wing();
+    thick_wing();
     if (failures) return 1;
     std::cout << "vortex lattice: all checks passed\n";
     return 0;

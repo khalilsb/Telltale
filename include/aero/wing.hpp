@@ -100,6 +100,34 @@ private:
     std::vector<double> columns_;   // per panel: no change, then each strip lowered by one radian
 };
 
+// Lift coefficient of a two-dimensional section at any incidence: zero*cos(alpha) + ninety*sin(alpha).
+struct LiftCurve {
+    double zero{}, ninety{};   // the lift at 0 and at 90 degrees
+    // Incidence in degrees, within 90 of zero lift; none if the section cannot carry this lift.
+    std::optional<double> alpha_for(double lift) const;
+};
+// The section that a strip of the lattice stands for: the mean line with `chordwise` vortices and
+// control points, in two-dimensional flow.
+LiftCurve lattice_section(const Wing& wing, int chordwise);
+
+// Thickness in the lift. At the same lift a thick section needs another incidence than the lattice's thin one;
+// the lattice meets each strip at an incidence lowered by that difference.
+struct Thickness {
+    LiftCurve thick, thin;
+    std::optional<double> lowered(double lift) const;   // degrees, usually negative at positive lift
+};
+struct ThickWing {
+    static constexpr int max_passes = 40;
+    static constexpr double lift_tolerance = 1e-5;   // change of a strip's lift between passes
+    WingSolution thin, solution;                     // without and with thickness
+    std::vector<double> lowered;                     // per strip, degrees
+    bool converged{};
+    int passes{};
+};
+// `response` and `thin` must come from `lattice`, at the same incidence and without sideslip.
+ThickWing thicken_wing(const Lattice& lattice, const StripResponse& response, WingSolution thin,
+                       const Vec3& moment_reference, const Thickness& thickness);
+
 // Far-field forces of a wake leaving the points `trace` along t, with
 // circulation strip_circulation[j] between trace[j] and trace[j+1]. The
 // normal wash of strip j is taken at fraction[j] of the way across it (the

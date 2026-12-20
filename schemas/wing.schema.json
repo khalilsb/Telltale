@@ -50,6 +50,7 @@
     },
     "beta": { "description": "Sideslip in degrees, positive with the free stream towards -y (from the right tip to the left). Optional, default 0", "type": "number" },
     "moment_reference": { "description": "Point the moments are taken about. Optional, default [0, 0, 0]", "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "thickness": { "description": "Maximum thickness / chord of a NACA four-digit section on this case's camber, such as 0.12, acting on the lift. Optional; without it the lift is that of a thin wing. Needs beta = 0 and no prescribed circulation, and must equal boundary_layer.section_thickness if that is given", "type": "number", "exclusiveMinimum": 0, "maximum": 0.4 },
     "boundary_layer": {
       "description": "Boundary-layer strips and profile drag. Optional. Needs beta = 0. The section is a NACA four-digit section with this case's camber, at most 0.2",
       "type": "object",
@@ -81,5 +82,7 @@
     },
     "circulation": { "description": "Prescribed circulation per panel, row by row from the leading edge, each row from the left tip. Skips the solve; needs a single alpha. Optional", "type": "array", "items": { "type": "number" } },
     "panels": { "description": "Also write every panel: position, normal, area, bound vortex, circulation and pressure jump. Optional, default false", "type": "boolean" }
-  }
+  },
+  "if": { "required": ["thickness"] },
+  "then": { "properties": { "circulation": false, "beta": { "const": 0 } } }
 }
