@@ -64,7 +64,7 @@ def place_all(surfaces):
         if not fits:
             raise ValueError(f"{s['name']} does not end on a strip edge of {s['joined_to']}")
         span = 2 if surfaces[h].get("vertical") else 1                  # the nearest along the span of the other surface
-        k, e = min(fits, key=lambda at: abs(level[g][0, at[0], span]-level[h][0, at[1], span]))
+        k, e = min(fits, key=lambda at: (round(abs(level[g][0, at[0], span]-level[h][0, at[1], span]), 9), gaps[at]))
         one, host = out[g], out[h].lat.nodes[:, e]
         nodes = one.lat.nodes
         height = nodes[0, :, 2]
