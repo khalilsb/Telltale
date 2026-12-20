@@ -143,3 +143,10 @@ The developer set these limits after reading the trials of the review, and the o
 | Flat upright fin 3% of the chord beside a strip edge, and one with 45 degrees of cant 3% above it, on a flat wing | solved |
 | The fins with camber or twist of the third amendment | still refused |
 | Two fins in line with a gap of 1.5% of the chord, and of 0.5% | solved, and refused |
+
+**A short review of that change, the same day.** Of a fin lower than 5% of its chord both ends lie near the other surface, at the same place along its span. The program then took the first end, which could be the wrong one, and refused a fin
+that hangs under a wing. Where both are equally near, the end that fits better is now taken. The developer set the limit, and the owner has not reviewed it.
+
+| Check | Limit |
+|---|---|
+| Flat fins 0.03 and 0.045 chords high, hanging under a flat wing and standing on it | solved, joined at the end that touches |
