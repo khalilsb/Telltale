@@ -321,6 +321,60 @@ void thick_wing() {
     check(!weak.lowered(1) && !aero::thicken_wing(lattice, aero::StripResponse(lattice, 3), aero::solve_wing(lattice, 3, 0), {}, weak).converged,
           "a lift beyond the section");
 }
+
+// Sections that vary along the span.
+void varying_sections() {
+    const aero::MeanLine low{0.01, 0.3}, high{0.04, 0.6};
+    const aero::MixedLine middle(low, high, 0.25);
+    for (double x : {0.1, 0.45, 0.8})
+        check(near(middle.height(x), 0.75*low.height(x)+0.25*high.height(x), 1e-16)
+              && near(middle.slope(x), 0.75*low.slope(x)+0.25*high.slope(x), 1e-16), "a mean line between two others");
+
+    // The same section everywhere gives the wing with one section, to the last bit.
+    aero::Wing one{{{0, 0, 0, 1.2, 2}, {1.5, 0.4, 0.1, 0.8, 0}, {3, 1, 0.3, 0.4, -3}}, 0.03, 0.4};
+    aero::Wing each = one;
+    each.camber = 0;
+    for (auto& s : each.sections) { s.mean_line = aero::MeanLine{0.03, 0.4}; s.thickness = 0.12; }
+    const auto a = aero::build_lattice(one, {4, 12}), b = aero::build_lattice(each, {4, 12});
+    check(a.nodes == b.nodes && aero::solve_wing(a, 4, 0).circulation == aero::solve_wing(b, 4, 0).circulation,
+          "the same mean line at every section");
+    check(*aero::thickness_at(each, 1) == 0.12 && !aero::thickness_at(one, 1), "thickness between sections");
+
+    // Strips of a wing of enormous span are in two-dimensional flow, each with its own section, and the two halves agree.
+    aero::Wing wing;
+    for (int k = 0; k <= 6; ++k) {
+        aero::WingSection s{k*1e6, 0, 0, 1, 0};
+        s.mean_line = aero::MeanLine{0.02*k/6, 0.4};
+        s.thickness = 0.18-0.06*k/6;
+        wing.sections.push_back(s);
+    }
+    const auto lattice = aero::build_lattice(wing, {4, 0, aero::SpanSpacing::sections});
+    std::vector<aero::SectionFlow> flow;
+    std::vector<aero::Thickness> thickness;
+    for (int j = 0; j < lattice.strips/2; ++j) {
+        const double y = 0.5*(lattice.node(0, j)[1]+lattice.node(0, j+1)[1]);
+        flow.emplace_back(aero::naca_section(aero::mean_line_at(wing, y), *aero::thickness_at(wing, y), 400));
+        thickness.push_back({{flow.back().lift(0), flow.back().lift(90)}, aero::lattice_section(aero::mean_line_at(wing, y), 4)});
+    }
+    const auto found = aero::thicken_wing(lattice, aero::StripResponse(lattice, 2), aero::solve_wing(lattice, 2, 0), {},
+                                          std::span<const aero::Thickness>(thickness));
+    double worst = 0, apart = 0;
+    for (int j = 0; j < lattice.strips; ++j) {
+        const double lift = 2*found.solution.strips[j].circulation;
+        worst = std::max(worst, std::abs(lift/aero::of_strip(std::span<const aero::SectionFlow>(flow), j, lattice.strips).lift(2)-1));
+        apart = std::max(apart, std::abs(lift-2*found.solution.strips[lattice.strips-1-j].circulation));
+    }
+    std::ostringstream text;
+    text << "strips of a long wing have their own sections' lift: " << worst;
+    check(found.converged && worst < 2e-3, text.str());
+    check(apart < 1e-12, "both halves have the same sections");
+    bool refused = false;
+    try {
+        thickness.pop_back();
+        aero::thicken_wing(lattice, aero::StripResponse(lattice, 2), aero::solve_wing(lattice, 2, 0), {}, std::span<const aero::Thickness>(thickness));
+    } catch (const std::invalid_argument&) { refused = true; }
+    check(refused, "a wrong number of sections is refused");
+}
 }  // namespace
 
 int main() {
@@ -333,6 +387,7 @@ int main() {
     coupled_wing();
     mach_number();
     thick_wing();
+    varying_sections();
     if (failures) return 1;
     std::cout << "vortex lattice: all checks passed\n";
     return 0;

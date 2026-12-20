@@ -3,6 +3,7 @@
 #include "aero/transition.hpp"
 #include "aero/wing.hpp"
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -72,6 +73,11 @@ WingLayers list_strips(const Wing& wing, const Lattice& lattice, const WingSolut
 void sum_strips(WingLayers& layers);
 
 // `lattice` and `solution` must come from `wing`.
+// `sections` as of_strip takes them. settings.thickness and section_panels describe how they were made and are not used.
 WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolution& solution,
-                        const SectionFlow& section, const StripLayerSettings& settings);
+                        std::span<const SectionFlow> sections, const StripLayerSettings& settings);
+inline WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolution& solution,
+                               const SectionFlow& section, const StripLayerSettings& settings) {
+    return march_strips(wing, lattice, solution, std::span<const SectionFlow>(&section, 1), settings);
+}
 }  // namespace aero

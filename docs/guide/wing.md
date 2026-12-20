@@ -52,10 +52,10 @@ It prints nothing when the case is valid.
 | `z` | Leading-edge height. Dihedral is `z` growing with `y`. Default 0 |
 | `chord` | Chord. Zero is allowed only at the tip |
 | `twist` | Incidence of the section in degrees, nose up positive, about its leading edge. Default 0 |
-| `camber` | NACA four-digit mean line on every section. Default flat |
+| `camber` | NACA four-digit mean line on every section. Default flat. A section can [have its own](#sections-that-vary-along-the-span) |
 | `maximum` | Maximum camber / chord: 0.02 for a NACA 24xx |
 | `position` | Its position / chord: 0.4 for a NACA 24xx. Default 0.4 |
-| `thickness` | Maximum thickness / chord, such as 0.12, acting on the lift. Default: a thin wing. See [below](#lift-with-thickness) |
+| `thickness` | Maximum thickness / chord, such as 0.12, acting on the lift. Default: a thin wing. See [below](#lift-with-thickness). A section can [have its own](#sections-that-vary-along-the-span) |
 | `mach` | Mach number of the free stream, below 1. Default 0, incompressible. See [below](#mach-number) |
 | `lattice` | Panels. Default 4 chordwise and 40 spanwise, cosine spacing |
 | `chordwise` | Panels along each chord, evenly spaced |
@@ -117,7 +117,7 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
 
 | Field | Meaning |
 |---|---|
-| `section_thickness` | Maximum thickness / chord, the same everywhere, at most 0.4. With `camber`, at most 0.2 here, it makes a NACA four-digit section, in this example a 2412. Sections thinner than about 2% fail near the nose |
+| `section_thickness` | Maximum thickness / chord, the same everywhere, at most 0.4. Leave it out if the `sections` have their own `thickness`. With `camber`, at most 0.2 here, it makes a NACA four-digit section, in this example a 2412. Sections thinner than about 2% fail near the nose |
 | `reynolds` | Reynolds number on the free stream and the mean chord. Each strip uses its own chord. At most $10^9$ |
 | `trip_x_over_c` | Trip on both sides of every strip, ahead of the drag station. Transition is still predicted ahead of it. A strip fails if its flow stagnates behind the trip. On a NACA 0012 the stagnation point is at 0.018c at a section lift coefficient of 1.0, and at 0.042c at 1.5. Default: no trip |
 | `transition_length_over_c` | Distance from 25% to 75% intermittency, in local chords. Default 0, an abrupt switch |
@@ -226,8 +226,8 @@ lift of its thick section ([chapter 12](../theory/12-wing-strips.md#thickness-in
 "thickness": 0.12
 ```
 
-The section is a NACA four-digit one on the case's `camber`, the same along the whole span. `thickness` is at most 0.4,
-and the camber then at most 0.2. In a case with a `boundary_layer` block, `section_thickness` must be the same
+The section is a NACA four-digit one on the case's `camber`. `thickness` is at most 0.4,
+and the camber then at most 0.2. In a case with a `boundary_layer` block and one thickness for the whole wing, `section_thickness` must be the same
 number. `beta` must be 0, and `circulation` cannot be prescribed. It adds less than a second per incidence. Rounded, at 4°:
 
 | | Thin | Thickness | Layers (`displacement`) | Both |
@@ -257,6 +257,44 @@ number. `beta` must be 0, and `circulation` cannot be prescribed. It adds less t
   at 20° of sweep and 2 to 4% low at 35°.
 - It is not necessarily closer to a measurement. On the one measured wing the errors
   [grew](../theory/10-validation.md#with-thickness-as-well).
+
+## Sections that vary along the span
+
+A real wing is thicker at the root than at the tip, and often has another camber there. Each entry of `sections` takes its own `thickness` and
+`camber`, next to its chord and twist ([chapter 12](../theory/12-wing-strips.md#sections-that-vary-along-the-span)).
+[examples/wing-varying.json](../../examples/wing-varying.json) has roughly the proportions of a regional turboprop's wing: aspect ratio
+11, a straight middle part, 18% thick there and 13% at the tip.
+
+```json
+"sections": [
+  {"y": 0, "chord": 2.6, "thickness": 0.18},
+  {"y": 4.8, "chord": 2.6, "thickness": 0.18},
+  {"y": 12.3, "x_leading": 0.3, "z": 0.3, "chord": 1.4, "twist": -2, "thickness": 0.13, "camber": {"maximum": 0.03, "position": 0.4}}
+],
+"camber": {"maximum": 0.02, "position": 0.4}
+```
+
+- Between two sections the thickness and the height of the mean line, both as parts of the chord, vary linearly. Each strip uses the section at
+  its middle.
+- A section without its own `camber` has the wing's. A section without its own `thickness` has the wing's too. If any section has a
+  thickness, they all need one, from either place.
+- If the sections have their own thickness, leave `section_thickness` out of a `boundary_layer` block: the layers then run on each strip's own
+  section. If only the camber varies, the block still needs it.
+- With one section for the whole wing the result gives one pair of zero-lift angles. Here `zero_lift_alpha` holds a list for the lattice and
+  one for the section, with a value for each strip, and `section_thickness` lists the thickness of each strip:
+
+```json
+"thickness": {"zero_lift_alpha": {"lattice": [-3.109, "...", -2.076, "..."], "section": [-3.229, "...", -2.189, "..."]},
+              "section_thickness": [0.1301, "...", 0.1800, "..."], "...": "..."}
+```
+
+At 4° and Mach 0.5, against the same planform with one NACA 2416 section everywhere:
+
+| | Own sections | One section |
+|---|---:|---:|
+| Lift coefficient | 0.6674 | 0.6351 |
+| Induced drag coefficient | 0.01289 | 0.01172 |
+| Root bending | 0.0706 | 0.0659 |
 
 ## Mach number
 
@@ -313,6 +351,7 @@ Rounded, at 4°:
   drag behind it is 1.8% low on average against Ladson's NACA 0012 at 6 million, tripped, with
   errors from −6.8% to +3.2%.
 - The wing does not stall. Strips that separate are reported, not modelled.
+- All sections belong to the NACA four-digit family. The five-digit and other sections of real transport wings are not available yet.
 - The wake is straight along the free stream. It does not roll up.
 - Against one measured wing, a rectangular NACA 0012 of aspect ratio 5.9, the section load has
   a median error of 6% in the scored runs at 60 psf, nearly always too high, and at most 15.5%.

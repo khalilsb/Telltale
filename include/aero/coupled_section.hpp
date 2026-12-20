@@ -65,6 +65,12 @@ struct CoupledWing {
 // layers run to the trailing edge. With `thickness`, whose thick section must be `section`, each strip is also
 // lowered by its own thickness part.
 CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha_degrees, const Vec3& moment_reference,
-                        const DisplacedSection& section, const StripLayerSettings& layer,
-                        const CouplingSettings& settings = {}, const Thickness* thickness = nullptr);
+                        std::span<const DisplacedSection> sections, const StripLayerSettings& layer,   // as of_strip takes them
+                        const CouplingSettings& settings, std::span<const Thickness> thickness);
+inline CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha, const Vec3& moment_reference,
+                               const DisplacedSection& section, const StripLayerSettings& layer,
+                               const CouplingSettings& settings = {}, const Thickness* thickness = nullptr) {
+    return couple_wing(wing, lattice, alpha, moment_reference, std::span<const DisplacedSection>(&section, 1), layer, settings,
+                       thickness ? std::span<const Thickness>(thickness, 1) : std::span<const Thickness>());
+}
 }  // namespace aero

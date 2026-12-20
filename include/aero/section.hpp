@@ -1,5 +1,6 @@
 #pragma once
 #include "aero/laminar.hpp"
+#include "aero/mean_line.hpp"
 #include <optional>
 #include <span>
 #include <vector>
@@ -16,6 +17,9 @@ namespace aero {
 // nose, where it would fall below the given parts of a side. There are then fewer panels.
 struct ShortestPanels { double tail, nose; };
 std::vector<Point> naca_section(double camber, double camber_position, double thickness, int panels,
+                                std::optional<ShortestPanels> shortest = std::nullopt);
+// The same thickness laid on any mix of two four-digit mean lines.
+std::vector<Point> naca_section(const MixedLine& line, double thickness, int panels,
                                 std::optional<ShortestPanels> shortest = std::nullopt);
 
 // One side of the section from the stagnation point to the cut, all per chord.

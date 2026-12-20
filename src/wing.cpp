@@ -29,24 +29,18 @@ constexpr double line_tolerance = 1e-10;
 constexpr double narrowest_strip = 1e-8;
 constexpr long long max_panels = 8192;
 
-double mean_line(const Wing& wing, double xi) {
-    const double m = wing.camber, p = wing.camber_position;
-    if (m == 0) return 0;
-    return xi < p ? m/(p*p)*(2*p*xi-xi*xi) : m/((1-p)*(1-p))*(1-2*p+2*p*xi-xi*xi);
-}
-
 // How much steeper the mean line is at the control point of a row than the panel's straight
 // line from edge to edge, in radians. The flow condition belongs to the slope at that point: with
 // the panel's own slope a lattice of n rows misses about 1/n of the lift from camber.
-double slope_excess(const Wing& wing, int row, int rows) {
-    const double m = wing.camber, p = wing.camber_position;
-    if (m == 0) return 0;
+double slope_excess(const MixedLine& line, int row, int rows) {
+    if (line.flat()) return 0;
     const double front = static_cast<double>(row)/rows, back = static_cast<double>(row+1)/rows, xi = front+0.75*(back-front);
-    const double slope = 2*m*(p-xi)/(xi < p ? p*p : (1-p)*(1-p));
-    return std::atan(slope)-std::atan2(mean_line(wing, back)-mean_line(wing, front), back-front);
+    return std::atan(line.slope(xi))-std::atan2(line.height(back)-line.height(front), back-front);
 }
 
-WingSection section_at(const Wing& wing, double y) {
+// The two sections that y lies between, and how far from the first to the second.
+struct Between { const WingSection &inner, &outer; double fraction; };
+Between sections_around(const Wing& wing, double y) {
     const auto& s = wing.sections;
     const double a = std::abs(y);
     auto upper = std::upper_bound(s.begin(), s.end(), a, [](double v, const WingSection& w) { return v < w.y; });
@@ -54,8 +48,12 @@ WingSection section_at(const Wing& wing, double y) {
     if (upper == s.begin()) upper = s.begin()+1;
     const auto& w1 = *(upper-1);
     const auto& w2 = *upper;
-    const double f = std::clamp((a-w1.y)/(w2.y-w1.y), 0., 1.);
-    auto lerp = [f](double u, double v) { return u+f*(v-u); };
+    return {w1, w2, std::clamp((a-w1.y)/(w2.y-w1.y), 0., 1.)};
+}
+
+WingSection section_at(const Wing& wing, double y) {
+    const auto [w1, w2, f] = sections_around(wing, y);
+    auto lerp = [f = f](double u, double v) { return u+f*(v-u); };
     return {y, lerp(w1.x_leading, w2.x_leading), lerp(w1.z, w2.z), lerp(w1.chord, w2.chord),
             lerp(w1.twist, w2.twist)};
 }
@@ -71,6 +69,14 @@ void check_wing(const Wing& wing, const LatticeSettings& settings) {
             throw std::invalid_argument("chords must be positive, except zero at the tip");
     if (wing.camber != 0 && !(wing.camber_position > 0 && wing.camber_position < 1))
         throw std::invalid_argument("the camber position must lie between 0 and 1");
+    for (const auto& section : s) {
+        if (section.mean_line && section.mean_line->camber != 0
+            && !(section.mean_line->position > 0 && section.mean_line->position < 1))
+            throw std::invalid_argument("the camber position must lie between 0 and 1");
+        // Here and not only at the strips, whose middles can miss a section.
+        if (section.thickness && !(*section.thickness > 0 && *section.thickness <= 0.4))
+            throw std::invalid_argument("section thickness must be above 0 and at most 0.4 chords");
+    }
     if (settings.chordwise < 1) throw std::invalid_argument("chordwise panels must be at least 1");
     if (settings.spacing == SpanSpacing::cosine && (settings.spanwise < 2 || settings.spanwise%2))
         throw std::invalid_argument("spanwise panels must be even and at least 2");
@@ -167,6 +173,23 @@ Vec3 freestream(double alpha_degrees, double beta_degrees) {
     return {std::cos(a)*std::cos(b), -std::sin(b), std::sin(a)*std::cos(b)};
 }
 
+MixedLine mean_line_at(const Wing& wing, double y) {
+    const auto [inner, outer, fraction] = sections_around(wing, y);
+    const MeanLine shared{wing.camber, wing.camber_position};
+    return {inner.mean_line.value_or(shared), outer.mean_line.value_or(shared), fraction};
+}
+
+std::optional<double> thickness_at(const Wing& wing, double y) {
+    const auto [inner, outer, fraction] = sections_around(wing, y);
+    if (!inner.thickness || !outer.thickness) return std::nullopt;
+    return *inner.thickness+fraction*(*outer.thickness-*inner.thickness);
+}
+
+void check_strips(std::size_t given, int strips) {
+    if (given != 1 && given != static_cast<std::size_t>((strips+1)/2))
+        throw std::invalid_argument("sections of strips: give one, or one for each strip of a half-wing");
+}
+
 Lattice build_lattice(const Wing& wing, const LatticeSettings& settings) {
     check_wing(wing, settings);
     const double semi = wing.sections.back().y;
@@ -199,14 +222,14 @@ Lattice build_lattice(const Wing& wing, const LatticeSettings& settings) {
         for (double y : edges) {
             const WingSection s = section_at(wing, y);
             const double c = s.chord, theta = radians(s.twist);
-            const double x = c*xi, z = c*mean_line(wing, xi);
+            const double x = c*xi, z = c*mean_line_at(wing, y).height(xi);
             lattice.nodes.push_back({s.x_leading+x*std::cos(theta)+z*std::sin(theta), y,
                                      s.z-x*std::sin(theta)+z*std::cos(theta)});
         }
     }
     for (int i = 0; i < lattice.rows; ++i) {
-        const double excess = slope_excess(wing, i, lattice.rows);
         for (int j = 0; j < lattice.strips; ++j) {
+            const double excess = slope_excess(mean_line_at(wing, 0.5*(edges[j]+edges[j+1])), i, lattice.rows);
             const Vec3 &a = lattice.node(i, j), &b = lattice.node(i, j+1);
             const Vec3 &d = lattice.node(i+1, j), &c = lattice.node(i+1, j+1);
             Panel p;
@@ -400,6 +423,7 @@ Wing stretched(const Wing& wing, double b) {
         s.y *= b;
         s.z *= b;
         s.twist *= b;
+        if (s.mean_line) s.mean_line->camber *= b;
     }
     return out;
 }
@@ -447,17 +471,21 @@ std::optional<double> LiftCurve::alpha_for(double lift) const {
 }
 
 LiftCurve lattice_section(const Wing& wing, int chordwise) {
+    return lattice_section(MixedLine(MeanLine{wing.camber, wing.camber_position}), chordwise);
+}
+
+LiftCurve lattice_section(const MixedLine& line, int chordwise) {
     if (chordwise < 1) throw std::invalid_argument("chordwise panels must be at least 1");
     const std::size_t n = chordwise;
     std::vector<double> x(n+1), z(n+1), a(n*n), b(2*n);
     for (std::size_t i = 0; i <= n; ++i) {
         x[i] = static_cast<double>(i)/n;
-        z[i] = mean_line(wing, x[i]);
+        z[i] = line.height(x[i]);
     }
     for (std::size_t i = 0; i < n; ++i) {
         const double dx = x[i+1]-x[i], dz = z[i+1]-z[i], length = std::hypot(dx, dz);
         // The panel turned to the mean line's slope at its control point.
-        const double excess = slope_excess(wing, static_cast<int>(i), chordwise);
+        const double excess = slope_excess(line, static_cast<int>(i), chordwise);
         const double tx = dx*std::cos(excess)-dz*std::sin(excess), tz = dx*std::sin(excess)+dz*std::cos(excess);
         for (std::size_t k = 0; k < n; ++k) {
             // From the vortex a quarter along panel k to the control point three quarters along panel i.
@@ -483,7 +511,8 @@ std::optional<double> Thickness::lowered(double lift) const {
 }
 
 ThickWing thicken_wing(const Lattice& lattice, const StripResponse& response, WingSolution thin,
-                       const Vec3& moment_reference, const Thickness& thickness) {
+                       const Vec3& moment_reference, std::span<const Thickness> thickness) {
+    check_strips(thickness.size(), lattice.strips);
     ThickWing out;
     const std::size_t n = lattice.strips;
     const double lift_per_degree = pi*pi/90;
@@ -496,7 +525,7 @@ ThickWing thicken_wing(const Lattice& lattice, const StripResponse& response, Wi
         double change = 0;
         bool carried = true;
         for (std::size_t j = 0; j < n; ++j) {
-            const auto lowered = thickness.lowered(2*lift[j]/thin.strips[j].chord);
+            const auto lowered = of_strip(thickness, static_cast<int>(j), lattice.strips).lowered(2*lift[j]/thin.strips[j].chord);
             carried = carried && lowered;
             wanted[j] = lowered.value_or(0);
             change = std::max(change, std::abs(wanted[j]-out.lowered[j])*lift_per_degree);

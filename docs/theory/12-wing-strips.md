@@ -58,7 +58,7 @@ c_l(\alpha)=A\cos\alpha+B\sin\alpha
 \alpha_{2D}=\arcsin\frac{c_l}{\sqrt{A^2+B^2}}-\arctan\frac{A}{B} .
 $$
 
-One section therefore serves every strip.
+One section therefore serves every strip, unless the sections [vary along the span](#sections-that-vary-along-the-span).
 
 ## The layers and the drag
 
@@ -459,6 +459,65 @@ $10^{-6}$ below. The scatter is in the coupled section itself and not in the thi
 limit of $10^{-4}$, missed at 5° for this reason. That limit was not one of those agreed beforehand. It now ends at 4°, and the
 difference at 5° is recorded without one.
 
+## Sections that vary along the span
+
+A wing is thicker at the root, where it carries the bending, than at the tip. With `thickness` or `camber` inside `sections` each strip has
+a section of its own. Between two given sections, at the fraction $f$ of the way from the first to the second, both the thickness and the height of the
+mean line are mixed linearly as parts of the chord:
+
+$$
+t=(1-f)\,t_1+f\,t_2,\qquad \zeta(\xi)=(1-f)\,\zeta_1(\xi)+f\,\zeta_2(\xi).
+$$
+
+The section is built on the mixed line as on any other, with the thickness laid off square to it. A strip takes the section at its middle.
+Everything above then holds strip by strip: the lift curves of the thick and the thin section in the [thickness](#the-method), the speed
+at the edge of the layers, and the section the layers are coupled to. At a [Mach number](11-finite-wings.md#mach-number) the camber of every section is multiplied
+by $b$, as before.
+
+![Strips with their own sections on a very long wing, without and with layers, on an elliptic and on a tapered wing](../figures/wing-varying.png)
+
+The limits were set by the developer and committed before the change was written
+([`varying-limits.md`](../../verification/wing/varying-limits.md)). `verification/wing/varying.py` checks all but the first, as the CTest
+`wing-varying`. The first needs the program from before the change and was checked by hand. All were met in the first run, and again after
+the [panel normals](11-finite-wings.md#camber-and-the-panels-along-the-chord) were corrected.
+
+| Check | Result | Limit |
+|---|---|---|
+| No `camber` or `thickness` inside `sections`: output of `aero-wing`, 17 cases | identical | identical |
+| The same section at every station, against one for the wing: every load | identical | $10^{-12}$ |
+| Cranked wing with a varying mean line, against the independent lattice | $2\times10^{-15}$ | $10^{-10}$ |
+| Very long wing, 18% thick without camber to 12% with 2%, against the 2D panel method for each strip's section | 0.007% | 0.2% |
+| The same with layers, against each strip's coupled section, 1° to 4° | $4\times10^{-6}$ | $10^{-4}$ |
+| Elliptic wing, aspect ratio 20, camber from 0 to 2%: lift, against the lifting line | −1.1% | 2% |
+| The same: induced drag | −2.6% | 3% |
+| Tapered wing, aspect ratio 6, 18% to 12% thick, 4°, against the 3D panel method: lift | −0.31% | 2% |
+
+Halfway between two mean lines with their tops at different places the line is no four-digit one. The cranked wing of the third row has such
+strips. The lift of a strip between a line with its top at 40% of the chord and one at 15% was checked as well, without a limit: it is within $10^{-4}$ of the
+2D panel method on the mixed section.
+
+The elliptic wing without camber is already 1.3% below the lifting line in lift, so varying camber adds nothing to that. The induced drag goes with the
+square of the lift: the span efficiencies are 0.977 and 0.973.
+
+**The tapered wing** has a chord of 1 at the root and 0.5 at the tip. For it the 3D panel method was extended to tapered wings, whose panels are twisted
+when the thickness varies. Each is cut into two flat triangles there. The two finest of its three grids differ by 0.03% in lift.
+
+| Load of the strips against the 3D panel method | Root | 50% | 80% | 90% | 98% of the semispan | Lift |
+|---|---:|---:|---:|---:|---:|---:|
+| Thickness from 18% to 12% | 0.0% | −0.1% | −0.8% | −1.8% | −5.2% | −0.31% |
+| The mean thickness of 15.3% everywhere | −0.6% | −0.1% | −0.2% | −1.1% | −4.6% | −0.39% |
+| Thin | −8.6% | −8.3% | −7.9% | −8.2% | −10.5% | −8.42% |
+
+With its own sections the load is right over the inner half of the wing. Towards the tip the [miss of the thick tip](#what-it-gives-with-thickness) is still there,
+but smaller than on the rectangular wing. The shorter tip chord explains about half of that, and less close to the tip: at the same distance from the tip in
+chords the rectangular wing still misses more. The rest is not explained. The mean thickness looks better near the tip, but only because a tip that is
+taken too thick makes up for part of the miss.
+
+The limit on the lift of this wing does not show that each strip has its own section: with the two thicknesses swapped between root and tip the lift
+is 0.8% off and would pass too. The load at the root then misses by 1.6% instead of 0.0%. The long wing above is the check of each strip's section.
+
+At 98% of the semispan the three grids of the 3D panel method do not converge steadily. They differ by 0.1% there, which is small against the miss.
+
 ## What this does not show
 
 - Agreement with a measured wing. The semispan wing of chapter 10 has pressures but no
@@ -477,7 +536,7 @@ difference at 5° is recorded without one.
 - Transition near 0.4c on a cambered four-digit section, as explained above.
 - Stall. A failed strip says where this march ends, which depends on the
   [drag station](#where-a-strip-fails). It says nothing about the maximum lift.
-- Sections other than the NACA four-digit family, or a thickness that varies along the span.
+- Sections other than the NACA four-digit family and mixes of them.
 
 ## Code and checks
 
@@ -491,4 +550,4 @@ difference at 5° is recorded without one.
 | Thickness in the lift | `aero::lattice_section`, `aero::thicken_wing` in `src/wing.cpp` |
 | 3D panel method, as a reference | `python/aeroflow/thick_panel.py` |
 | Command and case file | `apps/aero_wing.cpp`, `schemas/wing.schema.json`, [Finite wings](../guide/wing.md#profile-drag) |
-| Checks and figures | `verification/wing/strips.py`, `verification/wing/coupled_wing.py`, `verification/wing/thickness.py`, `tests/python/test_wing.py`, `tests/python/test_displaced_section.py` |
+| Checks and figures | `verification/wing/strips.py`, `verification/wing/coupled_wing.py`, `verification/wing/thickness.py`, `verification/wing/varying.py`, `tests/python/test_wing.py`, `tests/python/test_displaced_section.py` |
