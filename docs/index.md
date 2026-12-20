@@ -48,7 +48,8 @@ outer flow, its lift slope is 4% above the measured one, and runs at 6° and abo
 panel method, predicted transition on the upper surface is a median 0.035c downstream of
 the measured bracket on the 11 scored held-back points, outside the 0.025c set beforehand.
 On a rectangular NACA 0012 wing the vortex lattice's section load has a median error of 6%,
-nearly always too high, outside the 5% set beforehand. Telltale handles incompressible, attached flow, and
+nearly always too high, outside the 5% set beforehand. Telltale handles attached flow, incompressible except for
+[wings at a Mach number](guide/wing.md#mach-number) by linear theory, and
 coupled runs cover two airfoils at up to 5° of incidence. Do not use it for design decisions yet.
 
 ## Explore a solved flow

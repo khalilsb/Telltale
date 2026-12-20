@@ -404,6 +404,14 @@ def test_aero_wing_rejects_a_mach_number_it_cannot_use(case, message):
         solved({**PLAIN, "alpha": 2., "mach": .5, **case})
 
 
+def test_a_mach_number_does_not_admit_more_camber():
+    for mach in (0, .7):                                     # 0.25 times b is below the limit of 0.2
+        with pytest.raises(RuntimeError, match="camber"):
+            solved(dict(THICK, camber={"maximum": .25}, mach=mach))
+        with pytest.raises(RuntimeError, match="camber"):    # a section's own camber too
+            solved(dict(sections(thickness=(.12, .12), camber=({"maximum": 0.}, {"maximum": .25})), mach=mach))
+
+
 def test_a_mach_number_raises_the_lift_and_says_where_the_flow_gets_fast():
     still, moving = (solved(dict(THICK, **extra), alpha=3.) for extra in ({}, {"mach": .5}))
     assert "mach" not in still
@@ -435,6 +443,23 @@ def test_sections_that_vary_along_the_span():
     # A section without its own value has the wing's.
     mixed = dict(PLAIN, thickness=.18, camber=curved, sections=[dict(PLAIN["sections"][0], camber=flat), dict(PLAIN["sections"][1], thickness=.12)])
     assert solved(mixed, alpha=0.) == point
+
+
+def test_sections_that_vary_at_a_mach_number():
+    b, flat, curved = .8, {"maximum": 0.}, {"maximum": .04}
+    case = sections(thickness=(.18, .12), camber=(flat, curved), twist=(1., -2.))
+    moving = solved(dict(case, mach=.6), alpha=3.)
+    # The same wing stretched by hand and solved without a Mach number; each section keeps its thickness.
+    by_hand = [dict(s, y=b*s["y"], z=b*s.get("z", 0.), twist=b*s["twist"], camber={"maximum": b*s["camber"]["maximum"]}) for s in case["sections"]]
+    still = solved(dict(case, sections=by_hand), alpha=3*b)
+    assert [s["circulation"]*b**2 for s in moving["strips"]] == pytest.approx([s["circulation"] for s in still["strips"]], rel=1e-9)
+    assert moving["thickness"]["section_thickness"] == pytest.approx(still["thickness"]["section_thickness"], rel=1e-12)
+    lowest = moving["mach"]["lowest_pressure"]
+    assert lowest == pytest.approx(lowest[::-1], rel=1e-9)
+    # The same section given twice is the section given once.
+    twice, once = (solved(dict(c, mach=.6), alpha=3.) for c in (sections(thickness=(.12, .12), camber=(curved, curved)), dict(THICK, camber=curved)))
+    assert twice["far_field"] == pytest.approx(once["far_field"], rel=1e-12)
+    assert twice["mach"]["lowest_pressure"] == pytest.approx(once["mach"]["lowest_pressure"], rel=1e-12)
 
 
 def test_layers_on_sections_that_vary():

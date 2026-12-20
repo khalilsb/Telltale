@@ -392,13 +392,14 @@ With $\bar y=by$ and $\bar z=bz$ it becomes Laplace's equation, which the lattic
 
 ```mermaid
 flowchart LR
-    A["Wing at Mach M"] -->|"y, z, twist, camber,<br/>incidence × b"| B["Thinner, narrower wing"]
+    A["Wing at Mach M"] -->|"y, z, twist, camber,<br/>incidence × b"| B["Narrower, flatter wing"]
     B --> C["Lattice, strips<br/>(incompressible)"]
     C -->|"lift, circulation ÷ b²<br/>induced drag ÷ b³"| D["Loads at Mach M"]
 ```
 
 The chord does not change, so the real wing has $1/b^2$ times the lift and circulation. Induced drag is lift times a slope, and slopes are
-$b$ times larger on the real wing, so it has $1/b^3$ times the induced drag coefficient. Span efficiency is the same for both wings:
+$1/b$ times those of the stretched wing, so it has $1/b^3$ times the induced drag coefficient. The same holds for a moment from a force along the
+stream at a height above or below the reference point, which grows faster than the moment of the lift. Span efficiency is the same for both wings:
 
 $$
 \frac{C_L^2}{\pi A\,C_{D_i}}=\frac{\bar C_L^2/b^4}{\pi\,(\bar A/b)\,\bar C_{D_i}/b^3}=\frac{\bar C_L^2}{\pi\bar A\,\bar C_{D_i}} .
@@ -416,7 +417,8 @@ and for a long wing swept by $\Lambda$, simple sweep theory gives $2\pi\cos\Lamb
 ![Lift slope of swept and elliptic wings against Mach number, and where a NACA 0012 reaches the speed of sound](../figures/wing-mach.png)
 
 The limits were set by the developer and committed before the first run
-([`mach-limits.md`](../../verification/wing/mach-limits.md)). `verification/wing/mach.py` checks them, as the CTest `wing-mach`. Where
+([`mach-limits.md`](../../verification/wing/mach-limits.md)). `verification/wing/mach.py` checks all but the first, as the CTest `wing-mach`. The first needs
+the program from before the change and was checked by hand. Where
 several Mach numbers are checked they are 0.3, 0.5 and 0.7, and the table gives the largest difference.
 
 | Check | Result | Limit |
@@ -427,7 +429,7 @@ several Mach numbers are checked they are 0.3, 0.5 and 0.7, and the table gives 
 | The same swept by 30°, against simple sweep theory | $1\times10^{-5}$ | 0.5% |
 | Elliptic wing, aspect ratio 50: rise of the lift slope, against the lifting line | 0.20% | 0.5% |
 | Elliptic wing, aspect ratio 8: change of the span efficiency | 0.0006 | 0.005 |
-| Cranked wing with camber, twist and dihedral, against the rule applied in Python | $7\times10^{-16}$ | $10^{-10}$ |
+| Cranked wing with camber, twist and dihedral, against the rule applied in Python | $4\times10^{-15}$ | $10^{-10}$ |
 
 At aspect ratio 20 the rise is 0.84% below the lifting line's at Mach 0.7. The lifting line overestimates short wings, and a Mach
 number makes the wing act like a shorter one.
@@ -438,9 +440,9 @@ were on the area of the stretched wing, which has less twist. They are now on th
 ### Thickness and the Mach number
 
 With [`thickness`](12-wing-strips.md#thickness-in-the-lift) each strip keeps the lift curve of its section at **full** thickness, so a
-long wing has the thick section's slope divided by $b$. The rule above would multiply the thickness by $b$ as well. To first order in the
-thickness both are allowed. They differ in what thickness does to the lift slope, which is an effect of second order. Two sources
-decide it:
+long wing has the thick section's slope divided by $b$. The rule, applied to the whole surface, would multiply the thickness by $b$ as well. Linear theory
+allows both, because it drops products of disturbances, and the part of the lift slope that comes from thickness is thickness times incidence.
+The second-order theory decides it, and measurements do not contradict it:
 
 - Kaplan's second-order theory (NACA Report 834, 1946, equation 53) gives the lift of an ellipse of thickness ratio $t$ over its lift at
   Mach 0. With $\mu=1/b$,
@@ -452,8 +454,8 @@ $$
 - McCroskey's review of tests on NACA 0012 (NASA TM-100019, 1987, equation 1) has $b\,c_{l_\alpha}$ depend on the Reynolds number only,
   within 2% below Mach 0.5.
 
-So the slope rises at least as fast as $1/b$. With the thickness multiplied by $b$ it would rise more slowly, by 1.2% at Mach 0.5. With the
-full thickness it rises as $1/b$. That is 0.5%, 1.9% and 6.8% less than Kaplan's result at Mach 0.3, 0.5 and 0.7, where $t$ is read as the part by
+By Kaplan's result the slope of a thick section rises faster than $1/b$. With the thickness multiplied by $b$ it would rise more slowly than that, by 1.2% at
+Mach 0.5, which is within the scatter of the measurements but further from the theory. With the full thickness it rises as $1/b$. That is 0.5%, 1.9% and 6.8% less than Kaplan's result at Mach 0.3, 0.5 and 0.7, where $t$ is read as the part by
 which thickness raises the slope at Mach 0. **Above about Mach 0.6 the lift of a thick wing is therefore probably too low.** This choice was
 made after the first run and has no limit.
 
@@ -541,4 +543,4 @@ already corrects for. `aero-wing` itself always computes free air.
 
 The CTest `vortex-lattice` checks Biot–Savart against closed forms, the Trefftz plane on an
 elliptic load, symmetry, sideslip, that the strip loads sum to the wing's, and bad input.
-`wing-lifting-line` runs the script above, and its numbers are in the [verification report](../verification.md).
+`wing-lifting-line` runs `lifting_line.py`, and its numbers are in the [verification report](../verification.md).

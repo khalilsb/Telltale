@@ -256,8 +256,13 @@ json run(const json& j) {
     // In the lift the section keeps its full thickness, so that a long wing has the thick section's slope divided by b.
     // With the thickness scaled too, as Goethert's rule has it for pressures, the gain would fall with the Mach number.
     std::vector<aero::SectionFlow> thinner;
-    if (mach > 0 && !thickness.empty())
-        for (int k = 0; k < kinds; ++k) thinner.emplace_back(aero::naca_section(line_of(k), b*thickness_of(k, shared), 400));
+    if (mach > 0 && !thickness.empty()) {
+        for (int k = 0; k < kinds; ++k) {
+            // Refuses the camber that is refused at Mach 0: that of the stretched wing is b times smaller.
+            aero::naca_section(aero::mean_line_at(real_wing, 0.5*(real.node(0, k)[1]+real.node(0, k+1)[1])), 0.12, 20);
+            thinner.emplace_back(aero::naca_section(line_of(k), b*thickness_of(k, shared), 400));
+        }
+    }
     json points = json::array();
     for (const double incidence : alphas) {
         const double alpha = mach > 0 ? b*incidence : incidence;

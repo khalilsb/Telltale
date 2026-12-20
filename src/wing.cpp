@@ -328,7 +328,7 @@ WingSolution solve_wing(const Lattice& lattice, double alpha_degrees, double bet
     const VortexSystem system = vortex_system(lattice, gamma, t);
     const double root_z = lattice.node(0, lattice.strips/2)[2];
     std::vector<Vec3> strip_force(lattice.strips);
-    Vec3 force{}, moment{};
+    Vec3 force{}, moment{}, along{};
     double bending = 0;
     out.pressure_jump.assign(n, 0);
     for (std::size_t index = 0; index < system.wing.size(); ++index) {
@@ -338,6 +338,7 @@ WingSolution solve_wing(const Lattice& lattice, double alpha_degrees, double bet
         const Vec3 f = s.strength*cross(t+system.velocity(mid, index), s.b-s.a);
         force += f;
         moment += cross(mid-moment_reference, f);
+        along += cross(mid-moment_reference, Vec3{f[0], 0, 0});
         if (mid[1] > 0) bending += mid[1]*f[2]-(mid[2]-root_z)*f[1];
         if (s.bound) {
             strip_force[s.strip_left] += f;
@@ -363,7 +364,11 @@ WingSolution solve_wing(const Lattice& lattice, double alpha_degrees, double bet
     const WingForces far = trefftz(trace, strip_circulation, t, lattice.control_fraction);
     out.far_field = {far.lift/qs, far.drag/qs, far.side/qs};
 
-    out.moment = {moment[0]/(qs*lattice.span), moment[1]/(qs*lattice.mean_chord), moment[2]/(qs*lattice.span)};
+    const Vec3 size{qs*lattice.span, qs*lattice.mean_chord, qs*lattice.span};
+    for (int k = 0; k < 3; ++k) {
+        out.moment[k] = moment[k]/size[k];
+        out.moment_along[k] = along[k]/size[k];
+    }
     out.root_bending = bending/(qs*lattice.span);
     for (int j = 0; j < lattice.strips; ++j) {
         const Vec3 &l0 = lattice.node(0, j), &l1 = lattice.node(0, j+1);
@@ -428,7 +433,11 @@ WingSolution unstretched(WingSolution s, const Lattice& flow, const Lattice& lat
     auto real = [&](WingForces& f) { f.lift *= area/b2; f.side *= area/b2; f.drag *= area/b3; };
     real(s.near_field);
     real(s.far_field);
-    s.moment = {area*s.moment[0]/b2, area*area*s.moment[1]/b2, area*s.moment[2]/b3};   // pitch is on the mean chord too
+    // A force is pressure times area over b^3, or over b^4 along x, where the area faces a slope. A lever across the
+    // stream, y or z, adds another b. Pitch is on the mean chord and not on the span, so twist enters twice.
+    const Vec3 along = s.moment_along, rest = s.moment-along;
+    s.moment_along = {0, area*area*along[1]/(b2*b2), area*along[2]/b3};
+    s.moment = s.moment_along+Vec3{area*rest[0]/b2, area*area*rest[1]/b2, area*rest[2]/b};
     s.root_bending *= area/b2;
     for (double& g : s.circulation) g /= b2;
     for (double& p : s.pressure_jump) p /= b2;
