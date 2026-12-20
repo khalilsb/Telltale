@@ -138,7 +138,7 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
 {"profile_drag": 0.00934, "total_drag": 0.01658,
  "marched": {"profile_drag": 0.00934, "area_fraction": 1.0}, "doubtful_area_fraction": 0.038,
  "strips": ["...", {"y": 0.216, "chord": 1.576, "area_fraction": 0.0476, "reynolds": 3638645,
-   "lift_coefficient": 0.491, "section_alpha": 1.92, "sweep": 0.0, "spanwise_speed": 0.0097,
+   "lift_coefficient": 0.491, "section_alpha": 1.92, "sweep": 0.0, "spanwise_speed": 0.0099,
    "upper": {"transition_x_over_c": 0.05, "transition_cause": "trip",
              "end": {"speed": 0.913, "theta": 0.00408, "delta_star": 0.00720, "H": 1.764}},
    "lower": {"...": "..."},
@@ -293,7 +293,7 @@ Rounded, at 4°:
 - Spanwise strips set the span loading and the induced drag. On an elliptic wing of aspect
   ratio 8, 40 strips of 4 panels give $e$ within 0.04% of 160 strips.
 - Chordwise panels matter for the pitching moment of a cambered wing. With 4 of them a NACA 24xx wing has its lift and root
-  bending within 0.2% of those with 32, but its pitching moment about the quarter chord is 8% too small. Use 8 for 2%, or 16 for 0.3%
+  bending within 0.2% of those with 32, but its pitching moment about the quarter chord is 8% too small. Use 8 for 2%, or 16 for 0.3%. With the `position` of the camber below 0.3 or above 0.6, use 16 for the lift too
   ([chapter 11](../theory/11-finite-wings.md#camber-and-the-panels-along-the-chord)).
 - To bring the near-field drag to the far-field drag, refine the chord with the span. With 4
   chordwise panels, adding strips alone leaves it about 1% low on an elliptic wing and more

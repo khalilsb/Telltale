@@ -101,7 +101,7 @@ number of 3 million on the mean chord. On the left, the left half shows the lowe
 the right half the upper side. Two things change along the span. The washout and the downwash
 take lift off the strips towards the tip, and the falling chord lowers their Reynolds number to a
 third. On the upper side both delay transition, and the onset moves back. On the lower side they
-oppose each other: the onset first moves back and then, near the tip, forward. Tripping both sides at 0.05c raises the section drag by 45% to 66%.
+oppose each other: the onset first moves back and then, near the tip, forward. Tripping both sides at 0.05c raises the section drag by 41% to 66%.
 
 ![Edge speed and momentum thickness of one strip, and the drag polar](../figures/wing-profile-drag.png)
 
@@ -452,9 +452,12 @@ The thin strip without layers is closest to the measured slope, because two omis
 slope is 3.6% too high, and with the layers alone about 5% too low. **More physics does not give a better prediction
 here**, and the remaining 3.6% is unexplained.
 
-**The section above 4.5°.** There the laminar layer just ahead of the trip is close to separating. The coupled section
-can then settle on either of two states, up to 0.1% apart in lift, depending on where the iteration starts. This
-happens with and without `thickness`, and shows as scatter of that size.
+**The section above 4.5°.** On this section the coupled layers do not settle on one answer to better than about 0.1% in lift
+there: solved for an incidence or for a lift, the same section differs by up to $6\times10^{-4}$ in $c_l$, and by a few
+$10^{-6}$ below. The scatter is in the coupled section itself and not in the thickness. Its cause is not known
+([issue #86](https://github.com/khalilsb/Telltale/issues/86)). A check of a very long wing against its section, at first from 1° to 5° with a
+limit of $10^{-4}$, missed at 5° for this reason. That limit was not one of those agreed beforehand. It now ends at 4°, and the
+difference at 5° is recorded without one.
 
 ## What this does not show
 

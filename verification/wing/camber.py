@@ -6,8 +6,11 @@ The limits are in camber-limits.md, committed before the change was written. Che
 - The mean line of a NACA 24xx in two dimensions against thin-section theory, also with the slope taken from each
   panel's straight line, as the lattice did before.
 - A rectangular wing with that mean line as the panels along the chord are refined.
+- The same with the highest point elsewhere. Added after the review, without limits.
 
-The independent lattice and the near and far field on a cranked, cambered wing are in lifting_line.py.
+The independent lattice and the near and far field on a cranked, cambered wing are in lifting_line.py. Wings with
+dihedral, and with sweep in sideslip, are in tests/cpp/wing.cpp. That wings without camber give the same bytes as before was checked by
+hand, because it needs the program from before the change.
 
     python camber.py aero-wing [--csv table.csv] [--plot fig.png]
 """
@@ -27,6 +30,7 @@ ROWS = (1, 2, 4, 8, 16, 32)
 SMALL = 1e-4                                         # height of the parabola: its square is far below the limit
 CAMBER, POSITION = .02, .4
 ASPECT, ALPHA, STRIPS = 6., 4., 40
+POSITIONS, FINE = (.1, .2, .3, .4, .5, .6, .7, .8, .9), 64
 
 
 def height(x, m, p):
@@ -103,6 +107,12 @@ def main():
         check(f"{name}: pitching moment about the quarter chord with {r['rows']} panels / {last['rows']} - 1",
               r["pitching_moment"]/last["pitching_moment"]-1)
         check(f"{name}: root bending with {r['rows']} panels / {last['rows']} - 1", r["root_bending"]/last["root_bending"]-1)
+
+    for p in POSITIONS:
+        fine = run(exe, FINE, CAMBER, p)[0]["far_field"]["lift"]
+        for rows in (4, 8, 16):
+            check(f"{name.replace(' NACA 24xx', '')}, 2% camber with its top at {p:g}: lift with {rows} panels / {FINE} - 1",
+                  run(exe, rows, CAMBER, p)[0]["far_field"]["lift"]/fine-1)
 
     if args.csv:
         with args.csv.open("w", newline="", encoding="utf-8") as stream:

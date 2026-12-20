@@ -198,12 +198,18 @@ def solve(case, alpha, beta=0., circulation=None):
     control = (left+lat.fraction[None, :, None]*(right-left)).reshape(-1, 3)
     normal = np.cross(c-a, b-d).reshape(-1, 3)
     normal /= np.linalg.norm(normal, axis=1)[:, None]
-    # Turned about the axis normal x chord direction (Rodrigues), which tips a steeper panel's normal upstream.
-    chordwise = (c+d-a-b).reshape(-1, 3)
-    axis = np.cross(normal, chordwise)
-    axis /= np.linalg.norm(axis, axis=1)[:, None]
-    angle = lat.turn.reshape(-1)[:, None]
-    normal = np.cos(angle)*normal-np.sin(angle)*np.cross(axis, normal)
+    # Where the chord direction t of constant y turns by an angle towards m, the normal gains the part of the gradient
+    # of the chord fraction, which is square to the line through the control points, that keeps it square to t.
+    def dot(u, v):
+        return np.sum(u*v, axis=1, keepdims=True)
+    t_chord = (c+d-a-b).reshape(-1, 3)
+    t_chord /= np.linalg.norm(t_chord, axis=1)[:, None]
+    m = np.column_stack([-t_chord[:, 2], np.zeros(len(t_chord)), t_chord[:, 0]])
+    gradient = np.cross((right-left).reshape(-1, 3), normal)
+    gradient /= dot(gradient, t_chord)
+    slope = np.tan(lat.turn.reshape(-1))[:, None]
+    normal = normal-slope*dot(m, normal)/(1+slope*dot(m, gradient))*gradient
+    normal /= np.linalg.norm(normal, axis=1)[:, None]
     s0, s1, owner, w0, wsign, wowner = _rings(lat)
     n = rows*strips
 

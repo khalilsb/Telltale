@@ -237,10 +237,13 @@ Lattice build_lattice(const Wing& wing, const LatticeSettings& settings) {
             p.control = left+controls[j]*(right-left);
             const Vec3 n = cross(c-a, b-d);
             p.normal = unit(n);
-            if (excess != 0) {   // a steeper surface tips its normal upstream
-                const Vec3 back = c+d-a-b;
-                const Vec3 along = unit(back-dot(back, p.normal)*p.normal);
-                p.normal = std::cos(excess)*p.normal-std::sin(excess)*along;
+            if (excess != 0) {
+                // Camber lies in planes of constant y. There the surface is steeper than the panel; along the
+                // line through the control points it is not. Both directions together give the normal.
+                const Vec3 back = c+d-a-b, across = right-left;
+                const double co = std::cos(excess), si = std::sin(excess);
+                const Vec3 steeper{co*back[0]-si*back[2], 0, si*back[0]+co*back[2]};
+                p.normal = unit(cross(steeper, across-dot(across, p.normal)*p.normal));
             }
             p.area = 0.5*norm(n);
             lattice.area += 0.5*std::abs(n[2]);

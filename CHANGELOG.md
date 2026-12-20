@@ -40,7 +40,7 @@ a minor version may change case files or results.
   It gives span loads, near- and far-field forces, moments and root bending. Elliptic wings
   of aspect ratio 4 to 20 have a span efficiency of 0.998 to 1. On the elliptic wing of
   aspect ratio 8 the near-field drag is within 1.3% of the far-field drag at 160 × 8 panels,
-  and on a cranked, swept wing within 2%. In general the chordwise and
+  and on a cranked, swept wing within 2.1%. In general the chordwise and
   spanwise panels must be refined together for the two to converge. An independent
   ring-vortex lattice in `aeroflow.wing` reproduces the circulation to 2e-15.
 - Profile drag of a finite wing: a `boundary_layer` block in `aero-wing`

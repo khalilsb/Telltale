@@ -70,6 +70,9 @@ $$
 \mathbf n=\frac{(C-A)\times(B-D)}{\lvert (C-A)\times(B-D)\rvert}.
 $$
 
+With camber this normal is then turned to the slope of the mean line
+([below](#camber-and-the-panels-along-the-chord)), for the flow condition and for the pressure jump. The area stays that of the flat panel.
+
 In two dimensions a vortex at the quarter chord with the flow condition at the three-quarter
 chord gives the exact lift of a flat plate. That is why each panel uses these two lines.
 
@@ -289,7 +292,7 @@ Doubling the strips and the chordwise panels together closes the gap at first or
 
 The observed order is 0.99, and the check requires above 0.8 and the last ratio within 0.03
 of 1. The near-field lift is 0.4% above the far-field lift at 320 × 4. In 4° of sideslip the
-near-field side force is 0.77 of the far-field one. Side force at small sideslip is a
+near-field side force is 0.78 of the far-field one. Side force at small sideslip is a
 product of two small angles, of the same order as the induced drag, and refining the lattice
 does not make the two agree: the ratio is 0.76 at 320 × 16. Side force and rolling moment
 change sign with sideslip to $10^{-15}$.
@@ -297,7 +300,7 @@ change sign with sideslip to $10^{-15}$.
 **What issue #17 asked for.** Induced drag agrees with lifting-line theory for an elliptic
 wing: $e$ is between 0.998 and 1 at aspect ratios 4 to 20. On that wing near- and far-field
 induced drag agree within 1.3% at 160 × 8 panels. On the cranked, swept wing they agree
-within 2% at 160 × 8. Except on an unswept wing with one chordwise panel, the gap closes only
+within 2.1% at 160 × 8. Except on an unswept wing with one chordwise panel, the gap closes only
 if the chord is refined with the span. The issue also asked for the boundary-layer
 comparisons of milestone M6 to pass first. They have not all passed: chapter 10 records the
 open ones.
@@ -309,15 +312,22 @@ way along it. On a curved mean line the two do not belong together: the straight
 panel's middle, and at the control point a quarter of a panel further back the mean line already points further down. With
 the panel's own slope, $n_c$ rows miss $1/n_c$ of the lift that a parabolic mean line adds.
 
-So the flow condition uses the slope of the mean line **at the control point**. The panel's normal is turned about the
-spanwise axis by
+So the flow condition uses the slope of the mean line **at the control point**. The panel's chord direction $\mathbf t$ is turned
+towards the mean line, in the plane of constant $y$ in which camber is defined, by
 
 $$
 \delta_i=\arctan z_c'(\xi_i)-\arctan\frac{z_c(\xi_{i+1}^e)-z_c(\xi_i^e)}{\xi_{i+1}^e-\xi_i^e},\qquad
 \xi_i=\frac{i+\tfrac34}{n_c},\quad \xi_i^e=\frac{i}{n_c},\quad i=0,\dots,n_c-1 .
 $$
 
-Nothing else moves, and without camber $\delta_i=0$.
+The surface at the control point also contains the line $\mathbf s$ along the strip's width at $\xi_i$, which camber does not change. The new normal
+is $\mathbf t'\times\mathbf s$, scaled to 1, with $\mathbf t'$ the turned direction. On an unswept wing without dihedral this is a turn of
+$\mathbf n$ by $\delta_i$ about the $y$ axis. Otherwise it is not: turning $\mathbf n$ itself by $\delta_i$ would be too much by $1/\cos\Gamma$ with
+dihedral $\Gamma$, and would lose the part that acts in sideslip on a swept wing. Nothing else moves, and without camber $\delta_i=0$.
+
+Two exact results for long wings with a parabolic mean line of height $m$ check this in `tests/cpp/wing.cpp`, with 1, 2 and 4 rows: dihedral
+does not change the zero-lift incidence of $-2m$ radians, and at zero incidence the halves of a wing swept by $\Lambda$, in sideslip $\beta$, carry the circulation
+$2\pi m c\,U\cos(\Lambda\mp\beta)$.
 
 **Why this is exact on a parabola.** In two dimensions the lattice solves
 $\sum_k \Gamma_k/\bigl(2\pi(x_i-x_k)\bigr)=\alpha-z_c'(x_i)$, with vortices at quarter points and control points at three-quarter points.
@@ -334,6 +344,9 @@ A NACA mean line is two parabolas with different curvature. Thin-section theory 
 | Error of the zero-lift angle, slope of the panel | −100.0% | −46.4% | −22.5% | −11.1% | −5.6% | −2.8% |
 | Error of the zero-lift angle, slope at the control point | +7.21% | +4.78% | +0.80% | −0.10% | −0.10% | −0.09% |
 
+The first row is for a lattice with all its points on the chord line and small angles. The second is for `aero-wing`, whose points lie on the mean
+line. What is left of its error from 8 rows on is not a panel error: with small angles the same slopes give 0.02% or less.
+
 On a rectangular wing of aspect ratio 6 with this mean line, at 4° and with 40 strips:
 
 | Panels along the chord | 1 | 2 | 4 | 8 | 16 | 32 |
@@ -342,10 +355,25 @@ On a rectangular wing of aspect ratio 6 with this mean line, at 4° and with 40 
 | Pitching moment about the quarter chord | −0.0001 | −0.0294 | −0.0423 | −0.0452 | −0.0458 | −0.0459 |
 | Root bending | 0.05012 | 0.05071 | 0.05040 | 0.05034 | 0.05036 | 0.05036 |
 
-**The default of 4 rows is enough for the lift and the root bending.** The pitching moment needs more, because it
-depends on where along the chord the load sits. The limits were set by the developer and committed before the change was written
+**For this mean line the default of 4 rows is enough for the lift and the root bending.** The pitching moment needs more, because it
+depends on where along the chord the load sits.
+
+A mean line with its top further forward or aft needs more rows for the lift as well, because few control points then see the short, steep
+part. The error of the lift on the same wing with 2% camber, against 64 rows:
+
+| Position of the top | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4 rows | +1.9% | +1.7% | −0.1% | +0.1% | −0.2% | −0.3% | −1.8% | +0.2% | −14.4% |
+| 8 rows | +1.4% | +0.3% | 0.0% | 0.0% | 0.0% | −0.2% | −0.3% | −0.2% | +0.9% |
+| 16 rows | +0.2% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | −0.3% | 0.0% |
+
+If no control point lies behind the top, which is at $p>1-1/(4n_c)$, the lift from camber even has the wrong sign. Use at least 16 rows with the top
+ahead of 0.3 or behind 0.6. The table was added after the review and has no limits.
+
+The limits were set by the developer and committed before the change was written
 ([`camber-limits.md`](../../verification/wing/camber-limits.md)). `verification/wing/camber.py` checks them, as the CTest
-`wing-camber`.
+`wing-camber`. One of them, that wings without camber give the same bytes as before, needs the old program and was checked by hand on
+14 cases.
 
 ## Mach number
 
