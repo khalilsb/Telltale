@@ -295,7 +295,7 @@ change sign with sideslip to $10^{-15}$.
 **What issue #17 asked for.** Induced drag agrees with lifting-line theory for an elliptic
 wing: $e$ is between 0.998 and 1 at aspect ratios 4 to 20. On that wing near- and far-field
 induced drag agree within 1.3% at 160 × 8 panels. On the cranked, swept wing they agree
-within 2% at 160 × 8. Except on an unswept wing with one chordwise panel, the gap closes only
+within 2.1% at 160 × 8. Except on an unswept wing with one chordwise panel, the gap closes only
 if the chord is refined with the span. The issue also asked for the boundary-layer
 comparisons of milestone M6 to pass first. They have not all passed: chapter 10 records the
 open ones.
