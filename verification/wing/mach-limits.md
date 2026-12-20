@@ -26,6 +26,13 @@ below it there, and 4.7% at 8. The limit is therefore set at 50, and aspect rati
 Thickness with a Mach number has no reference in this repository. Its effect on the lift is reported without a limit. So is the
 estimate of where the flow reaches the speed of sound, which linear theory gives only roughly.
 
+**Changed after the first run.** The lift of a strip first used a section whose thickness was multiplied by $b$ as well. The gain from thickness
+then fell as the Mach number rose. No limit above covers that, but two sources found afterwards say the opposite. Kaplan's second-order
+theory (NACA Report 834, equation 53) has the lift of a thick section rise faster than $1/b$. McCroskey's review of NACA 0012 tests
+(NASA TM-100019, equation 1) has $b\,c_{l_\alpha}$ constant within 2% below Mach 0.5. To first order in the thickness theory allows
+either. The strip now keeps its full thickness in the lift, so that a long wing has the thick section's slope divided by $b$. Only the
+estimate of the lowest pressure still uses the multiplied thickness. The comparison with both sources is reported without a limit.
+
 Boundary layers with a Mach number are refused, because the layers are incompressible.
 
 Every result is reported whether or not it meets its limit, and nothing is tuned to it.

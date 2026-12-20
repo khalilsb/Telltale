@@ -6,7 +6,8 @@ The limits are in mach-limits.md, committed before the first such wing was run. 
 - The middle of a very long flat wing, straight and swept, against simple sweep theory.
 - Elliptic wings against the lifting line: the lift slope, and the span efficiency, which should not change.
 - A cranked wing with camber, twist and dihedral against the rule applied here, outside the program.
-- With thickness: the lift gained, and the Mach number at which the section reaches the speed of sound. No limits.
+- With thickness: the lift gained, the section's lift slope against Kaplan's second-order theory and the trend of the
+  measurements McCroskey reviewed, and the Mach number at which the section reaches the speed of sound. No limits.
 
     python mach.py aero-wing [--csv table.csv] [--plot fig.png]
 """
@@ -28,6 +29,7 @@ SWEEP = 30.
 STEP = .5                                            # degrees either side of zero for a lift slope
 THICKNESS, ASPECT = .12, 11.                         # the wing with thickness, about as slender as a regional turboprop's
 LIFTS = (0., .2, .4, .6)
+GAMMA = 1.4
 
 
 def stretch(mach):
@@ -85,6 +87,15 @@ def outside(exe, mach):
     return worst, sum(s["lift"] for s in here["strips"])/after["area"]/here["near_field"]["lift"]-1, here["far_field"]["lift"]/plain["far_field"]["lift"]-1
 
 
+def kaplan(mach, gain):
+    """Lift of a thick section over its lift at Mach 0, to second order (NACA Report 834, eq. 53, on an ellipse).
+
+    An ellipse of thickness ratio t has a lift slope of 2 pi (1 + t), so t is read here as the gain of the slope at Mach 0.
+    That is how the report carries its result over to other symmetrical sections (eq. 56)."""
+    m = 1/stretch(mach)
+    return m+gain/(1+gain)*(m*(m-1)+(GAMMA+1)/4*(m*m-1)**2)
+
+
 def thick(exe, table):
     """Lift with thickness at each Mach number, and where the section reaches the speed of sound."""
     case = {"sections": [{"y": 0, "chord": 1}, {"y": ASPECT/2, "chord": 1}], "alpha": 4., "thickness": THICKNESS}
@@ -98,8 +109,20 @@ def thick(exe, table):
     still = points(exe, case, 0.)[0]["far_field"]["lift"]
     check(f"{name}: lift at Mach 0.5 / Mach 0 - 1", points(exe, case, .5)[0]["far_field"]["lift"]/still-1)
 
-    # The critical Mach number of the section at a given lift, from a very long wing.
     long = {"sections": [{"y": 0, "chord": 1}, {"y": 1e6, "chord": 1}], "lattice": {"spacing": "sections"}, "thickness": THICKNESS}
+
+    def section_slope(mach):
+        low, high = (2*p["strips"][0]["circulation"] for p in points(exe, long, mach, alpha=[-STEP, STEP]))
+        return (high-low)/math.radians(2*STEP)
+    still = section_slope(0.)
+    for mach in MACHS:
+        rise, second = section_slope(mach)/still, kaplan(mach, still/(2*math.pi)-1)
+        check(f"NACA 0012 section, Mach {mach:g}: rise of the lift slope times b - 1 (measured below Mach 0.5: 0 within 0.02)",
+              rise*stretch(mach)-1)
+        check(f"NACA 0012 section, Mach {mach:g}: rise of the lift slope / Kaplan's second-order theory - 1", rise/second-1)
+        table.append(dict(group="section", name="rise", mach=mach, result=rise, reference=second))
+
+    # The critical Mach number of the section at a given lift, from a very long wing.
     for lift in LIFTS:
         low, high = .05, .95
         while high-low > 1e-3:

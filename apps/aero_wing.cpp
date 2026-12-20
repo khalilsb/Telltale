@@ -218,12 +218,16 @@ json run(const json& j) {
             const std::vector<double> wall(displaced->panels()), wake(displaced->intervals());
             thick = {displaced->solve(0, wall, wake).lift, displaced->solve(90, wall, wake).lift};
         } else {
-            if (!section) section.emplace(aero::naca_section(wing.camber, wing.camber_position, mach > 0 ? b*t : t,
+            if (!section) section.emplace(aero::naca_section(wing.camber, wing.camber_position, t,
                                                              aero::StripLayerSettings{}.section_panels));
             thick = {section->lift(0), section->lift(90)};
         }
         thickness = aero::Thickness{thick, aero::lattice_section(wing, lattice.rows)};
     }
+    // In the lift the section keeps its full thickness, so that a long wing has the thick section's slope divided by b.
+    // With the thickness scaled too, as Goethert's rule has it for pressures, the gain would fall with the Mach number.
+    std::optional<aero::SectionFlow> thinner;
+    if (mach > 0 && thickness) thinner.emplace(aero::naca_section(wing.camber, wing.camber_position, b*j["thickness"].get<double>(), 400));
     json points = json::array();
     for (const double incidence : alphas) {
         const double alpha = mach > 0 ? b*incidence : incidence;
@@ -239,15 +243,15 @@ json run(const json& j) {
         auto s = coupled ? coupled->solution : thick ? thick->solution : prescribed
             ? aero::solve_wing(lattice, alpha, beta, reference, std::span<const double>(*prescribed))
             : aero::solve_wing(lattice, alpha, beta, reference);
-        // Lowest pressure on each strip's thick section, at the strip's lift in the stretched flow.
+        // Lowest pressure on each strip's section by Goethert's rule, at the strip's lift in the stretched flow.
         json lowest = json::array();
         bool sonic = false;
         if (mach > 0 && thick) {
             for (const auto& strip : s.strips) {
-                const auto at = section->alpha_for(2*strip.circulation/strip.chord);
+                const auto at = thinner->alpha_for(2*strip.circulation/strip.chord);
                 if (!at) { lowest.push_back(nullptr); continue; }
                 double fastest = 0;
-                for (double v : section->speed(*at)) fastest = std::max(fastest, std::abs(v));
+                for (double v : thinner->speed(*at)) fastest = std::max(fastest, std::abs(v));
                 const double pressure = (1-fastest*fastest)/(b*b);
                 sonic = sonic || pressure < aero::critical_pressure(mach);
                 lowest.push_back(pressure);
