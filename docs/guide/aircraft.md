@@ -69,7 +69,9 @@ that it does not know. `schemas/aircraft.schema.json` describes the format.
 | `alpha` | Incidence in degrees, one value or a list |
 | `beta` | Sideslip in degrees, positive with the wind from the right. Default 0 |
 | `reference` | The `area`, `chord` and `span` that all coefficients use. Default those of the first surface |
-| `moment_reference` | Point the moments are taken about. Default the origin |
+| `moment_reference` | Point the moments are taken about. Default the origin. For trim and stability, give the centre of gravity |
+| `derivatives` | `true` adds the change of all loads per degree, and the neutral point, at every incidence. Default `false` |
+| `trim` | Find the trimmed state, with the name of the `surface` to turn and the `lift` coefficient to reach. See [below](#stability-and-trim) |
 
 **Choosing panels.** If a fin carries a tailplane, let the fin's tip end on it: here the top of the fin lies on the tailplane's middle. A wake that passes close to another
 surface needs strips that are not much wider than the distance between them. Double the number of strips to see whether the result still changes.
@@ -115,6 +117,38 @@ alone. In the other direction the effect is small: the tail changes the wing's l
 
 In 5° of sideslip the fin carries a side force of −0.0495 and turns the nose into the wind: the yawing moment is −0.0254. Part of its load
 carries over to the tailplane on top of it, which then lifts more on the side the wind comes from. That is the jump in the picture.
+
+## Stability and trim
+
+Add two fields to the case:
+
+```json
+"derivatives": true,
+"trim": {"surface": "tailplane", "lift": 0.5}
+```
+
+Each point then also has `derivatives` and `neutral_point`, and the result has `trim`. For the example at 4°, rounded and cut:
+
+```json
+"points": [{"derivatives": {"alpha": {"far_field": {"lift": 0.0997, "drag": 0.0042, "side": 0.0}, "near_field": {"...": 0}, "moment": [0.0, -0.0670, 0.0]},
+                            "beta": {"far_field": {"lift": 0.0, "drag": 0.0, "side": -0.0099}, "near_field": {"...": 0}, "moment": [0.0015, 0.0, -0.0051]},
+                            "setting": {"wing": {"...": 0}, "tailplane": {"...": 0}, "fin": {"...": 0}}},
+            "neutral_point": {"x": 2.141, "behind_reference": 0.676}}],
+"trim": {"surface": "tailplane", "setting": -1.215, "passes": 4, "point": {"alpha": 2.034, "...": 0}}
+```
+
+- `derivatives` holds the change of the loads **per degree** of incidence, of sideslip, and of the setting of each surface.
+- `neutral_point` gives its $x$, and how far it lies behind `moment_reference` in units of the reference chord. If `moment_reference` is the centre of gravity, the second number is the
+  static margin. Positive is stable.
+- `trim` gives the `setting` of the surface, the number of solutions Newton's method needed, and the loads of the trimmed aircraft in `point`. The far-field lift is the one that
+  was asked for. `alpha` in the case has no effect on it.
+
+In sideslip, a stable aircraft turns its nose into the wind and rolls away from it. With the wind from the right that is a negative `moment[2]` and a positive `moment[0]` in `beta`, as in the example.
+
+![Pitching moment against lift with and without a tail, and the tail setting that trims the aircraft](../figures/aircraft-stability.png)
+
+**The margin is too large.** The fuselage, the nacelles and the propellers move the neutral point forward, and they are missing. The program turns the whole tailplane. An elevator
+would need a larger angle for the same moment. Both fields are refused together with a prescribed `circulation`.
 
 ## Limits of the model
 
