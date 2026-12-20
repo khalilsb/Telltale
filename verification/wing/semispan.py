@@ -84,10 +84,10 @@ def root_bending(eta, load):
 
 # ---------------------------------------------------------------- the lattice
 
-def solve(exe, alpha, *, walls=True, mach=0., strips=STRIPS, chordwise=CHORDWISE, layer=None):
+def solve(exe, alpha, *, walls=True, mach=0., strips=STRIPS, chordwise=CHORDWISE, layer=None, twist=None):
     """Section load against eta, and the panels' pressure jump, for the wing at alpha.
 
-    The walls' upwash is added as a twist and iterated. Mach number enters by the
+    The walls' upwash is added as a twist and iterated, from `twist` if given. Mach number enters by the
     Prandtl-Glauert transformation: spans, tunnel and angles shrink by beta, and the
     pressures of that flow are divided by beta^2."""
     beta = math.sqrt(1-mach**2)
@@ -96,7 +96,7 @@ def solve(exe, alpha, *, walls=True, mach=0., strips=STRIPS, chordwise=CHORDWISE
     y = semi*np.sin(np.linspace(0, math.pi/2, 33))
     edges = -semi*np.cos(math.pi*np.arange(strips+1)/strips)
     stations = semi*np.linspace(0, 1, 17)
-    twist = np.zeros(17)
+    twist = np.zeros(17) if twist is None else twist
     for _ in range(30):
         local = PchipInterpolator(stations, twist)(y)
         case = {"sections": [{"y": float(a), "chord": 1, "twist": float(b)} for a, b in zip(y, local)],
@@ -336,31 +336,51 @@ def summary(rows, wings, held_back):
 # Reynolds number on the chord at 60 psf, from the report's body text; its trip; the rest as in two dimensions.
 COUPLED = dict(section_thickness=.12, reynolds=4.71e6, trip_x_over_c=.05, transition_length_over_c=.01,
                coupling="displacement")
+# The limit the first run, of d78279d, did not meet: at 8 degrees and 95% of the semispan.
+COUPLED_UNMET = {"4 to 8 degrees: largest |error| in section load": .131590}
 
 
 def coupled(exe, runs, args):
-    rows, label = [], "semispan wing, coupled strips, 60 psf, suction on"
+    rows, label, failures = [], "semispan wing, coupled strips, 60 psf, suction on", []
+
+    def record(name, value, below):
+        known = COUPLED_UNMET.get(name)
+        try:
+            check(f"{label}, {name}", value, below=below, known_unmet=known is not None)
+        except AssertionError as error:
+            failures.append(str(error))
+        if known is not None and not (abs(value) >= below and abs(value-known) < KNOWN_DRIFT):
+            failures.append(f"{name}: {value:.6g}, and {known:.6g} in the first run")
+
+    def both(alpha):
+        one_way, _, twist = solve(exe, alpha)
+        return one_way, solve(exe, alpha, layer=COUPLED, twist=twist)[0]
+    angles = (4, 6, 8)
+    with ThreadPoolExecutor(len(angles)) as pool:
+        found = dict(zip(angles, pool.map(both, angles)))
     for alpha in (-4, 4, 6, 8):
         run, zero = runs[(*SCORED, alpha)], runs[(*SCORED, 0)]
         eta = np.array(sorted(run))
         measured = np.array([section_load(run[e])-section_load(zero[e]) for e in eta])
-        plain, with_layers = (solve(exe, alpha, layer=layer)[0](eta) for layer in (None, COUPLED))
+        # The wing is symmetric: at -4 degrees it carries the load of 4 degrees the other way.
+        plain, with_layers = (math.copysign(1, alpha)*load(eta) for load in found[abs(alpha)])
         for name, load in (("one-way", plain), ("coupled", with_layers)):
             error = load/measured-1
             rows += [dict(alpha=alpha, eta=e, strips=name, measured=m, load=v, error=d)
                      for e, m, v, d in zip(eta, measured, load, error)]
             if name == "coupled":
-                check(f"{label}, {alpha} degrees: error in root bending", root_bending(eta, load)/root_bending(eta, measured)-1,
-                      below=BENDING_LIMIT, known_unmet=True)
+                record(f"{alpha} degrees: error in root bending", root_bending(eta, load)/root_bending(eta, measured)-1, BENDING_LIMIT)
         print(alpha, "one-way", np.round(100*(plain/measured-1), 1), "coupled", np.round(100*(with_layers/measured-1), 1), flush=True)
     error = np.array([r["error"] for r in rows if r["strips"] == "coupled" and r["eta"] < OUTERMOST])
-    check(f"{label}, 4 to 8 degrees: median |error| in section load", np.median(np.abs(error)), below=MEDIAN_LIMIT, known_unmet=True)
-    check(f"{label}, 4 to 8 degrees: largest |error| in section load", np.abs(error).max(), below=MAX_LIMIT, known_unmet=True)
+    record("4 to 8 degrees: median |error| in section load", np.median(np.abs(error)), MEDIAN_LIMIT)
+    record("4 to 8 degrees: largest |error| in section load", np.abs(error).max(), MAX_LIMIT)
     check(f"{label}, 4 to 8 degrees: mean error in section load", error.mean())
     if args.csv:
         write(args.csv, rows)
     if args.plot:
         plot_coupled(rows, args.plot)
+    if failures:
+        raise AssertionError("\n".join(failures))
 
 
 def plot_coupled(rows, path):

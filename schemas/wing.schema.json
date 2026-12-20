@@ -60,7 +60,7 @@
         "reynolds": { "description": "Reynolds number on the free stream and the mean chord S/b", "type": "number", "exclusiveMinimum": 0, "maximum": 1e9 },
         "trip_x_over_c": { "description": "Trip on both sides of every strip. Optional; transition is predicted ahead of it, or everywhere without it. Must lie ahead of drag_station_x_over_c, and a strip fails if it lies ahead of the stagnation point", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
         "transition_length_over_c": { "description": "Distance from 25% to 75% intermittency, in local chords. Optional, default 0, an abrupt switch", "type": "number", "minimum": 0 },
-        "turbulent_model": { "description": "Turbulent equations. Optional, default head", "enum": ["head", "energy_shear_lag"] },
+        "turbulent_model": { "description": "Turbulent equations. Optional, default head; displacement coupling needs energy_shear_lag, then the default", "enum": ["head", "energy_shear_lag"] },
         "transition": {
           "description": "Settings of the predicted transition. Optional",
           "type": "object",
@@ -71,10 +71,13 @@
             "at_laminar_separation": { "description": "transition (default): switch to turbulent flow there and flag the strip. fail: report the strip as failed. The default differs from aero-solve, which fails", "enum": ["transition", "fail"] }
           }
         },
-        "drag_station_x_over_c": { "description": "Where the layers end and the drag is taken. Optional, default 0.98", "type": "number", "minimum": 0.8, "exclusiveMaximum": 1 },
-        "section_panels": { "description": "Panels of the two-dimensional section. Optional, default 400", "type": "integer", "minimum": 20, "maximum": 2000, "multipleOf": 2 },
+        "drag_station_x_over_c": { "description": "Where the layers end and the drag is taken. Optional, default 0.98. Not with displacement coupling, where the layers run to the trailing edge", "type": "number", "minimum": 0.8, "exclusiveMaximum": 1 },
+        "section_panels": { "description": "Panels of the two-dimensional section. Optional, default 400, or 512 with displacement coupling, which then lengthens the shortest ones", "type": "integer", "minimum": 20, "maximum": 2000, "multipleOf": 2 },
+        "coupling": { "description": "one_way (default): the layers do not change the lift. displacement: each strip's layers displace its flow, and the lift of the wing is solved again until the two agree", "enum": ["one_way", "displacement"] },
         "stations": { "description": "Also write the edge speed and the layer along both sides of every strip. Optional, default false", "type": "boolean" }
-      }
+      },
+      "if": { "properties": { "coupling": { "const": "displacement" } }, "required": ["coupling"] },
+      "then": { "properties": { "drag_station_x_over_c": false, "turbulent_model": { "const": "energy_shear_lag" } } }
     },
     "circulation": { "description": "Prescribed circulation per panel, row by row from the leading edge, each row from the left tip. Skips the solve; needs a single alpha. Optional", "type": "array", "items": { "type": "number" } },
     "panels": { "description": "Also write every panel: position, normal, area, bound vortex, circulation and pressure jump. Optional, default false", "type": "boolean" }

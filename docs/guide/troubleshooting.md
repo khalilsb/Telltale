@@ -107,7 +107,15 @@ while placing the trip, before the march, does not. A `one_way_fixed_trip` or
 | On your own airfoil, the residual grows at the trailing edge | The panels there are too short. Write the case with `--tail-panel 0.004` |
 | `stopped in the one-way solve, boundary layer: … no attached energy root` at about 1 chord, with `focal_edges` | Add `--start-fit focal_nose` |
 
-Each run prints one line when it ends, and `history.json` keeps the same line as `message`.
+On a wing with `"coupling": "displacement"`, each strip says in `failure` why it stopped:
+
+| Message | What to do |
+|---|---|
+| `the layers and the outer flow did not agree` | Give a trip and `transition_length_over_c` of 0.01 |
+| `no attached energy root`, `turbulent wall separation`, `the wall flow reverses before the trailing edge` | The strip carries too much lift for attached layers. Lower the incidence |
+| `surface shape below turbulent fit` | Just behind the trip the layer is outside the turbulent model: too low a Reynolds number, as at a pointed tip, or too strong a favourable pressure gradient. Cut the tip off, or move the trip |
+
+Each coupled airfoil run prints one line when it ends, and `history.json` keeps the same line as `message`.
 
 ## Build and tools
 

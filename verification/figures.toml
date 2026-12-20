@@ -524,6 +524,22 @@ args = ["{wing}", "{verify}", "--plot", "{figures}"]
 makes = ["wing-strips.png", "wing-profile-drag.png", "strip-section-drag.png"]
 
 [[figure]]
+name = "wing-coupled"
+topic = "wing"
+script = "wing/coupled_wing.py"
+args = ["{wing}", "{verify}", "--csv", "{figures}/tables/coupled-wing.csv", "--plot", "{figures}/wing-coupled.png"]
+makes = ["wing-coupled.png"]
+tables = { "coupled-wing.csv" = "verification/wing/coupled-wing.csv" }
+
+[[figure]]
+name = "semispan-coupled"
+topic = "validation"
+script = "wing/semispan.py"
+args = ["{wing}", "--coupled", "--csv", "{figures}/tables/semispan-coupled.csv", "--plot", "{figures}/semispan-coupled.png"]
+makes = ["semispan-coupled.png"]
+tables = { "semispan-coupled.csv" = "verification/wing/semispan-coupled.csv" }
+
+[[figure]]
 name = "amrex-trial"
 topic = "decision"
 script = "../prototypes/amrex-sphere/plot.py"

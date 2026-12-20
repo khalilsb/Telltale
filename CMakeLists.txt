@@ -145,8 +145,12 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/semispan.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME semispan-wing-held-back COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/semispan.py" $<TARGET_FILE:aero-wing> --held-back)
+    add_test(NAME semispan-wing-coupled COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/semispan.py" $<TARGET_FILE:aero-wing> --coupled)
     add_test(NAME wing-strips COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/strips.py" $<TARGET_FILE:aero-wing> $<TARGET_FILE:aero-verify>)
+    add_test(NAME wing-coupled COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/coupled_wing.py" $<TARGET_FILE:aero-wing> $<TARGET_FILE:aero-verify> --quick)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
     if(TELLTALE_AMREX)
@@ -166,7 +170,7 @@ if(BUILD_TESTING)
     # seconds of the slow tests on the development laptop, starts the longest first
     # on a build with no timing history; ctest keeps its own afterwards. TIMEOUT
     # lifts the 1500 s default for tests that slow down when the machine is shared.
-    set_tests_properties(edge-sources PROPERTIES PROCESSORS 8)
+    set_tests_properties(edge-sources wing-coupled semispan-wing-coupled PROPERTIES PROCESSORS 8)
     set_tests_properties(naca0012-ladson naca0012-ladson-held-back coupled-sharp-edge
       naca0012-ladson-free-transition naca0012-ladson-free-transition-finite-difference
       nlf0416-cut-cells nlf0416-coupled transition-shape-rules joukowski-focal-nose
@@ -178,7 +182,8 @@ if(BUILD_TESTING)
       nlf0416-transition-held-back-finite-difference PROPERTIES PROCESSORS 8)
     set_tests_properties(edge-sources transition-shape-rules nlf0416-cut-cells naca0012-ladson-free-transition
       transition-prediction naca0012-ladson-free-transition-finite-difference wing-strips
-      naca0012-xfoil-finite-difference semispan-wing-held-back coupled-sharp-edge PROPERTIES TIMEOUT 3600)
+      naca0012-xfoil-finite-difference semispan-wing-held-back coupled-sharp-edge wing-coupled
+      semispan-wing-coupled PROPERTIES TIMEOUT 3600)
     foreach(cost IN ITEMS edge-sources:467 transition-shape-rules:413 nlf0416-cut-cells:397
         naca0012-ladson-free-transition:321 transition-prediction:203
         naca0012-ladson-free-transition-finite-difference:184 wing-strips:160
