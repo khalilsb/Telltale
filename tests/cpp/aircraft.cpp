@@ -1,7 +1,9 @@
 #include "aero/aircraft.hpp"
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <numbers>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
