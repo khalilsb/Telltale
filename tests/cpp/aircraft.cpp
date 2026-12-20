@@ -257,6 +257,16 @@ void joint() {
     };
     accepted(pair(flat_wing(.04, 0), {0, 0, 0}, true), "a fin on a cambered wing");   // only the edges have to meet
     accepted(pair(flat_wing(0, 2), {0, 0, 0}, true), "a fin on a twisted wing");
+    // The joint would flatten a fin with a shape of its own.
+    auto shaped = [&](double camber, double twist, double lean, double host_camber) {
+        auto s = pair(flat_wing(host_camber, 0), {0, 0, 0}, true);
+        s[1].wing.camber = camber;
+        for (auto& section : s[1].wing.sections) section.twist = twist;
+        s[1].wing.sections[1].z = lean;
+        return s;
+    };
+    accepted(shaped(0, 0, -1, 0), "a fin that leans on a flat wing");
+    for (const auto& s : {shaped(.02, 0, 0, 0), shaped(0, 2, 0, 0), shaped(0, -1, 0, 0), shaped(0, 0, -1, .04)}) check(refused(s, "at the joint"), "a fin that is not flat at the joint");
     accepted(pair(flat_wing(0, 0), {0, 0, .05}, false), "a gap");
     accepted(pair(flat_wing(0, 0), {1.1, 0, -.5}, false), "a fin behind the wing");
     for (const auto& s : {pair(flat_wing(.04, 0), {0, 0, 0}, false), pair(flat_wing(0, 2), {0, 0, 0}, false), pair(flat_wing(0, 0), {0, .1, 0}, false),
@@ -267,6 +277,43 @@ void joint() {
     check(refused(between, "upper"), "a fin between two surfaces");
     auto crossed = std::vector<aero::Surface>{surface("flat", flat_wing(0, 0), 4, 12, {0, 0, .2}), surface("steep", flat_wing(0, 0), 4, 12, {0, 0, 0}, -30)};
     check(refused(crossed, "steep"), "two wings through each other");
+    for (double shift : {.3, .5, 1.}) {   // in one plane, and at 1 the trailing edge on the other's leading edge
+        crossed = {surface("front", flat_wing(0, 0), 4, 12), surface("rear", plate, 4, 6, {shift, 0, 0})};
+        check(refused(crossed, "rear"), "two wings in one plane on each other, shift "+std::to_string(shift));
+        auto fins = std::vector<aero::Surface>{surface("front", plate, 4, 6, {}, 0, true), surface("rear", plate, 4, 6, {shift, 0, .2}, 0, true)};
+        fins[1].wing.sections[1].y = .6;
+        check(refused(fins, "rear"), "two fins in one plane on each other, shift "+std::to_string(shift));
+        if (shift < 1) continue;
+        crossed[1].position[0] = fins[1].position[0] = 1.02;
+        accepted(crossed, "two wings behind each other");
+        accepted(fins, "two fins behind each other");
+    }
+    // A fin above and one below may share a strip edge. Two fins that stand on one surface must not touch.
+    auto two = pair(flat_wing(0, 0), {0, 0, 0}, true);
+    two.push_back(two[1]);
+    two[2].name = "other";
+    two[2].position = {0, 0, -1};
+    accepted(two, "a fin above and one below");
+    two[2].position = {0, 0, 0};
+    two[2].wing.sections[1].y = .6;
+    check(refused(two, "same side"), "two fins on the same side of one strip edge");
+    const double edge = place(two = {two[0]})[0].lattice.node(0, 8)[1];
+    for (double lean : {.3, 1., 1.4}) {   // apart, meeting at their tips, and crossed
+        auto pairs = pair(flat_wing(0, 0), {0, edge, 0}, true);
+        pairs.push_back(pairs[1]);
+        pairs[2].name = "other";
+        pairs[2].position = {0, -edge, 0};
+        pairs[1].wing.sections[1].z = lean*edge;   // its upper side points to -y
+        pairs[2].wing.sections[1].z = -lean*edge;
+        if (lean < 1) accepted(pairs, "two fins that lean towards each other");
+        else check(refused(pairs, "other"), "two fins on one wing that touch, lean "+std::to_string(lean));
+    }
+    // The tip of a swept wing that turns leaves the fin, which stands where the tip was.
+    auto clear = pair(flat_wing(0, 0), {5, 3, 0}, false);
+    clear[0].wing.sections[1].x_leading = 5;
+    check(refused(clear, "host"), "a fin on the tip of a swept wing without a joint");
+    clear[0].setting = 5;
+    accepted(clear, "the same fin with the wing turned away from it");
     auto tip = pair(flat_wing(0, 0), {0, 0, 0}, true);
     tip[0].wing.sections[1].x_leading = 5;
     tip[1].position = {5, 3, 0};
@@ -274,6 +321,23 @@ void joint() {
     accepted(tip, "a fin on the tip of a swept wing");
     tip[0].setting = 5;
     check(refused(tip, "height"), "a short fin far from the axis of the wing that turns");
+}
+
+// Two upright winglets: the load of each, and not only the whole, settles with more strips.
+void winglets() {
+    const aero::Wing flat{{{0, 0, 0, 1}, {3, 0, 0, 1}}}, small{{{0, 0, 0, 1}, {.5, 0, 0, 1}}};
+    double first = 0;
+    for (int n : {1, 2}) {
+        std::vector<aero::Surface> all{surface("wing", flat, 2, 16*n), surface("left", small, 2, 5*n, {0, -3, 0}, 0, true), surface("right", small, 2, 5*n, {0, 3, 0}, 0, true)};
+        all[1].joined_to = all[2].joined_to = "wing";
+        const auto placed = place(all);
+        const auto s = aero::solve_aircraft(placed, 5, 0, own(placed[0]));
+        const double side = s.surfaces[2].force.side;
+        if (n > 1) check(near(side/first, 1, .05), "side force of a winglet with twice the strips: "+std::to_string(side/first));
+        first = side;
+        check(near(s.surfaces[1].force.side, -side, 1e-13) && side*(s.surfaces[2].strips[0].circulation) < 0, "the winglets mirror each other");
+        check(std::abs(s.surfaces[2].force.lift) < .1*std::abs(side), "an upright winglet has no pressure that lifts");
+    }
 }
 
 // The wake meets the control points of the tail head on, and nothing jumps.
@@ -302,6 +366,7 @@ int main() {
     stability_and_trim();
     cut_in_two();
     joint();
+    winglets();
     through_the_wake();
     if (failures) return 1;
     std::cout << "several surfaces: all checks passed\n";

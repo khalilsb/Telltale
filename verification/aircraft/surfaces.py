@@ -11,6 +11,9 @@ The limits are in limits.md, committed before the program was written, and those
   the wing sheds nothing, so that case says little about the lines. Without the factor one height is wrong by 72%.
 - A fin cut in two and joined again, and a fin on a wide plate with the load of a fin and its mirror image.
 - Two wings close together, and the example aircraft in sideslip, with few strips and with many.
+- The loads of a winglet, and of the fin and the tailplane of the example, with few strips and with many.
+
+The layouts that the program has to refuse are in tests/cpp/aircraft.cpp and tests/python/test_aircraft.py.
 
 That `aero-wing` gives the same bytes as before was checked by hand, because it needs the program from before the change.
 
@@ -34,6 +37,7 @@ BIPLANE, MUNK, NEAR_FAR = .01, 1e-12, .02
 DOWNWASH, THROUGH = .02, .04
 CUT, ON_PLATE, CLOSE, FIN_STRIPS, ALL_STRIPS = 1e-10, .02, .005, .02, .03
 TURNED_TAIL, ON_CAMBER = .03, .03
+SHARED, ADDED = .05, 1e-12
 EXAMPLE = Path(__file__).resolve().parents[2]/"examples/aircraft.json"
 
 CRANKED = dict(sections=[dict(y=0, chord=1, twist=2), dict(y=1, x_leading=.2, z=.05, chord=.8), dict(y=2.5, x_leading=.7, z=.3, chord=.4, twist=-2)],
@@ -269,6 +273,41 @@ def on_a_wing(exe):
         check(f"Fin on a wing at 8 degrees, in sideslip, {rows} panels along the chord and {n//2} strips: side force in the near field / in the far field - 1", loads_of(0., rows, n, 8.)[2])
 
 
+def shared_edges(exe):
+    """The loads of single surfaces that are joined. Each used to be charged with the force on its own line at the joint, and that grew with the strips."""
+    def solved(case):
+        p = aircraft.run(exe, case)["points"][0]
+        added = max(abs(sum(s["near_field"][k] for s in p["surfaces"])-p["near_field"][k]) for k in p["near_field"])
+        return {s["name"]: s["near_field"] for s in p["surfaces"]}, added
+
+    def winglets(rows, wing_strips, n):
+        def surface(name, height, strips, **more):
+            return dict(name=name, sections=[dict(y=0, chord=1), dict(y=height, chord=1)], lattice=dict(chordwise=rows, spanwise=strips), **more)
+        tips = [surface(name, .5, n, vertical=True, joined_to="wing", position=[0., y, 0.]) for name, y in (("left", -3.), ("right", 3.))]
+        return solved(dict(surfaces=[surface("wing", 3, wing_strips), *tips], alpha=5.))
+
+    first, largest = winglets(4, 24, 8)
+    check("Wing at 5 degrees with upright winglets, 4 panels along the chord and 8 strips on each: near-field side force of one", first["right"]["side"])
+    check("The same: near-field lift of one, over its side force", first["right"]["lift"]/first["right"]["side"])
+    for lattice in ((4, 48, 16), (4, 96, 32), (8, 48, 16)):
+        loads_of, added = winglets(*lattice)
+        largest = max(largest, added)
+        check(f"The same with {lattice[0]} panels along the chord and {lattice[2]} strips: side force of one winglet / before - 1", loads_of["right"]["side"]/first["right"]["side"]-1, below=SHARED)
+    case = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+
+    def example(factor):
+        surfaces = [s if s["name"] == "wing" else dict(s, lattice=dict(s["lattice"], spanwise=factor*s["lattice"]["spanwise"])) for s in case["surfaces"]]
+        return solved(dict(case, surfaces=surfaces, alpha=ALPHA, beta=5.))
+
+    first, added = example(1)
+    for factor in (2, 4):
+        loads_of, more = example(factor)
+        largest = max(largest, added, more)
+        for name, key, what in (("fin", "side", "side force of the fin"), ("tailplane", "lift", "lift of the tailplane")):
+            check(f"Example aircraft in sideslip, {factor} times the strips on tailplane and fin: {what} in the near field / before - 1", loads_of[name][key]/first[name][key]-1, below=SHARED)
+    check("The same cases: forces of the surfaces added up, minus the near field of the whole, largest", largest, below=ADDED)
+
+
 def canted(exe):
     fin = dict(name="fin", sections=[dict(y=0, chord=1), dict(y=.5, z=-.5, chord=1)], lattice=dict(chordwise=3, spanwise=8), vertical=True, joined_to="plate")
     plate = dict(name="plate", sections=[dict(y=0, chord=1), dict(y=2, chord=1)], lattice=dict(chordwise=3, spanwise=14), setting=5.)
@@ -308,6 +347,7 @@ def main():
     turned_tail(exe)
     on_a_wing(exe)
     canted(exe)
+    shared_edges(exe)
     table = two_loads(exe)+downwash(exe)+fin_loads(exe)
     if args.csv:
         with args.csv.open("w", newline="", encoding="utf-8") as stream:

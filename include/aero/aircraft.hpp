@@ -25,11 +25,12 @@ struct PlacedSurface {
     Lattice lattice;             // moved to its place; the areas and the span are its own
     std::vector<double> width;   // per strip edge: the mean width of the strips beside it
     int body = -1;               // surfaces with the same number, if not negative, are joined
+    int end = -1, edge = -1;     // of a surface joined to another: its strip edge at the joint, and that of the other
 };
 PlacedSurface place(const Surface& surface);
 // All surfaces, with the joined ones attached: their end takes the nodes of the strip edge it lies on, also when that
-// surface is turned, and the rest of them follows in proportion to height. Throws if an end does not fit, or if two surfaces
-// that are not joined touch or cut each other.
+// surface is turned, and the rest of them follows in proportion to height. Throws if an end does not fit or is not flat, or
+// if two surfaces that are not joined to each other touch or cut each other.
 std::vector<PlacedSurface> place(std::span<const Surface> surfaces);
 
 // Part of the velocity of a wake's vortex line that another surface feels at distance d from it, for strips of width s
@@ -47,7 +48,7 @@ struct SurfaceStrip {
 };
 // Coefficients as in WingSolution, all on the same reference.
 struct SurfaceLoads {
-    WingForces force;              // near field
+    WingForces force;              // near field. Joined surfaces share the force on their common edge
     Vec3 moment{};
     std::vector<double> circulation;   // per panel
     std::vector<SurfaceStrip> strips;

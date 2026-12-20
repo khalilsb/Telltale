@@ -76,22 +76,29 @@ that it does not know. `schemas/aircraft.schema.json` describes the format.
 | `trim` | Find the incidence and the setting of the named `surface` that give the `lift` coefficient asked for and no pitching moment about `moment_reference`. See [below](#stability-and-trim) |
 
 **A fin that ends on a tailplane or a wing.** Name that surface in `joined_to`. In the example the top of the fin lies on the middle of the tailplane. The program then treats the two as one
-surface, so the fin keeps its load up to the joint. It needs three things:
+surface, so the fin keeps its load up to the joint. It needs four things:
 
-- The leading and trailing edges of the two meet at the joint, within 5% of the chord, before any surface is turned. Camber of the other surface does not matter.
+- The leading and trailing edges of the two meet at the joint, within 5% of the chord, before any surface is turned. Twist of the other surface moves its trailing edge: up to 2.8° fits with the leading edges together, and up to about 5.5° with
+  the end of the fin at the middle height of the twisted chord.
 - The joint lies on a strip edge of the other surface. Its middle always is one, and so are its tips.
 - Both have the same number of panels along the chord.
+- The fin has no camber and no twist at the joint. It may lean, but then the other surface must not have camber or twist there either.
 
-The end of the fin follows the tailplane when that is turned by its `setting`, and the free end stays where it is. A joined fin cannot have a setting of its own. For a winglet, turn the wing by the `twist` of its sections
-instead of a `setting`: the winglet should move along as a whole.
+The end of the fin follows the other surface when that is turned by its `setting`, and the free end stays where it is. This suits a tailplane that trims the aircraft. A joined fin cannot have a setting of its own.
+For a wing with winglets, leave the wing's `setting` at 0, choose the incidence with `alpha` and turn the tail instead. The winglets then keep their shape.
 
-The program stops if a fin touches another surface or passes through it without a joint. Two layouts need another description:
+| Layout | How to describe it |
+|---|---|
+| Fin under a tailplane (T-tail), or on a wing or tailplane | One fin, joined |
+| Fins on both tips of a tailplane, upright winglets | One fin for each, joined to the same surface |
+| Cross-shaped tail | Two fins, one below and one above, both joined to the tailplane at the same place |
+| Fin or winglet with camber or toe-in at the joint, leaning winglet on a wing with camber or twist | Not available yet |
+| Fin between two surfaces | Not available yet, because only one end can be joined |
 
-- **A fin through a tailplane**, as in a cross-shaped tail. Give it as two fins, one below and one above, both joined to the tailplane.
-- **A fin between two surfaces.** Only one end can be joined, so this cannot be solved yet.
+The program stops with a message if a joint does not fit. It also stops if two surfaces that are not joined to each other touch, overlap or pass through each other.
 
 **Choosing panels.** Double the number of strips to see whether the result still changes. The strips beside a joint should be narrow compared with the height of the fin. For a fin or winglet on a wing, double `chordwise` along with
-`spanwise`. With more strips alone the near-field side force and the yawing moment get worse, by up to 10% in a trial. The wake of one
+`spanwise`. With more strips alone the near-field side force and the yawing moment of the whole aircraft get worse, by up to 10% in a trial at 8°. The wake of one
 surface at another is less accurate near the tips of the surface that sheds it: with 40 strips the error is 10% at 90% of its semispan
 ([chapter 13](../theory/13-several-surfaces.md#a-wake-that-meets-another-surface)).
 
@@ -116,7 +123,7 @@ Rounded, and cut to the last incidence, the wing and its first strip:
 - `far_field` holds lift, induced drag and side force of everything together, from all wakes far downstream. **Use these** for the whole aircraft.
   One exception is the drag in sideslip when a fin stands in the wake of the wing. It depends on the strips there, so compare it with the near field. In the example at 0° and 2.5° of sideslip it moves between 0.0028 and 0.0035.
 - `near_field` holds the forces on the lattice, for each surface and in total. The far field gives no force for a single surface, so the parts
-  come from here.
+  come from here. Joined surfaces share the force on their common edge, in proportion to the strips that each has beside it.
 - `moment` holds the moments about `moment_reference`, around $x$, $y$ and $z$, with the signs of `aero-wing`: right wing up, nose up and nose left are positive.
 - `strips` gives the middle of each strip's leading edge, its chord and its circulation. Its lift coefficient is $2\,G/(U\,c)$.
 
