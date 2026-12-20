@@ -309,7 +309,7 @@ def test_the_incidence_thickness_adds_is_the_difference_of_the_two_sections():
     zero, ninety = (2*section.solve(a)[1] for a in (0., 90.))
     found = point["thickness"]["zero_lift_alpha"]
     assert found["section"] == pytest.approx(-math.degrees(math.atan2(zero, ninety)), abs=1e-3)
-    assert found["section"] < found["lattice"] < 0           # two rows miss part of the camber's lift
+    assert found["lattice"] == pytest.approx(-2.177, abs=.002)   # two rows; -2.077 in thin-section theory
     thin = wing.solve(dict(PLAIN, camber={"maximum": .02}, sections=[{"y": 0, "chord": 1}, {"y": 1e6, "chord": 1}],
                            lattice={"chordwise": 2, "spacing": "sections"}), found["lattice"])[0]
     assert abs(2*thin.sum()) < 1e-5                          # the lattice itself carries nothing at its angle

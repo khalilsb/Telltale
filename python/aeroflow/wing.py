@@ -65,6 +65,7 @@ def _section(sections, y):
 class Lattice:
     nodes: np.ndarray       # (rows+1, strips+1, 3)
     fraction: np.ndarray    # control point position across each strip
+    turn: np.ndarray        # per row, radians: slope angle of the mean line at the control point minus the panel's
     area: float             # projected on z = 0
     span: float
 
@@ -101,6 +102,12 @@ def lattice(case):
             return 0.
         return m/p**2*(2*p*xi-xi**2) if xi < p else m/(1-p)**2*(1-2*p+2*p*xi-xi**2)
 
+    def turn(row):
+        # By complex numbers: the argument of one direction over the other.
+        front, at, back = row/rows, (row+.75)/rows, (row+1)/rows
+        gradient = 0. if m == 0 else (2*m/p**2 if at < p else 2*m/(1-p)**2)*(p-at)
+        return float(np.angle((1+1j*gradient)/(back-front+1j*(mean_line(back)-mean_line(front)))))
+
     nodes = np.zeros((rows+1, len(edges), 3))
     for k, y in enumerate(edges):
         x_le, z_le, c, twist = _section(sections, y)
@@ -112,7 +119,7 @@ def lattice(case):
     a, b = nodes[:-1, :-1], nodes[:-1, 1:]
     d, c = nodes[1:, :-1], nodes[1:, 1:]
     area = .5*float(np.abs(np.cross(c-a, b-d)[..., 2]).sum())
-    return Lattice(nodes, fraction, area, 2*semi)
+    return Lattice(nodes, fraction, np.array([turn(i) for i in range(rows)]), area, 2*semi)
 
 
 def _segments(points, a, b):
@@ -185,6 +192,18 @@ def solve(case, alpha, beta=0., circulation=None):
     left, right = a+.75*(d-a), b+.75*(c-b)
     control = (left+lat.fraction[None, :, None]*(right-left)).reshape(-1, 3)
     normal = np.cross(c-a, b-d).reshape(-1, 3)
+    normal /= np.linalg.norm(normal, axis=1)[:, None]
+    # Where the chord direction t of constant y turns by an angle towards m, the normal gains the part of the gradient
+    # of the chord fraction, which is square to the line through the control points, that keeps it square to t.
+    def dot(u, v):
+        return np.sum(u*v, axis=1, keepdims=True)
+    t_chord = (c+d-a-b).reshape(-1, 3)
+    t_chord /= np.linalg.norm(t_chord, axis=1)[:, None]
+    m = np.column_stack([-t_chord[:, 2], np.zeros(len(t_chord)), t_chord[:, 0]])
+    gradient = np.cross((right-left).reshape(-1, 3), normal)
+    gradient /= dot(gradient, t_chord)
+    slope = np.tan(np.repeat(lat.turn, strips))[:, None]
+    normal = normal-slope*dot(m, normal)/(1+slope*dot(m, gradient))*gradient
     normal /= np.linalg.norm(normal, axis=1)[:, None]
     s0, s1, owner, w0, wsign, wowner = _rings(lat)
     n = rows*strips

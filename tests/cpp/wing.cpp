@@ -206,14 +206,29 @@ void thick_wing() {
         const auto flat = aero::lattice_section(rectangle(1), rows);
         check(std::abs(flat.zero) < 1e-12 && near(flat.ninety, 2*pi, 1e-12), "a flat strip has the exact slope");
     }
-    // The slope of the mean line is taken in the middle of each panel, a quarter panel ahead of its control point: a
-    // parabola of height m has zero lift at -2m(1-1/rows) radians and not at -2m.
+    // The slope of the mean line is taken at the control points: a parabola of height m has zero lift at -2m radians
+    // with any number of rows.
     aero::Wing parabola = rectangle(1);
     parabola.camber = 1e-4;
     parabola.camber_position = 0.5;
     for (int rows : {1, 2, 4, 8}) {
         const double zero = *aero::lattice_section(parabola, rows).alpha_for(0)*degree;
-        check(near(zero, -2e-4*(1-1./rows), 1e-10), said("zero lift of a parabola with few rows", zero));
+        check(near(zero, -2e-4, 2e-10), said("zero lift of a parabola with few rows", zero));
+    }
+    // The same on long wings whose panels do not lie along y. With dihedral the zero-lift incidence stays. Swept and in
+    // sideslip each side meets the flow across its leading edge, cos(sweep -+ beta), and carries 2 pi m c times that.
+    for (int rows : {1, 2, 4}) {
+        const double span = 1e4, m = 1e-4, sweep = 30*degree, beta = 8*degree;
+        aero::Wing raised = parabola;
+        raised.sections = {{0, 0, 0, 1, 0}, {span, 0, span, 1, 0}};
+        const aero::LatticeSettings settings{rows, 0, aero::SpanSpacing::sections};
+        for (const auto& strip : aero::solve_wing(aero::build_lattice(raised, settings), -2*m/degree, 0).strips)
+            check(near(strip.circulation/(2*pi*m), 0, 1e-3), said("zero lift of a parabola with 45 degrees of dihedral", strip.circulation));
+        aero::Wing swept = parabola;
+        swept.sections = {{0, 0, 0, 1, 0}, {span, span*std::tan(sweep), 0, 1, 0}};
+        const auto side = aero::solve_wing(aero::build_lattice(swept, settings), 0, beta/degree).strips;
+        check(near(side[0].circulation/(2*pi*m), std::cos(sweep+beta), 1e-3) && near(side[1].circulation/(2*pi*m), std::cos(sweep-beta), 1e-3),
+              said("a swept parabola in sideslip, right side", side[1].circulation/(2*pi*m)));
     }
 
     // In the middle of a wing of enormous span a strip is in two-dimensional flow.

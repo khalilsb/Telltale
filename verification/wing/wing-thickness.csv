@@ -48,20 +48,20 @@ NACA 00xx,thickness,0,6.26496e-06,nan
 NACA 00xx,thickness,0.03,0.017618,nan
 NACA 00xx,thickness,0.06,0.0350529,nan
 NACA 00xx,thickness,0.12,0.0693925,nan
-NACA 24xx,thickness,0,0.0820325,nan
-NACA 24xx,thickness,0.03,0.104154,nan
-NACA 24xx,thickness,0.06,0.126317,nan
-NACA 24xx,thickness,0.12,0.170764,nan
-camber,zero lift,2,-1.11394,-2.14882
-camber,lift,2,0.380485,0.487963
-camber,zero lift,4,-1.60787,-2.14882
-camber,lift,4,0.418203,0.489617
-camber,zero lift,8,-1.84404,-2.14882
-camber,lift,8,0.435867,0.489954
-camber,zero lift,16,-1.9599,-2.14882
-camber,lift,16,0.444427,0.489996
-camber,zero lift,32,-2.01752,-2.14882
-camber,lift,32,0.448657,0.489987
+NACA 24xx,thickness,0,-0.00312054,nan
+NACA 24xx,thickness,0.03,0.0172648,nan
+NACA 24xx,thickness,0.06,0.0376813,nan
+NACA 24xx,thickness,0.12,0.0786077,nan
+camber,zero lift,2,-2.17647,-2.14882
+camber,lift,2,0.457261,0.486628
+camber,zero lift,4,-2.09382,-2.14882
+camber,lift,4,0.453507,0.489156
+camber,zero lift,8,-2.07524,-2.14882
+camber,lift,8,0.452705,0.489772
+camber,zero lift,16,-2.0752,-2.14882
+camber,lift,16,0.452827,0.489908
+camber,zero lift,32,-2.07535,-2.14882
+camber,lift,32,0.452869,0.489942
 elliptic,gain,20,0.0898729,0.0913371
 elliptic,gain,10,0.0797676,0.0830591
 elliptic,gain,6,0.0685693,0.0741081
