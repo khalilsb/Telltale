@@ -114,8 +114,8 @@ the laminar layer reaches that point, separates on it, and is switched to turbul
 it gets past, and the onset jumps back to 0.5c.
 
 More panels do not settle this. They resolve a steeper gradient, so more strips separate there:
-5 of the 20 on each side with 100 section panels, 7 with 400 and 10 with 1,600. A strip that
-changes sides moves by up to 13% in drag, and the wing by 0.3% over that range. A real layer has
+6 of the 20 on each side with 100 section panels, 7 with 400 and 9 with 1,600. A strip that
+changes sides moves by up to 11% in drag, and the wing by 0.2% over that range. A real layer has
 a thickness and does not feel a gradient that short. A trip ahead of the point, or a section
 without camber, avoids the question.
 
