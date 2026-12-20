@@ -198,7 +198,8 @@ a minor version may change case files or results.
   place of 28, and 390 processor-seconds of aero-solve in place of 535, with the same numbers
   bit for bit.
 - The timing table and figure in the developer guide are measured again after the script pools
-  (#61): CTest takes 33 minutes one test at a time, from 59, and 20 with `--jobs 16`, from 23.
+  and the coupled wing tests (#61): CTest takes 34 minutes one test at a time, from 59, and 20 with
+  `--jobs 16`, from 23. The `COST` values in `CMakeLists.txt` are the new times.
 
 ### Fixed
 
