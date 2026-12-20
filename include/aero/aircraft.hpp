@@ -17,16 +17,23 @@ struct Surface {
     double setting{};
     // A fin: one half only, from the root upwards. Its own y axis points up and its upper side to the left (-y).
     bool vertical{};
+    // Name of the surface that one end of this one lies on, such as a fin's on a tailplane. Only for a vertical surface.
+    std::string joined_to{};
 };
 struct PlacedSurface {
     std::string name;
     Lattice lattice;             // moved to its place; the areas and the span are its own
     std::vector<double> width;   // per strip edge: the mean width of the strips beside it
+    int body = -1;               // surfaces with the same number, if not negative, are joined
 };
 PlacedSurface place(const Surface& surface);
+// All surfaces, with the joined ones attached: their end takes the nodes of the strip edge it lies on, also when that
+// surface is turned, and their strips stretch with it. Throws if an end does not fit, or lies on a surface without being joined.
+std::vector<PlacedSurface> place(std::span<const Surface> surfaces);
 
-// Part of a vortex line's velocity that another surface feels at distance d from it, for strips of width s beside the
-// line. A row of lines stands for a smooth sheet. Close to a line its velocity has no bound, and the sheet's does.
+// Part of the velocity of a wake's vortex line that another surface feels at distance d from it, for strips of width s
+// beside the line. A row of lines stands for a smooth sheet. Close to a line its velocity has no bound, and the sheet's
+// does. Joined surfaces feel each other's lines in full, as one surface does its own.
 double wake_core(double distance, double width);
 
 struct AircraftReference {
@@ -64,7 +71,7 @@ struct LoadSlope {
 struct Stability {
     static constexpr double step = 0.01;   // degrees
     LoadSlope alpha, beta;
-    std::vector<LoadSlope> setting;        // per surface
+    std::vector<std::optional<LoadSlope>> setting;   // per surface; a joined one has no setting of its own
     // Where the line through the reference point along x meets the point about which the pitching moment does
     // not change with incidence. None if the force along z does not change.
     std::optional<double> neutral_x;
@@ -75,7 +82,7 @@ Stability stability(std::span<const Surface> surfaces, double alpha_degrees, dou
 // moment about the reference point. Starts from the settings given. Throws if it finds none.
 struct Trim {
     static constexpr int max_passes = 20;
-    static constexpr double tolerance = 1e-11;   // of the lift and the moment
+    static constexpr double tolerance = 1e-10;   // degrees, of the last correction: a load has units in it
     double alpha{}, setting{};
     int passes{};
     AircraftSolution solution;

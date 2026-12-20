@@ -1,6 +1,6 @@
 """Several lifting surfaces in one case: `aero-aircraft` against `aero-wing`, an independent lattice and theory (#80).
 
-The limits are in limits.md, committed before the program was written. Checks, in order:
+The limits are in limits.md, committed before the program was written, and those of the joined surfaces before that change. Checks, in order:
 
 - One surface alone, a setting angle, and a fin stood up from a flat wing, against `aero-wing`.
 - Two wings 10,000 spans apart against two separate runs.
@@ -8,7 +8,9 @@ The limits are in limits.md, committed before the program was written. Checks, i
 - Two elliptic loads one above the other against Prandtl's interference factor, and Munk's theorem on their stagger.
 - The downwash of an elliptic wing at a small tail far behind, in the wake and moved through it, against the continuous sheet.
 - The same with the tail beside the middle, across one of the wing's vortex lines. Added after the first run: in the middle
-  the wing sheds nothing, so that case says little about the lines. Without the factor this one is wrong by 10%.
+  the wing sheds nothing, so that case says little about the lines. Without the factor one height is wrong by 72%.
+- A fin cut in two and joined again, and a fin on a wide plate with the load of a fin and its mirror image.
+- Two wings close together, and the example aircraft in sideslip, with few strips and with many.
 
 That `aero-wing` gives the same bytes as before was checked by hand, because it needs the program from before the change.
 
@@ -16,6 +18,7 @@ That `aero-wing` gives the same bytes as before was checked by hand, because it 
 """
 import argparse
 import csv
+import json
 import math
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -29,13 +32,15 @@ from aeroflow.checks import check
 ALONE, TURNED, APART, INDEPENDENT = 1e-12, 1e-10, 1e-6, 1e-10       # limits.md
 BIPLANE, MUNK, NEAR_FAR = .01, 1e-12, .02
 DOWNWASH, THROUGH = .02, .04
+CUT, ON_PLATE, CLOSE, FIN_STRIPS, ALL_STRIPS = 1e-10, .02, .005, .02, .03
+EXAMPLE = Path(__file__).resolve().parents[2]/"examples/aircraft.json"
 
 CRANKED = dict(sections=[dict(y=0, chord=1, twist=2), dict(y=1, x_leading=.2, z=.05, chord=.8), dict(y=2.5, x_leading=.7, z=.3, chord=.4, twist=-2)],
                camber=dict(maximum=.03, position=.3), lattice=dict(chordwise=4, spanwise=20))
 TAILPLANE = dict(name="tailplane", sections=[dict(y=0, chord=.6), dict(y=1, x_leading=.1, chord=.4)], lattice=dict(chordwise=3, spanwise=12),
                  position=[5, 0, 1.3], setting=-1)
 FIN = dict(name="fin", sections=[dict(y=0, chord=.9), dict(y=1.2, x_leading=.5, chord=.6)], lattice=dict(chordwise=3, spanwise=7),
-           position=[4.5, 0, .1], vertical=True)
+           position=[4.5, 0, .1], vertical=True, joined_to="tailplane")
 GAPS, SPANS_BEHIND = (.05, .1, .2, .3, .5), (1, 2, 5, 10)
 ASPECT, ALPHA, BEHIND, STRIPS = 20., 4., 20, 40
 HEIGHTS = np.linspace(-.1, .1, 81)
@@ -152,8 +157,12 @@ def downwash(exe):
 
     alone = [lift([dict(tail, setting=s)])[0]["near_field"]["lift"] for s in (0., -1.)]
 
+    # The wake leaves at the trailing edge, and the tail feels the flow at its control points.
+    trailing, below = wing.lattice(main).nodes[-1], .75*.01*t[2]
+
     def at(height, side=0.):
-        both = lift([main, dict(tail, position=list(BEHIND*t+height*up+np.array([0., side, 0.])))])
+        wake = np.interp(side, trailing[:, 1], trailing@up)
+        both = lift([main, dict(tail, position=list(BEHIND*t+(height+wake+below)*up+np.array([0., side, 0.])))])
         return both[0]["near_field"]["lift"], (alone[0]-both[1]["near_field"]["lift"])/(alone[0]-alone[1])
 
     with ThreadPoolExecutor(4) as pool:
@@ -177,6 +186,72 @@ def downwash(exe):
     return table+[dict(group="across a line", value=h, result=m/far, reference=s/far) for h, m, s in zip(HEIGHTS, mine, sheet)]
 
 
+def cut_in_two(exe):
+    """A fin of two joined surfaces against one fin with the same panels."""
+    for low, high in ((10, 10), (20, 4)):
+        edges = [np.sin(np.pi*np.arange(n+1)/(2*n))**2 for n in (low, high)]
+
+        def fin(name, at, **more):
+            return dict(name=name, sections=[dict(y=float(y-at[0]), chord=1.) for y in at], lattice=dict(chordwise=4, spacing="sections"),
+                        position=[0., 0., float(at[0])], vertical=True, **more)
+
+        shared = dict(alpha=2., beta=5., reference=dict(area=2., chord=1., span=2.), moment_reference=[.3, 0., .4])
+        parts = [fin("low", edges[0]), fin("high", 1+edges[1], joined_to="low")]
+        a = aircraft.run(exe, dict(shared, surfaces=parts))["points"][0]
+        b = aircraft.run(exe, dict(shared, surfaces=[fin("whole", np.concatenate([edges[0], 1+edges[1][1:]]))]))["points"][0]
+        check(f"Fin cut into {low} and {high} strips and joined again: every load against the whole fin, largest relative difference",
+              difference(loads(a), loads(b)), below=CUT)
+
+
+def on_a_plate(exe):
+    """Far downstream a fin on a wide plate and its mirror image are one elliptic load. The plate carries the jump in potential."""
+    n, growth = 40, 1.12
+    z = np.sin(np.pi*(np.arange(n)+.5)/(2*n))**2
+    y = np.concatenate([[0.], np.cumsum(.005*growth**np.arange(62))])
+    middle = .5*(y[1:]+y[:-1])
+    load = .5*(np.sqrt(1+middle**2)-middle)
+    plate = dict(name="plate", sections=[dict(y=float(v), chord=.05) for v in y], lattice=dict(chordwise=1, spacing="sections"),
+                 circulation=[*load[::-1], *-load])
+    fin = dict(name="fin", sections=[dict(y=0, chord=.05), dict(y=1, chord=.05)], lattice=dict(chordwise=1, spanwise=n), vertical=True,
+               joined_to="plate", circulation=list(np.sqrt(1-z**2)))
+    p = aircraft.run(exe, dict(alpha=0., surfaces=[plate, fin], reference=dict(area=2., chord=1., span=1.)))["points"][0]
+    check(f"Fin with an elliptic load on a plate of semispan {y[-1]:.0f} fin heights: far-field drag / (pi/16) - 1", p["far_field"]["drag"]/(math.pi/16)-1, below=ON_PLATE)
+
+
+def strips(exe):
+    def lift(n):
+        plate = dict(sections=[dict(y=0, chord=1), dict(y=10, chord=1)], lattice=dict(chordwise=2, spanwise=n))
+        return aircraft.run(exe, dict(alpha=4., surfaces=[dict(plate, name="low"), dict(plate, name="high", position=[0, 0, .5])]))["points"][0]["far_field"]["lift"]
+
+    check("Two wings half a chord apart: lift with 40 strips / with 160 - 1", lift(40)/lift(160)-1, below=CLOSE)
+    case = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+
+    def example(**factor):
+        surfaces = [dict(s, lattice=dict(s["lattice"], spanwise=factor.get(s["name"], 1)*s["lattice"]["spanwise"])) for s in case["surfaces"]]
+        p = aircraft.run(exe, dict(case, surfaces=surfaces, alpha=ALPHA, beta=5.))["points"][0]
+        return {"lift": p["far_field"]["lift"], "side force": p["far_field"]["side"], "side force in the near field": p["near_field"]["side"],
+                "pitching moment": p["moment"][1], "yawing moment": p["moment"][2]}
+
+    start = example()
+    check("Example aircraft in 5 degrees of sideslip: side force in the near field / in the far field - 1", start["side force in the near field"]/start["side force"]-1)
+    for name, limit, more in (("four times the strips on the fin", FIN_STRIPS, example(fin=4)),
+                              ("all strips doubled", ALL_STRIPS, example(wing=2, tailplane=2, fin=2))):
+        for key, value in more.items():
+            check(f"The same with {name}: {key} / before - 1", value/start[key]-1, below=limit)
+
+
+def fin_loads(exe):
+    """Lift coefficients along the example's fin in sideslip, alone and with its tailplane."""
+    case = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+    fin = next(s for s in case["surfaces"] if s["name"] == "fin")
+    alone = {k: v for k, v in fin.items() if k != "joined_to"}
+    out = []
+    for group, surfaces in (("fin alone", [alone]), ("fin under a tailplane", [s for s in case["surfaces"] if s["name"] != "wing"])):
+        p = aircraft.run(exe, dict(case, surfaces=surfaces, alpha=0., beta=5.))["points"][0]["surfaces"][-1]
+        out += [dict(group=group, value=s["at"][2], result=2*s["circulation"]/s["chord"], reference=math.nan) for s in p["strips"]]
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("aircraft", type=Path, help="aero-aircraft")
@@ -188,19 +263,22 @@ def main():
     against_one_wing(exe, exe_wing)
     far_apart(exe)
     independent(exe)
-    table = two_loads(exe)+downwash(exe)
+    cut_in_two(exe)
+    on_a_plate(exe)
+    strips(exe)
+    table = two_loads(exe)+downwash(exe)+fin_loads(exe)
     if args.csv:
         with args.csv.open("w", newline="", encoding="utf-8") as stream:
             out = csv.DictWriter(stream, fieldnames=list(table[0]), lineterminator="\n")
             out.writeheader()
-            out.writerows([{k: v if isinstance(v, str) else f"{v:.6g}" for k, v in r.items()} for r in table])
+            out.writerows([{k: v if isinstance(v, str) else "" if math.isnan(v) else f"{v:.6g}" for k, v in r.items()} for r in table])
     if args.plot:
         plot(table, args.plot)
 
 
 def plot(table, path):
     plt = plotting.pyplot()
-    fig, (near, pair) = plt.subplots(1, 2, figsize=(11.5, 4.6), layout="constrained")
+    fig, (near, pair, joint) = plt.subplots(1, 3, figsize=(16, 4.8), layout="constrained", width_ratios=(1.25, 1, 1))
     rows = [r for r in table if r["group"] == "across a line"]
     h = np.array([r["value"] for r in rows])
     # The same lines without the factor, at two points of the tail close to the line it lies across.
@@ -220,7 +298,11 @@ def plot(table, path):
     pair.plot([r["value"] for r in rows], [r["result"] for r in rows], "o", ms=6, color=plotting.BLUE, label="aero-aircraft")
     pair.set(xlabel="Gap / span", ylabel="Drag from the other wing / a wing's own", title="Two equal elliptic loads, one above the other",
              xlim=(0, .57), ylim=(0, 1))
-    for ax in (near, pair):
+    for group, style, color in (("fin alone", "--", plotting.INK), ("fin under a tailplane", "-", plotting.BLUE)):
+        rows = [r for r in table if r["group"] == group]
+        joint.plot([r["result"] for r in rows], [r["value"] for r in rows], style, marker="o", ms=4, lw=1.5, color=color, label=group.capitalize())
+    joint.set(xlabel="Lift coefficient of the strip", ylabel="Height (m)", xlim=(0, None), title="Fin of the example in 5\u00b0 of sideslip")
+    for ax in (near, pair, joint):
         ax.grid(True)
         ax.legend(frameon=False, fontsize=8)
     plotting.save(fig, path)

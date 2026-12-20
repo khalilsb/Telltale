@@ -259,7 +259,7 @@ In this order. The first three steps build on the lattice and its strips.
 | Step | Issue | What it adds |
 |---|---|---|
 | 1 | [#79](https://github.com/khalilsb/Telltale/issues/79) | Done: sections and thickness that vary along the span, and a Mach number. Still to come: five-digit sections, and layers at a Mach number |
-| 2 | [#80](https://github.com/khalilsb/Telltale/issues/80) | Wing, tail and fin in one case. Their loads, stability derivatives, neutral point and trim are in, inviscid and without thickness. Still to come: thickness and a Mach number |
+| 2 | [#80](https://github.com/khalilsb/Telltale/issues/80) | Wing, tail and fin in one case. Their loads, the derivatives with incidence, sideslip and setting, the neutral point and trim are in, inviscid and without thickness. Still to come: derivatives with the rates of roll, pitch and yaw, thickness and a Mach number |
 | 3 | [#81](https://github.com/khalilsb/Telltale/issues/81) | Propeller slipstream on the strips |
 | 4 | [#82](https://github.com/khalilsb/Telltale/issues/82) | Import of a surface mesh, for example from Pointwise |
 | 5 | [#83](https://github.com/khalilsb/Telltale/issues/83) | Fuselage and nacelles with a 3D panel method |

@@ -114,8 +114,8 @@ the laminar layer reaches that point, separates on it, and is switched to turbul
 it gets past, and the onset jumps back to 0.5c.
 
 More panels do not settle this. They resolve a steeper gradient, so more strips separate there:
-5 of the 20 on each side with 100 section panels, 7 with 400 and 10 with 1,600. A strip that
-changes sides moves by up to 13% in drag, and the wing by 0.3% over that range. A real layer has
+6 of the 20 on each side with 100 section panels, 7 with 400 and 9 with 1,600. A strip that
+changes sides moves by up to 11% in drag, and the wing by 0.2% over that range. A real layer has
 a thickness and does not feel a gradient that short. A trip ahead of the point, or a section
 without camber, avoids the question.
 
@@ -492,8 +492,9 @@ the [panel normals](11-finite-wings.md#camber-and-the-panels-along-the-chord) we
 | The same: induced drag | −2.6% | 3% |
 | Tapered wing, aspect ratio 6, 18% to 12% thick, 4°, against the 3D panel method: lift | −0.31% | 2% |
 
-The mean lines in this table all have their top at 40% of the chord. A strip between one with its top at 40% and one at 15% has a mean line that is
-no four-digit one. Its lift was checked as well, without a limit: it is within $10^{-4}$ of the 2D panel method on the mixed section.
+Halfway between two mean lines with their tops at different places the line is no four-digit one. The cranked wing of the third row has such
+strips. The lift of a strip between a line with its top at 40% of the chord and one at 15% was checked as well, without a limit: it is within $10^{-4}$ of the
+2D panel method on the mixed section.
 
 The elliptic wing without camber is already 1.3% below the lifting line in lift, so varying camber adds nothing to that. The induced drag goes with the
 square of the lift: the span efficiencies are 0.977 and 0.973.
@@ -508,8 +509,14 @@ when the thickness varies. Each is cut into two flat triangles there. The two fi
 | Thin | −8.6% | −8.3% | −7.9% | −8.2% | −10.5% | −8.42% |
 
 With its own sections the load is right over the inner half of the wing. Towards the tip the [miss of the thick tip](#what-it-gives-with-thickness) is still there,
-smaller than on the rectangular wing because the tip chord is shorter. The mean thickness looks better near the tip, but only because a tip that is
-taken too thick makes up for part of that miss.
+but smaller than on the rectangular wing. The shorter tip chord explains about half of that, and less close to the tip: at the same distance from the tip in
+chords the rectangular wing still misses more. The rest is not explained. The mean thickness looks better near the tip, but only because a tip that is
+taken too thick makes up for part of the miss.
+
+The limit on the lift of this wing does not show that each strip has its own section: with the two thicknesses swapped between root and tip the lift
+is 0.8% off and would pass too. The load at the root then misses by 1.6% instead of 0.0%. The long wing above is the check of each strip's section.
+
+At 98% of the semispan the three grids of the 3D panel method do not converge steadily. They differ by 0.1% there, which is small against the miss.
 
 ## What this does not show
 

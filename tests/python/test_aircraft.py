@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = json.loads((ROOT/"examples/aircraft.json").read_text(encoding="utf-8"))
 PLATE = {"name": "plate", "sections": [{"y": 0, "chord": 1}, {"y": 1, "chord": 1}], "lattice": {"chordwise": 1, "spanwise": 4}}
 FIN = dict(PLATE, name="fin", vertical=True, lattice={"chordwise": 1, "spanwise": 3})
+AWAY = dict(FIN, position=[3, 0, .5])
 
 
 def program():
@@ -36,7 +37,10 @@ def test_the_example_matches_the_schema():
     validator.validate({"surfaces": held, "alpha": 1, "derivatives": False})
     for bad in ({"surfaces": held, "alpha": 1, "derivatives": True}, {"surfaces": held, "alpha": 1, "trim": {"surface": "plate", "lift": .5}}):
         assert not validator.is_valid(bad), bad
+    validator.validate({"surfaces": [PLATE, dict(FIN, joined_to="plate")], "alpha": 0})
+    validator.validate({"surfaces": [dict(PLATE, lattice={"spanwise": 3, "spacing": "sections"})], "alpha": 0})
     for bad in ({"trim": {"surface": "tailplane"}}, {"trim": {"surface": "tailplane", "lift": .5, "moment": 0}}, {"mach": .5}, {"surfaces": []}, {"reference": {"area": 1}}, {"surfaces": [dict(PLATE, thickness=.12)]},
+                {"surfaces": [dict(PLATE, joined_to="fin")]}, {"surfaces": [PLATE, dict(FIN, joined_to="plate", setting=2)]},
                 {"surfaces": [dict(PLATE, lattice={"spanwise": 3})]}, {"surfaces": [{k: v for k, v in PLATE.items() if k != "name"}]}):
         assert not validator.is_valid({**EXAMPLE, **bad}), bad
 
@@ -66,9 +70,9 @@ def test_the_example_against_the_independent_lattice():
 
 
 def test_the_reference_is_the_first_surface():
-    one = aircraft.run(program(), {"surfaces": [PLATE, FIN], "alpha": 3})
+    one = aircraft.run(program(), {"surfaces": [PLATE, AWAY], "alpha": 3})
     assert one["reference"] == {"area": 2., "chord": 1., "span": 2., "point": [0., 0., 0.]}
-    other = aircraft.run(program(), {"surfaces": [PLATE, FIN], "alpha": 3, "reference": {"area": 4., "chord": 2., "span": 1.}})
+    other = aircraft.run(program(), {"surfaces": [PLATE, AWAY], "alpha": 3, "reference": {"area": 4., "chord": 2., "span": 1.}})
     a, b = one["points"][0], other["points"][0]
     assert b["far_field"]["lift"] == pytest.approx(a["far_field"]["lift"]/2, rel=1e-13)
     assert b["moment"][1] == pytest.approx(a["moment"][1]/4, rel=1e-13)
@@ -76,7 +80,8 @@ def test_the_reference_is_the_first_surface():
 
 def test_derivatives_are_those_of_separate_runs():
     tail = dict(PLATE, name="tail", position=[5, 0, .5])
-    case = {"surfaces": [PLATE, tail, dict(FIN, position=[5, 0, .5])], "alpha": [1, 3], "beta": 1, "moment_reference": [.3, 0, .1]}
+    case = {"surfaces": [PLATE, tail, dict(FIN, position=[5, 0, .5], joined_to="tail")], "alpha": [1, 3], "beta": 1, "moment_reference": [.3, 0, .1],
+            "reference": {"area": 2, "chord": 2, "span": 2}}
     plain, full = aircraft.run(program(), case), aircraft.run(program(), dict(case, derivatives=True))
     for point in full["points"]:
         slopes, neutral = point.pop("derivatives"), point.pop("neutral_point")
@@ -84,8 +89,8 @@ def test_derivatives_are_those_of_separate_runs():
         assert slopes["alpha"]["moment"] == pytest.approx([(a-b)/.02 for a, b in zip(up["moment"], down["moment"])], abs=1e-11)
         up, down = (solved(dict(case, alpha=point["alpha"], surfaces=[PLATE, dict(tail, setting=h), case["surfaces"][2]])) for h in (.01, -.01))
         assert slopes["setting"]["tail"]["far_field"]["lift"] == pytest.approx((up["far_field"]["lift"]-down["far_field"]["lift"])/.02, rel=1e-9)
-        assert set(slopes["setting"]) == {"plate", "tail", "fin"}
-        assert neutral["behind_reference"] == pytest.approx(neutral["x"]-.3, rel=1e-12) and neutral["x"] > 1
+        assert set(slopes["setting"]) == {"plate", "tail"}      # the fin is joined to the tail
+        assert neutral["behind_reference"] == pytest.approx((neutral["x"]-.3)/2, rel=1e-12) and neutral["x"] > 1
     assert full == plain
 
 
@@ -100,6 +105,26 @@ def test_a_trimmed_state():
 
 def test_a_fin_alone_has_no_neutral_point():
     assert solved({"surfaces": [FIN], "alpha": 0, "derivatives": True})["neutral_point"] is None
+
+
+def test_the_neutral_point_does_not_depend_on_the_reference_area():
+    def at(area):
+        return solved({"surfaces": [PLATE], "alpha": 2, "derivatives": True, "reference": {"area": area, "chord": 1, "span": 1}})["neutral_point"]["x"]
+    assert at(1e12) == pytest.approx(at(1), rel=1e-9) == pytest.approx(at(1e-6), rel=1e-9)
+
+
+def test_the_total_moment_is_that_of_all_surfaces():
+    point = solved(dict(EXAMPLE, alpha=4., beta=5.))
+    parts = [s["moment"] for s in point["surfaces"]]
+    assert point["moment"] == pytest.approx([sum(m) for m in zip(*parts)], abs=1e-14) and abs(parts[1][1]) > .1
+
+
+def test_a_fin_joined_to_a_plate_carries_load_to_its_foot():
+    def root(**more):
+        strips = solved({"surfaces": [dict(PLATE, lattice={"chordwise": 2, "spanwise": 20}), dict(FIN, lattice={"chordwise": 2, "spanwise": 10}, **more)],
+                         "alpha": 0, "beta": 5})["surfaces"][1]["strips"]
+        return strips[0]["circulation"]/max(s["circulation"] for s in strips)
+    assert root(joined_to="plate") > .9 and root(position=[0, 0, 5]) < .5
 
 
 def test_a_prescribed_circulation_is_used():
@@ -131,12 +156,16 @@ def test_a_half_lattice_starts_at_the_root():
     ({"surfaces": [dict(PLATE, lattice={"spanwise": 5})]}, '"plate".*even'), ({"surfaces": [dict(FIN, lattice={"spanwise": 0})]}, "spanwise"),
     ({"surfaces": [dict(PLATE, setting=100)]}, "setting"), ({"reference": {"area": 0, "chord": 1, "span": 1}}, "reference"),
     ({"alpha": []}, "alpha"), ({"surfaces": [dict(PLATE, circulation=[1.])]}, "one value per panel"),
-    ({"surfaces": [dict(PLATE, circulation=[.1]*4), FIN]}, "every surface"), ({"surfaces": [dict(PLATE, circulation=[.1]*4)], "alpha": [1, 2]}, "single alpha"),
     ({"surfaces": [dict(PLATE, circulation=[.1]*4)], "derivatives": True}, "cannot be prescribed"),
-    ({"trim": {"surface": "tail", "lift": .5}}, 'no surface called "tail"'), ({"surfaces": [PLATE, FIN], "trim": {"surface": "fin", "lift": .5}}, "vertical"),
+    ({"trim": {"surface": "tail", "lift": .5}}, 'no surface called "tail"'), ({"surfaces": [PLATE, AWAY], "trim": {"surface": "fin", "lift": .5}}, "vertical"),
     ({"trim": {"surface": "plate", "lift": .5}}, "no trimmed state"), ({"trim": {"surface": "plate"}}, "lift"),
     ({"trim": {"surface": "plate", "lift": .5, "speed": 1}}, "speed"),
-    ({"surfaces": [dict(PLATE, lattice={"chordwise": 64, "spanwise": 100}), dict(FIN, lattice={"chordwise": 64, "spanwise": 100})]}, "8192")])
+    ({"surfaces": [PLATE, FIN]}, '"joined_to": "plate"'), ({"surfaces": [PLATE, dict(FIN, joined_to="tail")]}, "tail"),
+    ({"surfaces": [dict(PLATE, lattice={"spanwize": 4})]}, "spanwize"), ({"surfaces": [dict(PLATE, camber={"maximum": .02, "positon": .3})]}, "positon"),
+    ({"surfaces": [dict(PLATE, position=[0, 0, 1, 5])]}, "three numbers"), ({"moment_reference": [0, 0]}, "three numbers"),
+    ({"surfaces": {"a": PLATE}}, "list"), ({"surfaces": [dict(PLATE, name="")]}, "name"), ({"surfaces": [PLATE, dict(PLATE, name="twin")]}, "same place"),
+    ({"surfaces": [dict(PLATE, circulation=[.1]*4), AWAY]}, "every surface"), ({"surfaces": [dict(PLATE, circulation=[.1]*4)], "alpha": [1, 2]}, "single alpha"),
+    ({"surfaces": [dict(PLATE, lattice={"chordwise": 64, "spanwise": 100}), dict(AWAY, lattice={"chordwise": 64, "spanwise": 100})]}, "8192")])
 def test_the_program_refuses(change, message):
     with pytest.raises(RuntimeError, match=message):
         solved({"surfaces": [PLATE], "alpha": 2, **change})

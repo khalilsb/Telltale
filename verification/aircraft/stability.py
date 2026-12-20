@@ -6,6 +6,7 @@ The limits are in stability-limits.md, committed before the change was written. 
 - The pitching moment about the neutral point, from new runs, and a trimmed state run again as an ordinary case.
 - The neutral point of an elliptic wing alone, and how far a small tail moves it.
 - Dihedral and a fin in sideslip.
+- Derivatives and trim in sideslip with few strips on the fin and with many, and trim in another unit. Added after the review.
 
 That cases without the new fields give the same bytes as before was checked by hand, because it needs the program from before.
 
@@ -28,6 +29,8 @@ QUARTER, TAIL, DIHEDRAL, FIN = .01, .02, .03, 1e-3
 EXAMPLE = Path(__file__).resolve().parents[2]/"examples/aircraft.json"
 ALPHA, BETA, LIFT = 3., 2., .5
 ASPECT, STRIPS = 20., 40
+FIN_STRIPS, NEAR_FAR, SAME_TRIM, UNITS = .02, .02, .02, 1e-6
+SIDESLIP = dict(alpha=4., beta=5.)
 FORCES = ("lift", "drag", "side")
 
 
@@ -56,12 +59,14 @@ def derivatives(exe, case):
 
     variables = {"incidence": (mine["alpha"], lambda h: python_loads(case, ALPHA+h, BETA)), "sideslip": (mine["beta"], lambda h: python_loads(case, ALPHA, BETA+h))}
     for k, s in enumerate(case["surfaces"]):
+        if "joined_to" in s:                                          # no setting of its own
+            continue
         variables[f"setting of the {s['name']}"] = (mine["setting"][s["name"]], lambda h, k=k: turned(k, h))
     for name, (slopes, at) in variables.items():
         once, twice = ((at(h)-at(-h))/(2*h) for h in (.1, .2))
         theirs = (4*once-twice)/3
         ours = row(slopes["near_field"], slopes["far_field"], slopes["moment"])
-        check(f"Example aircraft, derivatives with the {name}, against the independent lattice: largest difference / largest derivative",
+        check(f"Example aircraft with fewer panels, derivatives with the {name}, against the independent lattice: largest difference / largest derivative",
               np.abs(ours-theirs).max()/np.abs(theirs).max(), below=DERIVATIVES)
 
 
@@ -129,6 +134,34 @@ def sideslip(exe, exe_wing):
           slopes["moment"][2]/(slopes["near_field"]["side"]*(4+centre))-1, below=FIN)
 
 
+def many_strips(exe, case):
+    """In sideslip the fin is loaded, and its joint with the tailplane matters."""
+    runs = []
+    for factor in (1, 4):
+        surfaces = [dict(s, lattice=dict(s["lattice"], spanwise=(factor if s["name"] == "fin" else 1)*s["lattice"]["spanwise"])) for s in case["surfaces"]]
+        r = aircraft.run(exe, dict(case, **SIDESLIP, surfaces=surfaces, derivatives=True, trim=dict(surface="tailplane", lift=LIFT)))
+        runs.append((r["points"][0]["derivatives"]["setting"]["tailplane"], r["trim"]["setting"]))
+        near, far = (runs[-1][0][k]["lift"] for k in ("near_field", "far_field"))
+        check(f"Example in 5 degrees of sideslip, {factor*12} strips on the fin: lift with the setting of the tailplane, near field / far field - 1", near/far-1, below=NEAR_FAR)
+    (few, trimmed), (many, trimmed_many) = runs
+    check("The same, 48 strips on the fin against 12: change of the lift with the setting / before - 1", many["near_field"]["lift"]/few["near_field"]["lift"]-1, below=FIN_STRIPS)
+    check("The same: change of the pitching moment with the setting / before - 1", many["moment"][1]/few["moment"][1]-1, below=FIN_STRIPS)
+    check("The same, trimmed: setting of the tailplane minus before, degrees", trimmed_many-trimmed, below=SAME_TRIM)
+    check("The same, trimmed: setting of the tailplane, degrees", trimmed)
+
+
+def other_units(exe, case):
+    def scaled(v):
+        return {k: 1000*x if k in ("y", "x_leading", "z", "chord") else x for k, x in v.items()}
+
+    small = dict(case, alpha=0., moment_reference=[1000*x for x in case["moment_reference"]], reference=dict(area=1., chord=1., span=1.),
+                 surfaces=[dict(s, sections=[scaled(v) for v in s["sections"]], position=[1000*x for x in s.get("position", [0., 0., 0.])]) for s in case["surfaces"]])
+    metres = aircraft.run(exe, dict(case, alpha=0., trim=dict(surface="tailplane", lift=LIFT)))
+    area = 1e6*metres["reference"]["area"]
+    theirs = aircraft.run(exe, dict(small, trim=dict(surface="tailplane", lift=LIFT*area)))["trim"]
+    check("Example trimmed in millimetres with a reference of 1: setting minus that in metres, degrees", theirs["setting"]-metres["trim"]["setting"], below=UNITS)
+
+
 def sweep(exe, case):
     """Settings and incidences that trim the example over a range of lift, for two positions of the reference point."""
     table = []
@@ -153,6 +186,8 @@ def main():
     neutral_and_trim(exe, case)
     wing_and_tail(exe)
     sideslip(exe, args.wing.resolve())
+    many_strips(exe, case)
+    other_units(exe, case)
     if not (args.csv or args.plot):
         return
     table = sweep(exe, case)
