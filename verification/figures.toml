@@ -540,6 +540,14 @@ makes = ["wing-camber.png"]
 tables = { "wing-camber.csv" = "verification/wing/wing-camber.csv" }
 
 [[figure]]
+name = "wing-mach"
+topic = "wing"
+script = "wing/mach.py"
+args = ["{wing}", "--csv", "{figures}/tables/wing-mach.csv", "--plot", "{figures}/wing-mach.png"]
+makes = ["wing-mach.png"]
+tables = { "wing-mach.csv" = "verification/wing/wing-mach.csv" }
+
+[[figure]]
 name = "wing-thickness"
 topic = "wing"
 script = "wing/thickness.py"

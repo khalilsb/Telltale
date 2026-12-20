@@ -380,6 +380,52 @@ std::vector<double> StripResponse::circulation(std::span<const double> lowered) 
     return out;
 }
 
+double stretching(double mach) {
+    if (!(mach >= 0 && mach < 1)) throw std::invalid_argument("mach must be at least 0 and below 1");
+    return std::sqrt(1-mach*mach);
+}
+
+Wing stretched(const Wing& wing, double b) {
+    Wing out = wing;
+    out.camber *= b;
+    for (auto& s : out.sections) {
+        s.y *= b;
+        s.z *= b;
+        s.twist *= b;
+    }
+    return out;
+}
+
+WingSolution unstretched(WingSolution s, const Lattice& lattice, double alpha_degrees, double b) {
+    const double b2 = b*b, b3 = b2*b;
+    s.alpha = alpha_degrees;
+    // Lift is pressure times dx dy over S, and dy / S does not change. Drag is that times a slope, which is b times smaller.
+    auto real = [&](WingForces& f) { f.lift /= b2; f.side /= b2; f.drag /= b3; };
+    real(s.near_field);
+    real(s.far_field);
+    s.moment = {s.moment[0]/b2, s.moment[1]/b2, s.moment[2]/b3};
+    s.root_bending /= b2;
+    for (double& g : s.circulation) g /= b2;
+    for (double& p : s.pressure_jump) p /= b2;
+    for (int j = 0; j < lattice.strips; ++j) {
+        auto& strip = s.strips[j];
+        const Vec3 &l0 = lattice.node(0, j), &l1 = lattice.node(0, j+1);
+        const Vec3 &t0 = lattice.node(lattice.rows, j), &t1 = lattice.node(lattice.rows, j+1);
+        strip.y = 0.5*(l0[1]+l1[1]);
+        strip.chord = 0.5*(norm(t0-l0)+norm(t1-l1));
+        strip.circulation /= b2;
+        strip.lift /= b3;   // pressure times area, and the strip is b times narrower
+    }
+    return s;
+}
+
+double critical_pressure(double mach) {
+    constexpr double g = 1.4;
+    const double m2 = mach*mach;
+    if (m2 == 0) return -INFINITY;
+    return 2/(g*m2)*(std::pow((2+(g-1)*m2)/(g+1), g/(g-1))-1);
+}
+
 std::optional<double> LiftCurve::alpha_for(double lift) const {
     const double ratio = lift/std::hypot(zero, ninety);
     if (!(std::abs(ratio) <= 1)) return std::nullopt;

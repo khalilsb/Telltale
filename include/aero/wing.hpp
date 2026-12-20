@@ -128,6 +128,18 @@ struct ThickWing {
 ThickWing thicken_wing(const Lattice& lattice, const StripResponse& response, WingSolution thin,
                        const Vec3& moment_reference, const Thickness& thickness);
 
+// Linear subsonic flow by Goethert's rule. With b = sqrt(1 - M^2), the flow about a wing at Mach M follows from the
+// incompressible flow about the same wing with y, z, twist and camber multiplied by b, at b times the
+// incidence: its pressures are those of that flow divided by b^2.
+double stretching(double mach);                  // b; throws unless 0 <= M < 1
+Wing stretched(const Wing& wing, double b);
+// The real wing's loads from those of the stretched one, to first order in the slopes: the part of the pitching
+// moment that the drag adds through a height is of third order and is not scaled on its own.
+// `lattice` is the real wing's, with the same panels.
+WingSolution unstretched(WingSolution solution, const Lattice& lattice, double alpha_degrees, double b);
+// Pressure coefficient at which the flow reaches the speed of sound, in air. Minus infinity at Mach 0.
+double critical_pressure(double mach);
+
 // Far-field forces of a wake leaving the points `trace` along t, with
 // circulation strip_circulation[j] between trace[j] and trace[j+1]. The
 // normal wash of strip j is taken at fraction[j] of the way across it (the

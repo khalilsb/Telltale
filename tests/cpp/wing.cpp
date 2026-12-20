@@ -198,6 +198,30 @@ void coupled_wing() {
     for (std::size_t k = 0; k < lowered.size(); ++k) off = std::max(off, std::abs(lowered[k]-lower.circulation[k]));
     check(off < 2e-6, "an evenly lowered wing: " + std::to_string(off));
 }
+// Goethert's rule against simple sweep theory, which a wrong stretching of the planform cannot pass.
+void mach_number() {
+    for (double mach : {0.3, 0.5, 0.7}) for (double sweep : {0., 30.}) {
+        aero::Wing wing = rectangle(1e6);
+        wing.sections[1].x_leading = 1e6*std::tan(sweep*pi/180);
+        const double b = aero::stretching(mach), alpha = 0.1;
+        const aero::LatticeSettings settings{4, 0, aero::SpanSpacing::sections};
+        const auto real = aero::build_lattice(wing, settings);
+        const auto s = aero::unstretched(aero::solve_wing(aero::build_lattice(aero::stretched(wing, b), settings), b*alpha, 0), real, alpha, b);
+        // Two strips, each a swept wing far from the tip and the kink.
+        const double c = std::cos(sweep*pi/180), wanted = 2*pi*c/std::sqrt(1-mach*mach*c*c)*alpha*pi/180;
+        std::ostringstream text;
+        text << "lift of a long wing at Mach " << mach << ", swept by " << sweep << " degrees: " << 2*s.strips[0].circulation/wanted-1;
+        check(near(2*s.strips[0].circulation, wanted, 1e-3*wanted), text.str());
+        check(near(s.strips[0].y, real.node(0, 0)[1]/2, 1e-6), "strips of the real wing");
+    }
+    check(near(aero::critical_pressure(0.5), -2.1334, 1e-4) && near(aero::critical_pressure(1), 0, 1e-12), "critical pressure coefficient");
+    for (double mach : {-0.1, 1., 1.2}) {
+        bool refused = false;
+        try { aero::stretching(mach); } catch (const std::invalid_argument&) { refused = true; }
+        check(refused, "a Mach number outside 0 to 1 is refused");
+    }
+}
+
 // The lattice in two dimensions, and the thickness of a strip's section in the lift.
 void thick_wing() {
     auto said = [](const std::string& what, double value) { std::ostringstream s; s << what << ": " << value; return s.str(); };
@@ -278,6 +302,7 @@ int main() {
     flat_wing_at_zero_incidence();
     bad_input();
     coupled_wing();
+    mach_number();
     thick_wing();
     if (failures) return 1;
     std::cout << "vortex lattice: all checks passed\n";

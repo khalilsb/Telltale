@@ -366,6 +366,24 @@ def test_aero_wing_rejects_thickness_it_cannot_use(case, message):
         solved({**THICK, **case})
 
 
+@pytest.mark.parametrize("case, message", [
+    ({"mach": 1.}, "mach"), ({"mach": -.1}, "mach"), ({"beta": 3}, "beta"), ({"circulation": [.1]*16}, "prescribed"),
+    ({"boundary_layer": LAYER}, "incompressible")])
+def test_aero_wing_rejects_a_mach_number_it_cannot_use(case, message):
+    with pytest.raises(RuntimeError, match=message):
+        solved({**PLAIN, "alpha": 2., "mach": .5, **case})
+
+
+def test_a_mach_number_raises_the_lift_and_says_where_the_flow_gets_fast():
+    still, moving = (solved(dict(THICK, **extra), alpha=3.) for extra in ({}, {"mach": .5}))
+    assert "mach" not in still
+    assert 1.05 < moving["far_field"]["lift"]/still["far_field"]["lift"] < 1/math.sqrt(.75)
+    assert moving["mach"]["critical_pressure"] == pytest.approx(-2.1334, abs=1e-4)
+    assert not moving["mach"]["reaches_sound"]
+    assert len(moving["mach"]["lowest_pressure"]) == len(moving["strips"])
+    assert solved(dict(THICK, mach=.9), alpha=3.)["mach"]["reaches_sound"]
+
+
 def test_lift_beyond_the_section_is_a_failure_not_a_crash():
     case = {"sections": [{"y": k, "chord": 1} for k in range(3)], "lattice": {"chordwise": 1, "spacing": "sections"},
             "circulation": [.1, 5., 5., .1]}
