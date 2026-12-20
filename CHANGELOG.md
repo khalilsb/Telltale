@@ -49,6 +49,17 @@ a minor version may change case files or results.
   with both layers marched at its own Reynolds number. Strips whose layers separate are
   reported one by one, and the total is then withheld. Tips, roots, kinks, sweep and strong
   spanwise flow are flagged. The layers do not change the lift.
+- Boundary layers that change the lift of a wing (#75): `"coupling": "displacement"` in the
+  `boundary_layer` block of `aero-wing` ([chapter 12](docs/theory/12-wing-strips.md#strips-that-change-the-lift),
+  [guide](docs/guide/wing.md#lift-with-boundary-layers)). Each strip's panel method gets wall blowing and wake
+  sources from its own layers, and the lattice is solved again with the incidence the layers cost. The result keeps the
+  loads without it under `coupling.one_way`. A strip loses as much lift as the cut-cell solver coupled in two
+  dimensions, within 0.7 points on NACA 0012 and 2412. One limit agreed before the runs is not met: against the
+  semispan wing of NASA TM-110148 the largest load error is 13.2%, limit 10%. The median error falls from
+  6.0% to 1.0%. Thickness is still left out of the lift, so that agreement may be partly luck
+  ([chapter 10](docs/theory/10-validation.md#with-strips-that-change-the-lift)).
+- Coupled runs of NACA 2412 in the two-dimensional study, with the wake along the chord line and along the
+  bisector of the trailing edge ([chapter 8](docs/theory/08-coupling.md#a-cambered-section)).
 - A comparison of the vortex lattice with the NACA 0012 semispan wing of NASA TM-110148
   ([chapter 10](docs/theory/10-validation.md#the-naca-0012-semispan-wing)). Its 30,000
   cruise-wing pressures are read from the report's vector plots. On the scored held-back runs

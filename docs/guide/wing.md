@@ -3,7 +3,8 @@
 `aero-wing` computes the loads of a finite wing with a vortex lattice: span loading,
 lift, induced drag, moments and root bending. The lattice is inviscid, has no thickness and no
 compressibility. [Chapter 11](../theory/11-finite-wings.md) derives it and shows how it
-was checked. With a `boundary_layer` block it also gives the [profile drag](#profile-drag).
+was checked. With a `boundary_layer` block it also gives the [profile drag](#profile-drag), and if
+you ask for it, [the lift the layers take away](#lift-with-boundary-layers).
 
 ```powershell
 .\build\msvc\Release\aero-wing.exe --case examples\wing.json --out build\wing.json
@@ -117,13 +118,14 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
 | `reynolds` | Reynolds number on the free stream and the mean chord. Each strip uses its own chord. At most $10^9$ |
 | `trip_x_over_c` | Trip on both sides of every strip, ahead of the drag station. Transition is still predicted ahead of it. A strip fails if its flow stagnates behind the trip. On a NACA 0012 the stagnation point is at 0.018c at a section lift coefficient of 1.0, and at 0.042c at 1.5. Default: no trip |
 | `transition_length_over_c` | Distance from 25% to 75% intermittency, in local chords. Default 0, an abrupt switch |
-| `turbulent_model` | `head` (default) or `energy_shear_lag` |
+| `turbulent_model` | `head` (default) or `energy_shear_lag`. With `displacement` coupling only `energy_shear_lag`, which is then the default |
 | `transition` | Settings of the predicted transition, as in [aero-solve](case-file.md) |
 | `n_critical` | Amplification $N$ at which transition starts. Default 9 |
 | `amplification_shape` | Shape factor fed to the growth rate, as in aero-solve: `falkner_skan_wedge` (default), `falkner_skan_lambda`, `thwaites_fit` or `finite_difference` |
 | `at_laminar_separation` | `transition` (default): switch there and flag the strip. `fail`: report the strip as failed. `aero-solve` fails by default |
-| `drag_station_x_over_c` | Where the layers end and the drag is taken. Further forward, strips march to a higher lift, and the drag is a few percent lower. Default 0.98 |
-| `section_panels` | Panels on the section. Default 400 |
+| `drag_station_x_over_c` | Where the layers end and the drag is taken. Further forward, strips march to a higher lift, and the drag is a few percent lower. Default 0.98. Not with `displacement` coupling, whose layers run to the trailing edge |
+| `section_panels` | Panels on the section. Default 400, or 512 with `displacement` coupling |
+| `coupling` | `one_way` (default): the layers do not change the lift. `displacement`: they do. See [below](#lift-with-boundary-layers) |
 | `stations` | Also write the edge speed and the layer along every strip. Default false |
 
 `beta` must be 0. Each point of the result then has its own `boundary_layer` block. Rounded, at
@@ -156,9 +158,60 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
   the limits.
 - Lengths in `end` are in strip chords, and speeds in free streams. The strip's `profile_drag` is
   per unit of its own area.
-- The layers do not change the lift or the induced drag.
+- The layers do not change the lift or the induced drag, unless `coupling` is `displacement`.
 
 ![Transition, section lift and profile drag along a wing](../figures/wing-strips.png)
+
+## Lift with boundary layers
+
+A boundary layer pushes the flow away from the wall, most of all on the upper side near the
+trailing edge, and the section loses lift. With `"coupling": "displacement"` each strip's flow is
+solved again around its layers and its wake, and the lattice again with the lift that is left, until they
+agree ([chapter 12](../theory/12-wing-strips.md#strips-that-change-the-lift)).
+[examples/wing-coupled.json](../../examples/wing-coupled.json) is the wing above with
+
+```json
+"boundary_layer": {
+  "section_thickness": 0.12,
+  "reynolds": 3e6,
+  "trip_x_over_c": 0.05,
+  "transition_length_over_c": 0.01,
+  "coupling": "displacement"
+}
+```
+
+Each incidence takes a few seconds to half a minute. Every load in the result then
+includes the effect of the layers, and `boundary_layer.coupling` keeps the loads without it.
+Rounded, at 4°:
+
+| | One way | Coupled |
+|---|---:|---:|
+| Lift coefficient | 0.4112 | 0.3755 |
+| Induced drag coefficient | 0.00642 | 0.00536 |
+| Root bending | 0.0427 | 0.0390 |
+
+```json
+"coupling": {"converged": true, "passes": 5, "coupled_area_fraction": 1.0,
+             "one_way": {"far_field": {"lift": 0.4112, "...": "..."}, "near_field": {"...": "..."},
+                         "moment": ["..."], "root_bending": 0.0427}}
+```
+
+- **Check `converged` first.** It is true when the strips and the lattice agree and no strip failed.
+- `coupled_area_fraction` is the share of the area whose layers were coupled. A strip that cannot
+  be coupled says why in `failure`. In the lattice it loses as much incidence as
+  the coupled strips next to it, so the lift is still an estimate for the whole wing. If no strip
+  can be coupled, the lift is the one-way lift.
+- Each strip adds `incidence_lowered`, the incidence in degrees that its layers are worth, and
+  `one_way_circulation`.
+- Give a trip and a transition length. An abrupt trip, or a predicted onset that moves, can keep
+  a strip from converging.
+- The layers are coupled, the thickness is not. The lattice is still a thin wing.
+  On a real section, thickness raises the lift slope by nearly as much as the layers lower it, so
+  **the coupled lift is not always closer to a measurement than the one-way lift**
+  ([chapter 12](../theory/12-wing-strips.md#what-thickness-would-add)).
+- The method is for attached layers. With the trip at 0.05c, a NACA 0012 strip couples up to a section
+  lift coefficient of about 1.0 at a Reynolds number of 6 million and 0.85 at 3 million, and a
+  NACA 2412 strip up to about 0.95 at both.
 
 ## Choosing the lattice
 
@@ -176,8 +229,9 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
 
 ## Known limits
 
-- The lift, the induced drag and the pressures have no thickness, viscosity or
-  compressibility. The boundary layers of a `boundary_layer` block do not feed back on them.
+- The lift, the induced drag and the pressures have no thickness and no compressibility. Viscosity
+  changes them only with `"coupling": "displacement"`, and then as a lower incidence of each strip: the pressure
+  jumps in `panels` are those of an inviscid strip with the right lift, not with the right shape.
 - Profile drag has not been compared with a measured wing. With the default settings the section
   drag behind it is 1.8% low on average against Ladson's NACA 0012 at 6 million, tripped, with
   errors from −6.8% to +3.2%.
@@ -187,6 +241,8 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
   a median error of 6% in the scored runs at 60 psf, nearly always too high, and at most 15.5%.
   The error is larger at lower speed, up to 30% at 15 psf. At 99% of the semispan the load is
   a third to a half too low
-  ([chapter 10](../theory/10-validation.md#the-naca-0012-semispan-wing)).
+  ([chapter 10](../theory/10-validation.md#the-naca-0012-semispan-wing)). With `displacement` coupling the
+  median at 60 psf is 1.0% and the largest error 13.2%, near the tip at 8°. That may be partly luck, because
+  thickness is [left out](../theory/12-wing-strips.md#what-thickness-would-add).
 - Wind-tunnel walls are not part of `aero-wing`. For a closed rectangular tunnel,
   `aeroflow.tunnel` in Python gives the incidence they add.

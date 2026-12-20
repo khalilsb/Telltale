@@ -87,6 +87,19 @@ WingSolution solve_wing(const Lattice& lattice, double alpha_degrees, double bet
                         const Vec3& moment_reference = {},
                         std::optional<std::span<const double>> circulation = std::nullopt);
 
+// The circulation when the flow meets each strip at a lower incidence than the wing's,
+// as behind a boundary layer. Linear in the changes, so one factorization serves them all.
+class StripResponse {
+public:
+    StripResponse(const Lattice& lattice, double alpha_degrees);
+    // One value per panel. lowered: one angle per strip, in degrees, turning the free stream about
+    // the strip's own span direction.
+    std::vector<double> circulation(std::span<const double> lowered) const;
+private:
+    std::size_t strips_{};
+    std::vector<double> columns_;   // per panel: no change, then each strip lowered by one radian
+};
+
 // Far-field forces of a wake leaving the points `trace` along t, with
 // circulation strip_circulation[j] between trace[j] and trace[j+1]. The
 // normal wash of strip j is taken at fraction[j] of the way across it (the

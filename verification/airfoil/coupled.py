@@ -1,9 +1,13 @@
 """Coupled runs on airfoils given by points (#27).
 
-Four groups of runs, all with displacement feedback on the wall and along the wake:
+Five groups of runs, all with displacement feedback on the wall and along the wake:
 
 - NACA 0012 from 0 to 5 degrees, Reynolds number 6 million, trip at x/c = 0.05, on two grid positions.
-- The same at 2 degrees with other panels, wakes, boxes and wall fits, one change at a time.
+- NACA 2412 at 0, 2 and 4 degrees with the same settings: the reference for the coupled wing strips (#75).
+  At 4 degrees the layer separates in the first solve, so that run starts from the one at 2 degrees, by way of 3.
+  Its wake leaves along the chord line, and in a second set of runs along the bisector of the trailing edge,
+  3.8 degrees below, as in the wing strips.
+- NACA 0012 at 2 degrees with other panels, wakes, boxes and wall fits, one change at a time.
 - The same at 2 degrees with ever shorter panels at the trailing edge, each run started from the one before.
 - The Joukowski airfoil of theory chapter 8: from its map, from the same panels given as points,
   and from fewer points with the wall fit for sharp edges.
@@ -16,8 +20,10 @@ Four groups of runs, all with displacement feedback on the wall and along the wa
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import csv
+import json
 import math
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
@@ -35,19 +41,23 @@ from attached_feedback import chain  # noqa: E402
 REYNOLDS = 6e6
 PLACEMENTS = ("centered", "shifted")
 # What every run uses unless its group says otherwise.
-NACA = dict(panels=512, tail=.004, box=2.5, fit="focal_edges", start_fit="focal_nose", start_steps=4, wake_length=.5)
+NACA = dict(section="naca0012", panels=512, tail=.004, box=2.5, fit="focal_edges", start_fit="focal_nose", start_steps=4, wake_length=.5, frame=None)
 CHANGES = {"as above": {}, "tail panel 0.002": dict(tail=.002), "768 panels": dict(panels=768),
            "wake 0.25 chords": dict(wake_length=.25), "wake 0.7 chords": dict(wake_length=.7),
            "box 5 chords": dict(box=5.), "8 starting solves": dict(start_steps=8),
            "wall fit focal_nose": dict(fit="focal_nose", start_fit=None)}
+CAMBER = {"camber": None, "camber bisector": "trailing_edge_bisector"}
 TAILS = (.006, .004, .003, .002, .0015, .001)
 
 
 def naca(exe, root, label, alpha, cells, placement, start_from=None, **change):
     o = NACA | change
     across = round(cells*o["box"]/2.5)
-    case = coordinates.case(coordinates.load("naca0012"), "naca0012", alpha=alpha, cells=across, box=o["box"],
+    case = coordinates.case(coordinates.load(o["section"]), o["section"], alpha=alpha, cells=across, box=o["box"],
                             panels=o["panels"], tail=o["tail"])
+    if o["frame"]:       # turned about the trailing edge, so that the wake leaves along the bisector
+        nose = coordinates.load(o["section"]).wall(o["panels"], o["tail"])[1]
+        case["geometry"].update(nose_index=int(nose), frame=o["frame"])
     case["freestream"]["dynamic_viscosity"] = 1/REYNOLDS
     case["solver"]["wall_velocity_fit"] = o["fit"]
     case["boundary_layer"] = dict(method="one_way_fixed_trip", trip_x_over_c=.05)
@@ -92,11 +102,22 @@ def joukowski(exe, root, label, cells, placement, wall):
                  wake_length=.5, wake_decay=None, surface_transport=True, wall_fit=fit, case=case)
 
 
+def inviscid(exe, folder, case):
+    """The lift of a case without layers or displacement."""
+    path = folder.with_suffix(".json")
+    path.write_text(json.dumps(case), encoding="utf-8")
+    subprocess.run([exe, "--case", path, "--out", folder], check=True, capture_output=True)
+    return json.loads((folder/"result.json").read_text(encoding="utf-8"))["coefficients"]["lift"]
+
+
 def run(exe, root, quick):
     jobs = [("incidence", f"{alpha:g} degrees", cells, p, naca, (alpha,), {})
             for cells in ((160,) if quick else (160, 320)) for alpha in ((0., 2., 4.) if quick else (0., 1., 2., 3., 4., 5.))
             for p in PLACEMENTS if cells == 320 or alpha < 5]
     if not quick:
+        for group, frame in CAMBER.items():
+            jobs += [(group, name, 320, p, naca, (alpha,), dict(section="naca2412", frame=frame))
+                     for alpha, name in ((0., "0 degrees"), (2., "")) for p in PLACEMENTS]
         jobs += [("tail", "", cells, "centered", naca, (2.,), {}) for cells in (320, 160)]
         jobs += [("change", name, 160, p, naca, (2.,), change) for name, change in CHANGES.items() for p in PLACEMENTS]
     jobs += [("joukowski", wall, cells, p, joukowski, (), dict(wall=wall))
@@ -114,6 +135,21 @@ def run(exe, root, quick):
                 # Only the first run starts without the layer's displacement.
                 rows[-1].update(inviscid_lift=rows[0]["inviscid_lift"], one_way_drag=rows[0]["one_way_drag"])
             return rows
+        if group in CAMBER and not name:
+            rows, last = [], None
+            for alpha in (2., 3., 4.):
+                rows += one((group, f"{alpha:g} degrees", cells, placement, naca, (alpha,), options | dict(start_from=last)))
+                if rows[-1]["status"] != "criteria_met":
+                    break
+                folder = root/f"{group}-{alpha:g}-degrees-{cells}-{placement}".replace(" ", "-")
+                last, = folder.iterdir()
+                if alpha > 2:      # started with displacement: the inviscid lift needs its own solve
+                    case = json.loads((last/"step-00.json").read_text(encoding="utf-8"))
+                    del case["boundary_layer"], case["wall_normal_speed"], case["wake"]["displacement"]
+                    case["solver"]["wall_velocity_fit"] = NACA["start_fit"]   # as in the other rows' first solve
+                    flow = inviscid(exe, folder.with_name(folder.name+"-inviscid"), case)
+                    rows[-1].update(inviscid_lift=flow, one_way_drag=math.nan)
+            return rows
         label = f"{group}-{name}-{cells}-{placement}"
         report = (naca(exe, root, label, *first, cells, placement, **options) if solve is naca
                   else joukowski(exe, root, label, cells, placement, **options))
@@ -126,17 +162,18 @@ def run(exe, root, quick):
 
     # A shorter-tail job is a chain of runs; the finer grids cost more.
     with ThreadPoolExecutor(workers(len(jobs))) as pool:
-        return [row for rows in run_all(pool, one, jobs, cost=lambda job: job[2]**2*(len(TAILS) if job[0] == "tail" else 1))
+        return [row for rows in run_all(pool, one, jobs, cost=lambda job: job[2]**2*(1 if job[1] else len(TAILS)))
                 for row in rows]
 
 
 def record(rows):
     for r in rows:
-        if r["group"] in ("incidence", "joukowski") and r["status"] != "criteria_met":
+        if r["group"] in ("incidence", *CAMBER, "joukowski") and r["status"] != "criteria_met":
             raise AssertionError(f"{r['group']} {r['name']} {r['cells']} {r['placement']}: {r['status']}")
     for group, name, cells in dict.fromkeys((r["group"], r["name"], r["cells"]) for r in rows):
         pair = [r for r in rows if (r["group"], r["name"], r["cells"]) == (group, name, cells)]
-        label = {"incidence": "Coupled NACA 0012, ", "change": "Coupled NACA 0012, 2 degrees, ",
+        label = {"incidence": "Coupled NACA 0012, ", "camber": "Coupled NACA 2412, ",
+                 "camber bisector": "Coupled NACA 2412, wake along the bisector, ", "change": "Coupled NACA 0012, 2 degrees, ",
                  "shorter tail": "Coupled NACA 0012, 2 degrees, started from a longer tail panel, tail panel ",
                  "joukowski": "Coupled Joukowski airfoil, 1 degree, from its "}[group]+f"{name}, {cells} cells"
         if any(r["status"] != "criteria_met" for r in pair):

@@ -71,6 +71,12 @@ def test_wing_example_matches_the_schema():
                 {"transition": {"at_laminar_separation": "ignore"}}):
         assert not validator.is_valid({**case, "boundary_layer": {**layer, **bad}})
     assert not validator.is_valid({**case, "boundary_layer": {"reynolds": 1e6}})
+    coupled = {**layer, "coupling": "displacement"}
+    validator.validate({**case, "boundary_layer": coupled})
+    for bad in ({"drag_station_x_over_c": .98}, {"turbulent_model": "head"}, {"coupling": "two_way"}):
+        assert not validator.is_valid({**case, "boundary_layer": {**coupled, **bad}})
+    json_path = ROOT/"examples/wing-coupled.json"
+    validator.validate(json.loads(json_path.read_text(encoding="utf-8")))
 
 
 def test_wing_guide_lists_every_schema_field():
@@ -215,6 +221,42 @@ def test_failed_strip_withholds_the_total():
                and "laminar separation" in s["failure"]["reason"] for s in failed)
 
 
+COUPLED = dict(LAYER, reynolds=6e6, transition_length_over_c=.01, coupling="displacement")
+
+
+def test_coupled_strips_lower_the_lift_and_keep_the_one_way_wing_beside_it():
+    point, layer = strips(PLAIN, COUPLED)
+    bare = wing.run(aero_wing(), dict(PLAIN, alpha=2.))["points"][0]
+    coupling = layer["coupling"]
+    assert coupling["converged"] and coupling["coupled_area_fraction"] == pytest.approx(1, abs=1e-12)
+    assert coupling["one_way"] == {k: bare[k] for k in ("near_field", "far_field", "moment", "root_bending")}
+    assert .9 < point["far_field"]["lift"]/bare["far_field"]["lift"] < .98
+    assert point["root_bending"] < bare["root_bending"]
+    assert layer["total_drag"] == pytest.approx(layer["profile_drag"]+point["far_field"]["drag"], rel=1e-12)
+    for s, coupled, plain in zip(layer["strips"], point["strips"], bare["strips"]):
+        assert s["incidence_lowered"] > 0
+        assert s["one_way_circulation"] == pytest.approx(plain["circulation"], rel=1e-12)
+        assert s["lift_coefficient"] == pytest.approx(2*coupled["circulation"]/coupled["chord"], rel=1e-12)
+    # A symmetric wing upside down carries the same load the other way.
+    down, under = strips(PLAIN, COUPLED, alpha=-2.)
+    assert down["far_field"]["lift"] == pytest.approx(-point["far_field"]["lift"], rel=1e-4)
+    assert under["profile_drag"] == pytest.approx(layer["profile_drag"], rel=1e-4)
+
+
+def test_a_strip_that_cannot_be_coupled_takes_its_neighbours_incidence():
+    # The last strips are too small for the turbulent model behind the trip.
+    case = {"sections": [{"y": 0, "chord": 1}, {"y": 2, "chord": .002}], "lattice": {"chordwise": 2, "spanwise": 12}}
+    _, layer = strips(case, COUPLED, alpha=2.)
+    ends = layer["strips"][0], layer["strips"][-1]
+    assert [s for s in layer["strips"] if s["failure"]] == list(ends)
+    for s, inboard in zip(ends, (layer["strips"][1], layer["strips"][-2])):
+        assert s["failure"]["reason"] and s["profile_drag"] is None
+        assert s["incidence_lowered"] == pytest.approx(inboard["incidence_lowered"], rel=1e-3)
+    coupling = layer["coupling"]
+    assert not coupling["converged"] and .9 < coupling["coupled_area_fraction"] < 1
+    assert layer["profile_drag"] is None and layer["marched"]["profile_drag"] > 0
+
+
 def test_lift_beyond_the_section_is_a_failure_not_a_crash():
     case = {"sections": [{"y": k, "chord": 1} for k in range(3)], "lattice": {"chordwise": 1, "spacing": "sections"},
             "circulation": [.1, 5., 5., .1]}
@@ -228,6 +270,9 @@ def test_lift_beyond_the_section_is_a_failure_not_a_crash():
     ({}, {"trip_x_over_c": .99}, "trip"), ({}, {"section_panels": 401}, "even"), ({}, {"section_panels": 2**32+400}, "even"),
     ({}, {"drag_station_x_over_c": 1}, "station"), ({}, {"turbulent_model": "other"}, "turbulent_model"),
     ({}, {"transition_length_over_c": -1}, "length"), ({}, {"transition": {"n_critical": 0}}, "amplification"),
+    ({}, {"coupling": "two_way"}, "coupling"), ({}, {"coupling": "displacement", "drag_station_x_over_c": .98}, "trailing edge"),
+    ({}, {"coupling": "displacement", "turbulent_model": "head"}, "energy_shear_lag"),
+    ({"circulation": [.1]*16}, {"coupling": "displacement"}, "prescribed"), ({"beta": 3}, {"coupling": "displacement"}, "beta"),
     ({}, {"trip": .05}, "no field"), ({}, {"transition": {"ncrit": 9}}, "no field"), ({}, {"reynolds": 1e12}, "Reynolds")])
 def test_aero_wing_rejects_bad_layers(case, layer, message):
     with pytest.raises(RuntimeError, match=message):

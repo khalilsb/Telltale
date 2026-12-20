@@ -19,7 +19,7 @@ flowchart TB
         POT["potential<br/>compressible square"]
         TR["transpiration"]
         WING["wing<br/>vortex lattice"]
-        STRIP["section, wing_layer<br/>strips of a wing"]
+        STRIP["section, wing_layer,<br/>coupled_section, coupled_wing<br/>strips of a wing"]
     end
     subgraph "Programs, apps/"
         SOLVE["aero-solve"]

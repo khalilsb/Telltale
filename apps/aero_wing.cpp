@@ -2,6 +2,7 @@
 // schemas/wing.schema.json) and writes the loads at each incidence as JSON.
 #include "aero/wing.hpp"
 #include "aero/wing_layer.hpp"
+#include "aero/coupled_section.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -54,10 +55,25 @@ void only_keys(const json& j, const std::string& where, std::initializer_list<st
             throw std::invalid_argument(where + " has no field \"" + item.key() + "\"");
 }
 
+bool is_coupled(const json& b) {
+    const std::string coupling = b.value("coupling", std::string("one_way"));
+    if (coupling != "one_way" && coupling != "displacement")
+        throw std::invalid_argument("boundary_layer.coupling must be one_way or displacement");
+    return coupling == "displacement";
+}
+
 aero::StripLayerSettings read_layer(const json& b) {
     only_keys(b, "boundary_layer", {"section_thickness", "reynolds", "trip_x_over_c", "transition_length_over_c",
-        "turbulent_model", "transition", "drag_station_x_over_c", "section_panels", "stations"});
+        "turbulent_model", "transition", "drag_station_x_over_c", "section_panels", "stations", "coupling"});
     aero::StripLayerSettings s;
+    const bool coupled = is_coupled(b);
+    if (coupled) {
+        if (b.contains("drag_station_x_over_c"))
+            throw std::invalid_argument("boundary_layer.drag_station_x_over_c has no use with displacement coupling: the layers run to the trailing edge");
+        if (b.value("turbulent_model", std::string("energy_shear_lag")) != "energy_shear_lag")
+            throw std::invalid_argument("displacement coupling needs the turbulent_model energy_shear_lag, its default");
+        s.section_panels = aero::CouplingSettings::panels;
+    }
     s.thickness = b.at("section_thickness").get<double>();
     s.reynolds = b.at("reynolds").get<double>();
     if (b.contains("section_panels")) {
@@ -69,7 +85,7 @@ aero::StripLayerSettings read_layer(const json& b) {
     if (b.contains("trip_x_over_c")) s.trip = b["trip_x_over_c"].get<double>();
     s.transition_length = b.value("transition_length_over_c", 0.);
     s.drag_station = b.value("drag_station_x_over_c", s.drag_station);
-    const std::string model = b.value("turbulent_model", std::string("head"));
+    const std::string model = b.value("turbulent_model", std::string(coupled ? "energy_shear_lag" : "head"));
     if (model == "energy_shear_lag") s.model = aero::TurbulentModel::energy_shear_lag;
     else if (model != "head") throw std::invalid_argument("boundary_layer.turbulent_model must be head or energy_shear_lag");
     if (!b.contains("transition")) return s;
@@ -160,15 +176,26 @@ json run(const json& j) {
     const bool with_panels = j.value("panels", false);
     std::optional<aero::StripLayerSettings> layer;
     std::optional<aero::SectionFlow> section;
+    std::optional<aero::DisplacedSection> displaced;
     bool with_stations = false;
     if (j.contains("boundary_layer")) {
         layer = read_layer(j["boundary_layer"]);
         with_stations = j["boundary_layer"].value("stations", false);
-        section.emplace(aero::naca_section(wing.camber, wing.camber_position, layer->thickness, layer->section_panels));
+        if (is_coupled(j["boundary_layer"])) {
+            using Coupling = aero::CouplingSettings;
+            if (beta != 0) throw std::invalid_argument("boundary-layer strips need beta = 0");
+            if (prescribed) throw std::invalid_argument("displacement coupling solves for the circulation, so it cannot be prescribed");
+            displaced.emplace(aero::naca_section(wing.camber, wing.camber_position, layer->thickness, layer->section_panels,
+                                                 Coupling::shortest), Coupling::wake_length, Coupling::wake_intervals);
+        } else {
+            section.emplace(aero::naca_section(wing.camber, wing.camber_position, layer->thickness, layer->section_panels));
+        }
     }
     json points = json::array();
     for (double alpha : alphas) {
-        const auto s = prescribed
+        std::optional<aero::CoupledWing> coupled;
+        if (displaced) coupled = aero::couple_wing(wing, lattice, alpha, reference, *displaced, *layer);
+        const auto s = coupled ? coupled->solution : prescribed
             ? aero::solve_wing(lattice, alpha, beta, reference, std::span<const double>(*prescribed))
             : aero::solve_wing(lattice, alpha, beta, reference);
         const double cl = s.far_field.lift, cd = s.far_field.drag;
@@ -190,7 +217,19 @@ json run(const json& j) {
             }
             point["panels"] = panels;
         }
-        if (layer) point["boundary_layer"] = layers_json(aero::march_strips(wing, lattice, s, *section, *layer), cd, with_stations);
+        if (coupled) {
+            auto out = layers_json(coupled->layers, cd, with_stations);
+            for (std::size_t k = 0; k < coupled->layers.strips.size(); ++k) {
+                out["strips"][k]["incidence_lowered"] = coupled->layers.strips[k].lowered;
+                out["strips"][k]["one_way_circulation"] = coupled->one_way.strips[k].circulation;
+            }
+            const auto& o = coupled->one_way;
+            out["coupling"] = {{"converged", coupled->converged}, {"passes", coupled->passes},
+                               {"coupled_area_fraction", coupled->coupled_area},
+                               {"one_way", {{"near_field", forces(o.near_field)}, {"far_field", forces(o.far_field)},
+                                            {"moment", o.moment}, {"root_bending", o.root_bending}}}};
+            point["boundary_layer"] = out;
+        } else if (layer) point["boundary_layer"] = layers_json(aero::march_strips(wing, lattice, s, *section, *layer), cd, with_stations);
         points.push_back(point);
     }
     return {{"schema_version", "1.0"},

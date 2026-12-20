@@ -27,6 +27,7 @@ enum class AmplificationShape {
 struct EnvelopeSettings {
     double n_critical = 9;
     AmplificationShape shape = AmplificationShape::falkner_skan_wedge;
+    double tolerance = 1e-12;   // absolute, on N over one interval between stations
 };
 // clamp: -1 where lambda lies below the table's separation end, +1 above
 // its favourable end, 0 inside. Not defined for finite_difference.

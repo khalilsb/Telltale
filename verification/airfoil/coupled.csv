@@ -21,6 +21,22 @@ incidence,4 degrees,320,centered,criteria_met,18,0.483069,0.447623,0.00821949,0.
 incidence,4 degrees,320,shifted,criteria_met,18,0.482477,0.447409,0.00821093,0.00816724,7.83303e-07
 incidence,5 degrees,320,centered,criteria_met,19,0.603553,0.558924,0.00840764,0.00833959,5.22087e-06
 incidence,5 degrees,320,shifted,criteria_met,19,0.60299,0.558696,0.00839237,0.0083392,5.7955e-07
+camber,0 degrees,320,centered,criteria_met,18,0.259569,0.228475,0.00800558,0.00797619,8.72038e-07
+camber,0 degrees,320,shifted,criteria_met,19,0.258894,0.228103,0.0080018,0.00797597,2.85999e-07
+camber,2 degrees,320,centered,criteria_met,19,0.501076,0.452047,0.00823081,0.00819385,7.95366e-07
+camber,3 degrees,320,centered,criteria_met,11,0.621622,0.563373,nan,0.00835894,6.30761e-06
+camber,4 degrees,320,centered,criteria_met,13,0.741981,0.674237,nan,0.00856246,7.67032e-06
+camber,2 degrees,320,shifted,criteria_met,19,0.500503,0.451709,0.00821864,0.0081934,1.82463e-06
+camber,3 degrees,320,shifted,criteria_met,11,0.621094,0.563048,nan,0.00835837,8.98966e-06
+camber,4 degrees,320,shifted,criteria_met,13,0.741493,0.673921,nan,0.00856174,1.47194e-05
+camber bisector,0 degrees,320,centered,criteria_met,18,0.25954,0.224133,0.00800986,0.00797203,1.06061e-06
+camber bisector,0 degrees,320,shifted,criteria_met,18,0.258924,0.223916,0.00800078,0.00797161,4.68415e-07
+camber bisector,2 degrees,320,centered,criteria_met,19,0.50114,0.447589,0.00824465,0.00818625,2.87381e-06
+camber bisector,3 degrees,320,centered,criteria_met,11,0.621725,0.558793,nan,0.00834941,6.20738e-06
+camber bisector,4 degrees,320,centered,criteria_met,13,0.742115,0.669484,nan,0.00855075,5.42839e-06
+camber bisector,2 degrees,320,shifted,criteria_met,19,0.500458,0.44724,0.00821426,0.00818557,4.90566e-07
+camber bisector,3 degrees,320,shifted,criteria_met,11,0.621011,0.558377,nan,0.00834854,9.28353e-06
+camber bisector,4 degrees,320,shifted,criteria_met,13,0.741372,0.669008,nan,0.00854967,1.34541e-05
 shorter tail,0.006,320,centered,criteria_met,16,0.241686,0.224577,0.00796783,0.00794183,1.53464e-07
 shorter tail,0.004,320,centered,criteria_met,9,0.241686,0.224124,0.00796783,0.00794244,2.24901e-06
 shorter tail,0.003,320,centered,criteria_met,9,0.241686,0.223883,0.00796783,0.00794281,7.76377e-06
