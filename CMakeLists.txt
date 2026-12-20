@@ -187,7 +187,8 @@ if(BUILD_TESTING)
     foreach(cost IN ITEMS edge-sources:467 transition-shape-rules:413 nlf0416-cut-cells:397
         naca0012-ladson-free-transition:321 transition-prediction:203
         naca0012-ladson-free-transition-finite-difference:184 wing-strips:160
-        naca0012-xfoil-finite-difference:150 semispan-wing-held-back:120 coupled-sharp-edge:110
+        semispan-wing-coupled:168 naca0012-xfoil-finite-difference:150 wing-coupled:129
+        semispan-wing-held-back:120 coupled-sharp-edge:110
         nlf0416-coupled:99 naca0012-ladson-held-back:95 nlf0416-transition-finite-difference:86
         karman-trefftz-points:85 nlf0416-transition-held-back-finite-difference:81
         envelope-amplification:77 nlf0416-brackets:71 naca0012-panel:67)

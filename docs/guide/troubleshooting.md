@@ -113,7 +113,7 @@ On a wing with `"coupling": "displacement"`, each strip says in `failure` why it
 |---|---|
 | `the layers and the outer flow did not agree` | Give a trip and `transition_length_over_c` of 0.01 |
 | `no attached energy root`, `turbulent wall separation`, `the wall flow reverses before the trailing edge` | The strip carries too much lift for attached layers. Lower the incidence |
-| `surface shape below turbulent fit` | Just behind the trip the layer is outside the turbulent model: too low a Reynolds number, as at a pointed tip, or too strong a favourable pressure gradient. Cut the tip off, or move the trip |
+| `surface shape below turbulent fit` | Just behind the trip the layer is outside the turbulent model: too low a Reynolds number, as at a pointed tip, or too much lift. Cut the tip off, lower the incidence, or move the trip |
 
 Each coupled airfoil run prints one line when it ends, and `history.json` keeps the same line as `message`.
 

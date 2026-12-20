@@ -617,8 +617,9 @@ flat. This station was left out of the tolerance beforehand.
 The same scored runs, with a boundary layer on every strip that displaces the flow
 ([chapter 12](12-wing-strips.md#strips-that-change-the-lift)): a tripped NACA 0012 section at the report's Reynolds number
 of 4.71 million. Tunnel walls, lattice and metric are unchanged. The runs had already been seen without
-the layers, so this is **not a blind test**. The limits and settings were committed before the run, and nothing
-was adjusted after it.
+the layers, so this is **not a blind test**. The limits and settings were committed before the run, and no
+setting was adjusted after it. The script was then made faster: it starts the tunnel walls from the one-way wing and takes −4° from
+4° by symmetry. The section loads stayed within 0.00001 of the first run.
 
 | Quantity | One-way | Coupled | Limit | Met |
 |---|---:|---:|---:|---|

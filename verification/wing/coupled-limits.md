@@ -29,3 +29,7 @@ before the strips' section flow and layers were first run coupled.
 - The measured wing is not a blind test: the one-way wing has already been compared with these
   pressures, and missed two of the limits. Its result is reported whether or not it meets them, and
   nothing is tuned to it.
+- **Outcome, 19 December 2026.** Every limit is met except one: the largest section load error on the
+  semispan wing is 13.2%, at 95% of the semispan and 8°, against 10%. The numbers are in
+  [chapter 12](../../docs/theory/12-wing-strips.md#what-it-gives) and
+  [chapter 10](../../docs/theory/10-validation.md#with-strips-that-change-the-lift).

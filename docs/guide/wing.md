@@ -241,6 +241,8 @@ Rounded, at 4°:
   a median error of 6% in the scored runs at 60 psf, nearly always too high, and at most 15.5%.
   The error is larger at lower speed, up to 30% at 15 psf. At 99% of the semispan the load is
   a third to a half too low
-  ([chapter 10](../theory/10-validation.md#the-naca-0012-semispan-wing)).
+  ([chapter 10](../theory/10-validation.md#the-naca-0012-semispan-wing)). With `displacement` coupling the
+  median at 60 psf is 1.0% and the largest error 13.2%, near the tip at 8°. That may be partly luck, because
+  thickness is [left out](../theory/12-wing-strips.md#what-thickness-would-add).
 - Wind-tunnel walls are not part of `aero-wing`. For a closed rectangular tunnel,
   `aeroflow.tunnel` in Python gives the incidence they add.
