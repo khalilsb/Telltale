@@ -17,13 +17,25 @@ using nlohmann::json;
 
 aero::Wing read_wing(const json& j) {
     aero::Wing wing;
-    for (const auto& s : j.at("sections"))
+    auto mean_line = [](const json& c) { return aero::MeanLine{c.at("maximum").get<double>(), c.value("position", 0.4)}; };
+    for (const auto& s : j.at("sections")) {
         wing.sections.push_back({s.at("y").get<double>(), s.value("x_leading", 0.), s.value("z", 0.),
                                  s.at("chord").get<double>(), s.value("twist", 0.)});
-    if (j.contains("camber")) {
-        wing.camber = j["camber"].at("maximum").get<double>();
-        wing.camber_position = j["camber"].value("position", 0.4);
+        if (s.contains("camber")) wing.sections.back().mean_line = mean_line(s["camber"]);
+        if (s.contains("thickness")) wing.sections.back().thickness = s["thickness"].get<double>();
     }
+    if (j.contains("camber")) {
+        const auto line = mean_line(j["camber"]);
+        wing.camber = line.camber;
+        wing.camber_position = line.position;
+    }
+    // A section without its own thickness has the wing's, if any section has one.
+    if (std::any_of(wing.sections.begin(), wing.sections.end(), [](const auto& s) { return s.thickness.has_value(); }))
+        for (auto& s : wing.sections) {
+            if (s.thickness) continue;
+            if (!j.contains("thickness")) throw std::invalid_argument("give every section a thickness, or the wing one for the others");
+            s.thickness = j["thickness"].get<double>();
+        }
     return wing;
 }
 
@@ -74,7 +86,7 @@ aero::StripLayerSettings read_layer(const json& b) {
             throw std::invalid_argument("displacement coupling needs the turbulent_model energy_shear_lag, its default");
         s.section_panels = aero::CouplingSettings::panels;
     }
-    s.thickness = b.at("section_thickness").get<double>();
+    s.thickness = b.value("section_thickness", 0.);   // 0 if each section has its own
     s.reynolds = b.at("reynolds").get<double>();
     if (b.contains("section_panels")) {
         const double v = b["section_panels"].is_number() ? b["section_panels"].get<double>() : 0;
@@ -189,56 +201,75 @@ json run(const json& j) {
         reference[1] *= b;
         reference[2] *= b;
     }
+    // One section for all strips, or one for each strip of the left half if they differ.
+    const bool own_thickness = wing.sections[0].thickness.has_value();
+    const bool varying = own_thickness
+        || std::any_of(wing.sections.begin(), wing.sections.end(), [](const auto& s) { return s.mean_line.has_value(); });
+    const int kinds = varying ? lattice.strips/2 : 1;
+    auto line_of = [&](int k) { return aero::mean_line_at(wing, 0.5*(lattice.node(0, k)[1]+lattice.node(0, k+1)[1])); };
+    auto thickness_of = [&](int k, double shared) {
+        return own_thickness ? *aero::thickness_at(wing, 0.5*(lattice.node(0, k)[1]+lattice.node(0, k+1)[1])) : shared;
+    };
     std::optional<aero::StripLayerSettings> layer;
-    std::optional<aero::SectionFlow> section;
-    std::optional<aero::DisplacedSection> displaced;
+    std::vector<aero::SectionFlow> section;
+    std::vector<aero::DisplacedSection> displaced;
     bool with_stations = false;
     if (j.contains("boundary_layer")) {
+        if (own_thickness == j["boundary_layer"].contains("section_thickness"))
+            throw std::invalid_argument(own_thickness ? "boundary_layer.section_thickness cannot be given when sections have their own"
+                                                      : "boundary_layer needs a section_thickness");
         layer = read_layer(j["boundary_layer"]);
         with_stations = j["boundary_layer"].value("stations", false);
         if (is_coupled(j["boundary_layer"])) {
             using Coupling = aero::CouplingSettings;
             if (beta != 0) throw std::invalid_argument("boundary-layer strips need beta = 0");
             if (prescribed) throw std::invalid_argument("displacement coupling solves for the circulation, so it cannot be prescribed");
-            displaced.emplace(aero::naca_section(wing.camber, wing.camber_position, layer->thickness, layer->section_panels,
-                                                 Coupling::shortest), Coupling::wake_length, Coupling::wake_intervals);
+            for (int k = 0; k < kinds; ++k)
+                displaced.emplace_back(aero::naca_section(line_of(k), thickness_of(k, layer->thickness), layer->section_panels,
+                                                          Coupling::shortest), Coupling::wake_length, Coupling::wake_intervals);
         } else {
-            section.emplace(aero::naca_section(wing.camber, wing.camber_position, layer->thickness, layer->section_panels));
+            for (int k = 0; k < kinds; ++k)
+                section.emplace_back(aero::naca_section(line_of(k), thickness_of(k, layer->thickness), layer->section_panels));
         }
     }
-    std::optional<aero::Thickness> thickness;
-    if (j.contains("thickness")) {
+    std::vector<aero::Thickness> thickness;
+    const double shared = j.value("thickness", 0.);
+    if (j.contains("thickness") || own_thickness) {
         if (beta != 0) throw std::invalid_argument("thickness in the lift needs beta = 0");
         if (prescribed) throw std::invalid_argument("thickness changes the circulation, so it cannot be prescribed");
-        const double t = j["thickness"].get<double>();
-        if (layer && layer->thickness != t)
+        if (layer && !own_thickness && layer->thickness != shared)
             throw std::invalid_argument("boundary_layer.section_thickness must equal thickness");
-        aero::LiftCurve thick;
-        if (displaced) {   // the very section the layers are coupled to
-            const std::vector<double> wall(displaced->panels()), wake(displaced->intervals());
-            thick = {displaced->solve(0, wall, wake).lift, displaced->solve(90, wall, wake).lift};
-        } else {
-            if (!section) section.emplace(aero::naca_section(wing.camber, wing.camber_position, t,
-                                                             aero::StripLayerSettings{}.section_panels));
-            thick = {section->lift(0), section->lift(90)};
+        const bool make = displaced.empty() && section.empty();
+        for (int k = 0; k < kinds; ++k) {
+            aero::LiftCurve thick;
+            if (!displaced.empty()) {   // the very section the layers are coupled to
+                const auto& d = displaced[k];
+                const std::vector<double> wall(d.panels()), wake(d.intervals());
+                thick = {d.solve(0, wall, wake).lift, d.solve(90, wall, wake).lift};
+            } else {
+                if (make) section.emplace_back(aero::naca_section(line_of(k), thickness_of(k, shared), aero::StripLayerSettings{}.section_panels));
+                thick = {section[k].lift(0), section[k].lift(90)};
+            }
+            thickness.push_back({thick, aero::lattice_section(line_of(k), lattice.rows)});
         }
-        thickness = aero::Thickness{thick, aero::lattice_section(wing, lattice.rows)};
     }
     // In the lift the section keeps its full thickness, so that a long wing has the thick section's slope divided by b.
     // With the thickness scaled too, as Goethert's rule has it for pressures, the gain would fall with the Mach number.
-    std::optional<aero::SectionFlow> thinner;
-    if (mach > 0 && thickness) thinner.emplace(aero::naca_section(wing.camber, wing.camber_position, b*j["thickness"].get<double>(), 400));
+    std::vector<aero::SectionFlow> thinner;
+    if (mach > 0 && !thickness.empty())
+        for (int k = 0; k < kinds; ++k) thinner.emplace_back(aero::naca_section(line_of(k), b*thickness_of(k, shared), 400));
     json points = json::array();
     for (const double incidence : alphas) {
         const double alpha = mach > 0 ? b*incidence : incidence;
         std::optional<aero::CoupledWing> coupled;
         std::optional<aero::ThickWing> thick;
-        if (displaced) {
-            coupled = aero::couple_wing(wing, lattice, alpha, reference, *displaced, *layer, {}, thickness ? &*thickness : nullptr);
+        if (!displaced.empty()) {
+            coupled = aero::couple_wing(wing, lattice, alpha, reference, displaced, *layer, {}, thickness);
             thick = std::move(coupled->thick);
-        } else if (thickness) {
+        } else if (!thickness.empty()) {
             thick = aero::thicken_wing(lattice, aero::StripResponse(lattice, alpha),
-                                       aero::solve_wing(lattice, alpha, 0, reference), reference, *thickness);
+                                       aero::solve_wing(lattice, alpha, 0, reference), reference,
+                                       std::span<const aero::Thickness>(thickness));
         }
         auto s = coupled ? coupled->solution : thick ? thick->solution : prescribed
             ? aero::solve_wing(lattice, alpha, beta, reference, std::span<const double>(*prescribed))
@@ -247,11 +278,13 @@ json run(const json& j) {
         json lowest = json::array();
         bool sonic = false;
         if (mach > 0 && thick) {
-            for (const auto& strip : s.strips) {
-                const auto at = thinner->alpha_for(2*strip.circulation/strip.chord);
+            for (int k = 0; k < lattice.strips; ++k) {
+                const auto& strip = s.strips[k];
+                const auto& flow = aero::of_strip(std::span<const aero::SectionFlow>(thinner), k, lattice.strips);
+                const auto at = flow.alpha_for(2*strip.circulation/strip.chord);
                 if (!at) { lowest.push_back(nullptr); continue; }
                 double fastest = 0;
-                for (double v : thinner->speed(*at)) fastest = std::max(fastest, std::abs(v));
+                for (double v : flow.speed(*at)) fastest = std::max(fastest, std::abs(v));
                 const double pressure = (1-fastest*fastest)/(b*b);
                 sonic = sonic || pressure < aero::critical_pressure(mach);
                 lowest.push_back(pressure);
@@ -293,7 +326,7 @@ json run(const json& j) {
             out["coupling"] = {{"converged", coupled->converged}, {"passes", coupled->passes},
                                {"coupled_area_fraction", coupled->coupled_area}, {"one_way", loads(coupled->one_way)}};
             point["boundary_layer"] = out;
-        } else if (layer) point["boundary_layer"] = layers_json(aero::march_strips(wing, lattice, s, *section, *layer), cd, with_stations);
+        } else if (layer) point["boundary_layer"] = layers_json(aero::march_strips(wing, lattice, s, std::span<const aero::SectionFlow>(section), *layer), cd, with_stations);
         if (mach > 0) {
             point["mach"] = {{"number", mach}, {"critical_pressure", aero::critical_pressure(mach)}};
             if (thick) {
@@ -301,16 +334,29 @@ json run(const json& j) {
                 point["mach"]["reaches_sound"] = sonic;
             }
         }
-        auto zero_lift = [&](const aero::LiftCurve& curve) {
-            auto at = curve.alpha_for(0);
-            if (at && mach > 0) *at /= b;
-            return optional(at);
+        // One angle, or one for each strip if the sections differ.
+        auto zero_lift = [&](aero::LiftCurve aero::Thickness::* curve) {
+            auto one = [&](const aero::Thickness& t) {
+                auto at = (t.*curve).alpha_for(0);
+                if (at && mach > 0) *at /= b;
+                return optional(at);
+            };
+            if (!varying) return one(thickness[0]);
+            json all = json::array();
+            for (int k = 0; k < lattice.strips; ++k)
+                all.push_back(one(aero::of_strip(std::span<const aero::Thickness>(thickness), k, lattice.strips)));
+            return all;
         };
         if (thick)
             point["thickness"] = {{"converged", thick->converged}, {"passes", thick->passes},
-                                  {"zero_lift_alpha", {{"lattice", zero_lift(thickness->thin)},
-                                                       {"section", zero_lift(thickness->thick)}}},
+                                  {"zero_lift_alpha", {{"lattice", zero_lift(&aero::Thickness::thin)},
+                                                       {"section", zero_lift(&aero::Thickness::thick)}}},
                                   {"incidence_lowered", thick->lowered}, {"thin", loads(thick->thin)}};
+        if (thick && own_thickness) {
+            json all = json::array();
+            for (int k = 0; k < lattice.strips; ++k) all.push_back(thickness_of(k < lattice.strips/2 ? k : lattice.strips-1-k, shared));
+            point["thickness"]["section_thickness"] = all;
+        }
         points.push_back(point);
     }
     return {{"schema_version", "1.0"},

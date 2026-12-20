@@ -20,12 +20,23 @@
           "x_leading": { "description": "Leading-edge position downstream. Optional, default 0", "type": "number" },
           "z": { "description": "Leading-edge height; dihedral is z rising with y. Optional, default 0", "type": "number" },
           "chord": { "description": "Chord; zero is allowed only at the tip", "type": "number", "minimum": 0 },
-          "twist": { "description": "Incidence in degrees, nose up positive, about the leading edge. Optional, default 0", "type": "number" }
+          "twist": { "description": "Incidence in degrees, nose up positive, about the leading edge. Optional, default 0", "type": "number" },
+          "camber": {
+            "description": "Mean line of this section. Optional, default the wing's `camber`. Between sections the height of the mean line varies linearly",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["maximum"],
+            "properties": {
+              "maximum": { "description": "Maximum camber / chord", "type": "number" },
+              "position": { "description": "Its position / chord. Optional, default 0.4", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }
+            }
+          },
+          "thickness": { "description": "Thickness / chord of this section, acting on the lift and used by the boundary layers. Optional, default the wing's `thickness`. Give it to every section, or the wing one for the others", "type": "number", "exclusiveMinimum": 0, "maximum": 0.4 }
         }
       }
     },
     "camber": {
-      "description": "NACA four-digit mean line, the same on every section. Optional, default flat",
+      "description": "NACA four-digit mean line of every section that does not have its own. Optional, default flat",
       "type": "object",
       "additionalProperties": false,
       "required": ["maximum"],
@@ -56,7 +67,7 @@
       "description": "Boundary-layer strips and profile drag. Optional. Needs beta = 0. The section is a NACA four-digit section with this case's camber, at most 0.2",
       "type": "object",
       "additionalProperties": false,
-      "required": ["section_thickness", "reynolds"],
+      "required": ["reynolds"],
       "properties": {
         "section_thickness": { "description": "Maximum thickness / chord, the same on every section, such as 0.12", "type": "number", "exclusiveMinimum": 0, "maximum": 0.4 },
         "reynolds": { "description": "Reynolds number on the free stream and the mean chord S/b", "type": "number", "exclusiveMinimum": 0, "maximum": 1e9 },
@@ -85,6 +96,9 @@
     "panels": { "description": "Also write every panel: position, normal, area, bound vortex, circulation and pressure jump. Optional, default false", "type": "boolean" }
   },
   "allOf": [
+    { "if": { "properties": { "sections": { "contains": { "required": ["thickness"] } } } },
+      "then": { "properties": { "circulation": false, "beta": { "const": 0 }, "boundary_layer": { "properties": { "section_thickness": false } } } },
+      "else": { "properties": { "boundary_layer": { "required": ["section_thickness"] } } } },
     { "if": { "required": ["thickness"] },
       "then": { "properties": { "circulation": false, "beta": { "const": 0 } } } },
     { "if": { "required": ["mach"], "properties": { "mach": { "exclusiveMinimum": 0 } } },

@@ -59,6 +59,24 @@ def test_thick_panels_mirror_and_turn_with_the_incidence():
     assert 1.0 < thick_panel.lift_coefficient(edge, up)/thin["lift"] < 1.12
 
 
+def test_tapered_thick_panels():
+    # A wing that is rectangular but for rounding takes the general path and must give the same wing.
+    _, edge, plain = thick_panel.rectangular_wing(4, .12, 3., 8, 4)
+    _, _, general = thick_panel.tapered_wing(4, 1., (.12, .12+1e-13), 3., 8, 4)
+    assert np.abs(general-plain).max() < 1e-8                     # its points lie 1e-7 panels inside the surface
+    # Its halves are mirrored or both panelled, and it turns with the incidence.
+    y, edge, up = thick_panel.tapered_wing(6, .5, (.18, .12), 4., 10, 5)
+    _, _, down = thick_panel.tapered_wing(6, .5, (.18, .12), -4., 10, 5)
+    _, _, whole = thick_panel.tapered_wing(6, .5, (.18, .12), 4., 10, 5, whole=True)
+    assert np.abs(whole-np.r_[up[::-1], up]).max() < 1e-9
+    assert np.abs(up+down).max() < 1e-9
+    assert edge[-1] == 2.25
+    thin = wing.solve({"sections": [{"y": 0, "chord": 1}, {"y": 2.25, "x_leading": .125, "chord": .5}]}, 4.)[2]
+    assert 1.0 < thick_panel.lift_coefficient(edge, up, .5)/thin["lift"] < 1.2
+    with pytest.raises(ValueError, match="taper"):
+        thick_panel.tapered_wing(6, 0., (.18, .12), 4., 10, 5)
+
+
 def test_thick_panels_refuse_an_open_body():
     corners = np.array([[[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]], float)
     centre, normal = thick_panel.panels(corners)
@@ -93,7 +111,7 @@ def test_wing_example_matches_the_schema():
     validator.validate({**case, "boundary_layer": coupled})
     for bad in ({"drag_station_x_over_c": .98}, {"turbulent_model": "head"}, {"coupling": "two_way"}):
         assert not validator.is_valid({**case, "boundary_layer": {**coupled, **bad}})
-    for name in ("wing-coupled", "wing-thickness", "wing-mach"):
+    for name in ("wing-coupled", "wing-thickness", "wing-mach", "wing-varying"):
         validator.validate(json.loads((ROOT/f"examples/{name}.json").read_text(encoding="utf-8")))
     thick = {k: v for k, v in case.items() if k != "boundary_layer"} | {"thickness": .12}
     validator.validate(thick)
@@ -104,6 +122,13 @@ def test_wing_example_matches_the_schema():
     for bad in ({"mach": 1}, {"mach": -.1}, {"beta": 2}, {"circulation": [.1]}, {"boundary_layer": layer}):
         assert not validator.is_valid({**fast, **bad})
     validator.validate({**case, "mach": 0})                  # Mach 0 is no Mach number
+    own = {**case, "sections": [{**s, "thickness": .15, "camber": {"maximum": .01}} for s in case["sections"]],
+           "boundary_layer": {k: v for k, v in layer.items() if k != "section_thickness"}}
+    validator.validate(own)
+    for bad in ({"boundary_layer": layer}, {"beta": 2}, {"circulation": [.1]},
+                {"sections": [{**s, "thickness": 0} for s in own["sections"]]},
+                {"sections": [{**s, "camber": {"position": .4}} for s in own["sections"]]}):
+        assert not validator.is_valid({**own, **bad})
 
 
 def test_wing_guide_lists_every_schema_field():
@@ -387,6 +412,51 @@ def test_a_mach_number_raises_the_lift_and_says_where_the_flow_gets_fast():
     assert not moving["mach"]["reaches_sound"]
     assert len(moving["mach"]["lowest_pressure"]) == len(moving["strips"])
     assert solved(dict(THICK, mach=.9), alpha=3.)["mach"]["reaches_sound"]
+
+
+def sections(**at_tip):
+    """PLAIN with other values at the tip than at the root: (root, tip) for each field."""
+    return dict(PLAIN, sections=[{**s, **{k: v[i] for k, v in at_tip.items()}} for i, s in enumerate(PLAIN["sections"])])
+
+
+def test_sections_that_vary_along_the_span():
+    flat, curved = {"maximum": 0.}, {"maximum": .04}
+    point = solved(sections(thickness=(.18, .12), camber=(flat, curved)), alpha=0.)
+    thick = point["thickness"]
+    # Every strip has the section at its middle, and both halves have the same ones.
+    edges = -2*np.cos(np.pi*np.arange(9)/8)
+    middle = np.abs(.5*(edges[1:]+edges[:-1]))/2
+    assert thick["section_thickness"] == pytest.approx(.18-.06*middle, abs=1e-12)
+    assert thick["zero_lift_alpha"]["lattice"] == thick["zero_lift_alpha"]["lattice"][::-1]
+    assert thick["zero_lift_alpha"]["lattice"] == pytest.approx(2*middle*-2.177, abs=.02)     # in proportion to the camber
+    # Camber at the tip only: the load is there as well.
+    lift = [2*s["circulation"] for s in point["strips"]]
+    assert lift == pytest.approx(lift[::-1], abs=1e-12) and lift[1] > lift[3] > 0
+    # A section without its own value has the wing's.
+    mixed = dict(PLAIN, thickness=.18, camber=curved, sections=[dict(PLAIN["sections"][0], camber=flat), dict(PLAIN["sections"][1], thickness=.12)])
+    assert solved(mixed, alpha=0.) == point
+
+
+def test_layers_on_sections_that_vary():
+    layer = {k: v for k, v in LAYER.items() if k != "section_thickness"}
+    case = dict(sections(thickness=(.18, .12)), boundary_layer=layer)
+    drag = [s["profile_drag"] for s in solved(case, alpha=0.)["boundary_layer"]["strips"]]
+    thick, thin = (solved(dict(THICK, thickness=t, boundary_layer=dict(LAYER, section_thickness=t)), alpha=0.)["boundary_layer"]["strips"][0]["profile_drag"]
+                   for t in (.18, .12))
+    assert drag == pytest.approx(drag[::-1], rel=1e-9)
+    assert thin < drag[0] < drag[1] < drag[2] < drag[3] < thick
+
+
+@pytest.mark.parametrize("case,message", [
+    (dict(sections(thickness=(.18, .12)), boundary_layer=LAYER), "section_thickness"),
+    (dict(PLAIN, boundary_layer={"reynolds": 3e6}), "section_thickness"),
+    (dict(PLAIN, sections=[dict(PLAIN["sections"][0], thickness=.12), PLAIN["sections"][1]]), "every section"),
+    (dict(sections(thickness=(.18, .12)), beta=3), "beta"),
+    (sections(camber=({"maximum": .02, "position": 1.}, {"maximum": .02})), "position"),
+    (sections(thickness=(.18, .5)), "thickness")])
+def test_aero_wing_rejects_sections_it_cannot_use(case, message):
+    with pytest.raises(RuntimeError, match=message):
+        solved(case)
 
 
 def test_lift_beyond_the_section_is_a_failure_not_a_crash():

@@ -26,16 +26,17 @@ void bridge(std::vector<double>& value, const std::vector<bool>& known, const st
 }  // namespace
 
 CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha, const Vec3& moment_reference,
-                        const DisplacedSection& section, const StripLayerSettings& layer,
-                        const CouplingSettings& settings, const Thickness* thickness) {
+                        std::span<const DisplacedSection> sections, const StripLayerSettings& layer,
+                        const CouplingSettings& settings, std::span<const Thickness> thickness) {
+    check_strips(sections.size(), lattice.strips);
     if (layer.trip && !(*layer.trip > 0 && *layer.trip < 1))
         throw std::invalid_argument("the trip must lie between the nose and the trailing edge");
     CoupledWing out;
     out.one_way = solve_wing(lattice, alpha, 0, moment_reference);
     out.layers = list_strips(wing, lattice, out.one_way, layer.reynolds);
     const StripResponse response(lattice, alpha);
-    if (thickness) {
-        out.thick = thicken_wing(lattice, response, std::move(out.one_way), moment_reference, *thickness);
+    if (!thickness.empty()) {
+        out.thick = thicken_wing(lattice, response, std::move(out.one_way), moment_reference, thickness);
         out.one_way = out.thick->solution;
     }
     const int n = lattice.strips;
@@ -52,6 +53,7 @@ CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha, 
         for (std::size_t p = 0; p < circulation.size(); ++p) lift[lattice.panels[p].strip] += circulation[p];
         for (int j = 0; j < n; ++j) lift[j] *= 2/out.layers.strips[j].chord;
         detail::in_parallel(n, [&](int j) {
+            const DisplacedSection& section = of_strip(sections, j, n);
             const SectionTarget target{SectionTarget::Kind::lift, lift[j]};
             const double reynolds = out.layers.strips[j].reynolds;
             // Start from this strip's last flow. Where that fails, the layers are built up afresh.
@@ -68,10 +70,10 @@ CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha, 
             if (coupled[j]) wanted[j] = strips[j].alpha-strips[j].alpha_one_way;
         }
         bridge(wanted, coupled, out.layers.strips);
-        if (thickness) {
+        if (!thickness.empty()) {
             carried = true;
             for (int j = 0; j < n; ++j) {
-                const auto part = thickness->lowered(lift[j]);
+                const auto part = of_strip(thickness, j, n).lowered(lift[j]);
                 carried = carried && part;
                 by_thickness[j] = part.value_or(0);
                 wanted[j] += by_thickness[j];

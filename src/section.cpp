@@ -147,23 +147,27 @@ std::vector<Point> respaced(const std::vector<Point>& fine, int half, ShortestPa
 
 std::vector<Point> naca_section(double camber, double p, double thickness, int panels,
                                 std::optional<ShortestPanels> shortest) {
+    return naca_section(MixedLine(MeanLine{camber, p}), thickness, panels, shortest);
+}
+
+std::vector<Point> naca_section(const MixedLine& mean, double thickness, int panels,
+                                std::optional<ShortestPanels> shortest) {
     if (!(thickness > 0 && thickness <= 0.4)) throw std::invalid_argument("section thickness must be above 0 and at most 0.4 chords");
-    if (!(std::abs(camber) <= 0.2)) throw std::invalid_argument("section camber must be at most 0.2 chords");
-    if (!(p > 0 && p < 1)) throw std::invalid_argument("camber position must lie between 0 and 1");
+    for (const auto& line : {mean.inner, mean.outer}) {
+        if (!(std::abs(line.camber) <= 0.2)) throw std::invalid_argument("section camber must be at most 0.2 chords");
+        if (!(line.position > 0 && line.position < 1)) throw std::invalid_argument("camber position must lie between 0 and 1");
+    }
     if (panels < 20 || panels > 2000 || panels%2) throw std::invalid_argument("section panels must be an even number from 20 to 2000");
     const int half = panels/2;
-    if (shortest) return respaced(naca_section(camber, p, thickness, 2000), half, *shortest);
+    if (shortest) return respaced(naca_section(mean, thickness, 2000), half, *shortest);
     std::vector<Point> points(panels);
     for (int i = 0; i <= half; ++i) {
         const double x = i == half ? 1 : 0.5*(1-std::cos(pi*i/half));
         // The last coefficient is -0.1036 instead of -0.1015, which closes the trailing edge.
         const double y = i == half ? 0
             : 5*thickness*(0.2969*std::sqrt(x)+x*(-0.1260+x*(-0.3516+x*(0.2843-0.1036*x))));
-        const bool fore = x < p;
-        const double line = camber == 0 ? 0 : fore ? camber/(p*p)*(2*p*x-x*x)
-                                                   : camber/((1-p)*(1-p))*(1-2*p+2*p*x-x*x);
-        const double slope = camber == 0 ? 0 : 2*camber*(p-x)/(fore ? p*p : (1-p)*(1-p));
-        const double angle = std::atan(slope), dx = -std::sin(angle)*y, dy = std::cos(angle)*y;
+        const double line = mean.height(x);
+        const double angle = std::atan(mean.slope(x)), dx = -std::sin(angle)*y, dy = std::cos(angle)*y;
         points[half-i] = {x+dx, line+dy};
         if (i > 0 && i < half) points[half+i] = {x-dx, line-dy};
     }

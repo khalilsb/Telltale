@@ -88,13 +88,47 @@ def influence(points, corners, normal, mirror, batch=32):
             a = a+image
             inverse[rows] += inverse_distance(points[rows]*MIRROR, corners, normal, image)
         angle[rows] = a
-    starts = range(0, len(points), batch)
+    in_batches(fill, len(points), batch)
+    must_close(angle)
+    return angle, inverse
+
+
+def in_batches(fill, count, batch):
+    starts = range(0, count, batch)
     with ThreadPoolExecutor(workers(len(starts))) as pool:
         list(pool.map(fill, starts))
+
+
+def must_close(angle):
     closed = np.abs(angle.sum(axis=1)-4*math.pi).max()
     if not closed < 1e-6:                                         # rounding on very long panels; a wrong panel gives about 1
         raise ValueError(f"the panels do not close the body, or one is turned inside out: {closed:.2g}")
-    return angle, inverse
+
+
+def twisted_influence(points, corners, stream, mirror, batch=32):
+    """As `influence` for quadrilaterals whose corners need not lie in one plane. Each stands for the two triangles on
+    either side of the line from its first corner to its third, with the normals of both. Returns the solid angles and
+    the integral of -n.stream/r over the whole body. The points must lie inside, however little."""
+    pieces = []
+    for pick in ((0, 1, 2), (0, 2, 3)):
+        triangle = corners[:, pick]
+        cross = np.cross(triangle[:, 1]-triangle[:, 0], triangle[:, 2]-triangle[:, 0])
+        size = np.linalg.norm(cross, axis=1)
+        normal = cross/np.where(size > 0, size, 1)[:, None]       # a quadrilateral may end in a point
+        pieces.append((triangle, normal, -normal@stream))
+    angle, source = np.empty((len(points), len(corners))), np.empty(len(points))
+
+    def fill(start):
+        rows = slice(start, start+batch)
+        a, s = 0., 0.
+        for at in (points[rows], points[rows]*MIRROR) if mirror else (points[rows],):
+            for triangle, normal, strength in pieces:
+                part = solid_angle(at, triangle)
+                a, s = a+part, s+inverse_distance(at, triangle, normal, part)@strength
+        angle[rows], source[rows] = a, s
+    in_batches(fill, len(points), batch)
+    must_close(angle)
+    return angle, source
 
 
 def naca(x, thickness):
@@ -102,28 +136,55 @@ def naca(x, thickness):
     return 5*thickness*(.2969*np.sqrt(x)+x*(-.126+x*(-.3516+x*(.2843-.1036*x))))
 
 
-def rectangular_wing(aspect, thickness, alpha, chordwise, spanwise, *, tip=8, form="stream", whole=False, wake=1000.):
-    """A symmetric section of chord 1 at `alpha` degrees, with tips cut off square.
+def rectangular_wing(aspect, thickness, alpha, chordwise, spanwise, **options):
+    """`tapered_wing` with a chord of 1 and the same section everywhere."""
+    return tapered_wing(aspect, 1., (thickness, thickness), alpha, chordwise, spanwise, **options)
 
-    `chordwise` panels on each side of the section, `spanwise` strips on each half, `tip` panels across the thickness
-    of the tip. With `whole` both halves are panelled instead of mirrored, as a check. Returns the
-    strips' positions, their edges and their circulation for a stream of speed 1."""
-    if chordwise < 2 or spanwise < 1 or tip < 1 or not thickness > 0 or form not in ("stream", "sources"):
-        raise ValueError("needs two panels along the chord, one strip, one tip panel and a thickness above 0")
+
+def tapered_wing(aspect, taper, thickness, alpha, chordwise, spanwise, *, tip=8, form="stream", whole=False, wake=1000.):
+    """A wing with symmetric sections at `alpha` degrees, with tips cut off square.
+
+    The chord falls linearly from 1 at the root to `taper` at the tip about a straight quarter-chord line, and
+    thickness / chord varies linearly between the two values of `thickness`, root and tip. `chordwise` panels on each
+    side of the section, `spanwise` strips on each half, `tip` panels across the thickness of the tip. With `whole`
+    both halves are panelled instead of mirrored, as a check. Returns the strips' positions, their edges and their
+    circulation for a stream of speed 1.
+
+    Where the thickness varies the panels are twisted. They are then cut into triangles, the lower side and the other half
+    as mirror images, so that the two tail panels of a strip still have their centres at the same x."""
+    if (chordwise < 2 or spanwise < 1 or tip < 1 or not min(thickness) > 0 or not 0 < taper <= 1
+            or form not in ("stream", "sources")):
+        raise ValueError("needs two panels along the chord, one strip, one tip panel, a thickness above 0 and a taper from 0 to 1")
+    semispan = aspect*(1+taper)/4
     x = .5*(1+np.cos(np.pi*np.arange(chordwise+1)/chordwise))     # tail to nose
     x[0], x[-1] = 1., 0.
-    z = naca(x, thickness)
-    z[0] = 0.
-    around = np.column_stack([np.r_[x, x[-2::-1]], np.r_[z, -z[-2::-1]]])       # tail, upper side, nose, lower side, tail
     half = np.linspace(0, math.pi/2, spanwise+1)
-    edge, middle = aspect/2*np.sin(half), aspect/2*np.sin(.5*(half[1:]+half[:-1]))
+    edge, middle = semispan*np.sin(half), semispan*np.sin(.5*(half[1:]+half[:-1]))
     if whole:
         edge, middle = np.r_[-edge[:0:-1], edge], np.r_[-middle[::-1], middle]
     n, strips = 2*chordwise, len(middle)
+
+    def section(y):
+        """Upper side from tail to nose, at its place on the wing."""
+        out = np.abs(y)/semispan
+        c = 1+out*(taper-1)
+        z = c*naca(x, thickness[0]+out*(thickness[1]-thickness[0]))
+        z[0] = 0.
+        return .25*(1-c)+c*x, z
+    around = []                                                   # tail, upper side, nose, lower side, tail
+    for y in edge:
+        along, z = section(y)
+        around.append(np.column_stack([np.r_[along, along[-2::-1]], np.r_[z, -z[-2::-1]]]))
+    flat = taper == 1 and thickness[0] == thickness[1]
     corners = []
     for j in range(strips):
-        for (xa, za), (xb, zb) in zip(around[:-1], around[1:]):
-            corners.append([[xa, edge[j], za], [xa, edge[j+1], za], [xb, edge[j+1], zb], [xb, edge[j], zb]])
+        for k in range(n):
+            (xa, za), (xb, zb) = around[j][k], around[j][k+1]
+            (xd, zd), (xc, zc) = around[j+1][k], around[j+1][k+1]
+            panel = [[xa, edge[j], za], [xd, edge[j+1], zd], [xc, edge[j+1], zc], [xb, edge[j], zb]]
+            turned = not flat and (k >= chordwise) != (middle[j] < 0)       # cut from the inner tail to the outer nose
+            corners.append(panel[1:]+panel[:1] if turned else panel)
+    x, z = section(edge[-1])
     up = -np.cos(np.pi*np.arange(tip+1)/tip)                      # across the tip, short panels at its two sharp edges
     for side in ((1, -1) if whole else (1,)):
         for i in range(chordwise):
@@ -133,13 +194,31 @@ def rectangular_wing(aspect, thickness, alpha, chordwise, spanwise, *, tip=8, fo
                 corners.append(face[::side])
     corners = np.array(corners)
     centre, normal = panels(corners)
-    centre[:n*strips, 1] = np.repeat(middle, n)                   # midway in angle, as the lattice; still on the panel
+    if flat:
+        centre[:n*strips, 1] = np.repeat(middle, n)               # midway in angle, as the lattice; still on the panel
+    else:
+        for j in range(strips):                                   # half-way along the chord, on one of the triangles
+            inner, outer = (around[j], around[j+1]) if middle[j] > 0 else (around[j+1], around[j])
+            f = abs(middle[j]-edge[j if middle[j] > 0 else j+1])/(edge[j+1]-edge[j])
+            for k in range(chordwise):
+                (a, d), (b, c) = inner[k:k+2], outer[k:k+2]
+                at = a+f*(b-a)+.5*(c-b) if f >= .5 else a+.5*(d-a)+f*(c-d)
+                centre[j*n+k] = at[0], middle[j], at[1]
+                centre[j*n+n-1-k] = at[0], middle[j], -at[1]
+        diagonals = corners[:, 2:]-corners[:, :2]
+        size = np.linalg.norm(np.cross(diagonals[:, 0], diagonals[:, 1]), axis=1)/np.linalg.norm(diagonals, axis=2).max(axis=1)
+        centre -= 1e-7*size[:, None]*normal
     a = math.radians(alpha)
     stream = np.array([math.cos(a), 0., math.sin(a)])
-    angle, inverse = influence(centre, corners, normal, not whole)
+    blown = stream*[1., 0., 0.] if form == "stream" else stream   # the part of the stream left to the sources
+    if flat:
+        angle, inverse = influence(centre, corners, normal, not whole)
+        source = inverse@(-normal[:, 0]*stream[0]) if form == "stream" else inverse@(-normal@stream)
+    else:
+        angle, source = twisted_influence(centre, corners, blown, not whole)
     matrix = -angle                                               # d/dn(1/r) integrates to minus the solid angle
-    tail = np.array([[[1., edge[j], 0.], np.array([1., edge[j], 0.])+wake*stream,
-                      np.array([1., edge[j+1], 0.])+wake*stream, [1., edge[j+1], 0.]] for j in range(strips)])
+    ends = np.array([[section[0, 0], y, 0.] for section, y in zip(around, edge)])
+    tail = np.array([[a, a+wake*stream, b+wake*stream, b] for a, b in zip(ends[:-1], ends[1:])])
     behind = solid_angle(centre, tail)                            # its normal points up
     if not whole:
         behind += solid_angle(centre*MIRROR, tail)
@@ -148,17 +227,17 @@ def rectangular_wing(aspect, thickness, alpha, chordwise, spanwise, *, tip=8, fo
     matrix[:, lower] += behind
     if form == "stream":
         gap = np.zeros(strips)
-        right = inverse@(-normal[:, 0]*stream[0])-4*math.pi*centre[:, 2]*stream[2]
+        right = source-4*math.pi*centre[:, 2]*stream[2]
     else:                                                         # the jump of U.x between the two tail panels' centres
         gap = (centre[upper]-centre[lower])@stream
-        right = inverse@(-normal@stream)+behind@gap
+        right = source+behind@gap
     found = np.linalg.solve(matrix, right)
     return middle, edge, found[upper]-found[lower]+gap
 
 
-def lift_coefficient(edge, circulation):
-    """Far-field lift of strips of a wing of chord 1; the wake lies along the stream, so the span is not foreshortened."""
-    return 2*float(np.sum(circulation*np.diff(edge)))/float(edge[-1]-edge[0])
+def lift_coefficient(edge, circulation, taper=1.):
+    """Far-field lift of strips of a wing of root chord 1; the wake lies along the stream, so the span is not foreshortened."""
+    return 2*float(np.sum(circulation*np.diff(edge)))/(float(edge[-1]-edge[0])*(1+taper)/2)
 
 
 def spheroid_error(rings, flat=1., along="x", mirror=False):

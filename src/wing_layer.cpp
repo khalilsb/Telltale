@@ -158,12 +158,15 @@ void sum_strips(WingLayers& out) {
 }
 
 WingLayers march_strips(const Wing& wing, const Lattice& lattice, const WingSolution& solution,
-                        const SectionFlow& section, const StripLayerSettings& settings) {
+                        std::span<const SectionFlow> sections, const StripLayerSettings& settings) {
+    check_strips(sections.size(), lattice.strips);
     if (!(settings.drag_station >= 0.8 && settings.drag_station < 1)) throw std::invalid_argument("the drag station must be at least 0.8 and below 1");
     if (settings.trip && !(*settings.trip > 0 && *settings.trip < settings.drag_station))
         throw std::invalid_argument("the trip must lie between the nose and the drag station");
     auto out = list_strips(wing, lattice, solution, settings.reynolds);
-    detail::in_parallel(static_cast<int>(out.strips.size()), [&](int j) { march_strip(out.strips[j], section, settings); });
+    detail::in_parallel(static_cast<int>(out.strips.size()), [&](int j) {
+        march_strip(out.strips[j], of_strip(sections, j, lattice.strips), settings);
+    });
     sum_strips(out);
     return out;
 }

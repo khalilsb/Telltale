@@ -40,7 +40,9 @@ $$
 \dfrac{m}{(1-p)^2}\left(1-2p+2p\xi-\xi^2\right), & \xi\ge p,\end{cases}
 $$
 
-rotated nose up by the twist about the leading edge:
+rotated nose up by the twist about the leading edge. If the sections have their own mean lines, the height $\zeta$ at a given $\xi$
+also varies linearly between them, $\zeta=(1-f)\,\zeta_1+f\,\zeta_2$ at the fraction $f$ of the way from one to the next. A mix of two
+four-digit lines with different $p$ is not itself a four-digit line.
 
 $$
 \mathbf x(\xi, y)=\begin{pmatrix}x_{\text{le}}+c\,\xi\cos\tau+c\,\zeta\sin\tau\\ y\\
@@ -506,7 +508,7 @@ already corrects for. `aero-wing` itself always computes free air.
 | Lattice, solve, near and far field | `aero::build_lattice`, `aero::solve_wing`, `aero::trefftz` in `src/wing.cpp` |
 | Command and case file | `apps/aero_wing.cpp`, `schemas/wing.schema.json`, [Finite wings](../guide/wing.md) |
 | Independent references | `python/aeroflow/wing.py` |
-| Checks and figures | `lifting_line.py`, `camber.py` and `mach.py` in `verification/wing` |
+| Checks and figures | `lifting_line.py`, `camber.py`, `mach.py` and `varying.py` in `verification/wing` |
 | Tunnel walls | `python/aeroflow/tunnel.py` |
 
 The CTest `vortex-lattice` checks Biot–Savart against closed forms, the Trefftz plane on an

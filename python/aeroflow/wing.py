@@ -65,7 +65,7 @@ def _section(sections, y):
 class Lattice:
     nodes: np.ndarray       # (rows+1, strips+1, 3)
     fraction: np.ndarray    # control point position across each strip
-    turn: np.ndarray        # per row, radians: slope angle of the mean line at the control point minus the panel's
+    turn: np.ndarray        # per row and strip, radians: slope angle of the mean line at the control point minus the panel's
     area: float             # projected on z = 0
     span: float
 
@@ -94,19 +94,24 @@ def lattice(case):
         right = np.array([d["y"] for d in sections])
         edges = np.concatenate([-right[:0:-1], right])
         fraction = np.full(len(edges)-1, .5)
-    camber = case.get("camber", {})
-    m, p = camber.get("maximum", 0.), camber.get("position", .4)
+    stations = [d["y"] for d in sections]
+    lines = [d.get("camber", case.get("camber", {})) for d in sections]
 
-    def mean_line(xi):
-        if m == 0:
-            return 0.
+    def across(of_line, xi, y):
+        # A property of the mean line at each section, then linearly along the span.
+        return float(np.interp(abs(y), stations, [of_line(c.get("maximum", 0.), c.get("position", .4), xi) for c in lines]))
+
+    def height(m, p, xi):
         return m/p**2*(2*p*xi-xi**2) if xi < p else m/(1-p)**2*(1-2*p+2*p*xi-xi**2)
 
-    def turn(row):
+    def gradient(m, p, xi):
+        return (2*m/p**2 if xi < p else 2*m/(1-p)**2)*(p-xi)
+
+    def turn(row, y):
         # By complex numbers: the argument of one direction over the other.
         front, at, back = row/rows, (row+.75)/rows, (row+1)/rows
-        gradient = 0. if m == 0 else (2*m/p**2 if at < p else 2*m/(1-p)**2)*(p-at)
-        return float(np.angle((1+1j*gradient)/(back-front+1j*(mean_line(back)-mean_line(front)))))
+        rise = across(height, back, y)-across(height, front, y)
+        return float(np.angle((1+1j*across(gradient, at, y))/(back-front+1j*rise)))
 
     nodes = np.zeros((rows+1, len(edges), 3))
     for k, y in enumerate(edges):
@@ -114,12 +119,12 @@ def lattice(case):
         th = math.radians(twist)
         for i in range(rows+1):
             xi = i/rows
-            x, z = c*xi, c*mean_line(xi)
+            x, z = c*xi, c*across(height, xi, y)
             nodes[i, k] = (x_le+x*math.cos(th)+z*math.sin(th), y, z_le-x*math.sin(th)+z*math.cos(th))
     a, b = nodes[:-1, :-1], nodes[:-1, 1:]
     d, c = nodes[1:, :-1], nodes[1:, 1:]
     area = .5*float(np.abs(np.cross(c-a, b-d)[..., 2]).sum())
-    return Lattice(nodes, fraction, np.array([turn(i) for i in range(rows)]), area, 2*semi)
+    return Lattice(nodes, fraction, np.array([[turn(i, y) for y in .5*(edges[:-1]+edges[1:])] for i in range(rows)]), area, 2*semi)
 
 
 def _segments(points, a, b):
@@ -197,7 +202,7 @@ def solve(case, alpha, beta=0., circulation=None):
     chordwise = (c+d-a-b).reshape(-1, 3)
     axis = np.cross(normal, chordwise)
     axis /= np.linalg.norm(axis, axis=1)[:, None]
-    angle = np.repeat(lat.turn, strips)[:, None]
+    angle = lat.turn.reshape(-1)[:, None]
     normal = np.cos(angle)*normal-np.sin(angle)*np.cross(axis, normal)
     s0, s1, owner, w0, wsign, wowner = _rings(lat)
     n = rows*strips

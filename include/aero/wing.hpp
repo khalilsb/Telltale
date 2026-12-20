@@ -1,7 +1,10 @@
 #pragma once
+#include "aero/mean_line.hpp"
 #include <array>
+#include <cstddef>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 // A finite wing as a vortex lattice: a zero-thickness lifting surface of
@@ -19,12 +22,23 @@ struct WingSection {
     double z{};          // leading-edge height; dihedral comes from z rising with y
     double chord{};      // zero is allowed only at the tip
     double twist{};      // degrees, nose up positive, about the leading edge
+    std::optional<MeanLine> mean_line{};  // its own; without one, the wing's
+    std::optional<double> thickness{};    // its own thickness / chord. The lattice does not use it
 };
 struct Wing {
     std::vector<WingSection> sections;  // y strictly increasing from 0
     double camber{};                    // NACA four-digit mean line: maximum camber / chord
     double camber_position{0.4};        // its chordwise position / chord
 };
+// Mean line and thickness at a span position, linear between the sections. No thickness if a section there has none.
+MixedLine mean_line_at(const Wing& wing, double y);
+std::optional<double> thickness_at(const Wing& wing, double y);
+
+// What belongs to strip j of n, out of one for all strips, or one for each strip of the left half from the tip to the root.
+template <class T> const T& of_strip(std::span<const T> all, int j, int n) {
+    return all.size() == 1 ? all[0] : all[j < n-1-j ? j : n-1-j];
+}
+void check_strips(std::size_t given, int strips);   // throws unless `given` is 1 or half the strips
 
 // cosine: panel edges at y = -(b/2) cos(pi k / n) across the whole span, with
 // each control point at the cosine midpoint of its strip. sections: one strip
@@ -108,7 +122,8 @@ struct LiftCurve {
 };
 // The section that a strip of the lattice stands for: the mean line with `chordwise` vortices and
 // control points, in two-dimensional flow.
-LiftCurve lattice_section(const Wing& wing, int chordwise);
+LiftCurve lattice_section(const MixedLine& line, int chordwise);
+LiftCurve lattice_section(const Wing& wing, int chordwise);   // with the wing's own mean line
 
 // Thickness in the lift. At the same lift a thick section needs another incidence than the lattice's thin one;
 // the lattice meets each strip at an incidence lowered by that difference.
@@ -126,7 +141,11 @@ struct ThickWing {
 };
 // `response` and `thin` must come from `lattice`, at the same incidence and without sideslip.
 ThickWing thicken_wing(const Lattice& lattice, const StripResponse& response, WingSolution thin,
-                       const Vec3& moment_reference, const Thickness& thickness);
+                       const Vec3& moment_reference, std::span<const Thickness> thickness);   // as of_strip takes them
+inline ThickWing thicken_wing(const Lattice& lattice, const StripResponse& response, WingSolution thin,
+                              const Vec3& moment_reference, const Thickness& thickness) {
+    return thicken_wing(lattice, response, std::move(thin), moment_reference, std::span<const Thickness>(&thickness, 1));
+}
 
 // Linear subsonic flow by Goethert's rule. With b = sqrt(1 - M^2), the flow about a wing at Mach M follows from the
 // incompressible flow about the same wing with y, z, twist and camber multiplied by b, at b times the
