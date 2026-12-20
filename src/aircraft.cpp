@@ -326,14 +326,16 @@ std::vector<PlacedSurface> place(std::span<const Surface> surfaces) {
         const auto& host = level[h].lattice;
         if (own.rows != host.rows) throw std::invalid_argument(where+"it needs as many panels along the chord as \""+at->name+"\", "+std::to_string(host.rows));
         // Of the strip edges that fit, the nearest along the span. With washout and dihedral one beside it can fit better.
+        // Where both ends of a low fin are equally near, the one that fits better.
         int end = 0, edge = 0;
-        double best = INFINITY, nearest = INFINITY;
+        double best = INFINITY, nearest = INFINITY, chosen = INFINITY;
         const int span = at->vertical ? 2 : 1;
+        const double same = 1e-9*host.mean_chord;
         for (int k : {0, own.strips})
             for (int e = 0; e <= host.strips; ++e) {
                 const double m = misfit(own, k, host, e), away = std::abs(own.node(0, k)[span]-host.node(0, e)[span]);
                 best = std::min(best, m);
-                if (m < fitting && away < nearest) { nearest = away; end = k; edge = e; }
+                if (m < fitting && (away < nearest-same || (away <= nearest+same && m < chosen))) { nearest = std::min(nearest, away); chosen = m; end = k; edge = e; }
             }
         if (!(best < fitting))
             throw std::invalid_argument(where+"neither end lies on a strip edge of \""+at->name+"\". Their leading and trailing edges must meet there within 5% of the chord, and the nearest are "
@@ -348,7 +350,7 @@ std::vector<PlacedSurface> place(std::span<const Surface> surfaces) {
             attach(joined, end, level[h], edge);
             if (const double turn = largest_turn(own, joined.lattice); turn > flat)
                 throw std::invalid_argument("its shape does not fit \""+at->name+"\": the joint would turn its panels by up to "+std::to_string(static_cast<int>(std::ceil(turn)))+" degrees. It must be without camber and twist at the joint. "
-                                            "If \""+at->name+"\" has camber or twist there, it must also stand upright and have little twist further along");
+                                            "If \""+at->name+"\" has camber or twist there, it must also stand square to it and have little twist further along. A fin that goes on from another fin needs the same camber and twist at the joint");
             attach(out[g], end, out[h], edge);
         } catch (const std::invalid_argument& e) { throw std::invalid_argument(where+e.what()); }
         out[g].body = out[h].body = static_cast<int>(h);

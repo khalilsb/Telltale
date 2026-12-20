@@ -129,7 +129,7 @@ The way to divide the force was tried in the independent lattice on the winglets
 
 ## Fourth amendment, 20 December 2026
 
-A review of that change looked at the layouts the program accepts. It found no wrong total. The results of the third amendment were known by then, and its limits stay. The middle one of the three side forces given there was misquoted as 0.016, and is now right.
+A review of that change looked at the layouts the program accepts. The largest error it found in a total was about 1%, in the side force. The results of the third amendment were known by then, and its limits stay. The middle one of the three side forces given there was misquoted as 0.016, and is now right.
 
 - **The wrong strip edge.** The joint was made at the strip edge whose ends fit best. On a wing with washout and dihedral that can be the one beside the tip, if the strips there are narrow. It is now the one nearest along the span, of those that fit within 5% of the chord.
 - **Fins refused without a reason.** A flat fin that stands a little beside the strip edge leans when its end is moved onto it. The test of 0.5 degrees counted that as a change of shape. It now leaves out the shift that all rows have in common.
@@ -143,3 +143,10 @@ The developer set these limits after reading the trials of the review, and the o
 | Flat upright fin 3% of the chord beside a strip edge, and one with 45 degrees of cant 3% above it, on a flat wing | solved |
 | The fins with camber or twist of the third amendment | still refused |
 | Two fins in line with a gap of 1.5% of the chord, and of 0.5% | solved, and refused |
+
+**A short review of that change, the same day.** Of a fin lower than 5% of its chord both ends lie near the other surface, at the same place along its span. The program then took the first end, which could be the wrong one, and refused a fin
+that hangs under a wing. Where both are equally near, the end that fits better is now taken. The developer set the limit, and the owner has not reviewed it.
+
+| Check | Limit |
+|---|---|
+| Flat fins 0.03 and 0.045 chords high, hanging under a flat wing and standing on it | solved, joined at the end that touches |

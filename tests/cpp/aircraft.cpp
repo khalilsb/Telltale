@@ -278,6 +278,15 @@ void joint() {
     beside = shaped(0, 0, -1, 0);
     beside[1].position[2] = .03;
     accepted(beside, "a fin that leans, a little above the wing");
+    // A low fin has both ends near the wing. The one that touches it is joined.
+    for (double height : {.03, .045})
+        for (double below : {0., 1.}) {
+            auto low = pair(flat_wing(0, 0), {0, 0, -below*height}, true);
+            low[1].wing.sections[1].y = height;
+            accepted(low, "a low fin, hanging "+std::to_string(below));
+            const auto p = place(low);
+            check(p[1].end == (below > 0 ? p[1].lattice.strips : 0), "the end of a low fin that touches the wing is joined");
+        }
     // Washout and dihedral: a strip edge beside the tip can fit better than the tip itself.
     for (double height : {.4, 1.5})
         for (int strips : {40, 80, 120, 160}) {
