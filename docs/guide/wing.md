@@ -269,7 +269,7 @@ number. `beta` must be 0, and `circulation` cannot be prescribed. It adds less t
   than 2% low on the cranked wing above. Doubling both counts together closes the gap.
 - Keep panels from becoming much narrower in span than they are long in chord on wings with
   dihedral. With one chordwise panel and hundreds of strips, their near-field lift drifts away
-  from the far-field lift, by 0.5% at 320 strips on the cranked wing above.
+  from the far-field lift, by 0.8% at 320 strips on the cranked wing above.
 - `aero-wing` takes at most 8,192 panels, because the matrix is dense.
 
 ## Known limits

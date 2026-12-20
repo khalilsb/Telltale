@@ -277,19 +277,19 @@ this wing $e$ changes by $6\times10^{-4}$ from 1 to 16 chordwise panels.
 
 These figures hold for the unswept elliptic wing. On the cranked, swept wing with dihedral at
 5° the part left over is larger. With 4 chordwise panels the near-field drag is
-0.946, 0.969 and 0.974 of the far-field drag at 40, 160 and 320 strips, and 0.976 at 640 (run
-once, not in the script): it levels off about 2% low, at the error of the chordwise cut.
+0.944, 0.967 and 0.971 of the far-field drag at 40, 160 and 320 strips, and 0.974 at 640 (run
+once, not in the script): it levels off about 2.5% low, at the error of the chordwise cut.
 Doubling the strips and the chordwise panels together closes the gap at first order:
 
 | Panels | 20 × 1 | 40 × 2 | 80 × 4 | 160 × 8 |
 |---|---:|---:|---:|---:|
-| Near / far induced drag | 0.856 | 0.928 | 0.962 | 0.981 |
+| Near / far induced drag | 0.844 | 0.919 | 0.959 | 0.980 |
 
-The observed order is 0.96, and the check requires above 0.8 and the last ratio within 0.03
-of 1. The near-field lift is 0.3% above the far-field lift at 320 × 4. In 4° of sideslip the
-near-field side force is 0.82 of the far-field one. Side force at small sideslip is a
+The observed order is 0.99, and the check requires above 0.8 and the last ratio within 0.03
+of 1. The near-field lift is 0.4% above the far-field lift at 320 × 4. In 4° of sideslip the
+near-field side force is 0.77 of the far-field one. Side force at small sideslip is a
 product of two small angles, of the same order as the induced drag, and refining the lattice
-does not make the two agree: the ratio is 0.77 at 320 × 16. Side force and rolling moment
+does not make the two agree: the ratio is 0.76 at 320 × 16. Side force and rolling moment
 change sign with sideslip to $10^{-15}$.
 
 **What issue #17 asked for.** Induced drag agrees with lifting-line theory for an elliptic
