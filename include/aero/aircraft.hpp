@@ -27,7 +27,8 @@ struct PlacedSurface {
 };
 PlacedSurface place(const Surface& surface);
 // All surfaces, with the joined ones attached: their end takes the nodes of the strip edge it lies on, also when that
-// surface is turned, and their strips stretch with it. Throws if an end does not fit, or lies on a surface without being joined.
+// surface is turned, and the rest of them follows in proportion to height. Throws if an end does not fit, or if two surfaces
+// that are not joined touch or cut each other.
 std::vector<PlacedSurface> place(std::span<const Surface> surfaces);
 
 // Part of the velocity of a wake's vortex line that another surface feels at distance d from it, for strips of width s

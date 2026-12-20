@@ -68,13 +68,14 @@ as a difference between the two halves of the other surface. In the lattice the 
 
 That only works if every point feels both lines alike. So a vertical surface can be *joined* to another one:
 
-- Its end takes the panel corners of the strip edge that it lies on. The two share one line there, and behind it one line in the wake. The other corners and the control points of the fin
-  move up or down in proportion to their height.
-- This also holds when the tailplane is turned. The fin's end follows it, and no gap opens.
+- Its end takes the panel corners of the strip edge that it lies on. The two share one line there, and behind it one line in the wake.
+- This also holds when the tailplane is turned. The fin's end then follows it, forward and up, and no gap opens. The free end of the fin stays where it is, and the corners in between take a share
+  of the shift in proportion to their height. The rows of the fin stay straight, so its strips never cross. Control points and normals follow from the moved corners.
 - Joined surfaces act on each other without any factor, as if they were one.
 
-For this the leading and the trailing edges of the two must meet at the joint, with the same number of panels along the chord. The program refuses anything else, and it refuses a fin that ends on
-another surface without being joined.
+For this the leading and the trailing edges of the two must meet at the joint within 5% of the chord, with the same number of panels along the chord. The other surface may have camber and a little twist.
+The program refuses anything else. It also refuses a fin that touches another surface or passes through it without being joined, a fin between two surfaces, and a setting that changes the
+height of the fin by more than half. It finds contact by intersecting the rows and strip edges of one surface with the panels of the other, with the ends of the fin made 1% of the chord longer.
 
 **An exact load to test it.** Far downstream, the flow across the stream about a fin on an endless plate is half of that about the fin and its mirror image. For an elliptic load
 $\Gamma=\sqrt{1-z^2}$ on a fin of height 1, the potential on the plate gives the plate the load
@@ -88,6 +89,9 @@ with the jump of 1 at the foot that the fin needs. The drag is half that of an e
 **What went wrong before.** The first version had no joints, and the factor acted on every line of another surface. Its limits were all met. A review then cut a fin in two, and the halves together had
 6% to 15% less side force than the whole, also with more strips. The factor weakened one of the two lines at the cut and not the other. The factor also acted on the lines across the stream, where it has no meaning, and changed the
 lift of two wings half a chord apart by 6%. Both are corrected, and both are now checked.
+
+A second review then found that the joint itself was wrong for a tailplane at a large setting. The strips moved up and down with it but not forward, and at 15° with 24 strips they crossed
+the joint. The lift on the lattice came out more than twice too large, while the far field looked right. It also found fins that passed through another surface unnoticed. Both are corrected and checked too.
 
 ## Loads
 
@@ -105,8 +109,8 @@ theorem. It also means that the far field gives no drag for a single surface.
 
 ## Results
 
-The limits were set by the developer and committed before the program was written ([`limits.md`](../../verification/aircraft/limits.md)). Those of the last rows were added after the review,
-before the joints were written. Most of them were known to be about right from trials in Python, but not that of the fin on a plate. The owner has not reviewed any of them.
+The limits were set by the developer and committed before the program was written ([`limits.md`](../../verification/aircraft/limits.md)). Those of the last nine rows were added after the two reviews,
+each time before the program was changed. Most of those results were roughly known from trials in Python, but not those of the fin on a plate, the cambered wing and the canted fin. The owner has not reviewed any limit.
 `verification/aircraft/surfaces.py` checks all but the first, as the CTest `aircraft-surfaces`.
 
 | Check | Result | Limit |
@@ -117,7 +121,7 @@ before the joints were written. Most of them were known to be about right from t
 | Fin alone in sideslip, against a flat wing at that incidence | $3\times10^{-16}$ | $10^{-10}$ |
 | Two wings 10,000 spans apart, against separate runs | $9\times10^{-10}$ | $10^{-6}$ |
 | Wing, tailplane and fin at incidence and sideslip, against an independent lattice: circulation | $9\times10^{-16}$ | $10^{-10}$ |
-| The same: forces and moments | $2\times10^{-14}$ | none |
+| The same: forces and moments | $6\times10^{-14}$ | none |
 | Two elliptic loads 0.1, 0.2 and 0.5 spans apart in height: drag from each other, against Prandtl's integral | $2\times10^{-6}$ | 1% |
 | Tail 1 to 10 spans behind the wing at fixed circulation: far-field drag | identical | $10^{-12}$ |
 | The same: near-field minus far-field drag, change | $2\times10^{-6}$ of the drag | 2% |
@@ -129,13 +133,25 @@ before the joints were written. Most of them were known to be about right from t
 | Two wings half a chord apart: lift with 40 strips, against 160 | −0.007% | 0.5% |
 | Example in sideslip, four times the strips on the fin: lift, side force, moments | 0.6% | 2% |
 | The same with all strips doubled | 1.5% | 3% |
+| Tailplane at 15° and −15° with its fin in sideslip, 12 to 48 strips on the fin: lift on the lattice, against the far field | 0.6% | 3% |
+| Fin on a wing with 2% camber, 4 panels along the chord against 8: side force, and circulation at the foot | 0.3% | 3% |
+| Fin with 45° of cant on a plate at 5°, against the independent lattice with normals from the moved corners | $8\times10^{-16}$ | $10^{-10}$ |
+| Fins that touch or pass through another surface | refused | refused |
 
 Two rows have no limit in `limits.md`. The script holds both to the limit of the row above. The last one was added after the first run. In the middle of the span the wing sheds
 nothing, so the row above it would be met without the factor $f$ as well (1.3%). Across a line the error without it is 72% at one of the heights, and it would grow without bound for a point on the line.
 These rows do not show that the width $s$ has to be that of the nearest strips. One mean width for the whole wing would meet them too.
 
 The result for the fin on a plate is first order in the width of the strips: 0.9% and 0.5% with strips half and a quarter as wide. In the example in sideslip the side force on the lattice is 2.5% below that from the
-wakes. This is not an error of the panels. It halves with the angles, because straight wakes are not free of force.
+wakes. Most of that is not an error of the panels, and it halves with the angles, because straight wakes are not free of force.
+
+**Two weak points.**
+
+- *The near field of a fin on a lifting surface.* The bound lines of the fin stand right above those of the other surface. With more strips but the same number of panels along the chord, the side force on the
+  lattice grows away from that of the wakes. For a fin on a wing at 8° with 4 panels along the chord it is 6% too large with 12 strips on the fin and 10% with 24. With 24 strips it falls to 6% with 8 panels along the chord and 5%
+  with 16. The far field settles.
+- *The far-field drag where a fin crosses a wake.* In sideslip the fin of the example stands in the wake of the wing, and far downstream the two wakes cross. The induced drag there depends on the strips. At no incidence and 2.5° of
+  sideslip it lies between 0.0028 and 0.0035, while the near field gives 0.0033 to 0.0034. At 4° and 5° of sideslip it changes by 1%. The two checks of the example with more strips leave out the drag for this reason.
 
 The independent lattice is written in Python from vortex rings. It shares the choice of the lines, the factor $f$ and the joints with the program, so it cannot show that those are right. Its
 agreement shows that both solve the same equations. The checks of the drag between two loads and of the downwash use formulas for continuous sheets instead: for the downwash the flow

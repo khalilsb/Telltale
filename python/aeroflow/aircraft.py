@@ -29,6 +29,8 @@ class Placed:
     control: np.ndarray
     normal: np.ndarray
     width: np.ndarray      # per strip edge
+    frame: np.ndarray      # its own axes: own point @ frame.T + at
+    at: np.ndarray
     body: int = -1         # joined surfaces share a number
 
 
@@ -45,7 +47,7 @@ def place(surface):
         turn = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])@turn
     at = np.array(surface.get("position", [0., 0., 0.]))
     lat.nodes = lat.nodes@turn.T+at
-    return Placed(surface["name"], lat, control@turn.T+at, normal@turn.T, width)
+    return Placed(surface["name"], lat, control@turn.T+at, normal@turn.T, width, turn, at)
 
 
 def place_all(surfaces):
@@ -56,20 +58,21 @@ def place_all(surfaces):
         if "joined_to" not in s:
             continue
         h = [o["name"] for o in surfaces].index(s["joined_to"])
-        gaps = {(k, e): np.linalg.norm(level[g][:, k]-level[h][:, e], axis=1).max() for k in (0, -1) for e in range(level[h].shape[1])}
+        gaps = {(k, e): np.linalg.norm(level[g][[0, -1], k]-level[h][[0, -1], e], axis=1).max() for k in (0, -1) for e in range(level[h].shape[1])}
         (k, e), gap = min(gaps.items(), key=lambda item: item[1])
-        if gap > .01*np.linalg.norm(level[g][-1, k]-level[g][0, k]):
+        if gap > .05*np.linalg.norm(level[g][-1, k]-level[g][0, k]):
             raise ValueError(f"{s['name']} does not end on a strip edge of {s['joined_to']}")
-        nodes, host = out[g].lat.nodes, out[h].lat.nodes[:, e]
-        bottom, top = nodes[:, -1-k if k == 0 else 0, 2].copy(), nodes[:, k, 2].copy()
-        rise = host[:, 2]-top
-        rows = len(nodes)-1
-        # The control points lie at three quarters of their panels.
-        low, high, up = (.25*v[:-1]+.75*v[1:] for v in (bottom, top, rise))
-        row = np.repeat(np.arange(rows), nodes.shape[1]-1)
-        out[g].control[:, 2] += up[row]*(out[g].control[:, 2]-low[row])/(high[row]-low[row])
-        nodes[..., 2] += (rise/(top-bottom))[:, None]*(nodes[..., 2]-bottom[:, None])
+        one, host = out[g], out[h].lat.nodes[:, e]
+        nodes = one.lat.nodes
+        height = nodes[0, :, 2]
+        free = height[-1-k if k == 0 else 0]
+        part = (height-free)/(height[k]-free)
+        nodes = nodes+part[None, :, None]*(host-nodes[:, k])[:, None]
         nodes[:, k] = host
+        # Control points and normals anew from the moved corners, in the fin's own axes.
+        one.lat.nodes = (nodes-one.at)@one.frame
+        control, normal = wing.controls(one.lat)
+        one.lat.nodes, one.control, one.normal = nodes, control@one.frame.T+one.at, normal@one.frame.T
         out[g].width[k] = out[h].width[e]
         out[g].body = out[h].body = h
     return out
