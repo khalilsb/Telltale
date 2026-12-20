@@ -225,7 +225,7 @@ the settings and the trimmed setting changed with the number of strips on the fi
 | Cases without the new fields, 5 of `aero-aircraft` and 17 of `aero-wing` | identical | identical |
 | Derivatives of the example with fewer panels, against differences of the independent lattice: largest difference over the largest derivative with the same variable | $3\times10^{-7}$ | $10^{-6}$ |
 | Pitching moment about the neutral point, from new runs: slope over the slope of the lift | $2\times10^{-5}$ | $10^{-4}$ |
-| Trimmed state, run again: lift and pitching moment | $2\times10^{-16}$ | $10^{-9}$ |
+| Trimmed state, run again: lift and pitching moment | $3\times10^{-16}$ | $10^{-9}$ |
 | Elliptic wing alone: neutral point from its quarter-chord line | −0.1% of the chord | 1% |
 | Elliptic wing of aspect ratio 20: shift of the neutral point by a small tail, against the formula above | −0.2% | 2% |
 | Wing with 5° of dihedral: rolling moment from sideslip, against the lifting line | −2.4% | 3% |
