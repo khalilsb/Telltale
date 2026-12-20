@@ -110,9 +110,10 @@ Do not delete `build/`. It holds the only copy of the saved campaigns behind som
 
 `aero verify` runs one CTest test at a time; CI does the same. `aero verify --jobs N` runs
 up to `N` at once, with pytest beside them. On the development laptop, 22 logical processors
-on a power-limited hybrid chip, CTest takes 33 minutes one test at a time and 20 with
-`--jobs 16`. Before the slow scripts ran their cases in pools it took 59 and 23. Each test
-slows by 1 to 4 times when it shares the machine. Under `--jobs 16` the processors the tests
+on a power-limited hybrid chip, CTest takes 34 minutes one test at a time and 20 with
+`--jobs 16`. Before the slow scripts ran their cases in pools it took 59 and 23, without the two
+tests of coupled wings that have come since. Most tests slow by 1 to 4 times when they share the
+machine, and a few by up to 7. Under `--jobs 16` the processors the tests
 reserve fill all 16 slots for the whole run, so less work would shorten it and more workers
 would not.
 
@@ -136,8 +137,11 @@ would not.
 - Running tests together changes no number. Run serially with one BLAS thread, CTest records
   the same values bit for bit as with `--jobs 16`. The thread count does change the last bits
   of BLAS sums, and the coupled checks amplify them: 337 of the recorded numbers differ from a
-  default serial run, by up to 1e-7 absolute in a ratio minus one, and no check changes its
-  result. Compare runs made with the same thread count.
+  default serial run, the largest by 4.5e-5 in a ratio of 2.5 between two pressure errors, and no
+  check changes its result. Compare runs made with the same thread count.
+- Measure times on a machine that does nothing else. In one run other work doubled the time of the
+  slowest test, from 283 s to 596 s. Repeat a run in which a test takes longer alone than under
+  `--jobs`.
 - Do not regenerate tables with a `seconds` column, such as the refined-region timings, while
   the machine is shared.
 
