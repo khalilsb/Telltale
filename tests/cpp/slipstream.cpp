@@ -152,6 +152,96 @@ void incidence() {
                                     + std::to_string(s1/s0-1));
 }
 
+void refused(const std::string& what, const std::function<void()>& f);
+
+// A propeller's profile (piece 2): the mirror image carries the mirrored swirl, so the loads at -y and y are equal; the side
+// where the swirl goes up lifts more; on a centred tube the inboard side is y < 0.
+aero::SlipstreamProfile swirling(double radius) {
+    aero::SlipstreamProfile p;
+    p.r = {0, 0.4*radius, 0.8*radius};
+    p.inboard = {{1.1, 1.3, 1.2}, {0.02, 0.06, 0.03}};
+    p.outboard = {{1.15, 1.25, 1.2}, {-0.01, -0.05, -0.02}};
+    return p;
+}
+
+void propeller_profile() {
+    aero::LatticeSettings settings;
+    settings.chordwise = 2;
+    settings.spanwise = 40;
+    const aero::Wing wing = rectangle(3, 1);
+    std::vector<aero::Slipstream> tubes{{1.5, 0.6, 1.2, 4, 8, 16, 16}};
+    tubes[0].profile = swirling(0.6);
+    settings.cuts = aero::slipstream_cuts(wing, tubes, settings);
+    const auto lattice = aero::build_lattice(wing, settings);
+    for (double alpha : {0., 4., 8.}) {
+        const auto s = aero::solve_in_slipstreams(wing, lattice, tubes, alpha);
+        const auto& strips = s.wing.strips;
+        double asymmetry = 0, largest = 0;
+        for (std::size_t k = 0; k < strips.size(); ++k) {
+            const double g = strips[k].circulation*s.strip_speed[k], mirror = strips[strips.size()-1-k].circulation*s.strip_speed[strips.size()-1-k];
+            asymmetry = std::max(asymmetry, std::abs(g-mirror));
+            largest = std::max(largest, std::abs(g));
+        }
+        check(asymmetry <= 1e-12*largest, "a profiled tube and its mirror image: equal loads at -y and y at " + std::to_string(alpha)
+                                          + " deg, difference " + std::to_string(asymmetry/largest));
+    }
+    // The strips beside the axis: inboard (toward the root) up, outboard down, on both halves.
+    const auto s = aero::solve_in_slipstreams(wing, lattice, tubes, 2);
+    int up = 0, down = 0;
+    for (std::size_t k = 0; k < s.strip_upwash.size(); ++k) {
+        const double y = s.wing.strips[k].y, w = s.strip_upwash[k];
+        if (std::abs(std::abs(y)-1.5) >= 0.6) { check(w == 0 && s.strip_speed[k] == 1, "no upwash or speed outside the tube"); continue; }
+        if (std::abs(y) < 1.5) up += w > 0;
+        else down += w < 0;
+    }
+    check(up > 0 && down > 0 && up%2 == 0 && down%2 == 0, "upwash on the inboard side and downwash on the outboard, on both halves");
+    // Swirl upward inboard against the same tube without upwash: more lift inboard of the axis than outboard.
+    std::vector<aero::Slipstream> still = tubes;
+    for (auto* side : {&still[0].profile->inboard, &still[0].profile->outboard}) side->upwash.assign(3, 0.);
+    const auto calm = aero::solve_in_slipstreams(wing, lattice, still, 2);
+    double in = 0, out = 0;
+    for (std::size_t k = 0; k < s.wing.strips.size(); ++k) {
+        const double y = s.wing.strips[k].y;
+        if (y <= 0 || std::abs(y-1.5) >= 0.6) continue;
+        const double added = s.wing.strips[k].circulation*s.strip_speed[k]-calm.wing.strips[k].circulation*calm.strip_speed[k];
+        (y < 1.5 ? in : out) += added;
+    }
+    check(in > 0 && out < 0, "the swirl adds load inboard and takes it outboard");
+
+    // A centred tube: its inboard side is y < 0.
+    std::vector<aero::Slipstream> centred{{0, 0.9, 1.2, 4, 8, 16, 16}};
+    centred[0].profile = swirling(0.9);
+    aero::LatticeSettings c = settings;
+    c.cuts = aero::slipstream_cuts(wing, centred, c);
+    const auto lc = aero::build_lattice(wing, c);
+    const auto sc = aero::solve_in_slipstreams(wing, lc, centred, 2);
+    bool sides = true;
+    for (std::size_t k = 0; k < sc.strip_upwash.size(); ++k) {
+        const double y = sc.wing.strips[k].y;
+        if (std::abs(y) < 0.9) sides = sides && (y < 0 ? sc.strip_upwash[k] > 0 : sc.strip_upwash[k] < 0);
+    }
+    check(sides, "a centred tube: inboard is y < 0");
+
+    // A lattice without the cuts is refused.
+    aero::LatticeSettings plain = settings;
+    plain.cuts.clear();
+    const auto uncut = aero::build_lattice(wing, plain);
+    refused("a lattice without the tube's cuts", [&] { aero::solve_in_slipstreams(wing, uncut, tubes, 2); });
+
+    auto with = [&](auto change) {
+        std::vector<aero::Slipstream> t = tubes;
+        change(*t[0].profile);
+        aero::slipstream_cuts(wing, t, settings);
+    };
+    refused("a profile without radii", [&] { with([](auto& p) { p.r.clear(); }); });
+    refused("radii not increasing", [&] { with([](auto& p) { p.r[2] = p.r[1]; }); });
+    refused("a negative radius", [&] { with([](auto& p) { p.r[0] = -0.1; }); });
+    refused("a side with too few speeds", [&] { with([](auto& p) { p.outboard.speed.pop_back(); }); });
+    refused("a side with too few upwash values", [&] { with([](auto& p) { p.inboard.upwash.pop_back(); }); });
+    refused("a speed of zero in a profile", [&] { with([](auto& p) { p.inboard.speed[1] = 0; }); });
+    refused("an upwash that is not finite", [&] { with([](auto& p) { p.outboard.upwash[0] = std::nan(""); }); });
+}
+
 void refused(const std::string& what, const std::function<void()>& f) {
     try {
         f();
@@ -201,6 +291,7 @@ int main() {
     mirror_image();
     incidence();
     bad_layouts();
+    propeller_profile();
     if (failures) {
         std::cerr << failures << " check(s) failed\n";
         return 1;
