@@ -1,0 +1,199 @@
+# Limits for the slipstream of a propeller
+
+Agreed with the owner on 21 December 2026 ([issue #81](https://github.com/khalilsb/Telltale/issues/81)) and committed
+before any of the code was written. The developer proposed them from trials outside the repository, and the owner approved them.
+
+The work comes in two pieces, each with its own pull request, both in `aero-wing`:
+
+1. A round slipstream of uniform speed, with its edge. The tube lies along the free stream, without swirl or contraction.
+2. The propeller: an actuator disc with thrust and torque, or with measured profiles of total pressure rise and swirl. The slipstream
+   contracts, and the swirl changes the incidence. Then the comparison with PROWIM.
+
+The boundary layers in the slipstream (higher speed and Reynolds number on the strips behind a propeller) are left for a later issue.
+
+## The model of the edge
+
+Inside the slipstream the onset speed is $U_j$, and outside it is $U$. Write $\psi = U\varphi$ with the local onset speed, so that
+$\psi = -p/\rho$ on both sides. Then the two linear conditions at the edge are:
+
+- the pressure is the same on both sides, so $\psi$ is continuous;
+- the flow is parallel to the edge on both sides, so $\psi_n/U^2$ is continuous.
+
+That is a dielectric with permittivity $1/U^2$, and one layer of sources on the tube is enough. The wing's vortex lattice is solved in
+$g = U\Gamma$, the lift per unit density and span, with $\psi_n = -U^2\alpha$ at its control points. The strengths of the wing's panels
+and of the tube's panels are the unknowns of one linear system. With $U_j = U$ the sources vanish, and the lattice is that of today.
+Wherever the wing crosses the edge, a strip edge lies on the cut.
+
+Trials before these limits (a flat wing through a tube, semispan 3 radii, chord 1 radius, $(U_j/U)^2 = 1.6$): equal speeds gave the
+same lift to 4e-13; a tube 16 spans wide around the wing gave the lift times $(U_j/U)^2$ within 4e-5; a small wing in a round jet gave
+the classic corrections of a circular open jet and closed tunnel within 2.0% and 1.1%; the lift added by the slipstream was 23.68% to
+23.90% over nine choices of strips, tube panels, chordwise panels and tube length.
+
+(Corrected on 21 December 2026, after the code was written. The source panels of the trials had the wrong sign in the part of
+their velocity that lies in the panel's plane. The classic corrections came from a trial with point sources and stand. The
+lift added and the wide tube came from the faulty panels. With the sign corrected, the wing through the tube adds 14.9% of its
+lift, from 14.88% to 15.00% over six choices, and the wide tube gives -5e-4, -1e-4 and -3e-5 at 4, 8 and 16 spans. The fault
+showed when the code was compared with the exact load of the slender-body limit, a check the trials did not have. No limit
+was changed.)
+
+## Supported layouts
+
+- Round tubes along the free stream, crossing the wing. Several tubes, if they do not overlap.
+- Refused: tubes that overlap or touch, and a tube whose edge crosses the wing within one strip width of a tip.
+
+How piece 1 makes these precise, written before the code (21 December 2026, **not reviewed by the owner**):
+
+- **Where a tube lies.** A tube is given by the span position $y_j \ge 0$ of its axis, its radius and its speed. One at
+  $y_j > 0$ has its mirror image at $-y_j$, as the wing has, and one at $y_j = 0$ lies on the middle of the wing. The axis runs
+  along the free stream through the wing's trailing edge at $y_j$, so the wake of the wing lies in the tube's middle plane, and
+  the tube's panels have edges in that plane. The tube starts a given length ahead of the leading edge there and ends a given
+  length behind the trailing edge, as Lan's does.
+- **How a tube meets the wing.** Both edges of the tube, $y_j \pm R$, cross the wing at least one mean strip width $b/n$ from a
+  tip, with $n$ the strips across the span. Or the wing lies wholly inside the tube, which then has $y_j = 0$. A tube with one
+  edge on the wing, a tube beside the wing, and tubes (mirror images included) whose edges are less than $b/n$ apart are
+  refused. Across a tube the trailing edge must be at the height of the axis, so the wing may have neither dihedral nor a change
+  of twist there.
+- **Strips.** Cosine spacing only. The span is cut at the edges of every tube, and each piece has cosine spacing of its own, so a
+  strip edge lies on each cut. The strips are shared among the pieces in proportion to their lengths, at least two in each.
+- **Inside or outside.** A strip is inside a tube if its middle is, and all its panels then meet the tube's speed.
+- **Refused with a tube:** a Mach number, thickness, boundary layers, sideslip, a prescribed circulation, `sections`
+  spacing, and the output of every panel. No check here covers them.
+- **What is written.** The lift, and for each strip its lift, circulation and the speed it meets; for each tube its largest
+  source. The drag, side force, moments, root bending, span efficiency and the far field are written as null: no check here
+  covers them.
+
+## Piece 1: the edge of the slipstream
+
+| Check | Limit |
+|---|---|
+| Cases without a slipstream: output of `aero-wing` | byte-identical |
+| Equal speeds inside and outside | lift equal to that without a tube within 1e-12, sources zero |
+| A wing deep inside a tube 16 spans wide: lift over $(U_j/U)^2$ times the lift without the tube, minus 1 | below 1e-3 |
+| A small wing in the middle of a round jet: correction of the incidence, against $-1/8$ (open jet, $\lambda = 1$) and $+1/8$ (closed tunnel, $\lambda = -1$), finest panels | within 3% |
+| A wing through a tube, $D/c = 2$: lift added by the slipstream, with strips, tube panels, chordwise panels and tube length each doubled | spread of at most 1% |
+| The same on Lan's case, $D/c = 0.6$ | spread of at most 2% |
+| Lan's case against fig. 5.3 of Lan (1974): $\Delta l/\Delta l_{st}$ at $y/R_j$ = 0.14, 0.5, 2.0, 2.67 and 3.5 | within 0.015 absolute |
+| The same at $y/R_j$ from 0.85 to 1.45, where the curve falls steeply | reported, no limit |
+
+Here $\lambda = (U_j^2 - U^2)/(U_j^2 + U^2)$.
+
+**Lan's case.** C. E. Lan, *An analytical investigation of wing-jet interaction*, NASA CR, University of Kansas, April 1974
+(NTRS 19740013520), section 5.3, case 1, fig. 5.3. A wing of aspect ratio 5.25 with a centred jet, $D/c = 0.6$,
+$\mu = V_0/V_s = 0.735$, so $(U_j/U)^2 = 1.851$. There is no rotation, and the jet lies along the free stream. Lan's jet runs from 30 chords ahead
+of the wing to 10 behind it. $\Delta l_{st} = 2\pi\alpha(q_s - q_0)c$ is the increment of strip theory. Lan's method and Rethorst's
+solution agree in the figure, to about 0.005 to 0.01. The limit allows for that, for the reading of the scan (about 0.003), and for the
+planform. That planform is not stated in the pages read, and **a rectangular wing is assumed**, as the owner agreed. The points are read
+from the scan and committed, with Lan's definition of $\Delta l$ checked, before the first run against them.
+
+The points are in `lan1974-fig5-3.csv`, read from the scan by `lan1974.py`. The fits of each marker agree within 0.0013 in
+$y/R_j$ and 0.00013 in the ratio, far below the 0.015 of the limit.
+
+**What $\Delta l$ is** (added 21 December 2026, **not reviewed by the owner**). Lan's list of symbols does not name $l$. His
+eqs. 5.3 to 5.5 split the potential in each region into that of the wing alone, scaled by the region's own speed, and the part
+the jet adds. Fig. 5.3 divides by $\Delta l_{st} = 2\pi\alpha(q_s - q_0)c$, the load that strip theory adds inside the jet to that of
+the wing alone in the free stream, with $q$ the dynamic pressure. So $\Delta l$ is read as the span load (lift per unit span)
+with the jet, minus that of the wing alone at the same incidence. With the free stream's speed and density 1 this is
+$\Delta l/\Delta l_{st} = (g - g_0)/(\pi\alpha c\,(U_j^2 - U^2))$, with $g$ and $g_0$ the strip's lift per unit span and density with
+the jet and without it. The size agrees: a strip of the jet 0.6 chords wide lifts like a wing of aspect ratio 0.6, whose slope
+$\pi A/2$ is 0.15 of $2\pi$, against 0.136 at the middle of fig. 5.3.
+
+**Settings.** Lan's theory is linear, so his case is run at 1°. The tube's speed, radius and length are his. The wing alone
+$g_0$ comes from the same strips, with a tube of the free stream's speed.
+
+## Review of piece 1
+
+Added on 21 December 2026, after the first run and before the pull request. **Not reviewed by the owner.**
+
+**What the review found.** In the first code the tube lay along the free stream and turned with the incidence, while the wing
+did not. Two things followed:
+
+- The wing's vortices on a cut left the tube's panel edges by $(x_{TE} - x)\sin\alpha$, and at some incidences passed within
+  $10^{-3}$ radii of a tube control point. The largest source then jumped, up to ten times its value per degree, and the lift
+  added wobbled by about 0.1 point.
+- The front control points of the strips inside a tube left the faceted tube at a few degrees, while the strips kept the
+  tube's speed. The lift added then stepped. With a chord of 1, a radius of 0.15 and 4 chordwise panels, it stepped from
+  2.56% to 2.63% at 7.1°, and from 2.63% to 2.98% at 10.15°.
+
+Every check of the first run was at 1°, and Lan's case also at 4°, so none of them saw this.
+
+**The change.** In linear theory the wing lies in its plane. For what the wing does to the tubes, and the tubes to the
+wing, each point of the wing is now moved normal to the free stream and the span, onto the tube's middle plane through the
+trailing edge at its axis. Each tube has its own flattened wing, with the trailing edge and the wake. That covers the tubes'
+rows of the matrix, their columns, and their part of the velocity in the force.
+
+- The wing's own matrix, the right-hand side and the wake do not change. So equal speeds and cases without a slipstream do
+  not move.
+- The vortices on a cut lie on the panel edges at every incidence, whatever the sweep of the trailing edge.
+- On a cut, the tubes' part of the velocity is taken just to either side, each with its own $1/U^2$, and the two are
+  averaged.
+- A first version moved each point onto the plane through its own station's trailing edge. The verifier found that a
+  trailing edge swept by 18° across a tube then still stepped, from 3.62% to 2.02% of lift added between 10° and 10.6°,
+  because the cut lay off the panel edges by $\Delta x_{TE}\sin\alpha$. One plane per tube removes this: the same wing gives
+  2.828% to 2.848% from 0.5° to 12°.
+- The verifier also found that a tube on the middle with its edge exactly at the tip put the tip's legs on a panel edge. The
+  rule on tips now holds on both sides: a tube on the middle whose edge lies within one mean strip width beyond a tip is
+  refused too.
+
+**The new program at 0.2° to 12°** (chord 1, radius 0.15, tube 16 × 16) has no steps. The lift added goes smoothly from
+2.647% to 2.709%, and the largest source over the incidence stays within 0.5%. At 0.01° the program before the change gives
+2.6473%. In Lan's case the lift added is 3.974% at 0.25° and 3.996% at 4°. These numbers were seen before the checks below
+were written, so those checks have no limit.
+
+**Added to `slipstream.py`, reported, no limit:**
+
+| Check | Limit |
+|---|---|
+| Lan's case, base panels: lift added at 4° and 8° over that at 1°, minus 1 | reported, no limit |
+| A narrow jet, chord 1, radius 0.15: lift added from 1° to 12°, largest over smallest, minus 1; and the same for the largest source over the incidence | reported, no limit |
+| Slender limit at 1° as well as at 0.01°: load added at the middle against the exact one | reported, no limit |
+
+`tests/cpp/slipstream.cpp` adds a regression test for the narrow jet at 0.5° and 7.1°, near the incidence of the first step.
+The largest source over the incidence must agree within 1%, and the lift added within 2%. The program before the change misses
+the first by 23% and meets the second, with −0.4%. The new program has +0.15% and +0.85%.
+
+**The limits stand.** None was changed. The three that the first run did not meet are still not met:
+
+| Check | First run | With the wing laid flat |
+|---|---:|---:|
+| Lan's spread | 2.005% | 2.51% |
+| Lan's case at $y/R_j = 0.15$ | +0.0236 | +0.0230 |
+| Lan's case at $y/R_j = 0.50$ | +0.0183 | +0.0177 |
+
+The spread grew because the first run's 1° carried about 1% of the fault, and that hid part of it. The program before the
+change gives Lan's lift added as 4.014% at 1° but 3.974% at 0.01°. The new program gives 3.975% at 1°. With 80, 160 and 320
+strips, the new program's lift added is 3.975%, 3.918% and 3.912%. So the spread now shows how far 80 strips are from
+converged.
+
+## Reference data
+
+| File | Source |
+|---|---|
+| `lan1974-fig5-3.csv` | Lan (1974), fig. 5.3: the points of his method, read by `lan1974.py` from the scan of NTRS 19740013520 |
+| `prowim-span.csv` | Veldhuis (2005), fig. 6.11: section lift at the 18 rows of taps at 0°, 4° and 8°, propeller on, read from the scan by detecting the markers. For piece 2 |
+
+## Piece 2: PROWIM
+
+L. L. M. Veldhuis, *Propeller Wing Aerodynamic Interference*, thesis, TU Delft, 2005, section 5.3.1 and fig. 6.11: section lift on
+the free-stream dynamic pressure at 18 rows of taps, propeller on, at 0°, 4° and 8°. The table is in issue #81.
+
+Our wing alone already carries about 7% too much load on the measured semispan wing, for a reason not yet known. There are no span
+loads with the propeller off. So the comparison is of the slipstream's effect, not of the absolute section lift (option ii, chosen by the
+owner):
+
+- The rows at 40.8% and 53.0% of the semispan lie beside the nacelle, which is not modelled. They are reported, without a limit.
+- **Jump across the slipstream:** $J$ = mean section lift of the rows at 31.4%, 34.4% and 37.7%, minus that of the rows at 56.1%,
+  59.3% and 62.3%. Measured: 0.162 at 0°, 0.185 at 4°, 0.181 at 8°.
+- At 4° and 8° the computed section lift is first scaled by the measured mean of the outboard rows at 74.8% to 91.8%, over the
+  computed one. This takes the error of the wing alone out. At 0° the outboard lift is close to zero, so there is no scaling.
+
+| Check | Limit |
+|---|---|
+| Thrust found from the profiles of total pressure rise, against the stated $T_c = 0.168$ | reported |
+| $J$ at 0°, 4° and 8° | within 20% of the measured value |
+| Every row, scaled as above | reported, no limit |
+
+The profiles of total pressure rise and swirl (fig. 6.60) were measured at 4° only. Using them at 0° and 8° is an assumption, and the
+results will say so. The open circles there are the measurements, and the solid ones a fitted function. Only the measurements are used,
+read from the scan and committed before the first run. No swirl recovery factor or other tuned number is used.
+
+Every result is reported whether or not it meets its limit, and nothing is tuned to it.

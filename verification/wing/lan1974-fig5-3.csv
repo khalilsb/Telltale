@@ -1,0 +1,11 @@
+# Lan (1974), fig. 5.3, the points of his method: span loading added by a centred round jet over that of strip
+# theory. A = 5.25, D/c = 0.6, mu = V0/Vs = 0.735, no rotation. Read by lan1974.py; see slipstream-limits.md.
+y_over_radius,ratio
+0.1505,0.1360
+0.5036,0.1267
+0.8534,0.1037
+1.1108,0.0509
+1.4498,0.0394
+1.9690,0.0302
+2.6745,0.0222
+3.5039,0.0168

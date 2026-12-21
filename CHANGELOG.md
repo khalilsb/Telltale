@@ -7,6 +7,15 @@ a minor version may change case files or results.
 
 ### Added
 
+- Wings in round jets of uniform speed, such as a propeller's slipstream without its swirl, in `aero-wing` (#81,
+  [chapter 14](docs/theory/14-slipstream.md)). A `slipstreams` block gives each jet's span position, radius, speed and
+  length. Its edge is a layer of source panels that keeps the pressure and the flow direction the same on both sides, solved
+  with the lattice in $g = U\Gamma$, and a strip edge lies on each cut. Only the lift and the strip loads are written; the
+  drag, moments and far field are null. Equal speeds give the wing alone, a wide tube gives the lift times $(U_j/U)^2$
+  within $3\times10^{-5}$, and a small wing in a round open jet and closed tunnel gives the classic corrections within 0.7%
+  and 2.6%. Against Lan (1974), the load added meets its limit of 0.015 outboard but is 0.018 to 0.023 too high at the
+  middle of the jet, and the spread of Lan's lift added over the panel counts is 2.5% against 2%: these three limits are
+  recorded as not met. Cases without a slipstream give the same output as before, byte for byte.
 - Sections whose sides cross the chord line, such as NLF(1)-0416 and NACA 6412, in the cut-cell
   solver ([chapter 3](docs/theory/03-lift.md#sides-that-cross-the-chord-line)). `aero airfoil`
   gives their nose by index (`nose_index`) and asks for `"frame": "trailing_edge_bisector"`. The

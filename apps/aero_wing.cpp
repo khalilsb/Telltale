@@ -1,5 +1,6 @@
 // aero-wing: a finite wing as a vortex lattice. Reads a wing case (see
 // schemas/wing.schema.json) and writes the loads at each incidence as JSON.
+#include "aero/slipstream.hpp"
 #include "aero/wing.hpp"
 #include "aero/wing_layer.hpp"
 #include "aero/coupled_section.hpp"
@@ -115,7 +116,73 @@ json loads(const aero::WingSolution& s) {
             {"moment", s.moment}, {"root_bending", s.root_bending}};
 }
 
+// A wing in round slipstreams (chapter 14). Only what the checks of verification/wing/slipstream-limits.md cover is accepted
+// and written; the rest is refused, or written as null.
+json run_slipstreams(const json& j) {
+    for (const char* key : {"thickness", "boundary_layer", "circulation"})
+        if (j.contains(key)) throw std::invalid_argument(std::string("slipstreams cannot be used with ") + key);
+    if (j.value("mach", 0.) != 0) throw std::invalid_argument("slipstreams cannot be used with a Mach number");
+    if (j.value("beta", 0.) != 0) throw std::invalid_argument("slipstreams need beta = 0");
+    if (j.value("panels", false)) throw std::invalid_argument("slipstreams cannot write every panel");
+    const aero::Wing wing = read_wing(j);
+    if (std::any_of(wing.sections.begin(), wing.sections.end(), [](const auto& s) { return s.thickness.has_value(); }))
+        throw std::invalid_argument("slipstreams cannot be used with thickness");
+    if (!j["slipstreams"].is_array() || j["slipstreams"].empty()) throw std::invalid_argument("slipstreams needs at least one tube");
+    std::vector<aero::Slipstream> tubes;
+    for (const auto& s : j["slipstreams"]) {
+        only_keys(s, "slipstreams[]", {"y", "radius", "speed", "ahead", "behind", "panels"});
+        aero::Slipstream tube{s.at("y").get<double>(), s.at("radius").get<double>(), s.at("speed").get<double>(),
+                              s.at("ahead").get<double>(), s.at("behind").get<double>()};
+        if (s.contains("panels")) {
+            const auto& p = s["panels"];
+            only_keys(p, "slipstreams[].panels", {"around", "along"});
+            auto count = [&p](const char* key, int fallback) {
+                if (!p.contains(key)) return fallback;
+                const double v = p[key].is_number() ? p[key].get<double>() : -1;
+                if (!(v >= 0 && v <= 8192 && v == std::floor(v)))
+                    throw std::invalid_argument(std::string("slipstreams[].panels.") + key + " must be a whole number, at most 8192");
+                return static_cast<int>(v);
+            };
+            tube.around = count("around", tube.around);
+            tube.along = count("along", tube.along);
+        }
+        tubes.push_back(tube);
+    }
+    aero::LatticeSettings settings = read_lattice(j);
+    settings.cuts = aero::slipstream_cuts(wing, tubes, settings);
+    const aero::Lattice lattice = aero::build_lattice(wing, settings);
+    std::vector<double> alphas;
+    if (j.at("alpha").is_array()) alphas = j["alpha"].get<std::vector<double>>();
+    else alphas.push_back(j["alpha"].get<double>());
+    if (alphas.empty()) throw std::invalid_argument("alpha needs at least one value");
+    json points = json::array();
+    int tube_panels = 0;
+    for (const double alpha : alphas) {
+        const auto s = aero::solve_in_slipstreams(wing, lattice, tubes, alpha);
+        tube_panels = s.tube_panels;
+        const json none = {{"lift", nullptr}, {"drag", nullptr}, {"side", nullptr}};
+        json point{{"alpha", alpha}, {"beta", 0.}, {"near_field", {{"lift", s.wing.near_field.lift}, {"drag", nullptr}, {"side", nullptr}}},
+                   {"far_field", none}, {"span_efficiency", nullptr}, {"moment", nullptr}, {"root_bending", nullptr}};
+        json strips = json::array();
+        for (std::size_t k = 0; k < s.wing.strips.size(); ++k) {
+            const auto& st = s.wing.strips[k];
+            strips.push_back({{"y", st.y}, {"chord", st.chord}, {"circulation", st.circulation}, {"lift", st.lift},
+                              {"speed", s.strip_speed[k]}});
+        }
+        point["strips"] = strips;
+        point["slipstreams"] = json::array();
+        for (double largest : s.largest_source) point["slipstreams"].push_back({{"largest_source", largest}});
+        points.push_back(point);
+    }
+    return {{"schema_version", "1.0"},
+            {"geometry", {{"span", lattice.span}, {"area", lattice.area}, {"mean_chord", lattice.mean_chord},
+                          {"aspect_ratio", lattice.aspect_ratio}, {"chordwise", lattice.rows},
+                          {"spanwise", lattice.strips}, {"tube_panels", tube_panels}}},
+            {"points", points}};
+}
+
 json run(const json& j) {
+    if (j.contains("slipstreams")) return run_slipstreams(j);
     // With a Mach number the wing that is solved is the stretched one; `real` is the one in the case.
     const aero::Wing real_wing = read_wing(j);
     const aero::Lattice real = aero::build_lattice(real_wing, read_lattice(j));

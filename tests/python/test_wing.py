@@ -134,13 +134,32 @@ def test_wing_example_matches_the_schema():
         assert not validator.is_valid({**own, **bad})
 
 
+def test_slipstream_example_matches_the_schema():
+    validator = jsonschema.Draft202012Validator(json.loads((ROOT/"schemas/wing.schema.json").read_text(encoding="utf-8")))
+    case = json.loads((ROOT/"examples/wing-slipstream.json").read_text(encoding="utf-8"))
+    validator.validate(case)
+    tube = case["slipstreams"][0]
+    for bad in ({"radius": 0}, {"speed": 0}, {"ahead": 0}, {"behind": 0}, {"y": -1}, {"unknown": 1},
+                {"panels": {"around": 26}}, {"panels": {"along": 31}}):
+        assert not validator.is_valid({**case, "slipstreams": [{**tube, **bad}]})
+    assert not validator.is_valid({**case, "slipstreams": [{k: v for k, v in tube.items() if k != "behind"}]})
+    assert not validator.is_valid({**case, "slipstreams": []})
+    for bad in ({"mach": .3}, {"thickness": .12}, {"beta": 2}, {"circulation": [.1]}, {"panels": True},
+                {"boundary_layer": {"section_thickness": .12, "reynolds": 1e6}},
+                {"lattice": {"spacing": "sections"}},
+                {"sections": [{**s, "thickness": .12} for s in case["sections"]]}):
+        assert not validator.is_valid({**case, **bad})
+    validator.validate({**case, "mach": 0, "beta": 0, "panels": False})
+
+
 def test_wing_guide_lists_every_schema_field():
     schema = json.loads((ROOT/"schemas/wing.schema.json").read_text(encoding="utf-8"))
     guide = (ROOT/"docs/guide/wing.md").read_text(encoding="utf-8")
     names = set(schema["properties"])
     layer = schema["properties"]["boundary_layer"]
+    tube = schema["properties"]["slipstreams"]["items"]
     for block in [*(schema["properties"][n] for n in ("sections", "camber", "lattice")), layer,
-                  layer["properties"]["transition"]]:
+                  layer["properties"]["transition"], tube, tube["properties"]["panels"]]:
         names |= set((block.get("items", block))["properties"])
     missing = sorted(n for n in names if f"`{n}`" not in guide)
     assert not missing, missing
@@ -153,6 +172,33 @@ def aero_wing():
     if not path.exists():
         pytest.skip(f"aero-wing not built at {path}")
     return path.resolve()
+
+
+def test_slipstreams_refuse_what_no_check_covers(tmp_path):
+    exe = aero_wing()
+    case = json.loads((ROOT/"examples/wing-slipstream.json").read_text(encoding="utf-8")) | {"alpha": 2}
+    tube = case["slipstreams"][0]
+    path = tmp_path/"wing.json"
+
+    def run(c):
+        path.write_text(json.dumps(c), encoding="utf-8")
+        return subprocess.run([exe, "--case", path, "--out", "-"], capture_output=True, text=True)
+    good = run(case)
+    assert good.returncode == 0, good.stderr
+    point = json.loads(good.stdout)["points"][0]
+    assert point["far_field"]["drag"] is None and point["moment"] is None and point["near_field"]["lift"] > 0
+    assert {s["speed"] for s in point["strips"]} == {1., tube["speed"]}
+    zero = run({**case, "mach": 0, "beta": 0, "panels": False})
+    assert zero.returncode == 0, zero.stderr
+    assert json.loads(zero.stdout)["points"][0]["near_field"]["lift"] == point["near_field"]["lift"]
+    for bad in ({"mach": .3}, {"thickness": .12}, {"beta": 2}, {"circulation": [.1]}, {"panels": True},
+                {"boundary_layer": {"section_thickness": .12, "reynolds": 1e6}}, {"lattice": {"spacing": "sections"}},
+                {"slipstreams": [{**tube, "y": 2.4}]}, {"slipstreams": [{**tube, "unknown": 1}]},
+                {"slipstreams": [{**tube, "panels": {"around": 26}}]}, {"slipstreams": []},
+                {"slipstreams": [{**tube, "panels": {"around": 8192, "along": 8192}}]},
+                {"sections": [{"y": 0, "chord": 1}, {"y": 2.625, "chord": 1, "z": .2}]}):
+        result = run({**case, **bad})
+        assert result.returncode == 1 and "aero-wing:" in result.stderr, bad
 
 
 def run_lattice(lattice, folder):

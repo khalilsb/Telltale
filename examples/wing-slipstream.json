@@ -1,0 +1,11 @@
+{
+  "sections": [
+    {"y": 0, "chord": 1},
+    {"y": 2.625, "chord": 1}
+  ],
+  "lattice": {"chordwise": 4, "spanwise": 80},
+  "slipstreams": [
+    {"y": 0, "radius": 0.3, "speed": 1.3605, "ahead": 30, "behind": 10, "panels": {"around": 24, "along": 32}}
+  ],
+  "alpha": [1, 4]
+}
