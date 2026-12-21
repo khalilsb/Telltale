@@ -31,7 +31,13 @@ from aeroflow import plotting, wing
 from aeroflow.checks import check
 
 EQUAL, WIDE, CLASSIC, SPREAD, SPREAD_LAN, LAN = 1e-12, 1e-3, .03, .01, .02, .015   # slipstream-limits.md
-KNOWN_UNMET = {}
+# The limits the first run, of 3a2157a, did not meet, with its values. Lan's spread is set by 8 rows against 160 strips;
+# at his two points inside the jet the rectangular wing lies above his points and an elliptic one as far below.
+KNOWN_UNMET = {
+    "Lan's case, D/c = 0.6: spread of the lift added, (largest - smallest) / mean": .0200533,
+    "Lan's case at y/R_j = 0.15: dl/dl_st - Lan's 0.1360": .0235679,
+    "Lan's case at y/R_j = 0.50: dl/dl_st - Lan's 0.1267": .0183262,
+}
 ALPHA = 1.
 LAN_RATIO = 1/.735**2                       # (U_j / U)^2 from mu = V0 / Vs = 0.735
 LAN_CASE = dict(semispan=2.625, chord=1., radius=.3, ahead=30., behind=10.)
@@ -136,7 +142,9 @@ def main():
             check(name, value, known_unmet=known is not None, **limits)
         except AssertionError as error:
             failures.append(str(error))
-        if known is not None and abs(value-known) > 1e-4:
+        if known is not None and abs(value) < limits["below"]:
+            failures.append(f"{name}: now met ({value:.6g}); take it out of KNOWN_UNMET")
+        elif known is not None and abs(value-known) > 1e-4:
             failures.append(f"{name}: {value:.6g} moved from the first run's {known:.6g}")
 
     # Equal speeds. With the wing inside the tube the lattice is that of the wing alone, so the two lifts compare directly.
