@@ -332,8 +332,8 @@ Rounded, at 4°:
 A `slipstreams` block puts the wing in round jets of uniform speed, such as the slipstream of a propeller without its swirl and
 contraction ([chapter 14](../theory/14-slipstream.md)). Each jet is a tube along the free stream. Inside it the onset speed is
 higher, and its edge keeps the same pressure on both sides and the flow parallel to it.
-[examples/wing-slipstream.json](../../examples/wing-slipstream.json) is the case of Lan (1974): a rectangular wing of aspect
-ratio 5.25 with a jet 0.6 chords wide on its middle.
+[examples/wing-slipstream.json](../../examples/wing-slipstream.json) is the case of Lan (1974): a wing of aspect ratio 5.25,
+taken as rectangular, with a jet 0.6 chords wide on its middle.
 
 ```json
 "lattice": {"chordwise": 4, "spanwise": 80},

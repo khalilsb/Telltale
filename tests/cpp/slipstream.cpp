@@ -2,6 +2,7 @@
 #include "aero/wing.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <functional>
 #include <iostream>
 #include <numbers>
@@ -128,6 +129,29 @@ void mirror_image() {
     check(inside > 0 && inside%2 == 0, "strips inside the tube and its mirror image meet its speed");
 }
 
+// A narrow jet at 0.5 and 7.1 degrees, where the first code had a step: the wing is laid flat for the tubes, so the model
+// stays linear. Limits in slipstream-limits.md, "Review of piece 1".
+void incidence() {
+    aero::LatticeSettings settings;
+    settings.chordwise = 4;
+    settings.spanwise = 40;
+    const aero::Wing wing = rectangle(3, 1);
+    std::vector<aero::Slipstream> jet{{1.5, 0.15, 1.3, 10, 10, 16, 16}}, still = jet;
+    still[0].speed = 1;
+    settings.cuts = aero::slipstream_cuts(wing, jet, settings);
+    const auto lattice = aero::build_lattice(wing, settings);
+    auto added = [&](double alpha) {
+        return aero::solve_in_slipstreams(wing, lattice, jet, alpha).wing.near_field.lift
+               /aero::solve_in_slipstreams(wing, lattice, still, alpha).wing.near_field.lift-1;
+    };
+    auto source = [&](double alpha) { return aero::solve_in_slipstreams(wing, lattice, jet, alpha).largest_source[0]/alpha; };
+    const double low = added(0.5), high = added(7.1);
+    check(std::abs(high/low-1) < 0.02, "a narrow jet: lift added at 7.1 deg over that at 0.5 deg, minus 1, is " + std::to_string(high/low-1));
+    const double s0 = source(0.5), s1 = source(7.1);
+    check(std::abs(s1/s0-1) < 0.01, "a narrow jet: largest source over the incidence at 7.1 deg against 0.5 deg, minus 1, is "
+                                    + std::to_string(s1/s0-1));
+}
+
 void refused(const std::string& what, const std::function<void()>& f) {
     try {
         f();
@@ -173,6 +197,7 @@ int main() {
     cut_strips();
     equal_speeds();
     mirror_image();
+    incidence();
     bad_layouts();
     if (failures) {
         std::cerr << failures << " check(s) failed\n";

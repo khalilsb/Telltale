@@ -245,6 +245,24 @@ def main():
            np.abs(np.interp(y3, slender_y, exact_added)-added3).max()/np.interp(0., slender_y, exact_added))
     record("Slender limit: wing alone at the middle / the exact 2 alpha s - 1", np.interp(0., y3, g0/scale)/(2*3.)-1)
 
+    # Added after the review (slipstream-limits.md, "Review of piece 1"): the model must stay linear in the incidence.
+    # Reported, with no limit, because the review's numbers were seen first.
+    _, y3, g0, g1, _ = through(exe, LAN_RATIO, rectangle(3., 30.), 1., 20., 20., 36, 16, 24, 96, alpha=1.)
+    record("Slender limit at 1 degree: load added at the middle / the exact one in the cross plane - 1",
+           float(np.interp(0., y3, (g1-g0)/math.radians(1.)))/np.interp(0., slender_y, exact_added)-1)
+    at_one = through(exe, LAN_RATIO, sections, lan["radius"], lan["ahead"], lan["behind"], **LAN_BASE)[0]
+    for steep_alpha in (4., 8.):
+        record(f"Lan's case, base panels: lift added at {steep_alpha:g} degrees / that at 1 degree - 1",
+               through(exe, LAN_RATIO, sections, lan["radius"], lan["ahead"], lan["behind"], alpha=steep_alpha, **LAN_BASE)[0]/at_one-1)
+    narrow_alpha = [float(a) for a in range(1, 13)]
+    runs = [wing.run(exe, case(rectangle(3., 1.), alpha=narrow_alpha, spanwise=40, rows=4, tube=tube(.15, speed, 10., 10., 16, 16, y=1.5)))
+            for speed in (1., 1.3)]
+    narrow = np.array([j["near_field"]["lift"]/a["near_field"]["lift"]-1 for a, j in zip(runs[0]["points"], runs[1]["points"])])
+    sources = np.array([p["slipstreams"][0]["largest_source"] for p in runs[1]["points"]])/np.array(narrow_alpha)
+    record("A narrow jet, chord 1, radius 0.15, (U_j/U)^2 = 1.69, 1 to 12 degrees: lift added, largest / smallest - 1",
+           narrow.max()/narrow.min()-1)
+    record("The same: largest source over the incidence, largest / smallest - 1", sources.max()/sources.min()-1)
+
     if args.csv:
         with args.csv.open("w", newline="", encoding="utf-8") as stream:
             out = csv.writer(stream, lineterminator="\n")

@@ -100,6 +100,54 @@ $\pi A/2$ is 0.15 of $2\pi$, against 0.136 at the middle of fig. 5.3.
 **Settings.** Lan's theory is linear, so his case is run at 1°. The tube's speed, radius and length are his. The wing alone
 $g_0$ comes from the same strips, with a tube of the free stream's speed.
 
+## Review of piece 1
+
+Added on 21 December 2026, after the first run and before the pull request. **Not reviewed by the owner.**
+
+**What the review found.** In the first code the tube lay along the free stream and turned with the incidence, while the wing
+did not. Two things followed:
+
+- The wing's vortices on a cut left the tube's panel edges by $(x_{TE} - x)\sin\alpha$, and at some incidences passed within
+  $10^{-3}$ radii of a tube control point. The largest source then jumped, up to ten times its value per degree, and the lift
+  added wobbled by about 0.1 point.
+- The front control points of the strips inside a tube left the faceted tube at a few degrees, while the strips kept the
+  tube's speed. The lift added then stepped. With a chord of 1, a radius of 0.15 and 4 chordwise panels, it stepped from
+  2.56% to 2.63% at 7.1°, and from 2.63% to 2.98% at 10.15°.
+
+Every check of the first run was at 1°, and Lan's case also at 4°, so none of them saw this.
+
+**The change.** In linear theory the wing lies in its plane. For what the wing does to the tubes, and the tubes to the
+wing, each point of the wing is now moved normal to the free stream and the span, onto the plane through the trailing edge
+of its own station. That covers the tubes' rows of the matrix, their columns, and their part of the velocity in the force.
+
+- The wing's own matrix, the right-hand side and the wake do not change. So equal speeds and cases without a slipstream do
+  not move.
+- With a level, unswept trailing edge across a tube, the vortices on a cut lie on the panel edges at every incidence.
+- On a cut, the tubes' part of the velocity is taken just to either side, each with its own $1/U^2$, and the two are
+  averaged.
+- With a swept trailing edge across a tube, the cut lies off the panel edges by $\Delta x_{TE}\sin\alpha$. This is not
+  refused, because the script's elliptic planform has one.
+
+**The new program at 0.2° to 12°** (chord 1, radius 0.15, tube 16 × 16) has no steps. The lift added goes smoothly from
+2.647% to 2.709%, and the largest source over the incidence stays within 0.5%. At 0.01° the program before the change gives
+2.6473%. In Lan's case the lift added is 3.974% at 0.25° and 3.996% at 4°. These numbers were seen before the checks below
+were written, so those checks have no limit.
+
+**Added to `slipstream.py`, reported, no limit:**
+
+| Check | Limit |
+|---|---|
+| Lan's case, base panels: lift added at 4° and 8° over that at 1°, minus 1 | reported, no limit |
+| A narrow jet, chord 1, radius 0.15: lift added from 1° to 12°, largest over smallest, minus 1; and the same for the largest source over the incidence | reported, no limit |
+| Slender limit at 1° as well as at 0.01°: load added at the middle against the exact one | reported, no limit |
+
+`tests/cpp/slipstream.cpp` adds a regression test for the narrow jet at 0.5° and 7.1°, near the incidence of the first step.
+The largest source over the incidence must agree within 1%, and the lift added within 2%. The program before the change misses
+the first by 23% and meets the second, with −0.4%. The new program has +0.15% and +0.85%.
+
+**The limits stand.** None was changed. The three limits that the first run did not meet, and their values, stay on record
+above and in the script. The rerun's values are in the report.
+
 ## Reference data
 
 | File | Source |

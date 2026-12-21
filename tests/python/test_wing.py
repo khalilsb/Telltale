@@ -188,10 +188,14 @@ def test_slipstreams_refuse_what_no_check_covers(tmp_path):
     point = json.loads(good.stdout)["points"][0]
     assert point["far_field"]["drag"] is None and point["moment"] is None and point["near_field"]["lift"] > 0
     assert {s["speed"] for s in point["strips"]} == {1., tube["speed"]}
+    zero = run({**case, "mach": 0, "beta": 0, "panels": False})
+    assert zero.returncode == 0, zero.stderr
+    assert json.loads(zero.stdout)["points"][0]["near_field"]["lift"] == point["near_field"]["lift"]
     for bad in ({"mach": .3}, {"thickness": .12}, {"beta": 2}, {"circulation": [.1]}, {"panels": True},
                 {"boundary_layer": {"section_thickness": .12, "reynolds": 1e6}}, {"lattice": {"spacing": "sections"}},
                 {"slipstreams": [{**tube, "y": 2.4}]}, {"slipstreams": [{**tube, "unknown": 1}]},
                 {"slipstreams": [{**tube, "panels": {"around": 26}}]}, {"slipstreams": []},
+                {"slipstreams": [{**tube, "panels": {"around": 8192, "along": 8192}}]},
                 {"sections": [{"y": 0, "chord": 1}, {"y": 2.625, "chord": 1, "z": .2}]}):
         result = run({**case, **bad})
         assert result.returncode == 1 and "aero-wing:" in result.stderr, bad

@@ -118,7 +118,7 @@ the wake does not cross its edge.
 
 ## Lan's load
 
-Lan (1974) computed a rectangular wing of aspect ratio 5.25 with a round jet of diameter 0.6 chords on its middle, at
+Lan (1974) computed a wing of aspect ratio 5.25 with a round jet of diameter 0.6 chords on its middle, at
 $\mu = V_0/V_s = 0.735$, so $(U_j/U)^2 = 1.851$. His fig. 5.3 gives $\Delta l/\Delta l_{st}$ across the span, with
 $\Delta l_{st} = 2\pi\alpha(q_s-q_0)c$ the load that strip theory adds inside the jet. His list of symbols does not name $l$, so
 $\Delta l$ is read as the span load with the jet minus that of the wing alone at the same incidence. With the free stream's speed and
@@ -128,8 +128,9 @@ $$
 \frac{\Delta l}{\Delta l_{st}} = \frac{g - g_0}{\pi\alpha c\,(U_j^2-U^2)} ,
 $$
 
-with $g_0$ from the same strips with a tube of the free stream's speed. This reading gives Lan's slender-body curve in the same
-figure, 0.122 at the middle against his 0.12. The points were read from the scan by `verification/wing/lan1974.py` and committed
+with $g_0$ from the same strips with a tube of the free stream's speed. His planform is not stated in the pages read, and it is
+taken as rectangular. Checked by hand before the first run, and not by the script, this reading gives Lan's slender-body curve in
+the same figure, 0.122 at the middle against his 0.12. The points were read from the scan by `verification/wing/lan1974.py` and committed
 before the first run.
 
 ## Results
