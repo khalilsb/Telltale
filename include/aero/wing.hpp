@@ -49,6 +49,7 @@ struct LatticeSettings {
     int chordwise{4};
     int spanwise{40};   // strips across the whole span, even; cosine spacing only
     SpanSpacing spacing{SpanSpacing::cosine};
+    bool half{};        // the right half alone, without its mirror image; `spanwise` may then be odd, and `span` is the half's
 };
 
 struct Panel {

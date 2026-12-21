@@ -1,0 +1,37 @@
+{
+  "surfaces": [
+    {
+      "name": "wing",
+      "sections": [
+        {"y": 0, "chord": 2.57},
+        {"y": 4.9, "chord": 2.57},
+        {"y": 12.28, "x_leading": 0.3, "z": 0.32, "chord": 1.41, "twist": -2}
+      ],
+      "camber": {"maximum": 0.02, "position": 0.4},
+      "setting": 2,
+      "lattice": {"chordwise": 4, "spanwise": 40}
+    },
+    {
+      "name": "tailplane",
+      "sections": [
+        {"y": 0, "chord": 2.0},
+        {"y": 3.65, "x_leading": 0.4, "chord": 1.2}
+      ],
+      "position": [13.6, 0, 4.0],
+      "lattice": {"chordwise": 4, "spanwise": 20}
+    },
+    {
+      "name": "fin",
+      "sections": [
+        {"y": 0, "chord": 3.6},
+        {"y": 4.5, "x_leading": 1.8, "chord": 2.0}
+      ],
+      "position": [11.8, 0, -0.5],
+      "vertical": true,
+      "joined_to": "tailplane",
+      "lattice": {"chordwise": 4, "spanwise": 12}
+    }
+  ],
+  "moment_reference": [0.64, 0, 0],
+  "alpha": [0, 2, 4]
+}

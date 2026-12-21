@@ -29,6 +29,7 @@ flowchart LR
         H["Predicted transition<br/>one way"]
         F["Comparison with<br/>experiments"]
         J["Finite wing<br/>vortex lattice and<br/>profile drag"]
+        K["Wing, tail and fin<br/>together, inviscid"]
     end
     subgraph Planned
         E["Compressible flow<br/>around a body"]
@@ -40,6 +41,7 @@ flowchart LR
     A --> G
     G --> I
     J --> I
+    J --> K
 ```
 
 **Telltale has been compared with three experiments** ([chapter 10](theory/10-validation.md)).
@@ -49,7 +51,8 @@ panel method, predicted transition on the upper surface is a median 0.035c downs
 the measured bracket on the 11 scored held-back points, outside the 0.025c set beforehand.
 On a rectangular NACA 0012 wing the vortex lattice's section load has a median error of 6%,
 nearly always too high, outside the 5% set beforehand. Telltale handles attached flow, incompressible except for
-[wings at a Mach number](guide/wing.md#mach-number) by linear theory, and
+[wings at a Mach number](guide/wing.md#mach-number) by linear theory. [Wing, tail and fin](guide/aircraft.md) can be solved together, without
+layers, and no measurement has been compared with them. Two-way
 coupled runs cover two airfoils at up to 5° of incidence. Do not use it for design decisions yet.
 
 ## Explore a solved flow
@@ -68,6 +71,7 @@ guide/first-case
 guide/own-airfoil
 guide/coupled-runs
 guide/wing
+guide/aircraft
 guide/case-file
 guide/results
 guide/troubleshooting
@@ -90,6 +94,7 @@ theory/09-verification
 theory/10-validation
 theory/11-finite-wings
 theory/12-wing-strips
+theory/13-several-surfaces
 ```
 
 ```{toctree}

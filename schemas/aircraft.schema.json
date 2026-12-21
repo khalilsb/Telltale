@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://telltale.local/schemas/aircraft.schema.json",
+  "title": "Telltale case with several lifting surfaces (aero-aircraft)",
+  "description": "Wing, tailplane, fin and others as vortex lattices that feel each other. Axes: x downstream, y to the right tip, z up. Lengths in any consistent unit; the free-stream speed is 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["surfaces", "alpha"],
+  "properties": {
+    "surfaces": {
+      "description": "The lifting surfaces, each with its own sections and panels",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "sections"],
+        "properties": {
+          "name": { "description": "Its name in the result; no two may be the same", "type": "string", "minLength": 1 },
+          "sections": {
+            "description": "Sections of the right half, from the root (y = 0) to the tip, with y increasing. The left half is their mirror image, and a vertical surface has none. Between sections every quantity varies linearly with y.",
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["y", "chord"],
+              "properties": {
+                "y": { "description": "Span position", "type": "number", "minimum": 0 },
+                "x_leading": { "description": "Leading-edge position downstream. Optional, default 0", "type": "number" },
+                "z": { "description": "Leading-edge height; dihedral is z rising with y. Optional, default 0", "type": "number" },
+                "chord": { "description": "Chord; zero is allowed only at the tip", "type": "number", "minimum": 0 },
+                "twist": { "description": "Incidence in degrees, nose up positive, about the leading edge. Optional, default 0", "type": "number" },
+                "camber": {
+                  "description": "Mean line of this section. Optional, default the surface's `camber`. Between sections the height of the mean line varies linearly",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["maximum"],
+                  "properties": {
+                    "maximum": { "description": "Maximum camber / chord", "type": "number" },
+                    "position": { "description": "Its position / chord. Optional, default 0.4", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }
+                  }
+                }
+              }
+            }
+          },
+          "camber": {
+            "description": "NACA four-digit mean line of every section that does not have its own. Optional, default flat",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["maximum"],
+            "properties": {
+              "maximum": { "description": "Maximum camber / chord, such as 0.02 for a NACA 24xx", "type": "number" },
+              "position": { "description": "Its position / chord, such as 0.4 for a NACA 24xx. Optional, default 0.4", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }
+            }
+          },
+          "lattice": {
+            "description": "Panels. Optional, default 4 chordwise and 40 spanwise with cosine spacing",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "chordwise": { "description": "Panels along each chord, evenly spaced", "type": "integer", "minimum": 1, "maximum": 8192 },
+              "spanwise": { "description": "Panels across the whole span for cosine spacing; even, except on a vertical surface", "type": "integer", "minimum": 1, "maximum": 8192 },
+              "spacing": { "description": "cosine: panel edges at y = -(b/2) cos(pi k / n), finer at the tips. sections: one strip between each pair of sections and their mirror images; spanwise is ignored", "enum": ["cosine", "sections"] }
+            }
+          },
+          "position": { "description": "Where the origin of the surface's own axes lies. Optional, default [0, 0, 0]", "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+          "setting": { "description": "Setting angle in degrees about the surface's own y axis through `position`, nose up positive. On a vertical surface positive turns the nose to the left (-y). Optional, default 0", "type": "number", "minimum": -90, "maximum": 90 },
+          "vertical": { "description": "A fin: only the half given by `sections`, with its y pointing up and its upper side to the left (-y). Optional, default false", "type": "boolean" },
+          "joined_to": { "description": "Only for a vertical surface: name of the surface that one of its ends lies on, such as a fin's tip on a tailplane or its foot on a wing. The leading and trailing edges must meet there on a strip edge, within 5% of the chord, both need the same `chordwise`, and this surface must be without camber and twist there. If the other one has camber or twist there, this one must also stand square to it. Only one end can be joined. The end then follows that surface when it is turned. Optional", "type": "string", "minLength": 1 },
+          "circulation": { "description": "Prescribed circulation instead of solving for it, one value per panel, the row at the leading edge first and each row from the left tip (or the root of a vertical surface). Give it to every surface or to none, with a single alpha. Optional", "type": "array", "items": { "type": "number" }, "minItems": 1 }
+        },
+        "if": { "properties": { "vertical": { "const": true } }, "required": ["vertical"] },
+        "then": { "if": { "required": ["joined_to"] }, "then": { "properties": { "setting": { "const": 0 } } } },
+        "else": {
+          "properties": {
+            "joined_to": false,
+            "lattice": { "if": { "properties": { "spacing": { "const": "sections" } }, "required": ["spacing"] }, "else": { "properties": { "spanwise": { "multipleOf": 2 } } } }
+          }
+        }
+      }
+    },
+    "alpha": {
+      "description": "Incidence in degrees, one value or a list",
+      "oneOf": [ { "type": "number" }, { "type": "array", "items": { "type": "number" }, "minItems": 1 } ]
+    },
+    "beta": { "description": "Sideslip in degrees, positive with the free stream towards -y (from the right tip to the left). Optional, default 0", "type": "number" },
+    "reference": {
+      "description": "Area, chord and span of all coefficients. Optional, default those of the first surface",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["area", "chord", "span"],
+      "properties": {
+        "area": { "type": "number", "exclusiveMinimum": 0 },
+        "chord": { "description": "For the pitching moment", "type": "number", "exclusiveMinimum": 0 },
+        "span": { "description": "For the rolling and yawing moments", "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "moment_reference": { "description": "Point the moments are taken about. Optional, default [0, 0, 0]", "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
+  }
+}
