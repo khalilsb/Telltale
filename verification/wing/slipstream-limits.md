@@ -34,6 +34,27 @@ the classic corrections of a circular open jet and closed tunnel within 2.0% and
 - Round tubes along the free stream, crossing the wing. Several tubes, if they do not overlap.
 - Refused: tubes that overlap or touch, and a tube whose edge crosses the wing within one strip width of a tip.
 
+How piece 1 makes these precise, written before the code (21 December 2026, **not reviewed by the owner**):
+
+- **Where a tube lies.** A tube is given by the span position $y_j \ge 0$ of its axis, its radius and its speed. One at
+  $y_j > 0$ has its mirror image at $-y_j$, as the wing has, and one at $y_j = 0$ lies on the middle of the wing. The axis runs
+  along the free stream through the wing's trailing edge at $y_j$, so the wake of the wing lies in the tube's middle plane, and
+  the tube's panels have edges in that plane. The tube starts a given length ahead of the leading edge there and ends a given
+  length behind the trailing edge, as Lan's does.
+- **How a tube meets the wing.** Both edges of the tube, $y_j \pm R$, cross the wing at least one mean strip width $b/n$ from a
+  tip, with $n$ the strips across the span. Or the wing lies wholly inside the tube, which then has $y_j = 0$. A tube with one
+  edge on the wing, a tube beside the wing, and tubes (mirror images included) whose edges are less than $b/n$ apart are
+  refused. Across a tube the trailing edge must be at the height of the axis, so the wing may have neither dihedral nor a change
+  of twist there.
+- **Strips.** Cosine spacing only. The span is cut at the edges of every tube, and each piece has cosine spacing of its own, so a
+  strip edge lies on each cut. The strips are shared among the pieces in proportion to their lengths, at least two in each.
+- **Inside or outside.** A strip is inside a tube if its middle is, and all its panels then meet the tube's speed.
+- **Refused with a tube:** a Mach number, thickness, boundary layers, sideslip, a prescribed circulation, `sections`
+  spacing, and the output of every panel. No check here covers them.
+- **What is written.** The lift, and for each strip its lift, circulation and the speed it meets; for each tube its largest
+  source. The drag, side force, moments, root bending, span efficiency and the far field are written as null: no check here
+  covers them.
+
 ## Piece 1: the edge of the slipstream
 
 | Check | Limit |
@@ -56,6 +77,28 @@ of the wing to 10 behind it. $\Delta l_{st} = 2\pi\alpha(q_s - q_0)c$ is the inc
 solution agree in the figure, to about 0.005 to 0.01. The limit allows for that, for the reading of the scan (about 0.003), and for the
 planform. That planform is not stated in the pages read, and **a rectangular wing is assumed**, as the owner agreed. The points are read
 from the scan and committed, with Lan's definition of $\Delta l$ checked, before the first run against them.
+
+The points are in `lan1974-fig5-3.csv`, read from the scan by `lan1974.py`. The fits of each marker agree within 0.0013 in
+$y/R_j$ and 0.00013 in the ratio, far below the 0.015 of the limit.
+
+**What $\Delta l$ is** (added 21 December 2026, **not reviewed by the owner**). Lan's list of symbols does not name $l$. His
+eqs. 5.3 to 5.5 split the potential in each region into that of the wing alone, scaled by the region's own speed, and the part
+the jet adds. Fig. 5.3 divides by $\Delta l_{st} = 2\pi\alpha(q_s - q_0)c$, the load that strip theory adds inside the jet to that of
+the wing alone in the free stream, with $q$ the dynamic pressure. So $\Delta l$ is read as the span load (lift per unit span)
+with the jet, minus that of the wing alone at the same incidence. With the free stream's speed and density 1 this is
+$\Delta l/\Delta l_{st} = (g - g_0)/(\pi\alpha c\,(U_j^2 - U^2))$, with $g$ and $g_0$ the strip's lift per unit span and density with
+the jet and without it. The size agrees: a strip of the jet 0.6 chords wide lifts like a wing of aspect ratio 0.6, whose slope
+$\pi A/2$ is 0.15 of $2\pi$, against 0.136 at the middle of fig. 5.3.
+
+**Settings.** Lan's theory is linear, so his case is run at 1°. The tube's speed, radius and length are his. The wing alone
+$g_0$ comes from the same strips, with a tube of the free stream's speed.
+
+## Reference data
+
+| File | Source |
+|---|---|
+| `lan1974-fig5-3.csv` | Lan (1974), fig. 5.3: the points of his method, read by `lan1974.py` from the scan of NTRS 19740013520 |
+| `prowim-span.csv` | Veldhuis (2005), fig. 6.11: section lift at the 18 rows of taps at 0°, 4° and 8°, propeller on, read from the scan by detecting the markers. For piece 2 |
 
 ## Piece 2: PROWIM
 
