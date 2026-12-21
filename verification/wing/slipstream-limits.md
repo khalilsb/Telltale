@@ -41,7 +41,7 @@ was changed.)
 - Round tubes along the free stream, crossing the wing. Several tubes, if they do not overlap.
 - Refused: tubes that overlap or touch, and a tube whose edge crosses the wing within one strip width of a tip.
 
-How piece 1 makes these precise, written before the code (21 December 2026, **not reviewed by the owner**):
+How piece 1 makes these precise, written before the code (21 December 2026; approved by the owner when #95 merged):
 
 - **Where a tube lies.** A tube is given by the span position $y_j \ge 0$ of its axis, its radius and its speed. One at
   $y_j > 0$ has its mirror image at $-y_j$, as the wing has, and one at $y_j = 0$ lies on the middle of the wing. The axis runs
@@ -72,7 +72,7 @@ How piece 1 makes these precise, written before the code (21 December 2026, **no
 | A small wing in the middle of a round jet: correction of the incidence, against $-1/8$ (open jet, $\lambda = 1$) and $+1/8$ (closed tunnel, $\lambda = -1$), finest panels | within 3% |
 | A wing through a tube, $D/c = 2$: lift added by the slipstream, with strips, tube panels, chordwise panels and tube length each doubled | spread of at most 1% |
 | The same on Lan's case, $D/c = 0.6$ | spread of at most 2% |
-| Lan's case against fig. 5.3 of Lan (1974): $\Delta l/\Delta l_{st}$ at $y/R_j$ = 0.14, 0.5, 2.0, 2.67 and 3.5 | within 0.015 absolute |
+| Lan's case against fig. 5.3 of Lan (1974): $\Delta l/\Delta l_{st}$ at $y/R_j$ = 0.15, 0.5, 2.0, 2.67 and 3.5 | within 0.015 absolute |
 | The same at $y/R_j$ from 0.85 to 1.45, where the curve falls steeply | reported, no limit |
 
 Here $\lambda = (U_j^2 - U^2)/(U_j^2 + U^2)$.
@@ -88,7 +88,7 @@ from the scan and committed, with Lan's definition of $\Delta l$ checked, before
 The points are in `lan1974-fig5-3.csv`, read from the scan by `lan1974.py`. The fits of each marker agree within 0.0013 in
 $y/R_j$ and 0.00013 in the ratio, far below the 0.015 of the limit.
 
-**What $\Delta l$ is** (added 21 December 2026, **not reviewed by the owner**). Lan's list of symbols does not name $l$. His
+**What $\Delta l$ is** (added 21 December 2026; approved by the owner when #95 merged). Lan's list of symbols does not name $l$. His
 eqs. 5.3 to 5.5 split the potential in each region into that of the wing alone, scaled by the region's own speed, and the part
 the jet adds. Fig. 5.3 divides by $\Delta l_{st} = 2\pi\alpha(q_s - q_0)c$, the load that strip theory adds inside the jet to that of
 the wing alone in the free stream, with $q$ the dynamic pressure. So $\Delta l$ is read as the span load (lift per unit span)
@@ -102,7 +102,7 @@ $g_0$ comes from the same strips, with a tube of the free stream's speed.
 
 ## Review of piece 1
 
-Added on 21 December 2026, after the first run and before the pull request. **Not reviewed by the owner.**
+Added on 21 December 2026, after the first run and before the pull request. Approved by the owner when #95 merged.
 
 **What the review found.** In the first code the tube lay along the free stream and turned with the incidence, while the wing
 did not. Two things followed:
@@ -197,3 +197,76 @@ results will say so. The open circles there are the measurements, and the solid 
 read from the scan and committed before the first run. No swirl recovery factor or other tuned number is used.
 
 Every result is reported whether or not it meets its limit, and nothing is tuned to it.
+
+### Piece 2: the model, written before the code
+
+Written on 21 December 2026, before any code or run of piece 2. The choices below are the ones the owner approved that day (one tube
+with the profile inside it, each side's own profile, the innermost value held, a straight tube at the wing's radius, measured profiles
+only). The way they are made precise, and the limits of the model checks in the next table, are **not reviewed by the owner**.
+
+**The data.** `prowim-slipstream.csv` holds the open circles of fig. 6.60, read by `veldhuis2005.py`: the total pressure rise
+$\Delta p_t$ and the tangential velocity $v_t$ at $r/R$ from 0.45 to 0.99, on each side, 63 mm behind the disc, at 4°. Open circles
+wholly hidden under a solid marker are missing. The thesis's fitted function is not used. PROWIM, from the notes of piece 1:
+semispan 0.640 m, chord 0.240 m, rectangular, untwisted, a symmetric section (so a flat lattice); propeller radius $R$ = 0.118 m, axis
+0.300 m from the root, disc 0.2018 m ahead of the leading edge, blades going up on the inboard side; $q$ = 1500 Pa. The density is taken
+as 1.2 kg/m³, so $V$ = 50 m/s, which the Reynolds number of 0.8 million on the chord also gives. This is an assumption.
+
+**From the disc to the wing** (in `aeroflow`, with $x$ measured from the disc and speeds over $V$):
+
+1. Thrust: $T = \int \Delta p_t\,2\pi r\,\mathrm dr$ over the disc, for each side as if it held all the way round, and the mean of the
+   two sides. The measured radii are taken to the disc by the contraction of step 3. Only the span of the measured points is
+   integrated.
+2. A uniformly loaded disc of the same thrust: $\Delta\bar p = T/(\pi R^2)$ and $U_\infty = \sqrt{1+\Delta\bar p/q}$, so
+   $a = (U_\infty-1)/2$. On the axis the speed is $U(x) = 1 + a\,(1 + x/\sqrt{x^2+R^2})$, which is exact for that disc.
+3. Its slipstream has the radius $R(x) = R\sqrt{(1+a)/(1+a(1+x/\sqrt{x^2+R^2}))}$. The tube is a straight cylinder along the free stream
+   with radius $R_w = R(x_w)$ and the speed $U_j = U(x_w)$ of step 2, with $x_w$ the distance from the disc to the wing's
+   quarter chord at the axis. The edge's condition uses $U_j$. The tube starts at the disc.
+4. Inside it, a point at the radius $r$ from the axis gets the profile at $r_m = r\,R(x_m)/R_w$ on its own side, with $x_m$ = 63 mm. Its
+   speed is $1 + \bigl(\sqrt{1+\Delta p_t/q}-1\bigr)(1 + x_w/\sqrt{x_w^2+R^2})/2$. The swirl keeps $r v_t$ along each stream tube, so at
+   the wing $v_t\,r_m/r$, over $V$. The swirl is upward on the side where the blades go up and downward on the other.
+5. Inside the innermost measured point on each side, and beyond the outermost one up to $R_w$, the value at that point is held.
+
+The point at 0.457 R is the innermost on three of the profiles, but on the outboard total pressure it is at 0.509 R, at 220 Pa:
+the open circles between are hidden under solid ones. Held inward, that side gets +220 Pa near the hub where the inboard side gets
+−48 Pa. This comes from the reading, not from the measurement, so $J$ is also reported with the hub at the free stream.
+
+Neglected: the swirl's share of the total pressure, $(v_t/V)^2 \le 0.02$ against $\Delta p_t/q \approx 0.7$; the nacelle; the change of
+the slipstream by the wing; the slipstream's tilt at incidence. The profiles were measured at 4° only and are used at 0°, 4° and 8°.
+They were measured 139 mm ahead of the leading edge, where the wing's own upwash is in the measured swirl, and the lattice counts that
+upwash again. It is upward on both sides of the axis. So it changes both sides alike and cancels in $J$, but it raises the rows inside
+the slipstream. It is reported, not removed.
+
+**In `aero-wing`.** A tube may carry a profile: radii from its axis, and for each side the speed and the upwash, linear between the
+radii and held beyond them. For a tube at $y_j > 0$ the inboard side is $|y| < y_j$, toward the root, on the tube and on its mirror image
+alike: the mirror image carries the mirrored swirl, as behind a reflection plate. Two propellers turning the same way, as on the
+ATR 42, are therefore not supported. For a tube at $y_j = 0$, which has no mirror image, the inboard side is $y < 0$. A strip inside the tube meets the speed $U$ and the upwash $w$ at its middle. At its control points
+$\psi_n = -U^2\,\mathbf t\cdot\mathbf n - U w\,\mathbf e\cdot\mathbf n$, with $\mathbf e$ normal to the free stream and the span, and the force
+on its segments is $g\,(\mathbf t + (w/U)\,\mathbf e + \nabla\psi/U^2)\times\mathrm d\mathbf l$. The edge's condition uses the tube's speed
+$U_j$. A tube without a profile is the tube of piece 1.
+
+**PROWIM's run.** Tube ahead 0.2018 m (the disc), behind 2.4 m (10 chords). Base counts: 80 strips, 8 chordwise panels, 32 × 48 tube
+panels. The section lift on the free stream's dynamic pressure is $c_l = 2g/c$ for each strip, with $g$ = circulation × speed as
+`aero-wing` writes them and $V = 1$. It is taken at each row of taps by linear interpolation between the middles of the strips.
+
+**Why the slender check, and not one against twist.** The plan put to the owner compared the upwash with the same wing twisted.
+Twist turns the panels and moves them out of the wing's plane, so it differs from an upwash at first order in the twist times the
+incidence. The two would agree only at zero incidence, and only to first order. The solution in the cross plane is independent of
+`aero-wing`, holds at every incidence in linear theory, and checks every strip. It replaces that comparison.
+
+### Piece 2: checks
+
+| Check | Limit |
+|---|---|
+| Cases without a profile, with and without slipstreams: output of `aero-wing` against main's | byte-identical |
+| A tube with a profile of its own speed and no upwash, against the same tube without a profile | byte-identical |
+| Slender limit (piece 1's wing of aspect ratio 0.2, a centred tube of radius 1), tube speed $U_j = 1$, a profile with different sides, each varying with the radius in speed and upwash: the lift the profile adds, and the inboard half's load minus the outboard half's that it adds, each over that of the exact solution in the cross plane, minus 1, at 0.01°, 4° and 8° | each within 2% |
+| The same with $(U_j/U)^2 = 1.851$ | each within 3% |
+| The same: largest difference of the load the profile adds anywhere, over the largest exact one | reported, no limit |
+| A tube at $y_j > 0$ with a profile: the load at $-y$ against that at $y$ | equal within 1e-12 of the largest |
+| PROWIM: $T_c$ from the profiles, against the stated 0.168 | reported |
+| PROWIM: $J$ at 0°, 4° and 8° | within 20% of the measured value (above) |
+| PROWIM: spread of $J$ at 4° when strips, chordwise panels, tube panels around, tube panels along and the length behind are each doubled, over $J$ | at most 5% |
+| PROWIM: every row, scaled as above, and the rows beside the nacelle | reported, no limit |
+| PROWIM: $J$ with the hub at the free stream (speed 1, no upwash inside the innermost point) instead of held | reported, no limit |
+| PROWIM: $J$ with the length ahead doubled (beyond the disc) | reported, no limit |
+| PROWIM: $R_w$, $U_j$ and the thrust found | reported |
