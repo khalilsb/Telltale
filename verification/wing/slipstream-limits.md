@@ -29,6 +29,13 @@ same lift to 4e-13; a tube 16 spans wide around the wing gave the lift times $(U
 the classic corrections of a circular open jet and closed tunnel within 2.0% and 1.1%; the lift added by the slipstream was 23.68% to
 23.90% over nine choices of strips, tube panels, chordwise panels and tube length.
 
+(Corrected on 21 December 2026, after the code was written. The source panels of the trials had the wrong sign in the part of
+their velocity that lies in the panel's plane. The classic corrections came from a trial with point sources and stand. The
+lift added and the wide tube came from the faulty panels. With the sign corrected, the wing through the tube adds 14.9% of its
+lift, from 14.88% to 15.00% over six choices, and the wide tube gives -5e-4, -1e-4 and -3e-5 at 4, 8 and 16 spans. The fault
+showed when the code was compared with the exact load of the slender-body limit, a check the trials did not have. No limit
+was changed.)
+
 ## Supported layouts
 
 - Round tubes along the free stream, crossing the wing. Several tubes, if they do not overlap.

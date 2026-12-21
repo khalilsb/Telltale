@@ -50,6 +50,11 @@ struct LatticeSettings {
     int spanwise{40};   // strips across the whole span, even; cosine spacing only
     SpanSpacing spacing{SpanSpacing::cosine};
     bool half{};        // the right half alone, without its mirror image; `spanwise` may then be odd, and `span` is the half's
+    // Positive span positions, below the tip, that must be strip edges on both halves (the edges of slipstreams). With them
+    // the span is cut there, each piece has cosine spacing of its own, and the `spanwise` strips are shared among the pieces
+    // in proportion to their lengths, at least two in each and an even number in the middle one. Cosine spacing of the
+    // whole span only.
+    std::vector<double> cuts{};
 };
 
 struct Panel {

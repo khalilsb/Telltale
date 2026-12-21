@@ -80,6 +80,8 @@ void check_wing(const Wing& wing, const LatticeSettings& settings) {
     if (settings.chordwise < 1) throw std::invalid_argument("chordwise panels must be at least 1");
     if (settings.spacing == SpanSpacing::cosine && !settings.half && (settings.spanwise < 2 || settings.spanwise%2))
         throw std::invalid_argument("spanwise panels must be even and at least 2");
+    if (!settings.cuts.empty() && (settings.spacing != SpanSpacing::cosine || settings.half))
+        throw std::invalid_argument("cuts need cosine spacing across the whole span");
     if (settings.half && settings.spacing == SpanSpacing::cosine && settings.spanwise < 1)
         throw std::invalid_argument("spanwise panels must be at least 1");
     const long long strips = settings.spacing == SpanSpacing::cosine
@@ -201,6 +203,28 @@ Lattice build_lattice(const Wing& wing, const LatticeSettings& settings) {
         for (int k = 0; k <= n; ++k) edges.push_back(k == n ? semi : 0.5*semi*(1-std::cos(pi*k/n)));
         for (int j = 0; j < n; ++j)
             controls.push_back((0.5*semi*(1-std::cos(pi*(j+0.5)/n))-edges[j])/(edges[j+1]-edges[j]));
+    } else if (settings.spacing == SpanSpacing::cosine && !settings.cuts.empty()) {
+        // Pieces between the tips and the cuts, each with cosine spacing; the middle one has an even number, so an edge at 0.
+        std::vector<double> breaks{-semi};
+        for (auto c = settings.cuts.rbegin(); c != settings.cuts.rend(); ++c) breaks.push_back(-*c);
+        for (double c : settings.cuts) breaks.push_back(c);
+        breaks.push_back(semi);
+        for (std::size_t k = 1; k < breaks.size(); ++k)
+            if (!(breaks[k] > breaks[k-1]) || (k > 1 && k+1 < breaks.size() && breaks[k] == 0))
+                throw std::invalid_argument("cuts must be positive, increasing and below the tip");
+        edges.push_back(-semi);
+        for (std::size_t k = 0; k+1 < breaks.size(); ++k) {
+            const double a = breaks[k], b = breaks[k+1];
+            const bool middle = a < 0 && b > 0;
+            int n = std::max(2, static_cast<int>(std::lround(settings.spanwise*(b-a)/(2*semi))));
+            if (middle) n += n%2;
+            for (int i = 1; i <= n; ++i)
+                edges.push_back(i == n ? b : middle && 2*i == n ? 0. : a+0.5*(b-a)*(1-std::cos(pi*i/n)));
+            for (int j = 0; j < n; ++j) {
+                const double y = a+0.5*(b-a)*(1-std::cos(pi*(j+0.5)/n)), left = edges[edges.size()-1-n+j];
+                controls.push_back((y-left)/(edges[edges.size()-n+j]-left));
+            }
+        }
     } else if (settings.spacing == SpanSpacing::cosine) {
         const int n = settings.spanwise;
         for (int k = 0; k <= n; ++k) edges.push_back(2*k == n ? 0. : -semi*std::cos(pi*k/n));

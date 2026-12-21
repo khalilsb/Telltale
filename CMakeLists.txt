@@ -2,7 +2,8 @@ cmake_minimum_required(VERSION 3.20)
 project(Telltale LANGUAGES CXX)
 add_library(aeroflow src/potential.cpp src/transpiration.cpp src/cut_graph.cpp
   src/cylinder.cpp src/airfoil.cpp src/laminar.cpp src/difference_layer.cpp src/fixed_trip.cpp src/transition.cpp src/viscous_wake.cpp
-  src/wake_transport.cpp src/wing.cpp src/section.cpp src/wing_layer.cpp src/coupled_section.cpp src/coupled_wing.cpp src/aircraft.cpp)
+  src/wake_transport.cpp src/wing.cpp src/section.cpp src/wing_layer.cpp src/coupled_section.cpp src/coupled_wing.cpp src/aircraft.cpp
+  src/slipstream.cpp)
 # Refined grids need a 2D AMReX with embedded boundaries and linear solvers.
 option(TELLTALE_AMREX "Build the refined grid on AMReX" OFF)
 if(TELLTALE_AMREX)
@@ -57,6 +58,9 @@ if(BUILD_TESTING)
   add_executable(test-aircraft tests/cpp/aircraft.cpp)
   target_link_libraries(test-aircraft PRIVATE aeroflow)
   add_test(NAME several-surfaces COMMAND test-aircraft)
+  add_executable(test-slipstream tests/cpp/slipstream.cpp)
+  target_link_libraries(test-slipstream PRIVATE aeroflow)
+  add_test(NAME slipstream-edge COMMAND test-slipstream)
   find_package(Python3 QUIET COMPONENTS Interpreter)
   if(Python3_Interpreter_FOUND)
     add_test(NAME manufactured-order COMMAND "${Python3_EXECUTABLE}"
@@ -171,6 +175,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/strips.py" $<TARGET_FILE:aero-wing> $<TARGET_FILE:aero-verify>)
     add_test(NAME wing-coupled COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/coupled_wing.py" $<TARGET_FILE:aero-wing> $<TARGET_FILE:aero-verify> --quick)
+    add_test(NAME wing-slipstream COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/slipstream.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
     if(TELLTALE_AMREX)
@@ -204,10 +210,10 @@ if(BUILD_TESTING)
     set_tests_properties(edge-sources transition-shape-rules nlf0416-cut-cells naca0012-ladson-free-transition
       transition-prediction naca0012-ladson-free-transition-finite-difference wing-strips
       naca0012-xfoil-finite-difference semispan-wing-held-back coupled-sharp-edge wing-coupled
-      semispan-wing-coupled semispan-wing-thick wing-thickness PROPERTIES TIMEOUT 3600)
+      semispan-wing-coupled semispan-wing-thick wing-thickness wing-slipstream PROPERTIES TIMEOUT 3600)
     foreach(cost IN ITEMS naca0012-ladson-free-transition:283
         naca0012-ladson-free-transition-finite-difference:230 nlf0416-cut-cells:182
-        semispan-wing-thick:152 semispan-wing-coupled:134 edge-sources:129 naca0012-ladson-held-back:114 wing-strips:87
+        wing-slipstream:187 semispan-wing-thick:152 semispan-wing-coupled:134 edge-sources:129 naca0012-ladson-held-back:114 wing-strips:87
         coupled-sharp-edge:85 wing-thickness:82 coordinate-import:75 transition-prediction:58
         semispan-wing-held-back:55 nlf0416-coupled:43 naca0012-ladson:32
         nlf0416-transition-finite-difference:29 nlf0416-transition-held-back-finite-difference:28
