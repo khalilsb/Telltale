@@ -71,7 +71,9 @@ that it does not know. `schemas/aircraft.schema.json` describes the format.
 | `alpha` | Incidence in degrees, one value or a list |
 | `beta` | Sideslip in degrees, positive with the wind from the right. Default 0 |
 | `reference` | The `area`, `chord` and `span` that all coefficients use. Default those of the first surface |
-| `moment_reference` | Point the moments are taken about. Default the origin |
+| `moment_reference` | Point the moments are taken about. Default the origin. For trim and stability, give the centre of gravity |
+| `derivatives` | `true` adds the change of all loads per degree, and the neutral point, at every incidence. Default `false` |
+| `trim` | Find the incidence and the setting of the named `surface` that give the `lift` coefficient asked for and no pitching moment about `moment_reference`. See [below](#stability-and-trim) |
 
 **A fin that ends on a tailplane or a wing.** Name that surface in `joined_to`. In the example the top of the fin lies on the middle of the tailplane. The program then treats the two as one
 surface, so the fin keeps its load up to the joint. It needs four things:
@@ -145,6 +147,39 @@ In 5° of sideslip the side force is −0.0556, and the nose turns into the wind
 carries over to the tailplane on top of it, which then lifts more on the side the wind comes from. That is the jump in the picture. The tailplane also helps the fin: together they have 30%
 more side force than the fin alone.
 
+## Stability and trim
+
+Add two fields to the case:
+
+```json
+"derivatives": true,
+"trim": {"surface": "tailplane", "lift": 0.5}
+```
+
+Each point then also has `derivatives` and `neutral_point`, and the result has `trim`. For the example at 4°, rounded and cut:
+
+```json
+"points": [{"derivatives": {"alpha": {"far_field": {"lift": 0.0997, "drag": 0.0042, "side": 0.0}, "near_field": {"...": 0}, "moment": [0.0, -0.0670, 0.0]},
+                            "beta": {"far_field": {"lift": 0.0, "drag": 0.0, "side": -0.0111}, "near_field": {"...": 0}, "moment": [0.0017, 0.0, -0.0057]},
+                            "setting": {"wing": {"...": 0}, "tailplane": {"...": 0}}},
+            "neutral_point": {"x": 2.141, "behind_reference": 0.676}}],
+"trim": {"surface": "tailplane", "setting": -1.215, "passes": 4, "point": {"alpha": 2.034, "...": 0}}
+```
+
+- `derivatives` holds the change of the loads **per degree** of incidence, of sideslip, and of the setting of each surface that is not joined to another one.
+- `neutral_point` gives its $x$, and how far it lies behind `moment_reference` in units of the reference chord. If `moment_reference` is the centre of gravity, the second number is the
+  static margin. Positive is stable. It is `null` if the force along $z$ does not change with incidence, as for a fin alone without sideslip. In sideslip a fin alone has a very small such force, and
+  the point it gives means nothing.
+- `trim` gives the `setting` of the surface, the number of `passes` of Newton's method, and the loads of the trimmed aircraft in `point`. Each pass solves the lattice five times. The
+  far-field lift is the one that was asked for, and the pitching moment is zero. `alpha` in the case has no effect on it. With a `beta`, the side force and the rolling and yawing moments remain.
+
+In sideslip, a stable aircraft turns its nose into the wind and rolls away from it. With the wind from the right that is a negative `moment[2]` and a positive `moment[0]` in `beta`, as in the example.
+
+![Pitching moment against lift with and without a tail, and the tail setting that trims the aircraft](../figures/aircraft-stability.png)
+
+**The margin is too large.** The fuselage, the nacelles and the propellers move the neutral point forward, and they are missing. The program turns the whole tailplane. An elevator
+would need a larger angle for the same moment. Both fields are refused together with a prescribed `circulation`.
+
 ## Limits of the model
 
 - No thickness, layers or Mach number, and no stall. A fin at large sideslip separates; the lattice does not know.
@@ -152,4 +187,5 @@ more side force than the fin alone.
   height at which it passes the tail is only approximate.
 - The fuselage is missing. It carries load across the middle of the wing, blocks the foot of the fin and makes the aircraft less stable.
 - Propellers are missing. Their slipstream changes the flow at the wing and the tail.
+- No derivatives with the rates of roll, pitch and yaw, so no damping.
 - No measurement has been compared with it.

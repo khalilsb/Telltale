@@ -124,6 +124,48 @@ void far_apart() {
     }
 }
 
+void stability_and_trim() {
+    const auto all = aircraft({5, 0, 1.3});
+    const auto placed = place(all);
+    const aero::AircraftReference reference = own(placed[0], {.5, 0, .1});
+    const auto s = aero::stability(all, 4, 0, reference);
+    // About the neutral point the pitching moment does not change with incidence.
+    auto about = reference;
+    about.point[0] = s.neutral_x.value();
+    const auto there = aero::stability(all, 4, 0, about);
+    check(std::abs(there.alpha.moment[1]) < 1e-10 && std::abs(s.alpha.moment[1]) > 1e-3, "no change of moment about the neutral point");
+    check(*s.neutral_x > reference.point[0], "the tail puts the neutral point behind the reference point");
+    // Sideslip changes nothing but side force, roll and yaw, to first order, and the fin turns the nose into the wind.
+    check(near(s.beta.near_field.lift, 0, 1e-10) && near(s.beta.moment[1], 0, 1e-10) && s.beta.moment[2] < -1e-4 && s.beta.near_field.side < -1e-4,
+          "sideslip of a symmetric aircraft");
+    // Turning the tail up lowers the nose. The fin is joined to it, so it has no setting of its own.
+    check(s.setting.size() == 3 && s.setting[0] && s.setting[1]->moment[1] < -1e-3 && !s.setting[2], "settings of the surfaces");
+    const auto t = aero::trim(all, 1, .5, 0, reference);
+    auto again = all;
+    again[1].setting = t.setting;
+    const auto check_run = aero::solve_aircraft(place(again), t.alpha, 0, reference);
+    check(near(check_run.far_field.lift, .5, 1e-10) && near(check_run.moment[1], 0, 1e-10) && t.passes < 8,
+          "trimmed, in "+std::to_string(t.passes)+" passes");
+    // The same state, whatever the unit of length and the reference.
+    auto small = all;
+    for (auto& one : small) {
+        for (auto& section : one.wing.sections) for (double* v : {&section.y, &section.x_leading, &section.z, &section.chord}) *v *= 1000;
+        for (double& v : one.position) v *= 1000;
+    }
+    const auto units = aero::trim(small, 1, .5*reference.area*1e6, 0, {1, 1, 1, {500, 0, 100}});
+    check(near(units.setting, t.setting, 1e-8) && near(units.alpha, t.alpha, 1e-8), "trimmed in other units");
+    auto steep = all;
+    steep[1].setting = 89.995;
+    auto names_it = [](auto&& run) {
+        try { run(); } catch (const std::invalid_argument& e) { return std::string(e.what()).find("derivatives turn \"tailplane\"") != std::string::npos; }
+        return false;
+    };
+    check(names_it([&] { aero::stability(steep, 4, 0, reference); }), "derivatives without room for the step");
+    check(names_it([&] { aero::trim(steep, 1, .5, 0, reference); }), "trim without room for the step");
+    auto refused = [&](std::size_t k) { try { aero::trim(all, k, .5, 0, reference); } catch (const std::exception&) { return true; } return false; };
+    check(refused(2) && refused(3), "a fin or a missing surface cannot trim");
+}
+
 // A fin cut in two and joined again is the whole fin.
 void cut_in_two() {
     const auto plate = [](std::vector<double> edges) {
@@ -357,6 +399,7 @@ int main() {
     fin_alone();
     together();
     far_apart();
+    stability_and_trim();
     cut_in_two();
     joint();
     winglets();

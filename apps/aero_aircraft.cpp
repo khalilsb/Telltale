@@ -44,7 +44,7 @@ aero::Surface read_surface(const json& j) {
 }
 
 json run(const json& j) {
-    only_keys(j, "the case", {"surfaces", "alpha", "beta", "reference", "moment_reference"});
+    only_keys(j, "the case", {"surfaces", "alpha", "beta", "reference", "moment_reference", "derivatives", "trim"});
     std::vector<aero::Surface> given;
     std::set<std::string> names;
     for (const auto& s : list(j, "surfaces", "the case")) {
@@ -80,28 +80,57 @@ json run(const json& j) {
     if (alphas.empty()) throw std::invalid_argument("alpha needs at least one value");
     if (!prescribed.empty() && alphas.size() != 1) throw std::invalid_argument("a prescribed circulation needs a single alpha");
     const double beta = j.value("beta", 0.);
+    const bool derivatives = j.value("derivatives", false);
+    if (!prescribed.empty() && (derivatives || j.contains("trim")))
+        throw std::invalid_argument("derivatives and trim solve for the circulation, so it cannot be prescribed");
 
-    json points = json::array();
-    for (const double alpha : alphas) {
-        const auto s = aero::solve_aircraft(surfaces, alpha, beta, reference, prescribed);
+    auto loads = [&](const aero::AircraftSolution& s) {
         json each = json::array();
         for (std::size_t k = 0; k < surfaces.size(); ++k) {
-            const auto& loads = s.surfaces[k];
+            const auto& one = s.surfaces[k];
             json strips = json::array();
-            for (const auto& strip : loads.strips)
+            for (const auto& strip : one.strips)
                 strips.push_back({{"at", strip.at}, {"chord", strip.chord}, {"circulation", strip.circulation}});
-            each.push_back({{"name", surfaces[k].name}, {"near_field", forces(loads.force)}, {"moment", loads.moment}, {"strips", strips}});
+            each.push_back({{"name", surfaces[k].name}, {"near_field", forces(one.force)}, {"moment", one.moment}, {"strips", strips}});
         }
-        points.push_back({{"alpha", s.alpha}, {"beta", s.beta}, {"near_field", forces(s.near_field)},
-                          {"far_field", forces(s.far_field)}, {"moment", s.moment}, {"surfaces", each}});
+        return json{{"alpha", s.alpha}, {"beta", s.beta}, {"near_field", forces(s.near_field)},
+                    {"far_field", forces(s.far_field)}, {"moment", s.moment}, {"surfaces", each}};
+    };
+    json points = json::array();
+    for (const double alpha : alphas) {
+        points.push_back(loads(aero::solve_aircraft(surfaces, alpha, beta, reference, prescribed)));
+        if (!derivatives) continue;
+        const auto s = aero::stability(given, alpha, beta, reference);
+        auto slopes = [](const aero::LoadSlope& d) {
+            return json{{"near_field", forces(d.near_field)}, {"far_field", forces(d.far_field)}, {"moment", d.moment}};
+        };
+        json setting = json::object();
+        for (std::size_t k = 0; k < given.size(); ++k)
+            if (s.setting[k]) setting[given[k].name] = slopes(*s.setting[k]);
+        points.back()["derivatives"] = {{"alpha", slopes(s.alpha)}, {"beta", slopes(s.beta)}, {"setting", setting}};
+        points.back()["neutral_point"] = nullptr;
+        if (s.neutral_x)
+            points.back()["neutral_point"] = {{"x", *s.neutral_x}, {"behind_reference", (*s.neutral_x-reference.point[0])/reference.chord}};
+    }
+    json trimmed;
+    if (j.contains("trim")) {
+        const auto& t = j["trim"];
+        only_keys(t, "trim", {"surface", "lift"});
+        const std::string name = t.at("surface").get<std::string>();
+        const auto at = std::find_if(given.begin(), given.end(), [&](const auto& s) { return s.name == name; });
+        if (at == given.end()) throw std::invalid_argument("trim: there is no surface called \""+name+"\"");
+        const auto found = aero::trim(given, at-given.begin(), t.at("lift").get<double>(), beta, reference);
+        trimmed = {{"surface", name}, {"setting", found.setting}, {"passes", found.passes}, {"point", loads(found.solution)}};
     }
     json geometry = json::array();
     for (const auto& s : surfaces)
         geometry.push_back({{"name", s.name}, {"span", s.lattice.span}, {"area", s.lattice.area}, {"mean_chord", s.lattice.mean_chord},
                             {"chordwise", s.lattice.rows}, {"spanwise", s.lattice.strips}});
-    return {{"schema_version", "1.0"},
+    json out{{"schema_version", "1.0"},
             {"reference", {{"area", reference.area}, {"chord", reference.chord}, {"span", reference.span}, {"point", reference.point}}},
             {"geometry", geometry}, {"points", points}};
+    if (!trimmed.is_null()) out["trim"] = trimmed;
+    return out;
 }
 }  // namespace
 

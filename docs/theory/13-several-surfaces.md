@@ -182,6 +182,66 @@ spans. Prandtl's table gives 0.655, 0.485 and 0.230.
 **On the example aircraft** the wing takes 47% of the lift off the tailplane at 4°. The pitching moment about a point near the wing's quarter chord falls by
 0.674 per unit of lift with the tail, and by 0.002 for the wing alone, from 0° to 4°. In 5° of sideslip the fin and the tailplane together have 30% more side force than the fin alone.
 
+## Stability and trim
+
+![Pitching moment against lift with and without a tail, and the tail setting that trims the aircraft](../figures/aircraft-stability.png)
+
+An aircraft flies steadily if its lift carries the weight and its pitching moment about the centre of gravity is zero. It is stable in pitch if a gust that raises the
+nose causes a moment that lowers it again. The tail provides both.
+
+**Derivatives.** The program gives the change of every load per degree of incidence, of sideslip and of the setting of each surface. The wakes follow the free stream, so the
+matrix changes with incidence as well. The derivatives are therefore central differences of two whole solutions, 0.01° to either side. A surface that is joined to another one has no
+setting of its own, so it has no derivative with it. It follows the other when that one turns. There are no derivatives with the rates of roll, pitch and yaw.
+
+**Neutral point.** Let $M$ be the pitching moment about the reference point and $F_z$ the force along $z$. About a point that lies $d$ behind the reference point the moment is
+$M+d\,F_z$. It does not change with incidence if
+
+$$
+d=-\frac{dM/d\alpha}{dF_z/d\alpha} .
+$$
+
+This is the neutral point. With the centre of gravity ahead of it, the aircraft is stable in pitch. The distance between the two over the mean chord is the static margin.
+
+For a wing with an elliptic load, of lift slope $a$, and a small tail in the middle of its wake, far behind it, theory gives the neutral point directly. The tail alone has the slope $a_t$, on the wing's area. The
+downwash takes the share $2a/(\pi A)$ from it, with $a$ per radian and $A$ the aspect ratio, so
+
+$$
+d=\ell\,\frac{a_t'}{a+a_t'},\qquad a_t'=a_t\left(1-\frac{2a}{\pi A}\right),
+$$
+
+measured from the neutral point of the wing to that of the tail, a distance $\ell$ behind it. Other loads give another downwash: with a rectangular wing of aspect ratio 11 the program's shift is
+12% larger than this formula.
+
+**Trim.** Two conditions, the lift and zero pitching moment, fix two angles: the incidence and the setting of one surface. Newton's method finds them, with central differences for its
+2 by 2 matrix. It starts at no incidence and the setting in the case. It stops when the next correction of both angles is below $10^{-10}$ degrees, and gives an error if it finds no such state.
+In sideslip the side force and the rolling and yawing moments stay as they are. Only lift and pitching moment are balanced.
+
+The limits were committed before the code ([`stability-limits.md`](../../verification/aircraft/stability-limits.md)). The developer set them, and the owner has not reviewed them.
+`verification/aircraft/stability.py` checks all but the first, as the CTest `aircraft-stability`. The last four rows were added after a review. It had found that in sideslip the derivatives with
+the settings and the trimmed setting changed with the number of strips on the fin, because of the [joint between fin and tailplane](#a-fin-that-ends-on-another-surface) as it was then.
+
+| Check | Result | Limit |
+|---|---|---|
+| Cases without the new fields, 5 of `aero-aircraft` and 17 of `aero-wing` | identical | identical |
+| Derivatives of the example with fewer panels, against differences of the independent lattice: largest difference over the largest derivative with the same variable | $3\times10^{-7}$ | $10^{-6}$ |
+| Pitching moment about the neutral point, from new runs: slope over the slope of the lift | $2\times10^{-5}$ | $10^{-4}$ |
+| Trimmed state, run again: lift and pitching moment | $3\times10^{-16}$ | $10^{-9}$ |
+| Elliptic wing alone: neutral point from its quarter-chord line | −0.1% of the chord | 1% |
+| Elliptic wing of aspect ratio 20: shift of the neutral point by a small tail, against the formula above | −0.2% | 2% |
+| Wing with 5° of dihedral: rolling moment from sideslip, against the lifting line | −2.4% | 3% |
+| Fin alone: yawing moment from sideslip, against side force times distance | $5\times10^{-9}$ | 0.1% |
+| Example in sideslip, 48 strips on the fin against 12: change of lift and pitching moment with the tail setting | $2\times10^{-5}$ | 2% |
+| The same: change of lift with the tail setting, near field against far field | 0.3% | 2% |
+| The same, trimmed: tail setting | 0.006° | 0.02° |
+| Trim in millimetres with a reference of 1, against metres: tail setting | $2\times10^{-15}$° | $10^{-6}$° |
+
+The second of these rows shows that the differences are taken rightly. Both lattices share their lines, so it says nothing about the loads themselves. Over its own size, the far-field drag with sideslip
+misses $10^{-6}$ ($7\times10^{-6}$), because of the step of 0.01°: with the same step the two lattices agree to $2\times10^{-11}$ there.
+
+**On the example aircraft** the neutral point lies 0.68 mean chords behind the reference point, which is near the wing's quarter chord. For the wing alone it lies 0.004 chords behind it. To fly
+at a lift coefficient of 0.5 the tailplane has to be turned down by 1.2°, and it then pushes down with 1.6% of the lift. A real aircraft of this shape has a much smaller margin: its fuselage,
+nacelles and propellers all move the neutral point forward, and none of them is here.
+
 ## What this does not show
 
 - Agreement with a measured aircraft. No measurement has been compared yet, and the load of the lattice on the [measured wing](10-validation.md) is about 7% too high for a reason we do not know.
@@ -193,4 +253,4 @@ spans. Prandtl's table gives 0.655, 0.485 and 0.230.
 ## Code and checks
 
 `src/aircraft.cpp`, `include/aero/aircraft.hpp`, `apps/aero_aircraft.cpp`, `python/aeroflow/aircraft.py` (the independent lattice and the continuous wakes),
-`tests/cpp/aircraft.cpp`, `tests/python/test_aircraft.py`, `verification/aircraft/surfaces.py`, `verification/aircraft/view.py`.
+`tests/cpp/aircraft.cpp`, `tests/python/test_aircraft.py`, `verification/aircraft/surfaces.py`, `verification/aircraft/stability.py`, `verification/aircraft/view.py`.

@@ -1,5 +1,6 @@
 #pragma once
 #include "aero/wing.hpp"
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -62,4 +63,31 @@ struct AircraftSolution {
 // Solves for the circulation, or uses `circulation` (one value per panel, surface after surface) if given.
 AircraftSolution solve_aircraft(std::span<const PlacedSurface> surfaces, double alpha_degrees, double beta_degrees,
                                 const AircraftReference& reference, std::span<const double> circulation = {});
+
+// Change of the loads per degree. The wakes turn with the stream, so it is a central difference of whole solutions.
+struct LoadSlope {
+    WingForces near_field, far_field;
+    Vec3 moment{};
+    Vec3 force{};              // of the near field along x, y, z, on the same area
+};
+struct Stability {
+    static constexpr double step = 0.01;   // degrees
+    LoadSlope alpha, beta;
+    std::vector<std::optional<LoadSlope>> setting;   // per surface; a joined one has no setting of its own
+    // Where the line through the reference point along x meets the point about which the pitching moment does
+    // not change with incidence. None if the force along z does not change.
+    std::optional<double> neutral_x;
+};
+Stability stability(std::span<const Surface> surfaces, double alpha_degrees, double beta_degrees, const AircraftReference& reference);
+
+// The incidence and the setting of surface `turned` at which the far-field lift is `lift` and there is no pitching
+// moment about the reference point. Starts from the settings given. Throws if it finds none.
+struct Trim {
+    static constexpr int max_passes = 20;
+    static constexpr double tolerance = 1e-10;   // degrees, of the last correction: a load has units in it
+    double alpha{}, setting{};
+    int passes{};
+    AircraftSolution solution;
+};
+Trim trim(std::vector<Surface> surfaces, std::size_t turned, double lift, double beta_degrees, const AircraftReference& reference);
 }  // namespace aero

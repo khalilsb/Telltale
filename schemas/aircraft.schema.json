@@ -96,6 +96,19 @@
         "span": { "description": "For the rolling and yawing moments", "type": "number", "exclusiveMinimum": 0 }
       }
     },
-    "moment_reference": { "description": "Point the moments are taken about. Optional, default [0, 0, 0]", "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
-  }
+    "moment_reference": { "description": "Point the moments are taken about; for trim and stability the centre of gravity. Optional, default [0, 0, 0]", "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "derivatives": { "description": "Also give at every incidence the change of the loads per degree of incidence, sideslip and setting of each surface, and the neutral point. Optional, default false", "type": "boolean" },
+    "trim": {
+      "description": "Also find the incidence and the setting of one surface at which the aircraft has this lift and no pitching moment about moment_reference. Optional",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["surface", "lift"],
+      "properties": {
+        "surface": { "description": "Name of the surface that is turned about its y axis", "type": "string" },
+        "lift": { "description": "Lift coefficient of the whole aircraft, from the far field", "type": "number" }
+      }
+    }
+  },
+  "if": { "anyOf": [ { "required": ["trim"] }, { "properties": { "derivatives": { "const": true } }, "required": ["derivatives"] } ] },
+  "then": { "properties": { "surfaces": { "items": { "properties": { "circulation": false } } } } }
 }

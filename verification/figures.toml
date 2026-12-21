@@ -571,6 +571,14 @@ args = ["{aircraft}", "--plot", "{figures}/aircraft-loads.png"]
 makes = ["aircraft-loads.png"]
 
 [[figure]]
+name = "aircraft-stability"
+topic = "wing"
+script = "aircraft/stability.py"
+args = ["{aircraft}", "{wing}", "--csv", "{figures}/tables/aircraft-stability.csv", "--plot", "{figures}/aircraft-stability.png"]
+makes = ["aircraft-stability.png"]
+tables = { "aircraft-stability.csv" = "verification/aircraft/aircraft-stability.csv" }
+
+[[figure]]
 name = "wing-thickness"
 topic = "wing"
 script = "wing/thickness.py"
