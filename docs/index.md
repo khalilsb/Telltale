@@ -95,6 +95,7 @@ theory/10-validation
 theory/11-finite-wings
 theory/12-wing-strips
 theory/13-several-surfaces
+theory/14-slipstream
 ```
 
 ```{toctree}

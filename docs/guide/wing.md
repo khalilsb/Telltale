@@ -67,6 +67,7 @@ It prints nothing when the case is valid.
 | `circulation` | Prescribe the circulation of every panel instead of solving for it, row by row from the leading edge, each row from the left tip. Needs a single `alpha` |
 | `panels` | Also write every panel. Default false |
 | `boundary_layer` | Boundary layers on every strip, and the profile drag. See [below](#profile-drag) |
+| `slipstreams` | Round jets of uniform speed through the wing, such as the slipstream of a propeller without its swirl. See [below](#slipstreams) |
 
 ## The result
 
@@ -326,6 +327,74 @@ Rounded, at 4°:
   jumps.
 - With `thickness` the lift is probably too low above about Mach 0.6.
 
+## Slipstreams
+
+A `slipstreams` block puts the wing in round jets of uniform speed, such as the slipstream of a propeller without its swirl and
+contraction ([chapter 14](../theory/14-slipstream.md)). Each jet is a tube along the free stream. Inside it the onset speed is
+higher, and its edge keeps the same pressure on both sides and the flow parallel to it.
+[examples/wing-slipstream.json](../../examples/wing-slipstream.json) is the case of Lan (1974): a rectangular wing of aspect
+ratio 5.25 with a jet 0.6 chords wide on its middle.
+
+```json
+"lattice": {"chordwise": 4, "spanwise": 80},
+"slipstreams": [{"y": 0, "radius": 0.3, "speed": 1.3605, "ahead": 30, "behind": 10, "panels": {"around": 24, "along": 32}}]
+```
+
+| Field | Meaning |
+|---|---|
+| `y` | Span position of the jet's axis, 0 or more. A jet at `y` > 0 has its mirror image at −`y`, as the wing has |
+| `radius` | Radius of the jet |
+| `speed` | Speed in the jet over that of the free stream. 1 gives the wing alone. Every field of a jet is required but `panels` |
+| `ahead` | Length of the tube ahead of the wing's leading edge at `y` |
+| `behind` | Length of the tube behind the wing's trailing edge at `y` |
+| `panels` | Source panels on the tube. Default 24 around and 32 along |
+| `around` | Panels around the tube, a multiple of 4, at least 8. They are narrowest where the tube meets the wing's plane |
+| `along` | Panels along the tube, an even number, at least 4. They are closer together at the wing |
+
+The axis runs along the free stream through the trailing edge at `y`, so the wake lies in the tube's middle plane. The span is cut
+at each edge of every jet, and each piece gets cosine spacing of its own, so a strip edge lies on each cut. A strip is inside a jet
+if its middle is.
+
+These are refused:
+
+- a jet whose edge crosses the wing within one mean strip width (span over `spanwise`) of a tip, a jet with one edge on the wing,
+  a jet beside the wing, and jets (mirror images included) whose edges are less than a strip width apart. A wing wholly inside a
+  jet on its middle is allowed;
+- a trailing edge that is not at the height of the axis across a jet, from dihedral or a change of twist there;
+- a `mach` other than 0, `thickness`, a `boundary_layer` block, `beta` other than 0, `circulation`, `"panels": true`, sections
+  with their own `thickness`, and `sections` spacing;
+- more than 8,192 unknowns, wing panels and tube panels together.
+
+Rounded, at 4°:
+
+| | Wing alone | With the jet |
+|---|---:|---:|
+| Lift coefficient | 0.2806 | 0.2919 |
+| Section lift coefficient at the middle, on the free stream | 0.336 | 0.396 |
+
+Inside the jet the strips lift more, but less than their dynamic pressure, 1.851 times the free stream's, would give by strip
+theory: the jet is narrow, and its edge lets the flow around the wing escape.
+
+```json
+"near_field": {"lift": 0.2919, "drag": null, "side": null},
+"far_field": {"lift": null, "drag": null, "side": null},
+"span_efficiency": null, "moment": null, "root_bending": null,
+"slipstreams": [{"largest_source": 0.0493}],
+"strips": [{"y": -2.6227, "chord": 1.0, "circulation": 0.00647, "lift": 0.0000827, "speed": 1.0}, "..."]
+```
+
+- Only the lift is written. The drag, side force, moments, root bending, span efficiency and the far field are null: no check
+  covers them yet.
+- Each strip gives the `speed` it meets, 1 or that of its jet. Its section lift coefficient on the free stream is
+  $2\,v\,G/c$ with $v$ that speed and $G$ its `circulation`. `lift` stays on the free stream's dynamic pressure, so the strips
+  still sum to the lift coefficient.
+- `largest_source` is the largest strength of the tube's sources, a measure of how much the edge changes the flow. It is 0
+  when the jet has the free stream's speed.
+- `geometry` adds `tube_panels`, the number of source panels on all tubes.
+
+Lan's case, which `aero-wing` meets within 0.015 outboard but not at the middle of the jet, and the other checks, are in
+[chapter 14](../theory/14-slipstream.md).
+
 ## Choosing the lattice
 
 - Spanwise strips set the span loading and the induced drag. On an elliptic wing of aspect
@@ -362,5 +431,8 @@ Rounded, at 4°:
   [thickness as well](../theory/10-validation.md#with-thickness-as-well) the median is 7.4% and the largest error 17.4%,
   next to the root at −4°. Near the tip at 8° it is then 9%. About 7% of this
   wing's load is unexplained, so do not treat these wing loads as validated.
+- A slipstream is a round jet of uniform speed along the free stream. There is no propeller yet: no swirl, no contraction, no
+  nacelle, and the layers behind a propeller are not modelled. Against Lan's method the load added at the middle of his jet is
+  0.018 to 0.024 too high ([chapter 14](../theory/14-slipstream.md)).
 - Wind-tunnel walls are not part of `aero-wing`. For a closed rectangular tunnel,
   `aeroflow.tunnel` in Python gives the incidence they add.

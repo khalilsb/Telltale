@@ -8,7 +8,7 @@ The limits are in slipstream-limits.md, committed before the code. Checks, in or
 - A wing through a tube, D/c = 2, and Lan's case, D/c = 0.6: the lift the slipstream adds, with each count of panels and the
   tube's length doubled in turn.
 - Lan's case against his points of fig. 5.3, lan1974-fig5-3.csv.
-- Without a limit, added after the trials: the slender-body limit, a wing of aspect ratio 0.4 through a jet, against the exact
+- Without a limit, added after the trials: the slender-body limit, a wing of aspect ratio 0.2 through a jet, against the exact
   solution in the plane across the stream. It is the one check of the cut against an independent solution, and it found the
   sign error of the trials (see the limits). Also Lan's case at 4 degrees and with an elliptic planform.
 
@@ -231,7 +231,7 @@ def main():
         record(f"Lan's case with an elliptic planform, base panels, at y/R_j = {where:.2f}: dl/dl_st - Lan's {lan_value:.4f}",
                elliptic[k]-lan_value)
 
-    # The slender-body limit: aspect ratio 0.4, against the exact load in the plane across the stream.
+    # The slender-body limit: aspect ratio 0.2, against the exact load in the plane across the stream.
     slender_y, slender_alone = cross_plane(1., 3., 1., 1.)
     _, slender_jet = cross_plane(LAN_RATIO, 3., 1., 1.)
     _, y3, g0, g1, _ = through(exe, LAN_RATIO, rectangle(3., 30.), 1., 20., 20., 36, 16, 24, 96, alpha=.01)
@@ -239,7 +239,7 @@ def main():
     exact_added = slender_jet-slender_alone
     added3 = (g1-g0)/scale
     at_middle = float(np.interp(0., y3, added3))
-    record("Slender limit, aspect ratio 0.4, (U_j/U)^2 = 1.851: load added at the middle / the exact one in the cross plane - 1",
+    record("Slender limit, aspect ratio 0.2, (U_j/U)^2 = 1.851: load added at the middle / the exact one in the cross plane - 1",
            at_middle/np.interp(0., slender_y, exact_added)-1)
     record("Slender limit: largest difference of the load added, over the exact one at the middle",
            np.abs(np.interp(y3, slender_y, exact_added)-added3).max()/np.interp(0., slender_y, exact_added))
@@ -270,7 +270,7 @@ def plot(path, y, computed, reference, slender, classic):
     middle.plot(y3, added3, "--", color=plotting.BLUE, lw=1.5, label="aero-wing")
     middle.axvline(1, color=plotting.INK, lw=.6, ls=":")
     middle.set(xlabel="y / R_j", ylabel="Load added / (U α)", xlim=(0, 3),
-               title="Slender limit: aspect ratio 0.4, (U_j/U)² = 1.85")
+               title="Slender limit: aspect ratio 0.2, (U_j/U)² = 1.85")
     for kind, color, mark in (("open jet", plotting.BLUE, "o-"), ("closed tunnel", plotting.ORANGE, "s--")):
         rows = [c for c in classic if c["kind"] == kind]
         right.plot([c["around"]*c["along"] for c in rows], [100*abs(c["delta"]/(-.125 if kind == "open jet" else .125)-1) for c in rows],

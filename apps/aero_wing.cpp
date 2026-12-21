@@ -119,8 +119,9 @@ json loads(const aero::WingSolution& s) {
 // A wing in round slipstreams (chapter 14). Only what the checks of verification/wing/slipstream-limits.md cover is accepted
 // and written; the rest is refused, or written as null.
 json run_slipstreams(const json& j) {
-    for (const char* key : {"mach", "thickness", "boundary_layer", "circulation"})
+    for (const char* key : {"thickness", "boundary_layer", "circulation"})
         if (j.contains(key)) throw std::invalid_argument(std::string("slipstreams cannot be used with ") + key);
+    if (j.value("mach", 0.) != 0) throw std::invalid_argument("slipstreams cannot be used with a Mach number");
     if (j.value("beta", 0.) != 0) throw std::invalid_argument("slipstreams need beta = 0");
     if (j.value("panels", false)) throw std::invalid_argument("slipstreams cannot write every panel");
     const aero::Wing wing = read_wing(j);
