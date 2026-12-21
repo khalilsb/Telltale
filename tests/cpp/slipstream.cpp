@@ -168,6 +168,8 @@ void bad_layouts() {
     refused("one edge on the wing", [&] { cuts({{2.5, 1, 1.3, 1, 1}}, wing); });
     refused("a tube beside the wing", [&] { cuts({{5, 1, 1.3, 1, 1}}, wing); });
     refused("an edge within a strip width of the tip", [&] { cuts({{2, 0.9, 1.3, 1, 1}}, wing); });
+    refused("a tube on the middle with its edge at the tip", [&] { cuts({{0, 3, 1.3, 1, 1}}, wing); });
+    refused("a tube on the middle with its edge just beyond the tip", [&] { cuts({{0, 3.0001, 1.3, 1, 1}}, wing); });
     refused("a tube touching its mirror image", [&] { cuts({{0.5, 0.5, 1.3, 1, 1}}, wing); });
     refused("overlapping tubes", [&] { cuts({{0, 0.5, 1.3, 1, 1}, {1, 0.6, 1.3, 1, 1}}, wing); });
     refused("tubes closer than a strip width", [&] { cuts({{0, 0.5, 1.3, 1, 1}, {1.2, 0.6, 1.3, 1, 1}}, wing); });

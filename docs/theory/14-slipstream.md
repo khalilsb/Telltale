@@ -71,6 +71,24 @@ $$
 The second row is $\sigma = -2\lambda m$. A flat panel's own normal velocity at its middle is $\pm\sigma/2$, whose mean is zero, so
 the diagonal of $D$ is zero. The matrix is dense and solved by LU, with at most 8,192 unknowns in all.
 
+**The wing laid flat.** Linear theory puts the wing in its own plane, and the edge conditions of the jet hold there to first order
+in $\alpha$. The tube lies along the free stream, which is turned by $\alpha$ against the wing. So for $B$, $C$ and the tubes' part of
+$\nabla\psi$ in the force, every point of the wing is moved along $\mathbf e = \mathbf t\times\hat{\mathbf y}/|\mathbf t\times\hat{\mathbf y}|$
+onto the tube's middle plane, through the trailing edge $\mathbf x_j$ at the tube's axis:
+
+$$
+\mathbf x' = \mathbf x - \bigl((\mathbf x - \mathbf x_j)\cdot\mathbf e\bigr)\,\mathbf e .
+$$
+
+Each tube has its own flattened wing, the trailing edge and the wake included. The strip edges on a cut then lie on the tube's
+panel edges at every incidence, whatever the sweep of the trailing edge. A control point lies inside the tube if its strip does.
+Dihedral is laid flat too, but only for the tubes. $A$, the right-hand side and the wake use the wing as it is, so equal speeds
+give the lattice of chapter 11 exactly. Without this
+step, the code first written turned the tube against the wing. Its vortices on a cut then passed close to the tube's control
+points, and the front control points of strips in a jet left the tube while keeping its speed. The lift added then stepped with
+the incidence, from 2.56% to 2.63% at 7.1° and to 2.98% at 10.15° on one narrow jet. The review of the code found it, and the
+results below are from the code that lays the wing flat.
+
 ## The force
 
 The force on a bound segment $\mathrm d\mathbf l$ of strength $\Gamma = g/U$ in the local velocity $U\mathbf t + \nabla\varphi$, per unit
@@ -80,8 +98,11 @@ $$
 \mathbf f = g\left(\mathbf t + \frac{\nabla\psi}{U^2}\right)\times\mathrm d\mathbf l .
 $$
 
-On a segment that lies on a cut, between two strips of different speed, $1/U^2$ is the mean of the two strips'. The lift of a strip,
-on the free stream's dynamic pressure, is written as before, so the strips still sum to the lift coefficient.
+A segment between strips of the same speed takes that speed's $1/U^2$. A segment on a cut, between two strips of different speed,
+lies on the tube's panel edges, where the tubes' velocity is not defined. There the tubes' part of $\nabla\psi$ is taken a millionth
+of the span to either side, each with its own side's $1/U^2$, and the two forces are averaged. In the part normal to the edge this is
+exact, since $\psi_n/U^2$ is the same on both sides. The lift of a strip, on the free stream's dynamic pressure, is written as before,
+so the strips still sum to the lift coefficient.
 
 ## The tube
 
@@ -95,12 +116,11 @@ the correction of its incidence against the panels on the tube.
 
 A tube is a ring of flat panels of constant source strength:
 
-- **Where it lies.** Its axis runs along the free stream through the wing's trailing edge at the jet's span position $y_j$. The wake,
-  also along the free stream from the trailing edge, then lies in the tube's middle plane. A jet at $y_j > 0$ has its mirror image at
-  $-y_j$. The tube starts a given length ahead of the leading edge and ends a given length behind the trailing edge; its ends are
+- **Where it lies.** Its axis runs along the free stream through the wing's trailing edge at the jet's span position $y_j$. The
+  flattened wing and its wake lie in the tube's middle plane. A jet at $y_j > 0$ has its mirror image at $-y_j$. The tube starts a given length ahead of the leading edge and ends a given length behind the trailing edge; its ends are
   open.
-- **Around.** Panel corners lie at $\theta = 0$ and $\pi$, in the wing's plane, so the trailing legs on a cut lie on panel edges and
-  not across a panel. In each quarter the corners lie at $\tfrac{\pi}{2}\bigl(1-\cos\tfrac{\pi k}{2n}\bigr)$ from the wing's plane,
+- **Around.** Panel corners lie at $\theta = 0$ and $\pi$, in the tube's middle plane, so the flattened wing's legs on a cut lie on
+  panel edges and not across a panel. In each quarter the corners lie at $\tfrac{\pi}{2}\bigl(1-\cos\tfrac{\pi k}{2n}\bigr)$ from the wing's plane,
   $k = 0\ldots n$, so the panels are narrowest where the tube meets the wing and widest above and below it.
 - **Along.** The panels are stretched by a $\sinh$ from the middle of the chord, the first one as long as the mean panel around,
   $2\pi R$ over the panels around.
@@ -112,7 +132,8 @@ A tube is a ring of flat panels of constant source strength:
 
 The span is cut at each edge of every jet, $y_j \pm R$ and their mirror images. Each piece between cuts gets cosine spacing of its
 own, so a strip edge, and the trailing leg on it, lies on each cut. The strips are shared among the pieces in proportion to their
-lengths, at least two in each, and an even number in the piece across the middle, which then has a strip edge at $y = 0$. A strip
+lengths, at least two in each, and an even number in the piece across the middle, which then has a strip edge at $y = 0$. Each
+piece's count is rounded, so the total can be a few more than `spanwise`, as `geometry.spanwise` in the result shows. A strip
 is inside a jet if its middle is, and all its panels meet the jet's speed. The trailing edge must be level across a jet, so that
 the wake does not cross its edge.
 
@@ -144,16 +165,20 @@ The limits were committed before the code, in `verification/wing/slipstream-limi
 | A wing deep inside a tube, $(U_j/U)^2 = 1.6$: lift over 1.6 times that without the tube, minus 1, at 4, 8 and 16 spans | $-5\times10^{-4}$, $-1\times10^{-4}$, $-3\times10^{-5}$ | $10^{-3}$ at 16 |
 | A small wing in the middle of a round open jet, 48 × 72 tube panels: correction of the incidence against $-1/8$ | −0.7% | 3% |
 | The same in a closed tunnel, against $+1/8$ | +2.6% | 3% |
-| A wing through a tube, $D/c = 2$: spread of the lift added (15.0%) as strips, tube panels around and along, chordwise panels and tube length are each doubled | 0.82% | 1% |
-| Lan's case: the same spread of the lift added (4.0%) | **2.005%, not met** | 2% |
-| Lan's case, every count doubled, against fig. 5.3 at $y/R_j$ = 0.15 and 0.50 | **+0.024 and +0.018, not met** | 0.015 |
-| The same at $y/R_j$ = 1.97, 2.67 and 3.50 | +0.0024, +0.0015, +0.0006 | 0.015 |
-| The same at 0.85, 1.11 and 1.45, where the curve falls steeply | +0.005, +0.011, +0.005 | none |
-| Lan's case, base panels against doubled, at his points | 0.0018 | none |
-| Lan's case at 4° against 1°, at his points | 0.0021 | none |
+| A wing through a tube, $D/c = 2$: spread of the lift added (15.0%) as strips, tube panels around and along, chordwise panels and tube length are each doubled | 0.60% | 1% |
+| Lan's case: the same spread of the lift added (4.0%) | **2.51%, not met** | 2% |
+| Lan's case, every count doubled, against fig. 5.3 at $y/R_j$ = 0.15 and 0.50 | **+0.023 and +0.018, not met** | 0.015 |
+| The same at $y/R_j$ = 1.97, 2.67 and 3.50 | +0.0020, +0.0012, +0.0003 | 0.015 |
+| The same at 0.85, 1.11 and 1.45, where the curve falls steeply | +0.004, +0.011, +0.005 | none |
+| Lan's case, base panels against doubled, at his points | 0.0016 | none |
+| Lan's case at 4° against 1°, at his points | 0.0002 | none |
+| Lan's case: lift added at 4° and 8° over that at 1°, minus 1 | +0.5%, +2.3% | none |
+| A narrow jet, chord 1, radius 0.15, from 1° to 12°: lift added, largest over smallest, minus 1 | 2.3% | none |
+| The same, largest source over the incidence | 0.5% | none |
 | Slender limit, aspect ratio 0.2: load added at the middle against the exact one | −1.3% | none |
 | The same, largest difference anywhere, over the load added at the middle | 3.0% | none |
 | The same, wing alone at the middle, against $2\alpha s$ | −0.23% | none |
+| The same at 1° instead of 0.01°: load added at the middle against the exact one | −1.3% | none |
 
 As the tube panels are refined (the figure, right), the closed tunnel approaches its classic value, from 4.6% at 16 × 24 panels to
 2.6% at 48 × 72. The open jet goes from +2.4% through +0.3% at 24 × 36 to −0.7%, so its error at the finest panels is not a
@@ -161,11 +186,13 @@ measure of how far they are from converged.
 
 **The three limits not met.** They are written as known in the script, and each is reported at every run:
 
-- The spread on Lan's case is 2.005% against 2%. The lift added there is small, 4.0%, so the spread is 0.0008 of the lift. It lies
-  between doubled chordwise panels, which give the most lift added (4.06%), and doubled strips, which give the least (3.98%).
-- At the middle of the jet the load added is 0.018 to 0.024 above Lan's, against 0.015. In the slender limit the load added at the
+- The spread on Lan's case is 2.51% against 2%. The lift added there is small, 4.0%, so the spread is 0.001 of the lift. It lies
+  between doubled chordwise panels, which give the most lift added (4.02%), and doubled strips, which give the least (3.92%).
+  With 40, 80, 160 and 320 strips the lift added is 4.058%, 3.975%, 3.918% and 3.912%, so it converges, and 80 strips are 1.6%
+  from the end. The first run had 2.005%: its 1° carried about 1% of the fault described above, which hid part of the spread.
+- At the middle of the jet the load added is 0.018 to 0.023 above Lan's, against 0.015. In the slender limit the load added at the
   middle agrees with the exact solution to 1.3%, so the treatment of the edge is not the likely source. Lan does not state his planform: a rectangle is assumed, as the
-  owner agreed. An elliptic wing of the same aspect ratio lies 0.016 to 0.024 *below* Lan's inside the jet. The planform moves the
+  owner agreed. An elliptic wing of the same aspect ratio lies 0.016 to 0.025 *below* Lan's inside the jet. The planform moves the
   answer as much as the difference, so this comparison cannot show an error of the method, nor show it right.
 
 **A fault found by the slender limit.** In the trials before the limits, the source panel had the wrong sign in the part of its

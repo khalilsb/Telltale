@@ -352,14 +352,15 @@ taken as rectangular, with a jet 0.6 chords wide on its middle.
 | `along` | Panels along the tube, an even number, at least 4. They are closer together at the wing |
 
 The axis runs along the free stream through the trailing edge at `y`, so the wake lies in the tube's middle plane. The span is cut
-at each edge of every jet, and each piece gets cosine spacing of its own, so a strip edge lies on each cut. A strip is inside a jet
-if its middle is.
+at each edge of every jet, and each piece gets cosine spacing of its own, so a strip edge lies on each cut. Each piece's count is
+rounded, so `geometry.spanwise` can be a few more than `spanwise`: 42 for 40 on the wing of the example. A strip is inside a jet if its middle
+is.
 
 These are refused:
 
-- a jet whose edge crosses the wing within one mean strip width (span over `spanwise`) of a tip, a jet with one edge on the wing,
-  a jet beside the wing, and jets (mirror images included) whose edges are less than a strip width apart. A wing wholly inside a
-  jet on its middle is allowed;
+- a jet whose edge lies within one mean strip width (span over `spanwise`) of a tip, on the wing or beyond it, a jet with one
+  edge on the wing, a jet beside the wing, and jets (mirror images included) whose edges are less than a strip width apart. A wing
+  wholly inside a jet on its middle is allowed;
 - a trailing edge that is not at the height of the axis across a jet, from dihedral or a change of twist there;
 - a `mach` other than 0, `thickness`, a `boundary_layer` block, `beta` other than 0, `circulation`, `"panels": true`, sections
   with their own `thickness`, and `sections` spacing;
@@ -369,17 +370,17 @@ Rounded, at 4°:
 
 | | Wing alone | With the jet |
 |---|---:|---:|
-| Lift coefficient | 0.2806 | 0.2919 |
+| Lift coefficient | 0.2806 | 0.2918 |
 | Section lift coefficient at the middle, on the free stream | 0.336 | 0.396 |
 
 Inside the jet the strips lift more, but less than their dynamic pressure, 1.851 times the free stream's, would give by strip
 theory: the jet is narrow, and its edge lets the flow around the wing escape.
 
 ```json
-"near_field": {"lift": 0.2919, "drag": null, "side": null},
+"near_field": {"lift": 0.2918, "drag": null, "side": null},
 "far_field": {"lift": null, "drag": null, "side": null},
 "span_efficiency": null, "moment": null, "root_bending": null,
-"slipstreams": [{"largest_source": 0.0493}],
+"slipstreams": [{"largest_source": 0.0393}],
 "strips": [{"y": -2.6227, "chord": 1.0, "circulation": 0.00647, "lift": 0.0000827, "speed": 1.0}, "..."]
 ```
 
@@ -388,8 +389,9 @@ theory: the jet is narrow, and its edge lets the flow around the wing escape.
 - Each strip gives the `speed` it meets, 1 or that of its jet. Its section lift coefficient on the free stream is
   $2\,v\,G/c$ with $v$ that speed and $G$ its `circulation`. `lift` stays on the free stream's dynamic pressure, so the strips
   still sum to the lift coefficient.
-- `largest_source` is the largest strength of the tube's sources, a measure of how much the edge changes the flow. It is 0
-  when the jet has the free stream's speed.
+- `largest_source` is the largest strength of the tube's sources, over the free stream's speed. It grows with the incidence and
+  with the difference of the speeds, and is 0 when the jet has the free stream's speed. It comes from the panels next to the wing,
+  so it changes with the panels around and along; use it to see that a jet acts, not as a measure of its effect.
 - `geometry` adds `tube_panels`, the number of source panels on all tubes.
 
 Lan's case, which `aero-wing` meets within 0.015 outboard but not at the middle of the jet, and the other checks, are in
@@ -433,6 +435,6 @@ Lan's case, which `aero-wing` meets within 0.015 outboard but not at the middle 
   wing's load is unexplained, so do not treat these wing loads as validated.
 - A slipstream is a round jet of uniform speed along the free stream. There is no propeller yet: no swirl, no contraction, no
   nacelle, and the layers behind a propeller are not modelled. Against Lan's method the load added at the middle of his jet is
-  0.018 to 0.024 too high ([chapter 14](../theory/14-slipstream.md)).
+  0.018 to 0.023 too high ([chapter 14](../theory/14-slipstream.md)).
 - Wind-tunnel walls are not part of `aero-wing`. For a closed rectangular tunnel,
   `aeroflow.tunnel` in Python gives the incidence they add.

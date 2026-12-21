@@ -31,12 +31,15 @@ from aeroflow import plotting, wing
 from aeroflow.checks import check
 
 EQUAL, WIDE, CLASSIC, SPREAD, SPREAD_LAN, LAN = 1e-12, 1e-3, .03, .01, .02, .015   # slipstream-limits.md
-# The limits the first run, of 3a2157a, did not meet, with its values. Lan's spread is set by 8 rows against 160 strips;
-# at his two points inside the jet the rectangular wing lies above his points and an elliptic one as far below.
+# The limits not met, with the values of the code that lays the wing flat (daa513a). The first run, of 3a2157a, had
+# .0200533, .0235679 and .0183262: its 1 degree carried about 1% of a fault the review found, which hid part of the spread
+# (slipstream-limits.md, "Review of piece 1"). Lan's spread is now set by 8 rows against 160 strips: his lift added is
+# 4.058%, 3.975%, 3.918% and 3.912% with 40, 80, 160 and 320 strips. At his two points inside the jet the rectangular wing
+# lies above his points and an elliptic one as far below.
 KNOWN_UNMET = {
-    "Lan's case, D/c = 0.6: spread of the lift added, (largest - smallest) / mean": .0200533,
-    "Lan's case at y/R_j = 0.15: dl/dl_st - Lan's 0.1360": .0235679,
-    "Lan's case at y/R_j = 0.50: dl/dl_st - Lan's 0.1267": .0183262,
+    "Lan's case, D/c = 0.6: spread of the lift added, (largest - smallest) / mean": .0250712,
+    "Lan's case at y/R_j = 0.15: dl/dl_st - Lan's 0.1360": .0229717,
+    "Lan's case at y/R_j = 0.50: dl/dl_st - Lan's 0.1267": .0177065,
 }
 ALPHA = 1.
 LAN_RATIO = 1/.735**2                       # (U_j / U)^2 from mu = V0 / Vs = 0.735
@@ -145,7 +148,7 @@ def main():
         if known is not None and abs(value) < limits["below"]:
             failures.append(f"{name}: now met ({value:.6g}); take it out of KNOWN_UNMET")
         elif known is not None and abs(value-known) > 1e-4:
-            failures.append(f"{name}: {value:.6g} moved from the first run's {known:.6g}")
+            failures.append(f"{name}: {value:.6g} moved from the recorded {known:.6g}")
 
     # Equal speeds. With the wing inside the tube the lattice is that of the wing alone, so the two lifts compare directly.
     small = rectangle(.5, .25)

@@ -117,16 +117,22 @@ did not. Two things followed:
 Every check of the first run was at 1°, and Lan's case also at 4°, so none of them saw this.
 
 **The change.** In linear theory the wing lies in its plane. For what the wing does to the tubes, and the tubes to the
-wing, each point of the wing is now moved normal to the free stream and the span, onto the plane through the trailing edge
-of its own station. That covers the tubes' rows of the matrix, their columns, and their part of the velocity in the force.
+wing, each point of the wing is now moved normal to the free stream and the span, onto the tube's middle plane through the
+trailing edge at its axis. Each tube has its own flattened wing, with the trailing edge and the wake. That covers the tubes'
+rows of the matrix, their columns, and their part of the velocity in the force.
 
 - The wing's own matrix, the right-hand side and the wake do not change. So equal speeds and cases without a slipstream do
   not move.
-- With a level, unswept trailing edge across a tube, the vortices on a cut lie on the panel edges at every incidence.
+- The vortices on a cut lie on the panel edges at every incidence, whatever the sweep of the trailing edge.
 - On a cut, the tubes' part of the velocity is taken just to either side, each with its own $1/U^2$, and the two are
   averaged.
-- With a swept trailing edge across a tube, the cut lies off the panel edges by $\Delta x_{TE}\sin\alpha$. This is not
-  refused, because the script's elliptic planform has one.
+- A first version moved each point onto the plane through its own station's trailing edge. The verifier found that a
+  trailing edge swept by 18° across a tube then still stepped, from 3.62% to 2.02% of lift added between 10° and 10.6°,
+  because the cut lay off the panel edges by $\Delta x_{TE}\sin\alpha$. One plane per tube removes this: the same wing gives
+  2.828% to 2.848% from 0.5° to 12°.
+- The verifier also found that a tube on the middle with its edge exactly at the tip put the tip's legs on a panel edge. The
+  rule on tips now holds on both sides: a tube on the middle whose edge lies within one mean strip width beyond a tip is
+  refused too.
 
 **The new program at 0.2° to 12°** (chord 1, radius 0.15, tube 16 × 16) has no steps. The lift added goes smoothly from
 2.647% to 2.709%, and the largest source over the incidence stays within 0.5%. At 0.01° the program before the change gives
@@ -145,8 +151,18 @@ were written, so those checks have no limit.
 The largest source over the incidence must agree within 1%, and the lift added within 2%. The program before the change misses
 the first by 23% and meets the second, with −0.4%. The new program has +0.15% and +0.85%.
 
-**The limits stand.** None was changed. The three limits that the first run did not meet, and their values, stay on record
-above and in the script. The rerun's values are in the report.
+**The limits stand.** None was changed. The three that the first run did not meet are still not met:
+
+| Check | First run | With the wing laid flat |
+|---|---:|---:|
+| Lan's spread | 2.005% | 2.51% |
+| Lan's case at $y/R_j = 0.15$ | +0.0236 | +0.0230 |
+| Lan's case at $y/R_j = 0.50$ | +0.0183 | +0.0177 |
+
+The spread grew because the first run's 1° carried about 1% of the fault, and that hid part of it. The program before the
+change gives Lan's lift added as 4.014% at 1° but 3.974% at 0.01°. The new program gives 3.975% at 1°. With 80, 160 and 320
+strips, the new program's lift added is 3.975%, 3.918% and 3.912%. So the spread now shows how far 80 strips are from
+converged.
 
 ## Reference data
 

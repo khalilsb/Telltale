@@ -71,7 +71,7 @@ std::vector<double> stretched(double length, int n, double first) {
 }
 
 struct TubePanel { Vec3 a, b, c, d, control, normal; double scale; std::size_t tube; };
-// The panels of one tube: flat quadrilaterals with their corners on the circle, edges in the wing's plane at angles 0 and
+// The panels of one tube: flat quadrilaterals with their corners on the circle, edges in the tube's middle plane at angles 0 and
 // pi, narrow there, and narrow along the tube next to the wing.
 void add_panels(const Wing& wing, const Tube& tube, const Vec3& t, std::size_t index, std::vector<TubePanel>& out) {
     const Slipstream& s = *tube.given;
@@ -126,21 +126,19 @@ Vec3 horseshoe(const Lattice& lattice, int row, int strip, const Vec3& t, const 
 // A vortex segment on the wing with its net strength in g, and the strips on either side.
 struct Segment { Vec3 a, b; double strength; int left, right; bool bound; };
 
-// The wing laid flat, as linear theory has it, for what it does to the tubes and they to it: each point moved along `up`
-// (normal to the free stream and the span) onto the plane through its own station's trailing edge. The trailing edge and
-// the wake stay where they are. A strip edge on a cut then lies on the tube's panel edges at every incidence, and a control
-// point lies inside a tube if its strip does.
-Lattice flattened(const Lattice& lattice, const Vec3& up) {
+// The wing laid flat, as linear theory has it, for what it does to one tube and the tube to it: every point, the trailing
+// edge included, moved along `up` (normal to the free stream and the span) onto the tube's middle plane, through `axis`.
+// The wakes, along the free stream from the trailing edge, then lie in that plane, a strip edge on a cut lies on the
+// tube's panel edges at every incidence and for any trailing edge, and a control point lies inside the tube if its strip
+// does.
+Lattice flattened(const Lattice& lattice, const Vec3& up, const Vec3& axis) {
     Lattice flat = lattice;
-    const int rows = lattice.rows, strips = lattice.strips;
-    auto onto = [&up](const Vec3& p, const Vec3& edge) { return p-dot(p-edge, up)*up; };
-    for (int i = 0; i <= rows; ++i)
-        for (int k = 0; k <= strips; ++k) flat.nodes[i*(strips+1)+k] = onto(lattice.node(i, k), lattice.node(rows, k));
+    auto onto = [&](const Vec3& p) { return p-dot(p-axis, up)*up; };
+    for (auto& node : flat.nodes) node = onto(node);
     for (auto& p : flat.panels) {
-        const Vec3 &left = lattice.node(rows, p.strip), &right = lattice.node(rows, p.strip+1);
-        p.bound_start = onto(p.bound_start, left);
-        p.bound_end = onto(p.bound_end, right);
-        p.control = onto(p.control, left+lattice.control_fraction[p.strip]*(right-left));
+        p.bound_start = onto(p.bound_start);
+        p.bound_end = onto(p.bound_end);
+        p.control = onto(p.control);
     }
     return flat;
 }
@@ -210,6 +208,7 @@ std::vector<double> slipstream_cuts(const Wing& wing, std::span<const Slipstream
         const double inner = s.y-s.radius, outer = s.y+s.radius;
         if (outer >= semi) {
             if (s.y != 0) throw std::invalid_argument("a slipstream must cross the wing at both edges, or hold all of it on its middle");
+            if (outer-semi < strip) throw std::invalid_argument("a slipstream's edge lies within one mean strip width of a tip");
         } else {
             if (semi-outer < strip) throw std::invalid_argument("a slipstream's edge lies within one mean strip width of a tip");
             if (s.y > 0 && inner < 0.5*strip)
@@ -260,7 +259,9 @@ SlipstreamSolution solve_in_slipstreams(const Wing& wing, const Lattice& lattice
     const std::size_t nt = panels.size(), n = nw+nt;
     out.tube_panels = static_cast<int>(nt);
 
-    const Lattice flat = flattened(lattice, unit(cross(t, Vec3{0, 1, 0})));
+    const Vec3 up = unit(cross(t, Vec3{0, 1, 0}));
+    std::vector<Lattice> flat;
+    for (const auto& tube : tubes) flat.push_back(flattened(lattice, up, trailing_edge(section_at(wing, tube.y))));
     std::vector<double> m(n*n, 0.), x(n, 0.);
     for (std::size_t p = 0; p < nw; ++p) {
         const Panel& target = lattice.panels[p];
@@ -268,7 +269,7 @@ SlipstreamSolution solve_in_slipstreams(const Wing& wing, const Lattice& lattice
             const Panel& source = lattice.panels[q];
             m[p*n+q] = dot(horseshoe(lattice, source.row, source.strip, t, target.control), target.normal);
         }
-        for (std::size_t k = 0; k < nt; ++k) m[p*n+nw+k] = dot(tube_velocity(panels[k], flat.panels[p].control), target.normal);
+        for (std::size_t k = 0; k < nt; ++k) m[p*n+nw+k] = dot(tube_velocity(panels[k], flat[panels[k].tube].panels[p].control), target.normal);
         const double u = out.strip_speed[target.strip];
         x[p] = -u*u*dot(t, target.normal);
     }
@@ -282,7 +283,7 @@ SlipstreamSolution solve_in_slipstreams(const Wing& wing, const Lattice& lattice
         if (twice == 0) continue;
         for (std::size_t q = 0; q < nw; ++q) {
             const Panel& source = lattice.panels[q];
-            m[row+q] = twice*dot(horseshoe(flat, source.row, source.strip, t, target.control), target.normal);
+            m[row+q] = twice*dot(horseshoe(flat[target.tube], source.row, source.strip, t, target.control), target.normal);
         }
         for (std::size_t k = 0; k < nt; ++k)
             if (k != i) m[row+nw+k] = twice*dot(tube_velocity(panels[k], target.control), target.normal);
@@ -295,18 +296,25 @@ SlipstreamSolution solve_in_slipstreams(const Wing& wing, const Lattice& lattice
         largest = std::max(largest, std::abs(sigma[k]));
     }
 
-    // The wing's vortices in g, as vortex_system in wing.cpp lays them out, and the same on the flattened wing.
+    // The wing's vortices in g, as vortex_system in wing.cpp lays them out, and the same laid flat for each tube.
     auto strength = [&](int row, int strip) { return strip < 0 || strip >= strips ? 0. : g[row*strips+strip]; };
-    const std::vector<Segment> segments = wing_segments(lattice, g), flat_segments = wing_segments(flat, g);
+    const std::vector<Segment> segments = wing_segments(lattice, g);
+    std::vector<std::vector<Segment>> flat_segments;
+    for (const auto& f : flat) flat_segments.push_back(wing_segments(f, g));
     std::vector<std::pair<Vec3, double>> wake;
     for (int k = 0; k <= strips; ++k) {
         double s = 0;
         for (int i = 0; i < rows; ++i) s += strength(i, k-1)-strength(i, k);
         wake.push_back({lattice.node(rows, k), s});
     }
-    auto from_tubes = [&](const Vec3& at) {
+    // The tubes' velocity on segment `index`, each tube's at the segment laid flat for it, moved by `offset`.
+    auto from_tubes = [&](std::size_t index, const Vec3& offset) {
         Vec3 v{};
-        for (std::size_t k = 0; k < nt; ++k) if (sigma[k] != 0) v += sigma[k]*tube_velocity(panels[k], at);
+        for (std::size_t k = 0; k < nt; ++k)
+            if (sigma[k] != 0) {
+                const Segment& f = flat_segments[panels[k].tube][index];
+                v += sigma[k]*tube_velocity(panels[k], 0.5*(f.a+f.b)+offset);
+            }
         return v;
     };
     // Force per unit density on each segment: g (t + grad psi / U^2) x dl, with U the speed the segment meets. On an edge
@@ -319,7 +327,7 @@ SlipstreamSolution solve_in_slipstreams(const Wing& wing, const Lattice& lattice
     for (std::size_t index = 0; index < segments.size(); ++index) {
         const Segment& s = segments[index];
         if (s.strength == 0) continue;
-        const Vec3 mid = 0.5*(s.a+s.b), flat_mid = 0.5*(flat_segments[index].a+flat_segments[index].b);
+        const Vec3 mid = 0.5*(s.a+s.b);
         Vec3 grad{};
         for (std::size_t k = 0; k < segments.size(); ++k)
             if (k != index && segments[k].strength != 0) grad += segments[k].strength*segment_velocity(segments[k].a, segments[k].b, mid);
@@ -327,12 +335,12 @@ SlipstreamSolution solve_in_slipstreams(const Wing& wing, const Lattice& lattice
         Vec3 scaled;
         if (s.left < 0 || s.right >= strips || s.bound) {
             const double scale = inverse(s.left < 0 ? s.right : s.left);
-            scaled = scale*(grad+from_tubes(flat_mid));
+            scaled = scale*(grad+from_tubes(index, {}));
         } else if (out.strip_speed[s.left] == out.strip_speed[s.right]) {
-            scaled = inverse(s.left)*(grad+from_tubes(flat_mid));
+            scaled = inverse(s.left)*(grad+from_tubes(index, {}));
         } else {
             const double step = 1e-6*std::max(lattice.span, 1e-300);
-            scaled = 0.5*(inverse(s.left)*(grad+from_tubes(flat_mid-step*side))+inverse(s.right)*(grad+from_tubes(flat_mid+step*side)));
+            scaled = 0.5*(inverse(s.left)*(grad+from_tubes(index, -step*side))+inverse(s.right)*(grad+from_tubes(index, step*side)));
         }
         const Vec3 f = s.strength*cross(t+scaled, s.b-s.a);
         force += f;
