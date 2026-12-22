@@ -308,3 +308,25 @@ unchanged, through `aero figures --publish wing-prowim`. **Not reviewed by the o
 - PROWIM is unchanged from the first run to the last digit recorded: $J$ is +41.6%, +46.7% and +61.7% (known, not met), its spread
   4.1%, $T_c$ 0.1707.
 - It took 1553 s against the first run's 978 s, with other work on the machine. The test `wing-prowim` has a timeout of 3600 s.
+
+### Review of piece 2
+
+Written on 21 December 2026, after the second run, before the fix. **Not reviewed by the owner.**
+
+**A strip on the axis took a side by rounding.** A piece of span inside a tube at $y_j > 0$ with an odd number of strips has one
+strip whose middle is on the axis, up to rounding. The side test, middle below $y_j$ for the tube and above $-y_j$ for its image,
+then gave the strip at $+y_j$ one side and its image the other: on a semispan of 3 with a tube at 1.2 of radius 0.45 and `spanwise`
+20, 22, 32, 34 or 36, the loads at $y$ and $-y$ differed by up to 0.10 of the circulation, against the limit of $10^{-12}$ of the
+largest. With both sides' innermost values equal the difference was $4\times10^{-16}$. The test `propeller_profile` had 8 strips in
+the tube, PROWIM has 14 (28 doubled), and the slender check's centred tube has an even piece with an edge at 0, so none of the
+checks saw it, and none of their results depends on it.
+
+**The rule, from the fix on.** A strip whose middle lies within a quarter of its own width of a tube's axis straddles the axis.
+It takes the mean of the two sides' speeds and of their upwashes, each at its own distance from the axis. Every other strip lies
+half a strip or more from the axis and keeps the side of its middle. A profile whose sides are equal gives the same bytes as
+before, so the byte-identical checks are unchanged. `tests/cpp/slipstream.cpp` adds the case above, at `spanwise` 20 and 32,
+under the limit of $10^{-12}$ already set for the mirror image. No limit is changed.
+
+**The byte-identical checks of piece 2** were run by hand on 21 December 2026, against main's program (3897f8a), before the first
+run: 15 cases without a profile, with and without slipstreams, gave the same bytes, and 5 cases with a profile of the tube's own
+speed without upwash gave the same bytes as the tube without one. The case script was not kept in the repository.
