@@ -297,3 +297,14 @@ values and must be confirmed by the next run. No limit was changed.
 $J$ is 42% to 62% too high, and grows with the incidence. This is what Veldhuis's own lattice showed before he applied a swirl
 recovery factor of about 0.5, and no such factor is used here. The three are recorded as known in `prowim.py` and reported at
 every run. The hub rule moves $J$ by 6 to 14 points, so the hidden circles near the hub matter. The length ahead does not.
+### Second run of piece 2
+
+Run on 21 December 2026, of 46a7373 (the code of 6163f54 and the corrected slender reference of 02eba21), with the limits above
+unchanged, through `aero figures --publish wing-prowim`. **Not reviewed by the owner.**
+
+- The twelve slender ratios are as the first run's values gave them with the sign put right, and all are met: 0.21%, 0.25%,
+  −0.85%, 0.28%, −0.93%, 0.37% at $(U_j/U)^2 = 1$ (lift, then inboard minus outboard, at 0.01°, 4° and 8°), against 2%, and 0.16%,
+  0.25%, −1.0%, 0.34%, −0.77%, 0.59% at 1.851, against 3%. The largest difference anywhere is 1.3% to 2.2% of the largest exact load.
+- PROWIM is unchanged from the first run to the last digit recorded: $J$ is +41.6%, +46.7% and +61.7% (known, not met), its spread
+  4.1%, $T_c$ 0.1707.
+- It took 1553 s against the first run's 978 s, with other work on the machine. The test `wing-prowim` has a timeout of 3600 s.

@@ -3,9 +3,9 @@
 Behind a propeller the air moves faster than the free stream. Where the slipstream crosses the wing the strips meet a higher
 dynamic pressure and lift more, but not as much as strip theory says: the slipstream is narrow, and its edge lets the flow around the
 wing escape. This chapter puts round jets of uniform speed into the [vortex lattice](11-finite-wings.md) of `aero-wing`, with an
-edge that keeps the pressure and the flow direction the same on both sides. The propeller itself, with its swirl and the contraction
-of its slipstream, is the next piece of [issue #81](https://github.com/khalilsb/Telltale/issues/81) and is not here yet. The
-[guide page](../guide/wing.md#slipstreams) shows how to use it.
+edge that keeps the pressure and the flow direction the same on both sides. [The propeller](#the-propeller) then gives the jet a
+profile: a speed and a swirl that change with the distance from its axis, taken from profiles measured behind the disc, and checked
+against the PROWIM wing of Veldhuis (2005). The [guide page](../guide/wing.md#slipstreams) shows how to use both.
 
 ```mermaid
 flowchart LR
@@ -202,10 +202,143 @@ with the exact load of the slender limit, which was then twice too high. With th
 400 × 400 point sources to $6\times10^{-7}$, a check now in `tests/cpp/slipstream.cpp`. The limits were not changed; the correction is
 recorded in the limits file.
 
+## The propeller
+
+Behind a propeller the speed and the swirl change with the distance from the axis, and the swirl turns the flow up on the side
+where the blades go up and down on the other. A jet may carry a **profile** of both. Here the profile comes from measured
+profiles behind the disc, not from the propeller's thrust and torque, and it is checked against the PROWIM wing of Veldhuis
+(2005). The model was written in `verification/wing/slipstream-limits.md` before the code, with the owner's choices.
+
+### From the disc to the wing
+
+PROWIM is a rectangular, untwisted wing of semispan 0.640 m and chord 0.240 m with a symmetric section, so its lattice is flat. A
+propeller of radius $R$ = 0.118 m sits on an axis 0.300 m from the root, its disc 0.2018 m ahead of the leading edge, with the
+blades going up on the inboard side, at $q$ = 1500 Pa. The density is taken as 1.2 kg/m³, so $V$ = 50 m/s. Fig. 6.60 of the thesis
+gives the total pressure rise $\Delta p_t$ and the tangential velocity $v_t$ on each side of the axis, at $x_m$ = 63 mm behind the
+disc, at 4°. Its open circles, the measurements, were read from the scan by `verification/wing/veldhuis2005.py` into
+`prowim-slipstream.csv`. The fitted curve of the thesis is not used. `aeroflow.propeller` takes them to the wing, with $x$ the
+distance behind the disc and speeds over $V$:
+
+1. **The thrust** is $T = \int \Delta p_t\,2\pi r\,\mathrm dr$, for each side as if it held all the way round, and the mean of the
+   two sides. Only the span of the measured points counts, and their radii are taken back to the disc by step 3.
+2. **The uniform disc of the same thrust** has $\Delta\bar p = T/(\pi R^2)$, so $a = \tfrac12\bigl(\sqrt{1+\Delta\bar p/q}-1\bigr)$.
+   On its axis the speed is exactly
+   $$
+   U(x) = 1 + a\left(1 + \frac{x}{\sqrt{x^2+R^2}}\right).
+   $$
+3. **Its slipstream** has the radius $R(x) = R\sqrt{(1+a)/(1+a(1+x/\sqrt{x^2+R^2}))}$ by continuity. The tube in the lattice is a
+   straight cylinder along the free stream, of the radius $R_w = R(x_w)$ and the speed $U_j = U(x_w)$, with $x_w$ the distance from
+   the disc to the quarter chord at the axis. $U_j$ is used only in the condition at the edge. The tube starts at the disc.
+4. **Inside it**, a point at $r$ from the axis takes the profile at $r_m = r\,R(x_m)/R_w$ on its own side. The total pressure rise
+   holds along each stream tube, and the point gets the speed the uniform disc would give it at the wing,
+   $$
+   u = 1 + \left(\sqrt{1+\Delta p_t/q}-1\right)\frac{1}{2}\left(1 + \frac{x_w}{\sqrt{x_w^2+R^2}}\right).
+   $$
+   The swirl keeps $r v_t$, so the upwash is $w = \pm\,v_t\,r_m/(r V)$: up on the side where the blades go up, down on the other.
+5. **Beyond the measured points**, inside the innermost one and outside the outermost up to $R_w$, each side holds its value there.
+
+The swirl's own share of the total pressure, $(v_t/V)^2 \le 0.02$ against $\Delta p_t/q \approx 0.7$, is neglected, and so are the
+nacelle, the change of the slipstream by the wing, and its tilt at incidence.
+
+### In the lattice
+
+A profile gives, for each side, the speed $u$ and the upwash $w$ at radii from the axis, linear between them and held beyond them.
+A strip inside the tube meets them at its middle. With $\mathbf e = \mathbf t\times\hat{\mathbf y}/|\mathbf t\times\hat{\mathbf y}|$,
+normal to the free stream and the span, the right-hand side at its control points and the force on its segments become
+
+$$
+\psi_n = -u^2\,\mathbf t\cdot\mathbf n - u\,w\,\mathbf e\cdot\mathbf n, \qquad
+\mathbf f = g\left(\mathbf t + \frac{w}{u}\,\mathbf e + \frac{\nabla\psi}{u^2}\right)\times\mathrm d\mathbf l .
+$$
+
+For a jet at $y_j > 0$ the inboard side is $|y| < y_j$, on the jet and on its mirror image alike, so the mirror image carries the
+mirrored swirl, as behind a reflection plate. Two propellers turning the same way, as on the ATR 42, would need the image's swirl
+the other way round, and are not supported. For a jet on the middle, which has no image, the inboard side is $y < 0$. A profile of
+the jet's own speed without upwash gives, byte for byte, the jet without one. The lattice must have a strip edge on every edge of a
+tube; `aero-wing` checks it before it solves.
+
+### The slender check
+
+The check that the profile enters the lattice rightly is piece 1's slender wing, of aspect ratio 0.2, through a centred tube of
+radius 1. The two sides of its profile differ, and each varies with the radius in speed and upwash. In the plane across the
+stream the problem is exact (the [slender limit](#results) of piece 1), with the onset $\psi_n = -u^2\sin\alpha - u w\cos\alpha$ on
+the slit. The load the profile adds is the load with it minus that of the same tube without it, both from `aero-wing` and from
+the cross plane. That plane's jump of $\psi$ has the opposite sign to `aero-wing`'s $g$. Piece 1 compared sizes, so it did not
+show. The first run of piece 2 compared signed loads and found the load added to be −1.002 to −1.010 times the reference's in
+every case; the reference's sign was corrected, and no limit was changed.
+
+| $(U_j/U)^2$ | Incidence | Lift the profile adds, against the exact one | Inboard minus outboard load it adds | Largest difference anywhere, over the largest exact load |
+|---:|---:|---:|---:|---:|
+| 1 | 0.01° | +0.21% | +0.25% | 2.0% |
+| 1 | 4° | −0.85% | +0.28% | 1.4% |
+| 1 | 8° | −0.93% | +0.37% | 1.4% |
+| 1.851 | 0.01° | +0.16% | +0.25% | 2.2% |
+| 1.851 | 4° | −1.00% | +0.34% | 1.4% |
+| 1.851 | 8° | −0.77% | +0.59% | 1.3% |
+
+The limits are 2% at $(U_j/U)^2 = 1$ and 3% at 1.851, on the lift and on the inboard minus outboard load; the largest
+difference is reported. All twelve are met. Cases without a profile gave the same bytes as the program before the change (15
+cases, and 5 with a profile of the tube's own speed, checked by hand), and the mirror image carries the mirrored load to
+$10^{-12}$ of the largest (`tests/cpp/slipstream.cpp`).
+
+### PROWIM
+
+```{figure} ../figures/wing-prowim.png
+:alt: The PROWIM slipstream at the wing on each side of the axis, and the section lift along the span at 0, 4 and 8 degrees against Veldhuis's measurements
+
+Left: the slipstream at the wing, the speed less 1 and the swirl angle over 10 on each side, from the measured profiles. The
+others: the section lift with the propeller on at 0°, 4° and 8°, against fig. 6.11 of Veldhuis (2005). At 4° and 8° the computed
+lift is scaled by the outboard rows. The crosses are the rows beside the nacelle, which is not modelled; the dotted lines the edges
+of the tube.
+```
+
+There are no span loads with the propeller off, and the lattice carries about 7% too much load on the
+[measured wing](10-validation.md) for a reason not known. So the check is of the slipstream's effect: the jump
+
+$$
+J = \bar c_l(31.4\%, 34.4\%, 37.7\%) - \bar c_l(56.1\%, 59.3\%, 62.3\%)
+$$
+
+across the slipstream, between the means of three rows of taps inboard and three outboard of it. Measured, it is 0.162 at 0°,
+0.185 at 4° and 0.181 at 8°. At 4° and 8° the computed lift is first scaled by the measured mean of the outboard rows from 74.8% to
+91.8% over the computed one, which takes the error of the wing alone out. At 0° that lift is close to zero and is not scaled. The
+section lift at a row is $c_l = 2g/c$, interpolated linearly between the middles of the strips. The base lattice has 80 strips, 8
+chordwise panels and 32 × 48 tube panels, and the tube ends 10 chords behind the wing.
+
+| Check | Result | Limit |
+|---|---:|---:|
+| $T_c = T/(\rho V^2 D^2)$ from the profiles | 0.171 (stated 0.168) | reported |
+| The uniform disc: $a$, $R_w/R$, $U_j$ | 0.0989, 0.961, 1.189 | reported |
+| $J$ over the measured, minus 1, at 0°, 4°, 8° | **+41.6%, +46.7%, +61.7%, not met** | 20% |
+| Spread of $J$ at 4° as strips, chordwise panels, tube panels around and along, and the length behind are each doubled, over $J$ | 4.1% | 5% |
+| $J$ with the hub at the free stream, over the measured, minus 1 | +27.5%, +40.6%, +54.5% | reported |
+| $J$ with the length ahead doubled, the same | +41.6%, +46.6%, +61.7% | reported |
+| Largest difference of a row, scaled, from the measured, the nacelle's rows left out | 0.062, 0.098, 0.121 | reported |
+| The rows beside the nacelle, at 41% and 53%, scaled, minus the measured | +0.071 and −0.009, +0.128 and +0.052, +0.150 and +0.087 | reported |
+
+**Why $J$ is too high.** At 0° both sides overshoot: the three inboard rows, where the swirl is upward, lie 0.020 to 0.062
+above the measured ones, and the three outboard rows, where it is downward, 0.017 to 0.031 below them. At 4° and 8°, after the
+scaling, the outboard rows lie within 0.013 of the measured ones and the excess is inboard, 0.056 to 0.121 (the figure). The swirl
+acts too strongly, and more so as the incidence grows. Veldhuis's own lattice
+showed the same before he applied a swirl recovery factor of about 0.5. No such factor, and no other number fitted to the data, is
+used here. The three results are recorded as known in `prowim.py` and are reported at every run.
+
+Three assumptions bear on it, and each is reported rather than removed:
+
+- The profiles were measured at 4° only and are used at 0° and 8° too.
+- They were measured 139 mm ahead of the leading edge, where the wing's own upwash is already in the measured swirl, and the
+  lattice counts that upwash again. It is upward on both sides of the axis, so it cancels in $J$, but it raises the rows inside the
+  slipstream.
+- The innermost measured point of the outboard total pressure is at 0.509 R, at 220 Pa, because the open circles nearer the hub are
+  hidden under solid ones. Held inward, that side has +220 Pa near the hub where the inboard side has −48 Pa. With the hub at the
+  free stream instead, $J$ moves by 6 to 14 points, so the points near the hub matter.
+
 ## What this does not show
 
-- Agreement with a measured wing behind a propeller. That is the second piece, against PROWIM.
-- A propeller: no swirl, no contraction of the slipstream, no nacelle, and no change of the jet by the wing.
+- Agreement of the propeller's effect with PROWIM: the jump across the slipstream is 42% to 62% too high, against 20%.
+- A propeller from its thrust and torque. The slipstream comes from measured profiles, and there is no nacelle, no change of the
+  slipstream by the wing, no tilt at incidence, and no swirl recovery by the wing.
+- Two propellers turning the same way, as on the ATR 42: the mirror image's swirl is mirrored.
 - Boundary layers in the slipstream, where the strips meet a higher Reynolds number.
 - Drag, moments and the far field with a slipstream. They are not checked, so `aero-wing` writes them as null.
 - Wings with dihedral or a change of twist across a jet, sideslip, compressibility and thickness. The program refuses them.
@@ -216,4 +349,6 @@ recorded in the limits file.
 
 `src/slipstream.cpp`, `include/aero/slipstream.hpp`, the cut strips in `src/wing.cpp`, `apps/aero_wing.cpp`, `tests/cpp/slipstream.cpp`
 (the panel against point sources, the strips at the cuts, equal speeds against the lattice alone, the mirror image and the refused
-layouts), `tests/python/test_wing.py`, `verification/wing/slipstream.py`, `verification/wing/lan1974.py`.
+layouts, and the profile's sides, image and refused forms), `tests/python/test_wing.py`, `verification/wing/slipstream.py`,
+`verification/wing/lan1974.py`. The propeller: `python/aeroflow/propeller.py`, `tests/python/test_propeller.py`,
+`verification/wing/prowim.py` (the test `wing-prowim`), `verification/wing/veldhuis2005.py` and `prowim-slipstream.csv`.

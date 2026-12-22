@@ -401,13 +401,15 @@ Lan's case, which `aero-wing` meets within 0.015 outboard but not at the middle 
 ### A propeller's slipstream
 
 Behind a propeller the speed changes with the distance from the axis. The swirl turns the flow up on the side where the blades go
-up, and down on the other. A `profile` gives both against the distance `r` from the jet's axis, for each side:
+up, and down on the other. A `profile` gives both against the distance `r` from the jet's axis, for each side. This is the
+PROWIM jet of [chapter 14](../theory/14-slipstream.md#the-propeller), as `aeroflow.propeller` makes it, with 5 of its 89 radii, in
+metres:
 
 ```json
-"slipstreams": [{"y": 0.3, "radius": 0.1135, "speed": 1.18, "ahead": 0.2018, "behind": 2.4,
-                 "profile": {"r": [0.054, 0.062, 0.11],
-                             "inboard":  {"speed": [0.99, 1.21, 1.13], "upwash": [0.10, 0.12, 0.004]},
-                             "outboard": {"speed": [1.12, 1.25, 1.17], "upwash": [-0.05, -0.13, -0.09]}}}]
+"slipstreams": [{"y": 0.3, "radius": 0.11344, "speed": 1.18905, "ahead": 0.2018, "behind": 2.4,
+                 "profile": {"r": [0.0529, 0.0627, 0.0804, 0.1001, 0.1139],
+                             "inboard":  {"speed": [0.985, 1.193, 1.254, 1.262, 1.018], "upwash": [0.103, 0.128, 0.110, 0.082, -0.007]},
+                             "outboard": {"speed": [1.068, 1.171, 1.285, 1.293, 1.043], "upwash": [-0.025, -0.128, -0.136, -0.122, -0.094]}}}]
 ```
 
 | Field | Meaning |
@@ -476,6 +478,8 @@ case["slipstreams"] = [s.tube]          # also s.thrust_coefficient, s.radius an
 - A slipstream is a straight round jet along the free stream, of the radius it has at the wing. A propeller is given by its
   measured profiles, not by its thrust and torque. There is no nacelle, the wing does not change the propeller, and the layers
   behind a propeller are not modelled. Against Lan's method the load added at the middle of his jet is
-  0.018 to 0.023 too high ([chapter 14](../theory/14-slipstream.md)).
+  0.018 to 0.023 too high ([chapter 14](../theory/14-slipstream.md)). On the PROWIM wing the jump of the section lift across the
+  slipstream is 42% to 62% higher than measured, against a limit of 20%: the swirl acts too strongly
+  ([chapter 14](../theory/14-slipstream.md#prowim)).
 - Wind-tunnel walls are not part of `aero-wing`. For a closed rectangular tunnel,
   `aeroflow.tunnel` in Python gives the incidence they add.
