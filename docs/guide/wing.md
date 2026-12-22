@@ -67,7 +67,7 @@ It prints nothing when the case is valid.
 | `circulation` | Prescribe the circulation of every panel instead of solving for it, row by row from the leading edge, each row from the left tip. Needs a single `alpha` |
 | `panels` | Also write every panel. Default false |
 | `boundary_layer` | Boundary layers on every strip, and the profile drag. See [below](#profile-drag) |
-| `slipstreams` | Round jets of uniform speed through the wing, such as the slipstream of a propeller without its swirl. See [below](#slipstreams) |
+| `slipstreams` | Round jets through the wing: of uniform speed, or a propeller's slipstream with its profile of speed and swirl. See [below](#slipstreams) |
 
 ## The result
 
@@ -329,8 +329,8 @@ Rounded, at 4°:
 
 ## Slipstreams
 
-A `slipstreams` block puts the wing in round jets of uniform speed, such as the slipstream of a propeller without its swirl and
-contraction ([chapter 14](../theory/14-slipstream.md)). Each jet is a tube along the free stream. Inside it the onset speed is
+A `slipstreams` block puts the wing in round jets, of uniform speed or with a propeller's profile of speed and swirl
+([chapter 14](../theory/14-slipstream.md)). Each jet is a tube along the free stream. Inside it the onset speed is
 higher, and its edge keeps the same pressure on both sides and the flow parallel to it.
 [examples/wing-slipstream.json](../../examples/wing-slipstream.json) is the case of Lan (1974): a wing of aspect ratio 5.25,
 taken as rectangular, with a jet 0.6 chords wide on its middle.
@@ -348,6 +348,7 @@ taken as rectangular, with a jet 0.6 chords wide on its middle.
 | `ahead` | Length of the tube ahead of the wing's leading edge at `y` |
 | `behind` | Length of the tube behind the wing's trailing edge at `y` |
 | `panels` | Source panels on the tube. Default 24 around and 32 along |
+| `profile` | A propeller's slipstream: the speed and the swirl inside the jet. Optional; see [below](#a-propellers-slipstream) |
 | `around` | Panels around the tube, a multiple of 4, at least 8. They are narrowest where the tube meets the wing's plane |
 | `along` | Panels along the tube, an even number, at least 4. They are closer together at the wing |
 
@@ -397,6 +398,45 @@ theory: the jet is narrow, and its edge lets the flow around the wing escape.
 Lan's case, which `aero-wing` meets within 0.015 outboard but not at the middle of the jet, and the other checks, are in
 [chapter 14](../theory/14-slipstream.md).
 
+### A propeller's slipstream
+
+Behind a propeller the speed changes with the distance from the axis. The swirl turns the flow up on the side where the blades go
+up, and down on the other. A `profile` gives both against the distance `r` from the jet's axis, for each side:
+
+```json
+"slipstreams": [{"y": 0.3, "radius": 0.1135, "speed": 1.18, "ahead": 0.2018, "behind": 2.4,
+                 "profile": {"r": [0.054, 0.062, 0.11],
+                             "inboard":  {"speed": [0.99, 1.21, 1.13], "upwash": [0.10, 0.12, 0.004]},
+                             "outboard": {"speed": [1.12, 1.25, 1.17], "upwash": [-0.05, -0.13, -0.09]}}}]
+```
+
+| Field | Meaning |
+|---|---|
+| `r` | Distances from the axis, increasing from 0 |
+| `inboard`, `outboard` | The two sides. Inboard is toward the root, $\lvert y\rvert$ below `y`, on the jet and on its mirror image alike. So the mirror image carries the mirrored swirl, as behind a reflection plate. For a jet at `y` = 0, inboard is $y < 0$ |
+| `speed` | Onset speed over the free stream's, at each radius |
+| `upwash` | Velocity normal to the free stream and the span, upward, over the free stream's speed, at each radius |
+
+- Each strip inside the jet meets the speed and the upwash at the distance of its middle from the axis. Between the radii they
+  are linear; beyond them, up to the jet's edge, they keep the first or the last value.
+- The jet's own `speed` is then used only in the condition at its edge.
+- A profile of the jet's own speed without upwash gives the same result as no profile.
+- Each strip also writes its `upwash`.
+- Two propellers turning the same way, as on the ATR 42, need the mirror image's swirl the other way round. That is not
+  supported.
+
+`aeroflow.propeller.slipstream` makes the jet from profiles of total pressure rise and swirl measured behind the disc. It uses
+the actuator disc of the same thrust ([chapter 14](../theory/14-slipstream.md#the-propeller)):
+
+```python
+from aeroflow import propeller
+s = propeller.slipstream(y=0.3, radius=0.118, x_measured=0.063, x_wing=0.2618, q=1500, density=1.2,
+                         pressure={"inboard": (r_over_R, dpt), "outboard": (r_over_R, dpt)},   # Pa
+                         swirl={"inboard": (r_over_R, vt), "outboard": (r_over_R, vt)},        # m/s, in the sense of rotation
+                         up="inboard", ahead=0.2018, behind=2.4)
+case["slipstreams"] = [s.tube]          # also s.thrust_coefficient, s.radius and s.speed
+```
+
 ## Choosing the lattice
 
 - Spanwise strips set the span loading and the induced drag. On an elliptic wing of aspect
@@ -433,8 +473,9 @@ Lan's case, which `aero-wing` meets within 0.015 outboard but not at the middle 
   [thickness as well](../theory/10-validation.md#with-thickness-as-well) the median is 7.4% and the largest error 17.4%,
   next to the root at −4°. Near the tip at 8° it is then 9%. About 7% of this
   wing's load is unexplained, so do not treat these wing loads as validated.
-- A slipstream is a round jet of uniform speed along the free stream. There is no propeller yet: no swirl, no contraction, no
-  nacelle, and the layers behind a propeller are not modelled. Against Lan's method the load added at the middle of his jet is
+- A slipstream is a straight round jet along the free stream, of the radius it has at the wing. A propeller is given by its
+  measured profiles, not by its thrust and torque. There is no nacelle, the wing does not change the propeller, and the layers
+  behind a propeller are not modelled. Against Lan's method the load added at the middle of his jet is
   0.018 to 0.023 too high ([chapter 14](../theory/14-slipstream.md)).
 - Wind-tunnel walls are not part of `aero-wing`. For a closed rectangular tunnel,
   `aeroflow.tunnel` in Python gives the incidence they add.

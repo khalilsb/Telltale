@@ -270,3 +270,30 @@ incidence. The two would agree only at zero incidence, and only to first order. 
 | PROWIM: $J$ with the hub at the free stream (speed 1, no upwash inside the innermost point) instead of held | reported, no limit |
 | PROWIM: $J$ with the length ahead doubled (beyond the disc) | reported, no limit |
 | PROWIM: $R_w$, $U_j$ and the thrust found | reported |
+### First run of piece 2
+
+Run on 21 December 2026, of 6163f54, with the limits above unchanged. **Not reviewed by the owner.**
+
+**A fault in the check, not in the model.** Every slender check gave −2.00, which means the load the profile added was −1.002 to −1.010
+times the "exact" one. The solution in the cross plane returns the jump of $\psi$ with the opposite sign to `aero-wing`'s $g$: for the
+plain wing at 4° it gives −0.420 at the middle, where the lift is positive. Piece 1 compares sizes (`np.abs`), so it never showed.
+Under an upwash of +0.03 inboard it adds −0.034 at $y = -0.5$, where the load must grow. With the sign put right in `prowim.py`, the
+first run's numbers give the twelve ratios within 0.16% to 1.0%: 0.21%, 0.25%, −0.85%, 0.28%, −0.93%, 0.37% at $(U_j/U)^2 = 1$ (lift, then
+inboard minus outboard, at 0.01°, 4° and 8°) and 0.16%, 0.25%, −1.0%, 0.34%, −0.77%, 0.59% at 1.851. These come from the first run's
+values and must be confirmed by the next run. No limit was changed.
+
+**PROWIM** (first run, base counts):
+
+| Check | Result | Limit |
+|---|---:|---:|
+| $T_c$ from the profiles | 0.1707 (stated 0.168) | reported |
+| Uniform disc: $a$, $R_w/R$, $U_j$ | 0.0989, 0.961, 1.189 | reported |
+| $J$ / measured − 1 at 0°, 4°, 8° | **+0.416, +0.467, +0.617, not met** | 20% |
+| Spread of $J$ at 4° | 4.1% | 5% |
+| $J$ with the hub at the free stream, / measured − 1 | +0.275, +0.406, +0.545 | reported |
+| $J$ with the length ahead doubled | +0.416, +0.466, +0.617 | reported |
+| Largest row difference, scaled, nacelle's rows left out | 0.062, 0.098, 0.121 | reported |
+
+$J$ is 42% to 62% too high, and grows with the incidence. This is what Veldhuis's own lattice showed before he applied a swirl
+recovery factor of about 0.5, and no such factor is used here. The three are recorded as known in `prowim.py` and reported at
+every run. The hub rule moves $J$ by 6 to 14 points, so the hidden circles near the hub matter. The length ahead does not.
