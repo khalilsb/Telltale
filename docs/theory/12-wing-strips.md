@@ -419,7 +419,7 @@ What the runs show:
 - **A strip that fails costs far more than before, on every pass of the wing**
   ([issue #103](https://github.com/khalilsb/Telltale/issues/103)). A strip that has not converged starts afresh on each pass,
   and a fresh start now tries both starts: of the 95 cases in the table that neither start finds, 75 take 109 to 247 updates,
-  where the standard start alone stopped most of them in its first pass. A strip that the gentle start found continues from
+  where the standard start alone stopped in its first pass on 150 of the 152 cases that it does not find. A strip that the gentle start found continues from
   its last displacement only while its lift hardly changes. Continued from their own answers, NACA 4418 at 0°, NACA 4420 at −2°
   and NACA 4415 at 4° converge in 5 to 6 updates at the same incidence and in 20 to 37 at 0.02° more, and fail at 0.1° more;
   the strip then starts afresh as well. Those three runs are not kept as a check. On the wing 2.5-12-44,24 of chapter 10 at

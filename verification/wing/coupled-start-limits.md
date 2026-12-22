@@ -178,3 +178,11 @@ updates of the standard start alone, so that a run which stopped in its first pa
 - One incidence of 2.5-12-44,24 at −2° took 232 s in place of 23 s with the program built from `main`, in 13 passes of the
   wing in place of 4, with 28 strips of 80 failing in place of 50. Why the passes rose was not separated.
 - The test `wing-tn1270` took 763 s, against 584 s before the change and before the two wings were added.
+
+**Second run,** with the program and the script of cf67be7 and the floors above as committed in 29f66a0.
+
+- No value of the first run changed: every row of the table is the same in every column it had.
+- The floors are met: 35 and 22 cases compared between the gentle start alone and the standard start, 8 of 24 continued runs,
+  and 12 of 13 cases solved for their lift.
+- Of the 152 cases that the standard start does not find, it stopped in its first pass on 150: 69 of 70 on the development set
+  and 81 of 82 on the second.
