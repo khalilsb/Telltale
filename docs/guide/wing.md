@@ -489,7 +489,7 @@ case["slipstreams"] = [s.tube]          # also s.thrust_coefficient, s.radius an
   it is 2.5% to 4.1% above the smooth wing's, where it should lie below it, against a limit of 2%. The section behind the strips
   is the likely cause: with layers its lift slope is 4.4% to 5.4% above the measured one on sections 12% to 18% thick
   ([chapter 10](../theory/10-validation.md#the-sections-behind-these-wings)). Expect a wing with thickness and layers to have
-  3% to 4% too much lift slope.
+  at least 2.5% to 4% too much lift slope.
 - All sections belong to the NACA four-digit family. The five-digit and other sections of real transport wings are not available yet.
 - The wake is straight along the free stream. It does not roll up.
 - Against one measured wing, a rectangular NACA 0012 of aspect ratio 5.9, the section load has

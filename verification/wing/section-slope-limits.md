@@ -156,13 +156,14 @@ On 22 December 2026, with the limits above as committed in e4e69ce and the progr
 One reviewer, on 22 December 2026, after the first run. The scored results did not change in any digit.
 
 - **The step to the wings mixes conditions,** and the text above says too little about it. The wings' slopes include their Mach
-  number, 0.6% to 1.0% of slope, and the sections' do not. The model's section slopes are at 4 million and the measured ones at 6
+  number, 0.6% to 1.0% of slope, and the model's sections do not. The model's section slopes are at 4 million and the measured ones at 6
   million. With the sections at 6 million −1.2%, 0.0%, −1.7% and −0.4% is left, and with the wing's Mach number as well −1.8%,
-  −0.7%, −2.7% and −1.5%, in the order of the table. The third would miss the 2.5%, on the low side. So "−0.7% to +0.5%" is what
+  −0.7%, −2.7% and −1.5%, in the order of the table. The third would miss the 2.5%, on the low side. The Mach number is that
+  of the rough table, as in the coupled slope of the wing; with the smooth table's the third is −2.4%. So "−0.7% to +0.5%" is what
   the frozen rule gives, and not how well the remainder is known.
 - **The traced curves carried to the wings** came from no committed code. `section_slope.py` now publishes them, and the two cases
   above, without limits. The slope at 20% is extended along those at 15% and 18%; the reviewer found that other ways to extend it
-  move 2.5-10-44,20 by up to 0.7 points.
+  move 2.5-10-44,20 by up to 0.7 points. With the committed one its sections bring 6.6%, where the first run's note says 6.5%.
 - **All five thicknesses must have a slope at 4 million,** or the four wing checks cannot be made and the script fails. That is a
   limit, and it was not in the table of limits: the settings only say that all five are expected to converge. It needs 15 cases, and
   those at 18% and 20% are found only by the gentle start, so this is where another compiler is most likely to fail the test. The
