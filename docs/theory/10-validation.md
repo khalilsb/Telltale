@@ -1,7 +1,7 @@
 # 10. Comparison with measurements
 
 Chapters 1 to 9 check that the code solves its equations. This chapter checks whether
-those equations describe a real airfoil and a real wing. It makes three comparisons:
+those equations describe a real airfoil and a real wing. It makes four comparisons:
 
 - NACA 0012 lift, drag and pressure against wind-tunnel data at the same Reynolds number
   and trip position.
@@ -9,9 +9,12 @@ those equations describe a real airfoil and a real wing. It makes three comparis
   positions measured on it with no trip.
 - The load along the span of a rectangular NACA 0012 wing, against pressures measured on a
   wing standing on a tunnel floor.
+- The lift slope of seven tapered wings with thick cambered sections, against forces measured
+  in a tunnel whose wall corrections are stated.
 
 Every error is model minus measurement, and the points where the model stops are counted,
-not dropped. In all three, some measurements were held back until the settings were frozen.
+not dropped. In the first three, some measurements were held back until the settings were frozen.
+In the fourth the limits and settings were committed before the first run.
 
 ## NACA 0012 lift and drag
 
@@ -666,6 +669,114 @@ expectation that the agreement would get worse, and the settings were not change
 The semispan wing is **not validated**, and no result built on these strips should be called validated until that gap
 is explained.
 
+## Seven tapered wings
+
+The semispan wing above is one wing in one tunnel, and its report does not say whether the incidence was corrected for the
+walls. This comparison adds seven wings whose corrections are stated, with the aspect ratios and sections of a transport wing.
+
+### The test
+
+Neely, Bollech, Westrick and Graham tested seven unswept tapered wings in the Langley 19-foot pressure tunnel (NACA TN 1270,
+1947). They have aspect ratios of 8, 10 and 12, taper ratios of 2.5 and 3.5, and NACA 44-series sections: 14.7% to 24% thick at
+the root, 12% at the tip, with 2.4° to 4.5° of washout. The name of a wing gives its taper ratio, aspect ratio, series and root
+thickness, so 2.5-8-44,16 has a NACA 4416 root. Each wing spans 15 ft and was run smooth, and again rough, with carborundum grains
+over the first 8% of the chord on both sides. The Reynolds numbers of the tables are 2.9 to 4.3 million and the Mach numbers 0.13
+to 0.20.
+
+The report says: "Jet-boundary and air-flow-misalinement corrections have been applied to the angle of attack and drag
+coefficient." Its Tables II and III give the lift slope, the angle of zero lift and the pitching moment of each wing. It measured
+forces only, so there is no load along the span here.
+
+Three things it does not state, each settled before the first run (`verification/wing/tn1270-limits.md`):
+
+- **The size of the wall correction.** For a closed round section of 19 ft, which its Fig. 2 suggests, the classic correction is
+  4% to 6% of the incidence per unit lift. That is as large as the gap this comparison looks for.
+- **How the washout and the thickness vary along the span.** They are taken along straight lines between the root section and the
+  tip section, which gives less twist inboard than a washout that grows linearly. The linear reading is run beside it.
+- **The incidences behind the slope.** The model's slope is the line through −4°, −3°, −2° and −1° of the root chord.
+
+### What the model can run
+
+The lattice is meant to be compared with thickness and coupled layers together: thickness raises the lift slope, the layers lower
+it, and either alone is wrong by more than the gap in question. On these sections that is mostly not possible. The coupled layers
+of [chapter 12](12-wing-strips.md#strips-that-change-the-lift) do not converge on a section with 4% camber that is 15% thick or
+more ([issue #100](https://github.com/khalilsb/Telltale/issues/100)). Trials on another wing showed this before the limits were
+written, and five of the seven roots are 18.4% or thicker. So three models are run:
+
+| Model | Wings | Compared with a limit |
+|---|---|---|
+| Thin lattice, with the test's Mach number | all seven | no: its sections have the slope of a thin wing |
+| Thickness without layers, with the Mach number | all seven | no: the layers are left out |
+| Thickness and coupled layers, trip at 0.08c | the two with roots of 16% or thinner | yes |
+
+A trip at 0.08c is neither of the tested surfaces. The grains of the rough wing thicken the layer, and the smooth wing's layers
+are laminar further back. So the tripped model should lie between the measured rough slope and the smooth one, and nearer the
+smooth one. The limit is that it lies no more than 2% outside that bracket. The coupled runs are at Mach 0, because `aero-wing`
+refuses layers with a Mach number, and their slope is multiplied by the 0.6% that the Mach number adds to the thick wing.
+
+Neither the thin slopes nor the bracket were blind: a formula for thin wings and a trial on a similar wing had shown roughly where
+they would fall. The limits file lists what had been seen.
+
+### Results
+
+```{figure} ../figures/wing-tn1270.png
+:alt: Lift slope and angle of zero lift of the seven wings of NACA TN 1270, measured and from aero-wing thin, with thickness, and with thickness and coupled layers
+
+Left: the lift slope of each wing. The grey bar runs from the measured rough slope to the smooth one. Right: the angle of zero
+lift with the two readings of the washout.
+```
+
+Slopes per degree, with the difference from the measured smooth slope in brackets:
+
+| Wing | Smooth | Rough | Thin | Thickness | Thickness and layers | Area that couples at −2° |
+|---|---:|---:|---:|---:|---:|---:|
+| 2.5-8-44,16 | 0.0820 | 0.0774 | 0.0841 (+2.6%) | 0.0920 (+12.2%) | **0.0844 (+2.9%)** | 100% |
+| 2.5-10-44,20 | 0.0860 | 0.0796 | 0.0887 (+3.2%) | 0.0991 (+15.3%) | | 25% |
+| 2.5-12-44,24 | 0.0870 | 0.0792 | 0.0920 (+5.8%) | 0.1051 (+20.7%) | | 13% |
+| 2.5-8-44,24 | 0.0795 | 0.0732 | 0.0841 (+5.7%) | 0.0948 (+19.3%) | | 13% |
+| 3.5-8-44,14.7 | 0.0812 | 0.0785 | 0.0839 (+3.3%) | 0.0913 (+12.4%) | **0.0844 (+3.9%)** | 100% |
+| 3.5-10-44,18.4 | 0.0852 | 0.0790 | 0.0889 (+4.3%) | 0.0988 (+15.9%) | | 30% |
+| 3.5-12-44,22.1 | 0.0870 | 0.0795 | 0.0927 (+6.5%) | 0.1052 (+21.0%) | | 10% |
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| Area of the lattice against the report's Table I | within 0.06% | 0.2% | yes |
+| Mean aerodynamic chord of the planform against Table I | +0.3% to +0.7% | 1% | yes |
+| Incidences at which the coupled layers converge, on each of the two wings | 4 of 4 | at least 3 | yes |
+| Slope with thickness and layers, outside the bracket: 2.5-8-44,16 | 2.9% above the smooth slope | 2% | **no** |
+| The same: 3.5-8-44,14.7 | 3.9% above the smooth slope | 2% | **no** |
+| Thin slope of 2.5-12-44,24 over 2.5-8-44,24, against the measured ratio | +0.03% | 3% | yes |
+
+- **The full model is too high.** With thickness and layers the slope lies 2.9% and 3.9% above the smooth wing's, where it should
+  lie below it, and 9.0% and 7.5% above the rough wing's. The two results are recorded as known in `tn1270.py` and are reported at
+  every run.
+- **The effect of aspect ratio is right.** 2.5-8-44,24 and 2.5-12-44,24 have the same sections and aspect ratios of 8 and 12. The
+  measured slope rises by 9.4% between them, and the thin lattice's by the same within 0.03%. The report's own calculation, a
+  lifting line with measured section data, misses that ratio by 2.5%.
+- **Thickness without layers moves the slope the wrong way.** 2.5-8-44,16 and 2.5-8-44,24 have the same planform. With the
+  thicker root the measured slope is 3.0% lower. The thin lattice gives no change and the thick one 3.1% more.
+- **The thin lattice is 2.6% to 6.5% high,** more on the thicker roots. A thin wing does not lose slope to its layers, and these
+  sections do: the rough wings have 3% to 9% less slope than the smooth ones.
+- **The washout along straight lines fits.** With it, the thin lattice's angle of zero lift is within 0.02° to 0.35° of the
+  measured one. With the linear reading it is 0.01° to 0.66° more positive. This was not scored.
+- The pitching moment at zero lift is 0.005 to 0.020 more negative than measured. Doubling the panels in both directions changes
+  the thin slopes by at most 0.04%.
+
+### What it says about the semispan wing
+
+The limits file said beforehand what each result would mean. A slope more than 2% above the smooth wing means the model is too
+high on a wing whose wall correction is stated, so the excess on the semispan wing is less likely to be that test's walls alone.
+
+Worked out after the run, and so not a test: the excess here is of the size the section alone explains. In two dimensions the
+section behind the strips, with thickness and layers, has a lift slope 3.6% above Ladson's measured one
+([chapter 12](12-wing-strips.md#thickness-in-the-lift)). A wing of aspect ratio 8 has 0.76 of its section's slope, so that
+excess alone puts the wing 2.7% high. The lattice's own part, the effect of aspect ratio, agrees with the measurement. On the
+semispan wing the same model is 7.4% high with the walls modelled, so 4% to 5% there is still not explained by the section, and
+the walls of that test remain the first suspect for it.
+
+This rests on two wings of aspect ratio 8, near zero lift, with a trip that is neither tested surface. It does not validate the
+wing.
+
 ## What this does not show
 
 - Coupled lift at 6° and above. The laminar layer separates ahead of the trip there, before the first update.
@@ -679,9 +790,12 @@ is explained.
   speeds ([issue #34](https://github.com/khalilsb/Telltale/issues/34)).
 - Laminar bubbles. The model switches to turbulent at laminar separation, so where the real
   layer reattaches downstream the onset is early.
-- A swept or tapered wing, and drag. The semispan
-  test measured pressures only, so the profile drag of [chapter 12](12-wing-strips.md) has no
-  measured wing behind it.
+- A swept wing, and drag. The semispan
+  test measured pressures only, and the drag of the seven tapered wings was not compared, so the profile drag of
+  [chapter 12](12-wing-strips.md) has no measured wing behind it.
+- The full model on a thick cambered root. Five of the seven tapered wings could not be run with coupled layers
+  ([issue #100](https://github.com/khalilsb/Telltale/issues/100)), and the two that could were run only near zero lift.
+- The seven tapered wings at higher lift, their drag, and their highest lift over drag, which is what a design study ranks by.
 - Free transition on NACA 0012 against measured transition points. The comparison with XFOIL is
   one code against another.
 
@@ -698,6 +812,7 @@ is explained.
 | NLF(1)-0416 comparison | `verification/airfoil/nlf0416.py` |
 | Transition on given edge speeds | `aero-verify --transition`, in `apps/verify.cpp` |
 | Pressures read from TM-110148 | `verification/wing/tm110148.py` |
+| The seven tapered wings | `verification/wing/tn1270.py`, limits in `verification/wing/tn1270-limits.md`, tables in `verification/wing/experiment/tn1270_*.csv` |
 | Semispan wing comparison | `verification/wing/semispan.py` |
 | Tunnel walls | `python/aeroflow/tunnel.py` |
 

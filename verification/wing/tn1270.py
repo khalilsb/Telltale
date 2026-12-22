@@ -279,7 +279,7 @@ def write(path, rows):
     with open(path, "w", newline="\n", encoding="utf-8") as f:
         f.write(",".join(COLUMNS)+"\n")
         for r in rows:
-            f.write(",".join(f'"{r[k]}"' if k == "wing" else cell(r.get(k)) for k in COLUMNS)+"\n")
+            f.write(",".join(f'"{r[k]}"' if k in ("wing", "model") else cell(r.get(k)) for k in COLUMNS)+"\n")
 
 
 def plot(path, wings, rows):

@@ -465,6 +465,14 @@ case["slipstreams"] = [s.tube]          # also s.thrust_coefficient, s.radius an
   drag behind it is 1.8% low on average against Ladson's NACA 0012 at 6 million, tripped, with
   errors from −6.8% to +3.2%.
 - The wing does not stall. Strips that separate are reported, not modelled.
+- `displacement` coupling does not converge on a section with 4% camber that is 15% thick or more, even near zero lift with a
+  trip. A NACA 4412 and an 18% section without camber do converge at 2°. So a wing with a thick cambered root cannot be run with
+  thickness and layers together yet ([issue #100](https://github.com/khalilsb/Telltale/issues/100)). Check
+  `coupled_area_fraction`.
+- Against seven measured tapered wings with NACA 44-series sections and aspect ratios of 8 to 12
+  ([chapter 10](../theory/10-validation.md#seven-tapered-wings)), the lift slope of the thin wing is 2.6% to 6.5% too high, and
+  with `thickness` alone 12% to 21%. With thickness and layers, on the two wings that converge, it is 2.9% and 3.9% above the
+  smooth wing's, against a limit of 2%. The rise of the slope from aspect ratio 8 to 12 agrees within 0.03%.
 - All sections belong to the NACA four-digit family. The five-digit and other sections of real transport wings are not available yet.
 - The wake is straight along the free stream. It does not roll up.
 - Against one measured wing, a rectangular NACA 0012 of aspect ratio 5.9, the section load has

@@ -247,6 +247,11 @@ tolerances pass on holdouts.
   largest error is 13.2%, at 95% of the semispan and 8°. That was two errors cancelling: with thickness as well
   (issue #78) the median is 7.4% and the largest error 17.4%, next to the root at −4°. About 7% of the load is unexplained, so the
   wing is still not validated.
+  A second comparison (issue #99), with the seven tapered wings of NACA TN 1270, whose wall corrections are stated: with
+  thickness and layers the lift slope is 2.9% and 3.9% above the measured smooth one on the two wings that can be run, against a
+  limit of 2%. The rise from aspect ratio 8 to 12 agrees within 0.03%. The excess is of the size of the section's own, 3.6% in two
+  dimensions, which leaves 4% to 5% on the semispan wing unexplained. The other five wings cannot be run: the coupled layers do
+  not converge on cambered sections of 15% or more (issue #100).
 
 Exit: measured section pressures/span loading and a paired tip increment pass;
 near/far-field drag and load integration are consistent.  Only then proceed to
@@ -260,7 +265,7 @@ In this order. The first three steps build on the lattice and its strips.
 |---|---|---|
 | 1 | [#79](https://github.com/khalilsb/Telltale/issues/79) | Done: sections and thickness that vary along the span, and a Mach number. Still to come: five-digit sections, and layers at a Mach number |
 | 2 | [#80](https://github.com/khalilsb/Telltale/issues/80) | Wing, tail and fin in one case. Their loads, the derivatives with incidence, sideslip and setting, the neutral point and trim are in, inviscid and without thickness. Still to come: derivatives with the rates of roll, pitch and yaw, thickness and a Mach number |
-| 3 | [#81](https://github.com/khalilsb/Telltale/issues/81) | Propeller slipstream on the strips |
+| 3 | [#81](https://github.com/khalilsb/Telltale/issues/81) | Round jets, and a propeller's slipstream from its measured profiles of speed and swirl, are in. On the PROWIM wing the jump of the section lift across the slipstream is 42% to 62% too high. Still to come: a propeller from its thrust and torque, and two turning the same way ([#96](https://github.com/khalilsb/Telltale/issues/96)) |
 | 4 | [#82](https://github.com/khalilsb/Telltale/issues/82) | Import of a surface mesh, for example from Pointwise |
 | 5 | [#83](https://github.com/khalilsb/Telltale/issues/83) | Fuselage and nacelles with a 3D panel method |
 | 6 | [#40](https://github.com/khalilsb/Telltale/issues/40) | The 3D field around the wing |
