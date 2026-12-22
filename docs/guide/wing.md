@@ -480,7 +480,7 @@ case["slipstreams"] = [s.tube]          # also s.thrust_coefficient, s.radius an
   measured profiles, not by its thrust and torque. There is no nacelle, the wing does not change the propeller, and the layers
   behind a propeller are not modelled. Against Lan's method the load added at the middle of his jet is
   0.018 to 0.023 too high ([chapter 14](../theory/14-slipstream.md)). On the PROWIM wing the jump of the section lift across the
-  slipstream is 42% to 62% higher than measured, against a limit of 20%: the swirl acts too strongly
-  ([chapter 14](../theory/14-slipstream.md#prowim)).
+  slipstream is 42% to 62% higher than measured, against a limit of 20%. The swirl's part is 42% too high, and the part that grows
+  with the incidence is too high as well, for a reason not known ([chapter 14](../theory/14-slipstream.md#prowim)).
 - Wind-tunnel walls are not part of `aero-wing`. For a closed rectangular tunnel,
   `aeroflow.tunnel` in Python gives the incidence they add.
