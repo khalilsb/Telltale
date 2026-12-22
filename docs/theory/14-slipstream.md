@@ -329,8 +329,8 @@ number fitted to the data, is used here. The three results are recorded as known
 
 **Two parts.** The excess is not all the swirl's. In the lattice the load is a sum of two parts. The first comes from
 $-u^2\,\mathbf t\cdot\mathbf n$: it grows with the incidence, and depends on the speeds in the jet but not on the swirl. The second
-comes from $-u\,w\,\mathbf e\cdot\mathbf n$: it is the swirl's, and between 0° and 8° it changes only by the cosine of the incidence,
-1%. The wing is run flat, so at 0° the first part is zero and $J$ is the swirl's alone.
+comes from $-u\,w\,\mathbf e\cdot\mathbf n$: it is the swirl's, and the incidence enters this term only through
+$\mathbf e\cdot\mathbf n$, its cosine, which is 1% below 1 at 8°. The wing is run flat, so at 0° the first part is zero and $J$ is the swirl's alone.
 
 | | 0° | 4° | 8° |
 |---|---:|---:|---:|
@@ -349,7 +349,7 @@ comes from $-u\,w\,\mathbf e\cdot\mathbf n$: it is the swirl's, and between 0° 
   gain 0.433 against 0.428, 1% too much. So the wing outside the slipstream answers the incidence as measured, and the wing inside
   it answers too strongly, more so inboard.
 
-The second part is not the swirl's, so a swirl recovery factor would not remove it. Its cause is not known. It may lie in the
+The part that grows with the incidence is not the swirl's, so a swirl recovery factor would not remove it. Its cause is not known. It may lie in the
 jet of the [first sections](#the-edge-of-a-jet) of this chapter, which is checked against Lan's method and the slender limit but against
 no measurement, in the profiles of 4° used at every incidence, or in the slipstream's tilt and its change by the wing, which are
 left out. The numbers above come from `verification/wing/wing-prowim.csv`, the table behind the figure.
