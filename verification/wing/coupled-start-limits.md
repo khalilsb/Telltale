@@ -130,3 +130,51 @@ Each family of the second set, at 13 incidences:
 - **Solved again for the lift,** 12 of 13 cases converge. The one that does not is the 3% mean line at 5°.
 - **Continued from 1° lower,** 8 of the gentle start's cases have a neighbour from which the continued run converges.
 - The second set has 104 cases: the standard start finds 22 and the two together 50.
+
+## After the review
+
+Written on 22 December 2026, after the first run and after one review of it. Nothing above is changed. The developer set what
+follows, and the owner has not reviewed it.
+
+**Corrections to what is said above.**
+
+- **The identity check guards the fallback, not the standard start.** Both of its sides come from the new program: a case with
+  both starts allowed, against the same case with the standard start alone. A change to the standard start itself would move
+  both. So "the check is there to keep it so" in the Basis is wrong. That the standard start gives what the program gave before
+  the change was checked once, against the program built from `main` (ab4ffde): the same lift, updates and shape factor at the
+  printed precision on the development set, and the same output byte for byte on three coupled wings. After that it rests on
+  the stored results of the other coupled checks, which `aero compare` shows unchanged. Values from `main` are not pinned here,
+  because another compiler rounds differently.
+- **The second set was not wholly unseen.** When this file was committed, the wings of NACA TN 1270 with roots of 18.4%, 20%,
+  22.1% and 24% had been run at −2° with the new start (`tn1270-limits.md`, committed just before, in 7981984). So for four of the
+  eight families it was roughly known whether such sections couple at low lift.
+- **Continued from 1° lower: 8 of 24.** 24 cases that only the gentle start finds have a converged neighbour 1° lower. The
+  continued run, which has the standard start's weight and counts, fails on 16 of them. The 8 that converge have shape factors
+  up to 2.37, so the agreement within 0.002 is not tested nearer the edge.
+- **The cause of the scatter in lift is not known.** The Basis calls it "a property of the iteration and not of the start
+  alone". That was not shown. Of the 57 cases that either start finds alone, 45 agree within $10^{-5}$ and 10 differ by 0.0001
+  to 0.00095. The gentle start's weight is half the standard one's, so the test on the change of lift between passes is about
+  twice as loose for it.
+
+**Floors, set after the data was seen.** Each of the three comparisons took the largest difference over a list of cases and
+passed if the list was empty. They now need cases:
+
+| Check | Limit | Kind |
+|---|---|---|
+| Each set: cases compared between the gentle start alone and the standard start | at least 1 | seen: 35 and 22 |
+| Second set: cases compared between the gentle start and the run continued from 1° lower | at least 1 | seen: 8 of 24 |
+| Second set: cases solved again for their lift that converge | at least 1 | seen: 12 of 13 |
+
+Published without a limit, and new: the number of cases that have a converged neighbour 1° lower. The table also gains the
+updates of the standard start alone, so that a run which stopped in its first pass can be told from one that did not.
+
+**The cost, measured after the first run.**
+
+- A strip that has not converged starts afresh on every pass of the wing, and a fresh start now tries both starts. Of the 95
+  cases in the table that neither start finds, 75 take 109 to 247 updates.
+- A strip that the gentle start found continues from its last displacement with the standard start's weight and counts. In a
+  run that is not kept as a check, NACA 4418 at 0°, NACA 4420 at −2° and NACA 4415 at 4° continued from their own answers
+  converge in 5 to 6 updates at the same incidence and in 20 to 37 at 0.02° more, and fail at 0.1° more.
+- One incidence of 2.5-12-44,24 at −2° took 232 s in place of 23 s with the program built from `main`, in 13 passes of the
+  wing in place of 4, with 28 strips of 80 failing in place of 50. Why the passes rose was not separated.
+- The test `wing-tn1270` took 763 s, against 584 s before the change and before the two wings were added.
