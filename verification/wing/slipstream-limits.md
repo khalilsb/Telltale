@@ -316,8 +316,9 @@ Written on 21 December 2026, after the second run, before the fix. **Not reviewe
 **A strip on the axis took a side by rounding.** A piece of span inside a tube at $y_j > 0$ with an odd number of strips has one
 strip whose middle is on the axis, up to rounding. The side test, middle below $y_j$ for the tube and above $-y_j$ for its image,
 then gave the strip at $+y_j$ one side and its image the other: on a semispan of 3 with a tube at 1.2 of radius 0.45 and `spanwise`
-20, 22, 32, 34 or 36, the loads at $y$ and $-y$ differed by up to 0.10 of the circulation, against the limit of $10^{-12}$ of the
-largest. With both sides' innermost values equal the difference was $4\times10^{-16}$. The test `propeller_profile` had 8 strips in
+20, 22, 32, 34 or 36, the circulation on the two axis strips was 0.249 against 0.145, and the loads at $y$ and $-y$ differed by up to 0.10 in
+circulation, against the limit of $10^{-12}$ of the largest. In the test added for it the loads differed by 9.5% and 6.3% of the
+largest load, at `spanwise` 20 and 32. With both sides' innermost values equal the difference was $4\times10^{-16}$. The test `propeller_profile` had 8 strips in
 the tube, PROWIM has 14 (28 doubled), and the slender check's centred tube has an even piece with an edge at 0, so none of the
 checks saw it, and none of their results depends on it.
 
@@ -330,3 +331,6 @@ under the limit of $10^{-12}$ already set for the mirror image. No limit is chan
 **The byte-identical checks of piece 2** were run by hand on 21 December 2026, against main's program (3897f8a), before the first
 run: 15 cases without a profile, with and without slipstreams, gave the same bytes, and 5 cases with a profile of the tube's own
 speed without upwash gave the same bytes as the tube without one. The case script was not kept in the repository.
+
+Rerun after the fix, with the program of 9bf0e4b against main's (3897f8a), by the same script: the same 20 cases, all the same
+bytes.

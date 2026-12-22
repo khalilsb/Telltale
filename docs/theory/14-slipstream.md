@@ -246,7 +246,7 @@ A profile gives, for each side, the speed $u$ and the upwash $w$ at radii from t
 A strip inside the tube meets them at its middle. A strip whose middle lies within a quarter of its width of the axis straddles
 it, and takes the mean of the two sides. Without that rule, such a strip, found when the piece inside a tube has an odd number of
 strips, took its side from the rounding of its middle, and could take one side on the jet and the other on its mirror image. The
-review of piece 2 found it: the loads at $y$ and $-y$ then differed by up to 0.10 of the circulation. None of the checks below had
+review of piece 2 found it: the loads at $y$ and $-y$ then differed by up to 9.5% of the largest load in the test added for it. None of the checks below had
 an odd piece, so none of their results changed. With $\mathbf e = \mathbf t\times\hat{\mathbf y}/|\mathbf t\times\hat{\mathbf y}|$,
 normal to the free stream and the span, the right-hand side at its control points and the force on its segments become
 
