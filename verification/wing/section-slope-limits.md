@@ -119,3 +119,34 @@ Written before the run.
   sections 3% to 4% larger, so its size is known to a few percent of the slope only.
 
 Every result is reported whether or not it meets its limit, and nothing is tuned to it.
+
+## First run
+
+On 22 December 2026, with the limits above as committed in e4e69ce and the programs of 6251f64. It took half a minute.
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| Incidences that converge: NACA 4412, 4415, 4418 | 5, 5 and 4 of 5 | at least 3 | yes |
+| Slope outside the bracket: NACA 4412 | **4.42% above the smooth slope** | 2% | **no** |
+| The same: NACA 4415 | **5.29% above the smooth slope** | 2% | **no** |
+| The same: NACA 4418 | **5.45% above the smooth slope** | 2% | **no** |
+| What is left for the wing: 2.5-8-44,16 | −0.61% | 2.5% | yes |
+| The same: 3.5-8-44,14.7 | +0.51% | 2.5% | yes |
+| The same: 2.5-10-44,20 | −0.73% | 2.5% | yes |
+| The same: 3.5-10-44,18.4 | +0.37% | 2.5% | yes |
+| Lifting line on an elliptic wing | below 0.001% | 0.1% | yes |
+| Rise from thin to thick sections, lifting line over `aero-wing` | +0.65% to +0.68% | 1.5% | yes |
+
+- **By the rule written above, the excess of the wings is that of their sections,** within the accuracy of the two tests. The three
+  section limits are recorded as known in `section_slope.py`.
+- **The sections were expected to miss,** at 4% to 5% from the runs at 4 million. They miss by a little more at 6 million.
+- **The estimate for the wings** was −1.2% to +0.8% left. The result is −0.7% to +0.5%.
+- **The NACA 4418 fails at 0°** and converges at −1° and 1°, both from the gentle start: a hole like the one in
+  [coupled-start-limits.md](coupled-start-limits.md). If another compiler finds 0°, the slope would be about 0.3% lower, so the
+  recorded values may move by 0.5% before the test fails, where the other scripts allow 0.2%.
+- **A step not planned: the traced curves carried to the wings.** With them the sections bring 5.9%, 5.1%, 6.5% and 6.9%, and
+  −2.8%, −1.1%, −3.8% and −2.6% is left. Three of these would miss the 2.5%, on the low side. So the
+  conclusion that the sections account for the excess holds for the faired lines, and the excess of the sections could be larger.
+  The slope at 20% was extended from the other three.
+- **The level of the lifting line** with the faired smooth slopes is 1.8% to 5.0% above the measured wings, where the report's own
+  calculation is 3.8% below to 0.4% above. A lifting line has no chordwise extent. Only ratios of it are used here.
