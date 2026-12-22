@@ -548,6 +548,14 @@ makes = ["wing-slipstream.png"]
 tables = { "wing-slipstream.csv" = "verification/wing/wing-slipstream.csv" }
 
 [[figure]]
+name = "wing-prowim"
+topic = "wing"
+script = "wing/prowim.py"
+args = ["{wing}", "--csv", "{figures}/tables/wing-prowim.csv", "--plot", "{figures}/wing-prowim.png"]
+makes = ["wing-prowim.png"]
+tables = { "wing-prowim.csv" = "verification/wing/wing-prowim.csv" }
+
+[[figure]]
 name = "wing-mach"
 topic = "wing"
 script = "wing/mach.py"

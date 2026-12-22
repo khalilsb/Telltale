@@ -177,6 +177,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/coupled_wing.py" $<TARGET_FILE:aero-wing> $<TARGET_FILE:aero-verify> --quick)
     add_test(NAME wing-slipstream COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/slipstream.py" $<TARGET_FILE:aero-wing>)
+    add_test(NAME wing-prowim COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/prowim.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
     if(TELLTALE_AMREX)
@@ -210,8 +212,9 @@ if(BUILD_TESTING)
     set_tests_properties(edge-sources transition-shape-rules nlf0416-cut-cells naca0012-ladson-free-transition
       transition-prediction naca0012-ladson-free-transition-finite-difference wing-strips
       naca0012-xfoil-finite-difference semispan-wing-held-back coupled-sharp-edge wing-coupled
-      semispan-wing-coupled semispan-wing-thick wing-thickness wing-slipstream PROPERTIES TIMEOUT 3600)
-    foreach(cost IN ITEMS naca0012-ladson-free-transition:283
+      semispan-wing-coupled semispan-wing-thick wing-thickness wing-slipstream wing-prowim
+      PROPERTIES TIMEOUT 3600)
+    foreach(cost IN ITEMS wing-prowim:980 naca0012-ladson-free-transition:283
         naca0012-ladson-free-transition-finite-difference:230 nlf0416-cut-cells:182
         wing-slipstream:187 semispan-wing-thick:152 semispan-wing-coupled:134 edge-sources:129 naca0012-ladson-held-back:114 wing-strips:87
         coupled-sharp-edge:85 wing-thickness:82 coordinate-import:75 transition-prediction:58
