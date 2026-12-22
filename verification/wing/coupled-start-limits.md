@@ -226,7 +226,7 @@ is compared with the limits below. The developer set them, and the owner has not
 
 - *One wing,* 2.5-12-44,24 at −2°, with a program that wrote what each strip did on each pass. Of 54,438 updates of a section,
   44,002 were spent on strips that fail. The passes rose to 13 because one strip on each half coupled for the first time on the
-  third pass and the step was halved; from then on each pass halved the change and no more. Six updates in a hundred went to
+  third pass and the step was halved; from then on each pass halved the change and no more. Three updates in a hundred went to
   strips whose continued run failed first.
 - *Both sets above,* 209 cases, with a program that wrote every step. In the 57 cases that only the gentle start finds, the
   smallest step from which it went back was 0.006, so 0.003 after halving. In most of the 75 that fail after some passes it
