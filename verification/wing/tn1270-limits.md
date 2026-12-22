@@ -257,3 +257,86 @@ One reviewer and then one verifier of the fixes, on 22 December 2026, after the 
 - **The rough slope of 2.5-8-44,24**, quoted above as 5.4% below that of 2.5-8-44,16: the report says the roughness on that wing
   "was lighter than on the other wings".
 - **The table** `wing-tn1270.csv` of the first run had unquoted commas in its model names. It was written again.
+
+## Two more wings, written before they were run
+
+Added on 22 December 2026, with [issue #100](https://github.com/khalilsb/Telltale/issues/100). The developer set this, and the
+owner has not reviewed it. It was committed before the coupled slope of either wing was computed.
+
+**What changed in the model.** The coupled section has a second, gentler start, which is tried when the first one fails
+([chapter 12](../../docs/theory/12-wing-strips.md#strips-that-change-the-lift)). Sections that the first start finds are found
+as before, so the scored rows of 2.5-8-44,16 and 3.5-8-44,14.7 did not change in any digit.
+
+**What had been seen when this was written.**
+
+- The share of the area that couples at −2° on the five other wings, with the new start:
+
+  | Wing | Root | Before | Now |
+  |---|---|---|---|
+  | 2.5-10-44,20 | 20% | 25% | 99.97% |
+  | 3.5-10-44,18.4 | 18.4% | 30% | 99.98% |
+  | 3.5-12-44,22.1 | 22.1% | 10% | 52% |
+  | 2.5-12-44,24 | 24% | 13% | 43% |
+  | 2.5-8-44,24 | 24% | 13% | 40% |
+
+- Nothing else of a coupled run on these five wings: no lift, no slope, and no other incidence.
+- The first two wings: 2.9% and 3.9% above the smooth slope, where their thin lattice is 2.6% and 3.3% above it.
+- The thin and the thick lattice on the two wings added here: 3.2% and 4.3% above the smooth slope thin, 15.3% and 15.9% thick.
+- So this is not a blind test. From the first two wings I expect the coupled slope of the two added wings to lie 3% to 5% above the
+  smooth one, and so to miss the limit as well.
+
+**The wings.** 2.5-10-44,20 and 3.5-10-44,18.4, chosen as the first two were: on the share of the area that couples, which must
+reach 99.5% at −2°, and on nothing else. The other three wings stay out.
+
+**Settings.** Those frozen above, without a change: the frozen planform, the washout along straight lines, 80 strips by 8 panels,
+−4° to −1°, the trip at 0.08c, the Reynolds number of Table III, and the factor for the Mach number from the thick wing. An
+incidence counts by the rule above, with the ceiling of 40 passes that the review added.
+
+**Limits.**
+
+| Check | Limit |
+|---|---|
+| Each of the two added wings: incidences that count | at least 3 of 4 |
+| Each of the two added wings: how far the slope lies outside the bracket from the measured rough slope to the measured smooth one, over the smooth one | below 2% |
+
+The brackets are 0.0796 to 0.0860 for 2.5-10-44,20 and 0.0790 to 0.0852 for 3.5-10-44,18.4.
+
+Published without a limit: the two slopes against the smooth and the rough one, the angle of zero lift, and the largest number of
+passes. The linear reading and the tip of Fig. 1 are not run on these two wings.
+
+**What each result would mean.**
+
+- *Above the smooth slope by more than 2%, like the first two:* the excess is not special to aspect ratio 8 or to roots of 16% and
+  thinner. It still says nothing on whether the lattice or the section causes it.
+- *Inside the limit:* the excess shrinks with aspect ratio or grows smaller on a thicker root. With two wings that differ in both,
+  the two cannot be told apart.
+- *Fewer than three incidences count:* the wing is reported as not run, and the share of the area at each incidence is given.
+
+**A caution on these two.** Their roots are found only by the gentle start, and they lie near the edge of what the attached layers
+can describe: the shape factor at the trailing edge of a NACA 4418 at −2° is 2.4, against 2.1 on a NACA 4415 there. The slope of
+the model is less sure on them than on the first two wings, by an amount that is not known.
+
+### First run of the two added wings
+
+On 22 December 2026, with the addition above as committed in 7981984.
+
+| Wing | Incidences that count | Smallest share of the area | Most passes | Slope | Above the smooth | Above the rough |
+|---|---:|---:|---:|---:|---:|---:|
+| 2.5-10-44,20 | 3 of 4 | 94.4% | 4 | 0.0882 | +2.51% | +10.7% |
+| 3.5-10-44,18.4 | 4 of 4 | 99.92% | 3 | 0.0887 | +4.10% | +12.3% |
+
+- **Neither meets the 2%.** Both lie above the smooth slope, as the first two wings do. The expectation above was 3% to 5%:
+  3.5-10-44,18.4 lies in it and 2.5-10-44,20, at 2.51%, just below it. They are recorded as known in `tn1270.py`.
+- **The caution above was written before the run,** with the rest of the addition. After the run its heading was given the
+  words "written beforehand" (88f3eb3); the review asked for the committed text to stand as it was, and it does again.
+- **One incidence of 2.5-10-44,20 does not count:** 94.4% of its area couples there. Its slope is the line through the other
+  three.
+- **The factor for the Mach number** is 0.98% and 1.03% on these two wings, against 0.6% on the first two.
+- **The angle of zero lift** is 0.31° and 0.28° above the measured smooth one, and 0.09° and 0.02° below the measured rough one.
+- **The other three wings** couple 52%, 43% and 40% of their area at −2°
+  ([issue #102](https://github.com/khalilsb/Telltale/issues/102)).
+- The scored rows of the first two wings did not change in any digit.
+- **Seven rows without a limit moved in the eighth digit** against the run before the second start: the slopes and one
+  angle of 2.5-8-44,16 with the linear reading and with the tangent tip, and the slopes of 3.5-8-44,14.7 with the tangent
+  tip. The lift at −3° differs by 2e-9 and the same strips fail in the end
+  ([`coupled-start-limits.md`](coupled-start-limits.md), the corrections at its end).

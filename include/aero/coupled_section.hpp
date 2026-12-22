@@ -18,7 +18,8 @@ struct SectionTarget {
 struct Displacement { std::vector<double> wall, wake; };
 struct CoupledSection {
     bool converged{};
-    int updates{};
+    bool gentle_start{};                      // the answer, or the failure, is the gentle start's
+    int updates{};                            // of every start that was tried
     double alpha{}, lift{};
     double alpha_one_way{}, lift_one_way{};   // without displacement, at the same target
     StripSide upper, lower;                   // of the last pass, to the trailing edge
@@ -37,13 +38,17 @@ struct CouplingSettings {
     static constexpr int wake_intervals = 40;
     static constexpr double tolerance = 1e-4;      // largest residual speed
     static constexpr double lift_tolerance = 1e-5; // change of lift between passes
-    static constexpr int max_updates = 80;
+    static constexpr int max_updates = 80;         // with the standard start; 400 with the gentle one
     // Multiplies the displacement the flow feels. Only checks use another value than 1.
     double strength = 1;
+    // How a run without a starting displacement begins: with the standard start, and with the gentle
+    // one if that fails (theory chapter 12). Only checks choose one of the two.
+    enum class Start { standard_then_gentle, standard, gentle } start = Start::standard_then_gentle;
 };
 // `layer.reynolds` is ignored: `reynolds` is on this section's chord. `start` is the
 // displacement of a nearby converged solution; without one, the first passes use a
-// wall speed that falls more gently towards the trailing edge.
+// wall speed that falls more gently towards the trailing edge, and if that start fails,
+// a second one that is gentler on the wall and in the wake.
 CoupledSection couple_section(const DisplacedSection& section, SectionTarget target, double reynolds,
                               const StripLayerSettings& layer, const CouplingSettings& settings = {},
                               const Displacement* start = nullptr);

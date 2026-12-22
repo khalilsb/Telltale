@@ -181,6 +181,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/prowim.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME wing-tn1270 COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/tn1270.py" $<TARGET_FILE:aero-wing>)
+    add_test(NAME wing-coupled-start COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/coupled_start.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
     if(TELLTALE_AMREX)
@@ -200,7 +202,8 @@ if(BUILD_TESTING)
     # seconds of the slow tests on the development laptop, starts the longest first
     # on a build with no timing history; ctest keeps its own afterwards. TIMEOUT
     # lifts the 1500 s default for tests that slow down when the machine is shared.
-    set_tests_properties(edge-sources wing-coupled semispan-wing-coupled semispan-wing-thick wing-tn1270 PROPERTIES PROCESSORS 8)
+    set_tests_properties(edge-sources wing-coupled semispan-wing-coupled semispan-wing-thick wing-tn1270 wing-coupled-start
+      PROPERTIES PROCESSORS 8)
     set_tests_properties(naca0012-ladson naca0012-ladson-held-back coupled-sharp-edge
       naca0012-ladson-free-transition naca0012-ladson-free-transition-finite-difference
       nlf0416-cut-cells nlf0416-coupled transition-shape-rules joukowski-focal-nose
@@ -214,9 +217,9 @@ if(BUILD_TESTING)
     set_tests_properties(edge-sources transition-shape-rules nlf0416-cut-cells naca0012-ladson-free-transition
       transition-prediction naca0012-ladson-free-transition-finite-difference wing-strips
       naca0012-xfoil-finite-difference semispan-wing-held-back coupled-sharp-edge wing-coupled
-      semispan-wing-coupled semispan-wing-thick wing-thickness wing-slipstream wing-prowim wing-tn1270
+      semispan-wing-coupled semispan-wing-thick wing-thickness wing-slipstream wing-prowim wing-tn1270 wing-coupled-start
       PROPERTIES TIMEOUT 3600)
-    foreach(cost IN ITEMS wing-prowim:980 wing-tn1270:450 naca0012-ladson-free-transition:283
+    foreach(cost IN ITEMS wing-prowim:980 wing-tn1270:600 wing-coupled-start:200 naca0012-ladson-free-transition:283
         naca0012-ladson-free-transition-finite-difference:230 nlf0416-cut-cells:182
         wing-slipstream:187 semispan-wing-thick:152 semispan-wing-coupled:134 edge-sources:129 naca0012-ladson-held-back:114 wing-strips:87
         coupled-sharp-edge:85 wing-thickness:82 coordinate-import:75 transition-prediction:58

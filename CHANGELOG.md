@@ -7,11 +7,18 @@ a minor version may change case files or results.
 
 ### Added
 
+- A second, gentler start for the coupled section of `aero-wing`, tried when the first one fails (#100,
+  [chapter 12](docs/theory/12-wing-strips.md#how-far-the-start-reaches)). `"coupling": "displacement"` now finds sections whose
+  shape factor at the trailing edge is up to 2.78, where the largest was 2.26: with 4% camber, a NACA 4412 to 6° in place of 2°,
+  and a NACA 4418 to 0° where it did not couple at all. Sections that coupled before give the same numbers. Two more wings of
+  NACA TN 1270 can be run; their slopes are 2.5% and 4.1% above the measured smooth ones, against a limit of 2%: recorded as not
+  met. Thicker cambered roots at working lift still do not couple (#102). A wing on which strips still fail is slower than
+  before, ten times in one case (#103).
 - A second measured wing: the seven tapered NACA 44-series wings of NACA TN 1270, with aspect ratios of 8 to 12, whose wall
   corrections are stated (#99, [chapter 10](docs/theory/10-validation.md#seven-tapered-wings)). No change to the programs. With
-  thickness and coupled layers the lift slope is 2.9% and 3.9% above the measured smooth one on the two wings that can be run,
-  against a limit of 2%: recorded as not met. The thin lattice is 2.6% to 6.5% high. The coupled layers do not converge on the
-  five wings with roots of 18.4% or thicker (#100).
+  thickness and coupled layers the lift slope is 2.9% and 3.9% above the measured smooth one on the two wings that could be run
+  at first, against a limit of 2%: recorded as not met. The thin lattice is 2.6% to 6.5% high. The coupled layers did not
+  converge on the five wings with roots of 18.4% or thicker (#100); the entry above brings two of them in.
 - Wings in round jets of uniform speed, such as a propeller's slipstream without its swirl, in `aero-wing` (#81,
   [chapter 14](docs/theory/14-slipstream.md)). A `slipstreams` block gives each jet's span position, radius, speed and
   length. Its edge is a layer of source panels that keeps the pressure and the flow direction the same on both sides, solved
