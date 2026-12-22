@@ -7,6 +7,10 @@ a minor version may change case files or results.
 
 ### Added
 
+- The lift slope of the NACA 4412, 4415 and 4418 with coupled layers against NACA Report 824
+  ([chapter 10](docs/theory/10-validation.md#the-sections-behind-these-wings)). No change to the programs. The sections are 4.4%,
+  5.3% and 5.4% above the measured smooth slope, against a limit of 2%: recorded as not met (#105). That is about what
+  the excess of the four wings of NACA TN 1270 calls for, within the accuracy of the tests (2.5%).
 - A second, gentler start for the coupled section of `aero-wing`, tried when the first one fails (#100,
   [chapter 12](docs/theory/12-wing-strips.md#how-far-the-start-reaches)). `"coupling": "displacement"` now finds sections whose
   shape factor at the trailing edge is up to 2.78, where the largest was 2.26: with 4% camber, a NACA 4412 to 6° in place of 2°,

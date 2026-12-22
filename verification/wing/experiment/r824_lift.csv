@@ -1,0 +1,27 @@
+# NACA Report 824 (NTRS 19930090976), pages 141 to 143: lift against incidence, traced between the symbols. Read by
+# ../r824.py. smooth: the curves of 3, 6 and 9 million, which run together. rough: 6 million. rows: scan rows averaged.
+section,surface,alpha_deg,lift,rows
+4412,smooth,-3.15,0.0793,28
+4412,smooth,-1.09,0.3087,29
+4412,smooth,0.94,0.5239,28
+4412,smooth,2.95,0.7366,19
+4412,rough,-3.05,0.0683,26
+4412,rough,-0.95,0.2859,26
+4412,rough,1.14,0.4998,24
+4412,rough,3.13,0.7076,22
+4415,smooth,-3.04,0.1190,24
+4415,smooth,-0.93,0.3356,20
+4415,smooth,1.05,0.5378,20
+4415,smooth,2.90,0.7315,20
+4415,rough,-2.94,0.1061,23
+4415,rough,-0.79,0.3177,13
+4415,rough,1.29,0.5196,12
+4415,rough,3.15,0.6936,13
+4418,smooth,-3.16,0.0686,21
+4418,smooth,-1.18,0.2685,20
+4418,smooth,0.83,0.4693,22
+4418,smooth,2.76,0.6658,20
+4418,rough,-2.82,0.0636,19
+4418,rough,-0.83,0.2636,18
+4418,rough,1.13,0.4608,13
+4418,rough,3.31,0.6520,11

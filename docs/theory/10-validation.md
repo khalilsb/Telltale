@@ -1,7 +1,7 @@
 # 10. Comparison with measurements
 
 Chapters 1 to 9 check that the code solves its equations. This chapter checks whether
-those equations describe a real airfoil and a real wing. It makes four comparisons:
+those equations describe a real airfoil and a real wing. It makes five comparisons:
 
 - NACA 0012 lift, drag and pressure against wind-tunnel data at the same Reynolds number
   and trip position.
@@ -11,10 +11,11 @@ those equations describe a real airfoil and a real wing. It makes four compariso
   wing standing on a tunnel floor.
 - The lift slope of seven tapered wings with thick cambered sections, against forces measured
   in a tunnel whose wall corrections are stated.
+- The lift slope of the sections of those wings, against the same sections measured in two dimensions.
 
 Every error is model minus measurement, and the points where the model stops are counted,
 not dropped. In the first three, some measurements were held back until the settings were frozen.
-In the fourth the limits and settings were committed before the first run.
+In the last two the limits and settings were committed before the first run.
 
 ## NACA 0012 lift and drag
 
@@ -819,8 +820,9 @@ Two things were worked out after the run. They are not tests.
 - **A known excess of the section is of the size of the least excess here.** In two dimensions the section behind the strips,
   with thickness and layers, has a lift slope 3.6% above Ladson's for a NACA 0012 tripped at 0.05c, at a Reynolds number of 6
   million ([chapter 12](12-wing-strips.md#thickness-in-the-lift)). A wing of aspect ratio 8 has 0.76 of its section's slope, so
-  the same excess on these sections would put the wing 2.7% high. Whether these cambered sections have that excess is not known.
-- **This comparison does not separate the lattice from the section.** The rise of the slope with aspect ratio is its only check of
+  the same excess on these sections would put the wing 2.7% high. These cambered sections have since been compared with
+  measurements, [below](#the-sections-behind-these-wings): their excess is larger.
+- **These wings alone do not separate the lattice from the section.** The rise of the slope with aspect ratio is its only check of
   the lattice alone, and it is too weak for that, as said above.
 
 So the excess on the semispan wing is still unexplained, and nothing here tests that tunnel's walls. What is new is that the full
@@ -828,6 +830,109 @@ model is too high, by 2.5% at the least, on a second set of wings measured in an
 
 This rests on four wings of aspect ratios 8 and 10, near zero lift, with a trip that is neither tested surface. It does not
 validate the wing.
+
+### The sections behind these wings
+
+Is the wing too steep because its sections are, or because of how the strips are put together? The sections can be compared on
+their own. Abbott, von Doenhoff and Stivers (NACA Report 824, 1945) measured the 44 series in two dimensions in the Langley
+low-turbulence pressure tunnel, smooth and with the same grains over the same 8% of the chord as the wings. The authors of
+TN 1270 calculated their wings from section data of that tunnel.
+
+**The measured slopes** are the two faired lines of the report's Fig. 38(a), at a Reynolds number of 6 million, traced from the
+scan by `verification/wing/r824.py`. They are drawn through five families of sections. The report's plots of lift against
+incidence were traced as well. **The two readings disagree:** the traced smooth slope is 1.4% above the line on the NACA 4412, and
+3% to 4% below it on the 4415 and the 4418. The faired lines are the scored ones, chosen before the run.
+
+**The model** is the section that `aero-wing` puts behind a strip, with the trip at 0.08c, over −4° to 0°.
+
+**From the section to the wing.** A section slope $a_0$ that is too high by a small fraction puts the wing's slope $a$ too high by
+less, because the downwash grows with the lift. On an elliptic wing of aspect ratio $A$, per radian,
+
+$$
+a=\frac{a_0}{1+a_0/(\pi A)},\qquad \frac{\mathrm{d}a}{a}=\frac{a}{a_0}\,\frac{\mathrm{d}a_0}{a_0},
+$$
+
+and $a/a_0$ is 0.80 at an aspect ratio of 8 (the 0.76 used above is that of `aero-wing` itself, whose lattice has a chord). These wings are tapered, with a thickness that varies along the span, so
+Prandtl's lifting line is solved on each planform instead. With $\theta$ from $y=\tfrac b2\cos\theta$ and the circulation as a
+series of odd terms, the coefficients $A_n$ follow from
+
+$$
+\sum_{n\ \text{odd}} A_n\sin n\theta\,\left(n\mu+\sin\theta\right)=\mu\,\alpha\sin\theta,\qquad
+\mu(\theta)=\frac{c\,a_0}{4b},\qquad C_L=\pi A\,A_1 .
+$$
+
+It is solved twice, with the model's section slopes and with the measured ones. Only the ratio of the two is used, which is what
+the sections bring. The model's slopes for this step are at a Reynolds number of 4 million, near that of the wings, over −4° to −2°,
+where sections up to 20% thick converge. The measured ones are the faired lines, at 6 million and near the design lift. The level of a lifting line is not good enough for this: with the measured section slopes it lies 1.8% to
+5.0% above the measured wings. Dividing the wing's excess by what its sections bring gives what is left for the wing.
+
+```{figure} ../figures/wing-section-slope.png
+:alt: Section lift slopes of the NACA 44 series against thickness, measured and computed, and the excess of four wings beside what their sections bring
+
+Left: the section slopes. Right: how far four wings of NACA TN 1270 lie above the measured smooth slope, and how much of that
+their sections bring.
+```
+
+The limits were set by the developer and committed before the script was written
+([`section-slope-limits.md`](../../verification/wing/section-slope-limits.md)). The owner has not reviewed them.
+`verification/wing/section_slope.py` checks them as the CTest `wing-section-slope`. **The section slopes are not a blind test:**
+the model's at a Reynolds number of 4 million and the measured ones had been seen, and the file says that the sections were
+expected to miss their limit.
+
+| Section, 6 million | Model | Measured smooth | Rough | Above the smooth | Without layers |
+|---|---:|---:|---:|---:|---:|
+| NACA 4412 | 0.1119 | 0.1072 | 0.1047 | **+4.4%** | +12.8% |
+| NACA 4415 | 0.1116 | 0.1060 | 0.1017 | **+5.3%** | +16.8% |
+| NACA 4418 | 0.1102 | 0.1045 | 0.0980 | **+5.4%** | +21.1% |
+
+| Wing | Above the measured smooth slope | What its sections bring | What is left for the wing |
+|---|---:|---:|---:|
+| 2.5-8-44,16 | +2.9% | +3.5% | −0.6% |
+| 3.5-8-44,14.7 | +3.9% | +3.4% | +0.5% |
+| 2.5-10-44,20 | +2.5% | +3.3% | −0.7% |
+| 3.5-10-44,18.4 | +4.1% | +3.7% | +0.4% |
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| Incidences that converge, three sections | 5, 5 and 4 of 5 | at least 3 | yes |
+| Section slope outside the bracket from rough to smooth: NACA 4412 | 4.4% above the smooth slope | 2% | **no** |
+| The same: NACA 4415 | 5.3% above the smooth slope | 2% | **no** |
+| The same: NACA 4418 | 5.4% above the smooth slope | 2% | **no** |
+| What is left for the wing, four wings, largest | 0.7% | 2.5% | yes |
+| Lifting line on an elliptic wing, against the exact slope | below $10^{-5}$ | 0.1% | yes |
+| Rise from thin to thick sections, lifting line against `aero-wing` | 0.7% | 1.5% | yes |
+
+The elliptic wing tests one term of the series only; the last row is the check that covers the taper and the varying thickness. The
+step to the wings also needs all five section slopes at 4 million, and the script fails without them.
+
+- **The section is too steep.** The layers take off two thirds to three quarters of what the thickness adds beyond the measured slope, and
+  not the rest. The cause is not known ([issue #105](https://github.com/khalilsb/Telltale/issues/105)).
+- **Near the design lift, where the report takes its slopes,** the excess is much the same: 4.3% and 4.7% on the NACA 4412 and 4415
+  from −1° to 2°. The NACA 4418 has too few incidences there.
+- **At 12% thickness it is not the camber.** A NACA 0012 with the same trip at 0.08c is 5.0% above the faired smooth line and 4.2%
+  above Ladson, whose section was tripped at 0.05c. The faired smooth line is 0.7% below Ladson's slope and the rough line 3.1%
+  below it. Thicker sections without camber were not compared.
+- **Against the smooth surfaces the sections bring about as much as the wings show.** What is left is within
+  the 2.5% that the two tests together are good to. It is not known better than that. The wings' slopes include their Mach number,
+  0.6% to 1.0% of slope, and the model's sections do not, and the Reynolds numbers differ. Other choices, worked out after the run and
+  without a limit, all leave less:
+
+  | What is left for the wing | 2.5-8-44,16 | 3.5-8-44,14.7 | 2.5-10-44,20 | 3.5-10-44,18.4 |
+  |---|---:|---:|---:|---:|
+  | As scored | −0.6% | +0.5% | −0.7% | +0.4% |
+  | Sections at 6 million | −1.2% | 0.0% | −1.7% | −0.4% |
+  | The same, with the Mach number of the wing's rough table, as in its coupled slope | −1.8% | −0.7% | −2.7% | −1.5% |
+  | As scored, with the traced curves as the measured slopes | −2.8% | −1.1% | −3.8% | −2.6% |
+
+  So none of these leaves an excess larger than the tests can resolve, and the wings may even be up to 4% lower than their sections
+  call for. The lattice is not cleared by this: an error of a few percent on the low side would not be seen.
+- **The traced curves need caution.** On the NACA 4418 they give the same slope smooth and rough, where the faired rough line is 6%
+  below the smooth one. The slope at 20% is extended from those at 15% and 18%.
+- **Against the rough surfaces** the sections are 6.9% to 12.4% too steep, and 1.1% to 3.3% is left for the wings:
+  on 3.5-10-44,18.4 more than the 2.5%. The trip lies between the two surfaces, so a small excess of the wing itself is not ruled out.
+- **At a Reynolds number of 3 million** the sections are 3.4% to 3.9% above the same smooth lines.
+- The NACA 4418 fails at 0° and converges at −1° and 1°, both from the gentle start. Its slope is the line through the other
+  four incidences.
 
 ## What this does not show
 

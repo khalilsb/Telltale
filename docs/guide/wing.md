@@ -486,7 +486,10 @@ case["slipstreams"] = [s.tube]          # also s.thrust_coefficient, s.radius an
 - Against seven measured tapered wings with NACA 44-series sections and aspect ratios of 8 to 12
   ([chapter 10](../theory/10-validation.md#seven-tapered-wings)), the lift slope of the thin wing is 2.6% to 6.5% too high, and
   with `thickness` alone 12% to 21%. With thickness and layers and a trip, on the four wings that can be run and near zero lift,
-  it is 2.5% to 4.1% above the smooth wing's, where it should lie below it, against a limit of 2%.
+  it is 2.5% to 4.1% above the smooth wing's, where it should lie below it, against a limit of 2%. The section behind the strips
+  is the likely cause: with layers its lift slope is 4.4% to 5.4% above the measured one on sections 12% to 18% thick
+  ([chapter 10](../theory/10-validation.md#the-sections-behind-these-wings)). Expect a wing with thickness and layers to have
+  at least 2.5% to 4% too much lift slope.
 - All sections belong to the NACA four-digit family. The five-digit and other sections of real transport wings are not available yet.
 - The wake is straight along the free stream. It does not roll up.
 - Against one measured wing, a rectangular NACA 0012 of aspect ratio 5.9, the section load has

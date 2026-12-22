@@ -183,6 +183,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/tn1270.py" $<TARGET_FILE:aero-wing>)
     add_test(NAME wing-coupled-start COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/coupled_start.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME wing-section-slope COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/section_slope.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/joukowski/sweep.py" $<TARGET_FILE:aero-solve>)
     if(TELLTALE_AMREX)
@@ -203,7 +205,7 @@ if(BUILD_TESTING)
     # on a build with no timing history; ctest keeps its own afterwards. TIMEOUT
     # lifts the 1500 s default for tests that slow down when the machine is shared.
     set_tests_properties(edge-sources wing-coupled semispan-wing-coupled semispan-wing-thick wing-tn1270 wing-coupled-start
-      PROPERTIES PROCESSORS 8)
+      wing-section-slope PROPERTIES PROCESSORS 8)
     set_tests_properties(naca0012-ladson naca0012-ladson-held-back coupled-sharp-edge
       naca0012-ladson-free-transition naca0012-ladson-free-transition-finite-difference
       nlf0416-cut-cells nlf0416-coupled transition-shape-rules joukowski-focal-nose
@@ -223,7 +225,7 @@ if(BUILD_TESTING)
         naca0012-ladson-free-transition-finite-difference:230 nlf0416-cut-cells:182
         wing-slipstream:187 semispan-wing-thick:152 semispan-wing-coupled:134 edge-sources:129 naca0012-ladson-held-back:114 wing-strips:87
         coupled-sharp-edge:85 wing-thickness:82 coordinate-import:75 transition-prediction:58
-        semispan-wing-held-back:55 nlf0416-coupled:43 naca0012-ladson:32
+        semispan-wing-held-back:55 nlf0416-coupled:43 naca0012-ladson:32 wing-section-slope:32
         nlf0416-transition-finite-difference:29 nlf0416-transition-held-back-finite-difference:28
         envelope-amplification:26 naca0012-xfoil-finite-difference:26 karman-trefftz-points:26
         transition-shape-rules:26 nlf0416-brackets:25)

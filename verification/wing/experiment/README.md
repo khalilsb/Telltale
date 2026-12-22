@@ -113,3 +113,16 @@ integrated from them, and no pressure was compared with a model.
 
 The development set may be run as often as needed. The held-back set is run once, after
 the comparison code is committed, and its errors are published whatever they are.
+
+# NACA 44-series sections
+
+Abbott, von Doenhoff and Stivers, *Summary of Airfoil Data*, NACA Report 824, 1945 (NTRS 19930090976,
+<https://ntrs.nasa.gov/citations/19930090976>). United States government work. The file has 25,700,816 bytes and SHA-256
+`9f27283b704821192fc9dba4ed625f62002903b5127bc869cd04ac0a5cc54efd`.
+
+| File | Source |
+|---|---|
+| `r824_slopes.csv` | Fig. 38(a): the faired lines of lift slope against thickness, smooth and rough, read by `../r824.py` |
+| `r824_lift.csv` | Pages 141 to 143: lift against incidence of the NACA 4412, 4415 and 4418, traced by `../r824.py` |
+
+[`../section-slope-limits.md`](../section-slope-limits.md) describes the test and says how well the two readings agree.

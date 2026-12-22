@@ -590,7 +590,9 @@ thick tip, falls in the same way: 9.13%, 8.31% and 7.41%. These wings were not c
 
 The thin strip without layers is closest to the measured slope, because two omissions cancel. With both effects the
 slope is 3.6% too high, and with the layers alone about 5% too low. **More physics does not give a better prediction
-here**, and the remaining 3.6% is unexplained.
+here**, and the remaining 3.6% is unexplained. NACA 44-series sections are 4.4% to 5.4% too steep in the same way, about as much
+as the excess of four measured wings calls for ([chapter 10](10-validation.md#the-sections-behind-these-wings),
+[issue #105](https://github.com/khalilsb/Telltale/issues/105)).
 
 **The section above 4.5°.** On this section the coupled layers do not settle on one answer to better than about 0.1% in lift
 there: solved for an incidence or for a lift, the same section differs by up to $6\times10^{-4}$ in $c_l$, and by a few
