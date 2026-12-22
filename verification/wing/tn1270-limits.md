@@ -164,3 +164,48 @@ Written before the run.
 
 Whatever the bracket shows, it rests on two wings of aspect ratio 8, near zero lift, with a trip that is neither of the tested
 surfaces. Every result is reported whether or not it meets its limit, and nothing is tuned to it.
+
+## First run
+
+Of 4d10e6d, on 21 December 2026, with the program of c1e8016. Nothing was changed for it.
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| Area of the lattice against Table I, seven planforms | −0.02% to −0.06% | 0.2% | yes |
+| Mean aerodynamic chord against Table I | +0.3% to +0.7% | 1% | yes |
+| Incidences that count, 2.5-8-44,16 and 3.5-8-44,14.7 | 4 and 4 | at least 3 | yes |
+| Coupled slope outside the bracket, 2.5-8-44,16 | **2.9% above the smooth slope** | 2% | **no** |
+| The same, 3.5-8-44,14.7 | **3.9% above the smooth slope** | 2% | **no** |
+| Thin slope of 2.5-12-44,24 over 2.5-8-44,24, against the measured ratio | +0.03% | 3% | yes |
+
+| Wing | Measured smooth | Rough | Thin | Thick | Thick and coupled, trip | Area coupled at −2° |
+|---|---:|---:|---:|---:|---:|---:|
+| 2.5-8-44,16 | 0.0820 | 0.0774 | 0.0841 (+2.6%) | 0.0920 (+12.2%) | 0.0844 (+2.9%) | 100% |
+| 2.5-10-44,20 | 0.0860 | 0.0796 | 0.0887 (+3.2%) | 0.0991 (+15.3%) | | 25% |
+| 2.5-12-44,24 | 0.0870 | 0.0792 | 0.0920 (+5.8%) | 0.1051 (+20.7%) | | 13% |
+| 2.5-8-44,24 | 0.0795 | 0.0732 | 0.0841 (+5.7%) | 0.0948 (+19.3%) | | 13% |
+| 3.5-8-44,14.7 | 0.0812 | 0.0785 | 0.0839 (+3.3%) | 0.0913 (+12.4%) | 0.0844 (+3.9%) | 100% |
+| 3.5-10-44,18.4 | 0.0852 | 0.0790 | 0.0889 (+4.3%) | 0.0988 (+15.9%) | | 30% |
+| 3.5-12-44,22.1 | 0.0870 | 0.0795 | 0.0927 (+6.5%) | 0.1052 (+21.0%) | | 10% |
+
+Slopes per degree; in brackets against the measured smooth slope.
+
+- **The coupled slope is above the smooth wing's on both wings**, by 2.9% and 3.9%, and above the rough wing's by 9.0% and 7.5%. By
+  the rule written above, the model is too high on a wing whose wall correction is stated. The two limits are recorded as known in
+  `tn1270.py` and are reported at every run.
+- **The linear reading** gives the same coupled slopes within 0.05%.
+- **The thin lattice** is 2.6% to 6.5% above the smooth slopes, more on the thicker roots, as expected.
+- **The ratio across aspect ratio is right.** From aspect ratio 8 to 12 at one root thickness the thin slope rises by the measured
+  ratio within 0.03%. The report's own calculation misses it by 2.5%.
+- **Thickness alone moves the slope the wrong way.** On the same planform, a 24% root in place of a 16% one lowers the measured
+  slope by 3.0%. The thin lattice gives −0.1% and the thick one +3.1%.
+- **The straight-line reading fits the measured angles of zero lift.** The thin lattice is within 0.02° to 0.35° of the smooth ones
+  with it, and 0.01° to 0.66° more positive with the linear reading. This was not scored.
+- **160 by 16 panels** change the thin slopes by 0.01% to 0.04%.
+- **The pitching moment at zero lift** is 0.005 to 0.020 more negative than measured, thin or thick.
+
+Worked out after the run, so not a test: the section behind these strips is known to have a lift slope 3.6% above Ladson's for a
+tripped NACA 0012 in two dimensions ([chapter 12](../../docs/theory/12-wing-strips.md)). On a wing of aspect ratio 8 the slope is
+0.76 of the section's, so that excess alone would put the wing 2.7% high. The 2.9% and 3.9% found here are of that size. Together
+with the ratio across aspect ratio, this points at the section and not at the lattice. On the semispan wing the same model is 7.4%
+high with the walls modelled, so about 4% to 5% there is not explained by the section.
