@@ -6,6 +6,9 @@ number of the test, and thickness with coupled layers and a trip on the two wing
 layers to converge. Only the last is compared with a limit on the measured slope, as a bracket between the rough and
 the smooth wing.
 
+Added after the review, without limits: the number of passes of the coupling, which an incidence that counts must now
+keep below the program's ceiling, and the same wings with the tip drawn as Fig. 1 has it, tangent to both edges.
+
     python tn1270.py aero-wing [--csv table.csv] [--plot fig.png]
 """
 import argparse
@@ -34,6 +37,7 @@ PAIR = ("2.5-8-44,24", "2.5-12-44,24")                 # one root thickness, asp
 SECTION_PAIR = ("2.5-8-44,16", "2.5-8-44,24")          # one planform, roots of 16% and 24%
 AREA_LIMIT, MAC_LIMIT, COUNT_LIMIT, BRACKET_LIMIT, RATIO_LIMIT = .002, .01, 3, .02, .03
 COUPLED_AREA = .995
+MAX_PASSES = 40                                        # CoupledWing::max_passes: the loop stops there, settled or not
 # Limits the first run (of 4d10e6d) did not meet, with their values: the coupled slope lies above the smooth wing's. A
 # change of more than KNOWN_DRIFT, or a change in which limits are unmet, fails the test.
 KNOWN_UNMET = {
@@ -67,39 +71,46 @@ def taper_chord(w, eta):
     return 1-(1-1/w["taper_ratio"])*eta
 
 
-def factor(eta):
-    """Share of the taper's chord that the parabolic tip leaves."""
-    return np.where(eta <= 1-TIP, 1., np.sqrt(np.clip(1-eta, 0, None)/TIP))
+def factor(eta, tip="vertex"):
+    """Share of the taper's chord that the parabolic tip leaves. `vertex` is the frozen planform: a parabola with its
+    vertex at the tip, which meets the straight edges at an angle. `tangent` is the tip as Fig. 1 draws it, found by the
+    review: each edge turns along a parabola that leaves it tangentially and touches the tip chord tangentially."""
+    u = np.sqrt(np.clip(1-eta, 0, None)/TIP)
+    return np.where(eta <= 1-TIP, 1., u if tip == "vertex" else 1-(1-u)**2)
 
 
-def root_chord(w):
+def root_chord(w, tip="vertex"):
     """The root chord for which the planform has the area of Table I."""
     k = 1-1/w["taper_ratio"]
-    inner = (1-TIP)-k*(1-TIP)**2/2
-    tip = TIP*((1-k)*2/3+k*TIP*2/5)                    # the integral of (1 - k (1 - TIP u)) sqrt(u) TIP du from 0 to 1
-    return w["area_sqft"]/(2*SEMISPAN*(inner+tip))
+    if tip == "vertex":
+        inner = (1-TIP)-k*(1-TIP)**2/2
+        end = TIP*((1-k)*2/3+k*TIP*2/5)                # the integral of (1 - k (1 - TIP u)) sqrt(u) TIP du from 0 to 1
+        return w["area_sqft"]/(2*SEMISPAN*(inner+end))
+    eta = np.r_[np.linspace(0, 1-TIP, 2001), 1-TIP*np.linspace(1, 0, 200001)[1:]**2]
+    return w["area_sqft"]/(2*SEMISPAN*np.trapezoid(taper_chord(w, eta)*factor(eta, tip), eta))
 
 
-def mean_aerodynamic_chord(w):
-    eta = np.linspace(0, 1, 200001)
-    c = root_chord(w)*taper_chord(w, eta)*factor(eta)
+def mean_aerodynamic_chord(w, tip="vertex"):
+    eta = np.r_[np.linspace(0, 1-TIP, 2001), 1-TIP*np.linspace(1, 0, 200001)[1:]**2]
+    c = root_chord(w, tip)*taper_chord(w, eta)*factor(eta, tip)
     return 2*SEMISPAN*np.trapezoid(c*c, eta)/w["area_sqft"]
 
 
-def stations():
-    edge = [.9, .8, .7, .6, .5, .4, .3, .2, .1]
-    return np.r_[np.linspace(0, 1-TIP, 20), 1-TIP*np.square(edge), 1.]
+def stations(tip="vertex"):
+    edge = np.array([.9, .8, .7, .6, .5, .4, .3, .2, .1])           # the chord factors of the stations in the tip
+    u = edge if tip == "vertex" else 1-np.sqrt(1-edge)
+    return np.r_[np.linspace(0, 1-TIP, 20), 1-TIP*np.square(u), 1.]
 
 
-def sections(w, reading, thick):
+def sections(w, reading, thick, tip="vertex"):
     """The right half-wing. `reading` is how the washout and the thickness vary: along straight lines between the
     root and the construction tip, or linearly with the span."""
-    cs = root_chord(w)
+    cs = root_chord(w, tip)
     root_thickness = float(str(w["root_section"])[2:])/100
     out = []
-    for eta in stations():
+    for eta in stations(tip):
         c = taper_chord(w, eta)
-        f = max(float(factor(eta)), TIP)               # 0.05 at the tip itself
+        f = max(float(factor(eta, tip)), TIP)          # 0.05 at the tip itself
         if reading == "straight":
             twist = w["washout_deg"]*eta/(w["taper_ratio"]*c)
             thickness = (root_thickness*(1-eta)+TIP_THICKNESS*eta/w["taper_ratio"])/c
@@ -116,10 +127,11 @@ def sections(w, reading, thick):
 
 # ---------------------------------------------------------------- the runs
 
-def solve(exe, w, *, reading="straight", thick=False, mach=0., layers=None, strips=STRIPS, chordwise=CHORDWISE, alphas=ALPHAS):
+def solve(exe, w, *, reading="straight", thick=False, mach=0., layers=None, strips=STRIPS, chordwise=CHORDWISE, alphas=ALPHAS,
+          tip="vertex"):
     """The result of aero-wing for one wing and one model."""
-    case = {"sections": sections(w, reading, thick), "camber": CAMBER, "lattice": {"chordwise": chordwise, "spanwise": strips},
-            "alpha": list(alphas), "moment_reference": [.25*root_chord(w), 0, 0]}
+    case = {"sections": sections(w, reading, thick, tip), "camber": CAMBER, "lattice": {"chordwise": chordwise, "spanwise": strips},
+            "alpha": list(alphas), "moment_reference": [.25*root_chord(w, tip), 0, 0]}
     if mach:
         case["mach"] = mach
     if layers:
@@ -143,11 +155,14 @@ def line(w, result, keep=None):
 
 
 def counts(point):
-    """Whether an incidence counts: the thickness converged, nearly all of the area coupled, and only strips of the
-    rounded tip failed."""
+    """Whether an incidence counts: the thickness converged, nearly all of the area coupled, only strips of the
+    rounded tip failed, and the coupling stopped before the program's ceiling on its passes. The program's own
+    `converged` cannot be used: it is false as soon as one strip fails, and the last strip of the rounded tip does. The
+    ceiling was added after the review: without it a loop that stopped unsettled would have counted."""
     layer = point["boundary_layer"]
     inside = [s for s in layer["strips"] if s["failure"] and abs(s["y"]) <= (1-TIP)*SEMISPAN]
-    return bool(point["thickness"]["converged"] and layer["coupling"]["coupled_area_fraction"] >= COUPLED_AREA and not inside)
+    return bool(point["thickness"]["converged"] and layer["coupling"]["coupled_area_fraction"] >= COUPLED_AREA and not inside
+                and layer["coupling"]["passes"] < MAX_PASSES)
 
 
 def reynolds(w, table):
@@ -165,6 +180,7 @@ def run(exe):
         jobs[name, "thin, linear"] = lambda w=w, mach=mach: solve(exe, w, reading="linear", mach=mach)
         jobs[name, "thick, linear"] = lambda w=w, mach=mach: solve(exe, w, reading="linear", thick=True, mach=mach)
         jobs[name, "thin, fine"] = lambda w=w, mach=mach: solve(exe, w, mach=mach, strips=2*STRIPS, chordwise=2*CHORDWISE)
+        jobs[name, "thin, tangent tip"] = lambda w=w, mach=mach: solve(exe, w, mach=mach, tip="tangent")
         layers = dict(LAYERS, reynolds=reynolds(w, tables[name, "rough"]))
         if name in COUPLED:
             rough = tables[name, "rough"]["mach_fig3"]
@@ -172,6 +188,7 @@ def run(exe):
             jobs[name, "thick, rough Mach"] = lambda w=w, rough=rough: solve(exe, w, thick=True, mach=rough)
             jobs[name, "coupled"] = lambda w=w, layers=layers: solve(exe, w, thick=True, layers=layers)
             jobs[name, "coupled, linear"] = lambda w=w, layers=layers: solve(exe, w, reading="linear", thick=True, layers=layers)
+            jobs[name, "coupled, tangent tip"] = lambda w=w, layers=layers: solve(exe, w, thick=True, layers=layers, tip="tangent")
         else:
             jobs[name, "coupled"] = lambda w=w, layers=layers: solve(exe, w, thick=True, layers=layers, alphas=(-2.,))
     order = sorted(jobs, key=lambda key: "coupled" not in key[1])        # the long ones first
@@ -199,7 +216,13 @@ def compare(wings, tables, found):
         smooth, rough = tables[name, "smooth"], tables[name, "rough"]
         record(f"{name}: area of the lattice / Table I - 1", found[name, "thin"]["geometry"]["area"]/w["area_sqft"]-1, below=AREA_LIMIT)
         record(f"{name}: mean aerodynamic chord of the planform / Table I - 1", mean_aerodynamic_chord(w)/w["mac_ft"]-1, below=MAC_LIMIT)
-        for model in ("thin", "thick", "thin, linear", "thick, linear", "thin, fine"):
+        root_thickness = float(str(w["root_section"])[2:])/100
+        for tip in ("vertex", "tangent"):
+            label = "the frozen planform" if tip == "vertex" else "the tip tangent to both edges"
+            record(f"{name}, {label}: span over the root's thickness (the report: 35, and 23.3 for 2.5-8-44,24)",
+                   2*SEMISPAN/(root_thickness*root_chord(w, tip)))
+        record(f"{name}, the tip tangent to both edges: mean aerodynamic chord / Table I - 1", mean_aerodynamic_chord(w, "tangent")/w["mac_ft"]-1)
+        for model in ("thin", "thick", "thin, linear", "thick, linear", "thin, fine", "thin, tangent tip"):
             fit = line(w, found[name, model])
             rows.append(dict(wing=name, model=model, incidences=len(ALPHAS), coupled_area="", **fit,
                              slope_smooth=smooth["slope_measured"], slope_rough=rough["slope_measured"],
@@ -216,6 +239,8 @@ def compare(wings, tables, found):
                 record(f"{name}, thin: slope on 160 by 16 / on 80 by 8 - 1", line(w, found[name, "thin, fine"])["slope"]/fit["slope"]-1)
                 record(f"{name}, thin: angle of zero lift, linear reading less straight lines, degrees",
                        line(w, found[name, "thin, linear"])["alpha0"]-fit["alpha0"])
+                record(f"{name}, thin: slope with the tip tangent to both edges / with the frozen planform - 1",
+                       line(w, found[name, "thin, tangent tip"])["slope"]/fit["slope"]-1)
         if name not in COUPLED:
             share = found[name, "coupled"]["points"][0]["boundary_layer"]["coupling"]["coupled_area_fraction"]
             share = 0. if share is None else share
@@ -236,13 +261,15 @@ def compare(wings, tables, found):
         w, smooth, rough = wings[name], tables[name, "smooth"]["slope_measured"], tables[name, "rough"]["slope_measured"]
         mach = line(w, found[name, "thick, rough Mach"])["slope"]/line(w, found[name, "thick, Mach 0"])["slope"]
         record(f"{name}: thick slope at the rough wing's Mach number over that at Mach 0, minus 1", mach-1)
-        for model in ("coupled", "coupled, linear"):
+        for model in ("coupled", "coupled, linear", "coupled, tangent tip"):
             result = found[name, model]
             keep = [counts(p) for p in result["points"]]
             share = min(p["boundary_layer"]["coupling"]["coupled_area_fraction"] for p in result["points"])
             if model == "coupled":
                 record(f"{name}, coupled with a trip: incidences that count, of {len(ALPHAS)}", sum(keep), above=COUNT_LIMIT-.5)
                 record(f"{name}, coupled with a trip: smallest share of the area that couples", share)
+                record(f"{name}, coupled with a trip: most passes of the coupling at an incidence, of at most {MAX_PASSES}",
+                       max(p["boundary_layer"]["coupling"]["passes"] for p in result["points"]))
             if sum(keep) < COUNT_LIMIT:
                 rows.append(dict(wing=name, model=model, incidences=sum(keep), coupled_area=share, slope_smooth=smooth, slope_rough=rough))
                 if model == "coupled":
@@ -253,7 +280,8 @@ def compare(wings, tables, found):
             rows.append(dict(wing=name, model=model, incidences=sum(keep), coupled_area=share, **fit, slope_smooth=smooth, slope_rough=rough,
                              slope_report=tables[name, "smooth"]["slope_generalized"], alpha0_smooth=tables[name, "smooth"]["alpha0_measured"],
                              cm0_smooth=tables[name, "smooth"]["cm0_measured"], cm_slope_smooth=tables[name, "smooth"]["cm_slope_measured"]))
-            label = "coupled with a trip" if model == "coupled" else "coupled with a trip, linear reading"
+            label = {"coupled": "coupled with a trip", "coupled, linear": "coupled with a trip, linear reading",
+                     "coupled, tangent tip": "coupled with a trip, the tip tangent to both edges"}[model]
             record(f"{name}, {label}: slope / the measured smooth {smooth} - 1", fit["slope"]/smooth-1)
             record(f"{name}, {label}: slope / the measured rough {rough} - 1", fit["slope"]/rough-1)
             if model == "coupled":
@@ -264,6 +292,9 @@ def compare(wings, tables, found):
                        fit["alpha0"]-tables[name, "smooth"]["alpha0_measured"])
                 record(f"{name}, coupled with a trip: angle of zero lift less the measured rough, degrees",
                        fit["alpha0"]-tables[name, "rough"]["alpha0_measured"])
+            if model == "coupled, linear":
+                record(f"{name}, coupled with a trip, linear reading: angle of zero lift less the measured smooth, degrees",
+                       fit["alpha0"]-tables[name, "smooth"]["alpha0_measured"])
     return rows, failures
 
 
