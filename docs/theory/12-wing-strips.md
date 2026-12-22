@@ -324,8 +324,9 @@ So there are now two starts:
 | Updates at most | 80 | 400 |
 
 The standard start is tried first, and the gentle one only when it fails. A section that the standard start finds is therefore
-found exactly as before, and no result in which every strip coupled with the standard start moves. A wing with a strip that
-failed before does move: that is the purpose. A strip that starts from the displacement of its last pass keeps the weight and
+found exactly as before. By construction, no result moves in which every strip couples with the standard start on every pass
+of the wing; that was checked on three coupled wings, whose output is the same byte for byte. A wing with a strip that failed
+before does move: that is the purpose. A strip that starts from the displacement of its last pass keeps the weight and
 the counts of the standard start, whichever start found it.
 
 ```{figure} ../figures/wing-coupled-start.png
@@ -354,7 +355,7 @@ roughly known whether such sections couple at low lift. `verification/wing/coupl
 | NACA 4415 at a Reynolds number of 1 million | 1 | 6 | 2.58 |
 | NACA 0018 at 10 million | 10 | 13 | 2.39 |
 
-The first four are the roots of the thicker wings of [chapter 10](10-validation.md#seven-tapered-wings).
+The first four are roots of four of the wings of [chapter 10](10-validation.md#seven-tapered-wings).
 
 | Check | Result | Limit | Met |
 |---|---:|---:|---|
@@ -372,7 +373,10 @@ Three of these say less than they seem to.
   the standard start itself would move both. That the standard start gives what the program gave before the change was
   checked once, against the program built from `main`: the same lift, updates and shape factor at the printed precision on
   the first set, and the same output byte for byte on three coupled wings. After that it rests on the stored results of the
-  other coupled checks, which `aero compare` shows unchanged.
+  other coupled checks. `aero compare` shows them unchanged but for seven rows without a limit of the first two wings of
+  chapter 10, with the linear reading and with the tangent tip, which move in the eighth digit. On 2.5-8-44,16 the same strips
+  fail in the end with both programs, and the lift at −3° differs by $2\times10^{-9}$. That is what a strip gives that fails
+  the standard start on a pass in between; the strip was not traced.
 - **Only 8 of 24 continued runs converge.** A case that only the gentle start finds was continued from its converged neighbour
   1° lower, with the standard start's weight and counts. 16 of the 24 fail. The 8 that converge have shape factors up to 2.37,
   so the agreement is not tested nearer the edge, where the roots of the thicker wings lie.
@@ -405,26 +409,33 @@ What the runs show:
 - **Near its edge the start can fail by chance.** In the second set the 3% mean line fails at 4°, between 3° and 5°, which
   converge. That limit is recorded as not met. On a wing such a strip takes its change of incidence from its neighbours, as
   [below](#the-wing-around-them).
-- **What the start leaves out.** With 4% camber it leaves out NACA 4418 from 2°, NACA 4420 from −1° and NACA 4424 everywhere.
+- **What the start leaves out.** With 4% camber it leaves out NACA 4418 from 2°, NACA 4420 from −1° and NACA 4424 at every
+  incidence that was run, −4° to 8°.
   Whether the model still has an attached solution in each of those cases is not shown. Past $H_0$ it has none: the closure
   has no separated branch, and a march on a given edge speed cannot pass separation
   ([issue #102](https://github.com/khalilsb/Telltale/issues/102)).
 - **Whether a real section is still attached there is not tested.** The second set says where the start finds an answer, not
   whether that answer is right.
-- **In some cases the converged lift is fixed only to about 0.001.** Of the 57 cases that either start finds alone, 45 agree
-  within $10^{-5}$ and 10 differ by 0.0001 to 0.00095. The cause is not known. One converged run changes by less than
-  $10^{-5}$ between passes, and the gentle start's smaller weight makes that test about twice as loose for it
+- **In some cases the converged lift is fixed only to about 0.001.** Of the 57 cases that each start finds alone, 45 agree
+  within $10^{-5}$ and 12 differ by 0.0001 to 0.00095, two of them a NACA 0012 at ±4°, far from the edge. The cause is not
+  known. One converged run changes by less than $10^{-5}$ between passes
   ([issue #86](https://github.com/khalilsb/Telltale/issues/86)).
 - **Free transition is not addressed.** There the failures are at the onset.
 - **A strip that fails costs far more than before, on every pass of the wing**
   ([issue #103](https://github.com/khalilsb/Telltale/issues/103)). A strip that has not converged starts afresh on each pass,
-  and a fresh start now tries both starts: of the 95 cases in the table that neither start finds, 75 take 109 to 247 updates,
-  where the standard start alone stopped in its first pass on 150 of the 152 cases that it does not find. A strip that the gentle start found continues from
-  its last displacement only while its lift hardly changes. Continued from their own answers, NACA 4418 at 0°, NACA 4420 at −2°
-  and NACA 4415 at 4° converge in 5 to 6 updates at the same incidence and in 20 to 37 at 0.02° more, and fail at 0.1° more;
-  the strip then starts afresh as well. Those three runs are not kept as a check. On the wing 2.5-12-44,24 of chapter 10 at
-  −2°, where 28 of the 80 strips still fail, one incidence takes 232 s in place of 23 s, in 13 passes of the wing in place
-  of 4. Why the passes rose was not separated. A wing whose strips all couple with the standard start takes as long as before.
+  and a fresh start now tries both starts: of the 95 cases in the table that neither start finds, 75 take 109 to 247 updates
+  and 20 fail in the first pass of both starts. The standard start alone stopped in its first pass on 150 of the 152 cases
+  that it does not find. Near the edge of what the gentle start finds, a strip continues from its last displacement only while
+  its lift hardly changes. Three cases were tried, each the last incidence found on its section, with shape factors of 2.65 to
+  2.73: continued from their own answers, NACA 4418 at 0°, NACA 4420 at −2° and NACA 4415 at 4° converge in 5 to 6 updates at
+  the same incidence and in 20 to 37 at 0.02° more, and fail at 0.1° more, where no answer may exist. Such a strip then starts
+  afresh as well. Further from the edge that is not so: four of the continued runs of the table start from a neighbour that
+  the gentle start found and converge over 1°, at shape factors up to 2.37. On the wing 2.5-12-44,24 of chapter 10 at −2°,
+  where 28 of the 80 strips still fail, one incidence took 232 s in place of 23 s, in 13 passes of the wing in place of 4.
+  Why the passes rose was not separated. The three runs and this timing were made once and are not kept as a check. By
+  construction, a wing on which no strip ever fails the standard start takes as long as before; the output does not say
+  which start found a strip, and a wing whose strips of the rounded tip fail, as on the wings of chapter 10, pays the cost
+  there.
 
 On a wing the gain is the area that couples. On the five thicker wings of chapter 10 at −2° it rises from 25% and 30% to
 99.97% and 99.98% with roots of 20% and 18.4%, and from 10% to 13% to 40% to 52% with roots of 22.1% and 24%.

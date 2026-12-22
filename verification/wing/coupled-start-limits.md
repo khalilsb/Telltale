@@ -186,3 +186,24 @@ updates of the standard start alone, so that a run which stopped in its first pa
   and 12 of 13 cases solved for their lift.
 - Of the 152 cases that the standard start does not find, it stopped in its first pass on 150: 69 of 70 on the development set
   and 81 of 82 on the second.
+
+**Corrections after the second reading,** by the verifier of the review's fixes. Nothing above is changed.
+
+- "45 agree within $10^{-5}$ and 10 differ by 0.0001 to 0.00095" leaves out two cases. 12 differ by more than $10^{-5}$: two
+  by 0.000097, a NACA 0012 at −4° and at 4°, and ten by 0.00011 to 0.00095. The 57 cases are those that each start finds
+  alone.
+- "The test on the change of lift between passes is about twice as loose" for the gentle start was not shown: the mixing has
+  a memory of eight passes, so the change between passes is not the weight times the residual. The cause of the scatter is
+  not known.
+- The roots meant under "not wholly unseen" are 14.7%, 18.4%, 20% and 22.1%, which are four of the eight families. The 24% root
+  is in the development set.
+- The timings under "The cost" were made once, on a machine that is often loaded, and are not kept as a check.
+- The three sections continued from their own answers are each the last incidence that the gentle start finds on its section,
+  with shape factors of 2.65 to 2.73, so 0.1° more may lie past any attached solution. Further from the edge, four of the 8
+  continued runs that converge start from a neighbour that the gentle start found, 1° lower, at shape factors of 2.18 to 2.37.
+- "Which `aero compare` shows unchanged" was written before the comparison was made. Made against the run before the change
+  (`build/verification/tn1270`), it shows every row with a limit unchanged in every digit. Seven rows without a limit move in
+  the eighth digit: the slopes and one angle of 2.5-8-44,16 with the linear reading and with the tangent tip, and the slopes
+  of 3.5-8-44,14.7 with the tangent tip. On 2.5-8-44,16 the same strips fail in the end with both programs, the passes are the
+  same, and the lift at −3° differs by 2e-9. That is what a strip gives that fails the standard start on a pass in between;
+  the strip was not traced. The five rows of the area that couples at −2° change as `tn1270-limits.md` says.

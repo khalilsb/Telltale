@@ -16,7 +16,7 @@ constexpr int depth = 8, settled_passes = 3, longest_wait = 6;
 // below `calm`, or half the last step after a layer has separated.
 constexpr double first_rise = 0.25, calm = 5e-3;
 // The standard start is the one every result before issue #100 was found with. It is tried first, so that
-// those results stay as they were. It leaves the wake's speed as it is, which dips behind the edge, and its
+// a section it finds is found as before. It leaves the wake's speed as it is, which dips behind the edge, and its
 // straight line keeps the steep fall that a thick section already has at 0.95. The gentle start begins the
 // line earlier, brings the wake's speed in with the wall's, from the speed at the edge, mixes with half the
 // weight, and may go back more often and take more updates.

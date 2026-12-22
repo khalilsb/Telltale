@@ -336,3 +336,7 @@ On 22 December 2026, with the addition above as committed in 7981984.
 - **The other three wings** couple 52%, 43% and 40% of their area at −2°
   ([issue #102](https://github.com/khalilsb/Telltale/issues/102)).
 - The scored rows of the first two wings did not change in any digit.
+- **Seven rows without a limit moved in the eighth digit** against the run before the second start: the slopes and one
+  angle of 2.5-8-44,16 with the linear reading and with the tangent tip, and the slopes of 3.5-8-44,14.7 with the tangent
+  tip. The lift at −3° differs by 2e-9 and the same strips fail in the end
+  ([`coupled-start-limits.md`](coupled-start-limits.md), the corrections at its end).

@@ -321,7 +321,7 @@ int main(int argc, char** argv) try {
     }
     if (argc==2 && std::string_view(argv[1])=="--coupled-section") {
         // {points, or camber, position and thickness; reynolds, trip, transition_length; alpha or lift: [..]}.
-        // Every run starts without displacement.
+        // Every run starts without displacement, unless "continue" is given.
         using Coupling=aero::CouplingSettings;
         using nlohmann::json;
         const auto item=json::parse(std::cin);
@@ -342,7 +342,7 @@ int main(int argc, char** argv) try {
         Coupling settings;
         settings.strength=item.value("strength",1.);
         // Checks only: "only" tries one of the two starts, and "continue" starts each run from the last converged
-        // one. A run that continues uses neither start, so the two cannot be given together.
+        // one, with the standard start's weight and counts. So the two cannot be given together.
         const bool carry=item.value("continue",false);
         if (item.contains("only")) {
             const std::string only=item["only"];
