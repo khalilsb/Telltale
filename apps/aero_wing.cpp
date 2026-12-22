@@ -130,9 +130,22 @@ json run_slipstreams(const json& j) {
     if (!j["slipstreams"].is_array() || j["slipstreams"].empty()) throw std::invalid_argument("slipstreams needs at least one tube");
     std::vector<aero::Slipstream> tubes;
     for (const auto& s : j["slipstreams"]) {
-        only_keys(s, "slipstreams[]", {"y", "radius", "speed", "ahead", "behind", "panels"});
+        only_keys(s, "slipstreams[]", {"y", "radius", "speed", "ahead", "behind", "panels", "profile"});
         aero::Slipstream tube{s.at("y").get<double>(), s.at("radius").get<double>(), s.at("speed").get<double>(),
                               s.at("ahead").get<double>(), s.at("behind").get<double>()};
+        if (s.contains("profile")) {
+            const auto& p = s["profile"];
+            only_keys(p, "slipstreams[].profile", {"r", "inboard", "outboard"});
+            aero::SlipstreamProfile profile;
+            profile.r = p.at("r").get<std::vector<double>>();
+            for (auto [key, side] : {std::pair{"inboard", &profile.inboard}, std::pair{"outboard", &profile.outboard}}) {
+                const auto& q = p.at(key);
+                only_keys(q, std::string("slipstreams[].profile.") + key, {"speed", "upwash"});
+                side->speed = q.at("speed").get<std::vector<double>>();
+                side->upwash = q.at("upwash").get<std::vector<double>>();
+            }
+            tube.profile = std::move(profile);
+        }
         if (s.contains("panels")) {
             const auto& p = s["panels"];
             only_keys(p, "slipstreams[].panels", {"around", "along"});
@@ -157,6 +170,7 @@ json run_slipstreams(const json& j) {
     if (alphas.empty()) throw std::invalid_argument("alpha needs at least one value");
     json points = json::array();
     int tube_panels = 0;
+    const bool profiled = std::any_of(tubes.begin(), tubes.end(), [](const auto& t) { return t.profile.has_value(); });
     for (const double alpha : alphas) {
         const auto s = aero::solve_in_slipstreams(wing, lattice, tubes, alpha);
         tube_panels = s.tube_panels;
@@ -166,8 +180,10 @@ json run_slipstreams(const json& j) {
         json strips = json::array();
         for (std::size_t k = 0; k < s.wing.strips.size(); ++k) {
             const auto& st = s.wing.strips[k];
-            strips.push_back({{"y", st.y}, {"chord", st.chord}, {"circulation", st.circulation}, {"lift", st.lift},
-                              {"speed", s.strip_speed[k]}});
+            json strip{{"y", st.y}, {"chord", st.chord}, {"circulation", st.circulation}, {"lift", st.lift},
+                       {"speed", s.strip_speed[k]}};
+            if (profiled) strip["upwash"] = s.strip_upwash[k];
+            strips.push_back(strip);
         }
         point["strips"] = strips;
         point["slipstreams"] = json::array();

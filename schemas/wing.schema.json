@@ -6,6 +6,17 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["sections", "alpha"],
+  "$defs": {
+    "profile_side": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["speed", "upwash"],
+      "properties": {
+        "speed": { "description": "Onset speed over the free stream's, at each radius", "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 } },
+        "upwash": { "description": "Velocity normal to the free stream and the span, upward, over the free stream's speed, at each radius", "type": "array", "items": { "type": "number" } }
+      }
+    }
+  },
   "properties": {
     "sections": {
       "description": "Sections of the right half-wing, from the root (y = 0) to the tip, with y increasing. The left half is their mirror image. Between sections every quantity varies linearly with y.",
@@ -93,7 +104,7 @@
       "then": { "properties": { "drag_station_x_over_c": false, "turbulent_model": { "const": "energy_shear_lag" } } }
     },
     "slipstreams": {
-      "description": "Round slipstreams of uniform speed along the free stream, without swirl or contraction (chapter 14). Optional. Not with mach, thickness, boundary_layer, circulation, panels, beta or sections spacing. Each must cross the wing at both edges, at least one mean strip width from a tip, or hold the whole wing on its middle, and the trailing edge must be level across it",
+      "description": "Round slipstreams along the free stream, of uniform speed or with a propeller's profile of speed and upwash (chapter 14). Optional. Not with mach, thickness, boundary_layer, circulation, panels, beta or sections spacing. Each must cross the wing at both edges, at least one mean strip width from a tip, or hold the whole wing on its middle, and the trailing edge must be level across it",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -103,7 +114,7 @@
         "properties": {
           "y": { "description": "Span position of the axis. A tube at y > 0 has its mirror image at -y", "type": "number", "minimum": 0 },
           "radius": { "description": "Radius of the tube", "type": "number", "exclusiveMinimum": 0 },
-          "speed": { "description": "Speed inside, over the free stream's", "type": "number", "exclusiveMinimum": 0 },
+          "speed": { "description": "Speed inside, over the free stream's; with a profile, the speed of the edge's condition", "type": "number", "exclusiveMinimum": 0 },
           "ahead": { "description": "The tube starts this far ahead of the leading edge at y", "type": "number", "exclusiveMinimum": 0 },
           "behind": { "description": "The tube ends this far behind the trailing edge at y", "type": "number", "exclusiveMinimum": 0 },
           "panels": {
@@ -113,6 +124,17 @@
             "properties": {
               "around": { "description": "Around the whole circle, narrow in the wing's plane. Default 24", "type": "integer", "minimum": 8, "maximum": 8192, "multipleOf": 4 },
               "along": { "description": "Along the tube, narrow next to the wing. Default 32", "type": "integer", "minimum": 4, "maximum": 8192, "multipleOf": 2 }
+            }
+          },
+          "profile": {
+            "description": "A propeller's slipstream: the speed and the upwash each strip inside meets, at its distance from the axis, linear between the radii and held beyond them; a strip on the axis takes the mean of the two sides. Optional; without it every strip inside meets the tube's speed and no upwash",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["r", "inboard", "outboard"],
+            "properties": {
+              "r": { "description": "Distances from the axis, increasing from 0", "type": "array", "minItems": 1, "items": { "type": "number", "minimum": 0 } },
+              "inboard": { "$ref": "#/$defs/profile_side", "description": "|y| < y of the axis, toward the root, on the tube and its mirror image; for a tube at y = 0, the side y < 0" },
+              "outboard": { "$ref": "#/$defs/profile_side", "description": "The other side" }
             }
           }
         }

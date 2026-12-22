@@ -81,10 +81,11 @@ def through(exe, ratio, sections, radius, ahead, behind, spanwise, rows, around,
     return jet["near_field"]["lift"]/alone["near_field"]["lift"]-1, y, load(alone), load(jet), alone
 
 
-def cross_plane(ratio, semispan, radius, alpha, strips=(60, 60), around=160):
+def cross_plane(ratio, semispan, radius, alpha, strips=(60, 60), around=160, onset=None):
     """Exact slender-body load of a flat wing through a round jet, in the plane across the stream: a slit of constant doublet
     panels and a circle of constant source panels, with the conditions of the edge. Returns the middles of the panels and the
-    load per span g, the jump of psi."""
+    load per span g, the jump of psi. With `onset`, a function of the middles that gives psi_n on the slit, the load is that of
+    this normal velocity, with its sign (piece 2); `alpha` is then not used."""
     lam = (ratio-1)/(ratio+1)
     cosine = lambda a, b, n: a+(b-a)*.5*(1-np.cos(np.pi*np.arange(n+1)/n))
     inside, outside = strips
@@ -126,6 +127,9 @@ def cross_plane(ratio, semispan, radius, alpha, strips=(60, 60), around=160):
     c = cy*normal[:, :1]+cz*normal[:, 1:]
     d = sy*normal[:, :1]+sz*normal[:, 1:]
     m = np.block([[a, b], [2*lam*c, np.eye(len(on_circle))+2*lam*d]])
+    if onset is not None:
+        rhs = np.concatenate([onset(middle), np.zeros(len(on_circle))])
+        return middle, np.linalg.solve(m, rhs)[:len(middle)]
     rhs = np.concatenate([-alpha*np.where(np.abs(middle) < radius, ratio, 1.), np.zeros(len(on_circle))])
     return middle, np.abs(np.linalg.solve(m, rhs)[:len(middle)])
 

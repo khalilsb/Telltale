@@ -205,6 +205,20 @@ std::vector<double> slipstream_cuts(const Wing& wing, std::span<const Slipstream
             throw std::invalid_argument("a slipstream's ahead and behind must be above 0");
         if (s.around < 8 || s.around%4 || s.along < 4 || s.along%2)
             throw std::invalid_argument("a slipstream needs at least 8 panels around, a multiple of 4, and at least 4 along, even");
+        if (s.profile) {
+            const auto& p = *s.profile;
+            if (p.r.empty()) throw std::invalid_argument("a slipstream's profile needs at least one radius");
+            for (std::size_t k = 0; k < p.r.size(); ++k)
+                if (!(std::isfinite(p.r[k]) && p.r[k] >= 0 && (k == 0 || p.r[k] > p.r[k-1])))
+                    throw std::invalid_argument("a slipstream's profile radii must be finite, at least 0 and increasing");
+            for (const auto* side : {&p.inboard, &p.outboard}) {
+                if (side->speed.size() != p.r.size() || side->upwash.size() != p.r.size())
+                    throw std::invalid_argument("a slipstream's profile needs a speed and an upwash at each radius, on each side");
+                for (std::size_t k = 0; k < p.r.size(); ++k)
+                    if (!(side->speed[k] > 0 && std::isfinite(side->speed[k]) && std::isfinite(side->upwash[k])))
+                        throw std::invalid_argument("a slipstream's profile speeds must be above 0 and its upwash finite");
+            }
+        }
         const double inner = s.y-s.radius, outer = s.y+s.radius;
         if (outer >= semi) {
             if (s.y != 0) throw std::invalid_argument("a slipstream must cross the wing at both edges, or hold all of it on its middle");
@@ -242,13 +256,49 @@ SlipstreamSolution solve_in_slipstreams(const Wing& wing, const Lattice& lattice
     const int rows = lattice.rows, strips = lattice.strips;
     const std::size_t nw = lattice.panels.size();
 
-    // The speed each strip meets: that of the tube its middle lies in.
+    // The lattice must have a strip edge on every edge of a tube that crosses the wing.
+    const double semi = 0.5*lattice.span;
+    for (const auto& tube : tubes)
+        for (const double edge : {tube.y-tube.radius, tube.y+tube.radius}) {
+            if (std::abs(edge) >= semi) continue;
+            bool found = false;
+            for (int j = 0; j <= strips && !found; ++j) found = std::abs(lattice.node(0, j)[1]-edge) <= 1e-12*lattice.span;
+            if (!found) throw std::invalid_argument("the lattice has no strip edge on a slipstream's edge: build it with slipstream_cuts");
+        }
+
+    // The speed and the upwash each strip meets: those of the tube its middle lies in, from its profile if it has one.
     SlipstreamSolution out;
     out.strip_speed.assign(strips, 1.);
+    out.strip_upwash.assign(strips, 0.);
     for (int j = 0; j < strips; ++j) {
-        const double middle = 0.5*(lattice.node(0, j)[1]+lattice.node(0, j+1)[1]);
-        for (const auto& tube : tubes)
-            if (std::abs(middle-tube.y) < tube.radius) out.strip_speed[j] = tube.given->speed;
+        const double left = lattice.node(0, j)[1], right = lattice.node(0, j+1)[1];
+        const double middle = 0.5*(left+right);
+        for (const auto& tube : tubes) {
+            if (!(std::abs(middle-tube.y) < tube.radius)) continue;
+            out.strip_speed[j] = tube.given->speed;
+            if (!tube.given->profile) continue;
+            const auto& p = *tube.given->profile;
+            const double r = std::abs(middle-tube.y);
+            auto at = [&](const std::vector<double>& v) {
+                if (r <= p.r.front()) return v.front();
+                if (r >= p.r.back()) return v.back();
+                const std::size_t k = static_cast<std::size_t>(std::upper_bound(p.r.begin(), p.r.end(), r)-p.r.begin());
+                const double f = (r-p.r[k-1])/(p.r[k]-p.r[k-1]);
+                return v[k-1]+f*(v[k]-v[k-1]);
+            };
+            // A strip whose middle is within a quarter of its width of the axis straddles it and takes the mean of the two
+            // sides, so that it and its mirror image agree whatever the rounding of their middles. Every other strip lies half
+            // a strip or more from the axis and takes the side of its middle.
+            if (r < 0.25*std::abs(right-left)) {
+                out.strip_speed[j] = 0.5*(at(p.inboard.speed)+at(p.outboard.speed));
+                out.strip_upwash[j] = 0.5*(at(p.inboard.upwash)+at(p.outboard.upwash));
+                continue;
+            }
+            const bool inboard = tube.y > 0 ? middle < tube.y : tube.y < 0 ? middle > tube.y : middle < 0;
+            const auto& side = inboard ? p.inboard : p.outboard;
+            out.strip_speed[j] = at(side.speed);
+            out.strip_upwash[j] = at(side.upwash);
+        }
     }
     // Counted before any panel is built, so that a huge count is refused without allocating it.
     std::size_t counted = nw;
@@ -270,8 +320,9 @@ SlipstreamSolution solve_in_slipstreams(const Wing& wing, const Lattice& lattice
             m[p*n+q] = dot(horseshoe(lattice, source.row, source.strip, t, target.control), target.normal);
         }
         for (std::size_t k = 0; k < nt; ++k) m[p*n+nw+k] = dot(tube_velocity(panels[k], flat[panels[k].tube].panels[p].control), target.normal);
-        const double u = out.strip_speed[target.strip];
+        const double u = out.strip_speed[target.strip], w = out.strip_upwash[target.strip];
         x[p] = -u*u*dot(t, target.normal);
+        if (w != 0) x[p] -= u*w*dot(up, target.normal);
     }
     // At a tube's edge sigma = -2 lambda m, with m the mean of the normal derivative of psi on both sides. A panel's own
     // normal velocity there is the mean of both sides, zero.
@@ -321,6 +372,8 @@ SlipstreamSolution solve_in_slipstreams(const Wing& wing, const Lattice& lattice
     // between strips of the same speed, that speed. On a cut the segment lies on the tube's panel edges; there the tubes'
     // part is taken just to either side, each with its own 1 / U^2, and the two are averaged.
     auto inverse = [&](int strip) { const double u = out.strip_speed[strip]; return 1/(u*u); };
+    // The upwash turns the onset: t + (w / U) e on a strip, the mean of the two strips on an edge between them.
+    auto tilt = [&](int strip) { return out.strip_upwash[strip]/out.strip_speed[strip]; };
     const Vec3 lift_axis = unit(cross(t, Vec3{0, 1, 0})), side{0, 1, 0};
     std::vector<Vec3> strip_force(strips);
     Vec3 force{};
@@ -342,7 +395,10 @@ SlipstreamSolution solve_in_slipstreams(const Wing& wing, const Lattice& lattice
             const double step = 1e-6*std::max(lattice.span, 1e-300);
             scaled = 0.5*(inverse(s.left)*(grad+from_tubes(index, -step*side))+inverse(s.right)*(grad+from_tubes(index, step*side)));
         }
-        const Vec3 f = s.strength*cross(t+scaled, s.b-s.a);
+        const bool one = s.left < 0 || s.right >= strips || s.bound;
+        const double turn = one ? tilt(s.left < 0 ? s.right : s.left) : 0.5*(tilt(s.left)+tilt(s.right));
+        const Vec3 onset = turn != 0 ? t+turn*up : t;
+        const Vec3 f = s.strength*cross(onset+scaled, s.b-s.a);
         force += f;
         if (s.bound || s.left < 0) strip_force[s.bound ? s.left : s.right] += f;
         else if (s.right >= strips) strip_force[s.left] += f;
