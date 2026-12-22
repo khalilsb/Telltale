@@ -33,8 +33,8 @@ THIN = 2*math.pi*math.pi/180                           # per degree
 SLOPE, LEFT, ELLIPTIC, RISE = .02, .025, 1e-3, .015    # section-slope-limits.md
 # Limits that the first run did not meet, with its values (the limits of e4e69ce, the programs of 6251f64). A change of
 # more than KNOWN_DRIFT fails the test. It is wider than in tn1270.py because the NACA 4418 is near the end of what
-# converges: 0 degrees failed in the first run between two incidences that converge, and with it the slope would be about
-# 0.3% lower. Another compiler may find it.
+# converges: 0 degrees failed in the first run between two incidences that converge, and with it the slope would be 0.2%
+# to 0.3% lower. Another compiler may find it.
 KNOWN_UNMET = {
     f"Section slope, NACA {name}, 6 million: outside the bracket from the rough to the smooth slope, over the smooth one": value
     for name, value in (("4412", .0441852), ("4415", .0529362), ("4418", .0544948))}
@@ -52,7 +52,7 @@ def couple(verify, thickness, reynolds, alphas, camber=.04):
     case = dict(camber=camber, position=.4, thickness=thickness, reynolds=reynolds, alpha=list(alphas), **TRIP)
     done = subprocess.run([verify, "--coupled-section"], input=json.dumps(case), capture_output=True, text=True)
     if done.returncode:
-        raise RuntimeError(done.stderr)
+        raise RuntimeError(f"thickness {thickness:g}, Reynolds number {reynolds:g}, incidence {alphas}: {done.stderr}")
     return [dict(thickness=thickness, camber=camber, reynolds=reynolds, alpha=r["alpha"], converged=r["converged"],
                  gentle=r["gentle_start"], lift=r["lift"] if r["converged"] else math.nan, lift_no_layers=r["lift_one_way"])
             for r in json.loads(done.stdout)]
@@ -73,6 +73,7 @@ def run(verify):
     wanted = [(.04, t, 6e6, a) for t in SECTIONS for a in range(-4, 3)]
     wanted += [(.04, t, 3e6, a) for t in SECTIONS for a in range(-4, 1)]
     wanted += [(.04, t, 4e6, a) for t in CARRIED for a in (-4, -3, -2)]
+    wanted += [(.04, t, 6e6, a) for t in CARRIED if t not in SECTIONS for a in (-4, -3, -2)]
     wanted += [(0., .12, 6e6, a) for a in (-4, -2, 0, 2, 4)]
     with ThreadPoolExecutor(workers(len(wanted))) as pool:
         found = list(pool.map(lambda w: couple(verify, w[1], w[2], [float(w[3])], w[0])[0], wanted))
@@ -173,7 +174,13 @@ def compare(found):
 
     fits = {t: (line(found[.04, t, 4e6], (-4., -2.)), line(found[.04, t, 4e6], (-4., -2.), "lift_no_layers")) for t in CARRIED}
     usable = [t for t in CARRIED if fits[t][0]]
+    # Every one of these 15 cases has to converge, and those at 18% and 20% are found only by the gentle start.
+    failures += [f"NACA 44{round(100*t)} at 4 million fails at {r['alpha']:g} degrees, so nothing is carried to the wings"
+                 for t in CARRIED for r in found[.04, t, 4e6] if not r["converged"]]
     check("Section slope: thicknesses from 12% to 20% with a slope at 4 million, of 5", float(len(usable)), above=4.5)
+    six = {t: line(found[.04, t, 6e6], (-4., -2.)) for t in CARRIED}
+    curves = [line(traced[t, "smooth"], (TRACED[0]-.5, TRACED[1]+.5))[0] for t in SECTIONS]
+    curves.append(curves[-1]+(curves[-1]-curves[-2])*2/3)              # at 20%, along the last two
     wings, tables = tn1270.measurements()
     with open(HERE/"wing-tn1270.csv", newline="", encoding="utf-8") as f:
         solved = {(r["wing"], r["model"]): float(r["slope"]) for r in csv.DictReader(f) if r["slope"]}
@@ -198,13 +205,24 @@ def compare(found):
             if surface == "smooth":
                 check(f"{label}: what is left for the wing, {surface}, either way", abs(left), below=LEFT)
             out |= {f"excess_{surface}": excess, f"sections_{surface}": brought, f"left_{surface}": left}
+        # Without a limit, added after the review: how much what is left depends on the choices made.
+        whole = 1+out["excess_smooth"]
+        out["left_traced"] = whole/(carried["model"]/on_wing(w, (*SECTIONS, .20), curves))-1
+        check(f"{label}: what is left for the wing, smooth, with the traced curves", out["left_traced"])
+        if all(six.values()):
+            slopes = np.array([six[t][0] for t in CARRIED])
+            mach = 1/math.sqrt(1-tables[name, "rough"]["mach_fig3"]**2)
+            out["left_6_million"] = whole/(on_wing(w, CARRIED, slopes)/carried["smooth"])-1
+            out["left_6_million_mach"] = whole/(on_wing(w, CARRIED, mach*slopes)/carried["smooth"])-1
+            check(f"{label}: what is left for the wing, smooth, sections at 6 million", out["left_6_million"])
+            check(f"{label}: the same, sections also with the wing's Mach number", out["left_6_million_mach"])
         rows.append(out)
     return rows, fits, failures
 
 
 COLUMNS = ("section", "slope", "slope_no_layers", "slope_design", "slope_3_million", "faired_smooth", "faired_rough", "traced_smooth",
            "traced_rough", "alpha0", "alpha0_smooth", "alpha0_rough", "wing", "excess_smooth", "sections_smooth", "left_smooth",
-           "excess_rough", "sections_rough", "left_rough")
+           "excess_rough", "sections_rough", "left_rough", "left_traced", "left_6_million", "left_6_million_mach")
 
 
 def write(path, rows):
