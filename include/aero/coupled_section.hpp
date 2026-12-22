@@ -38,7 +38,7 @@ struct CouplingSettings {
     static constexpr int wake_intervals = 40;
     static constexpr double tolerance = 1e-4;      // largest residual speed
     static constexpr double lift_tolerance = 1e-5; // change of lift between passes
-    static constexpr int max_updates = 80;         // with the standard start; 200 with the gentle one
+    static constexpr int max_updates = 80;         // with the standard start; 400 with the gentle one
     // Multiplies the displacement the flow feels. Only checks use another value than 1.
     double strength = 1;
     // How a run without a starting displacement begins: with the standard start, and with the gentle

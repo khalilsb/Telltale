@@ -10,7 +10,6 @@ namespace aero {
 namespace {
 using Vector = std::vector<double>;
 constexpr int depth = 8, settled_passes = 3, longest_wait = 6;
-constexpr double weight = 0.5;
 // Without displacement the speed falls too steeply at the trailing edge for an attached
 // layer. The first passes continue it in a straight line from `from` instead, and the
 // later ones bring in the true speed: a quarter more of it whenever the residual falls
@@ -19,13 +18,15 @@ constexpr double first_rise = 0.25, calm = 5e-3;
 // The standard start is the one every result before issue #100 was found with. It is tried first, so that
 // those results stay as they were. It leaves the wake's speed as it is, which dips behind the edge, and its
 // straight line keeps the steep fall that a thick section already has at 0.95. The gentle start begins the
-// line earlier, brings the wake's speed in with the wall's, from the speed at the edge, and may go back more often.
+// line earlier, brings the wake's speed in with the wall's, from the speed at the edge, mixes with half the
+// weight, and may go back more often and take more updates.
 struct Start {
     double from;      // x/c where the straight line begins
     bool wake;        // the wake's speed is brought in as the wall's is
+    double weight;    // of the mixing
     int retreats, updates;
 };
-constexpr Start standard{0.95, false, 20, CouplingSettings::max_updates}, gentle{0.85, true, 30, 200};
+constexpr Start standard{0.95, false, 0.5, 20, CouplingSettings::max_updates}, gentle{0.85, true, 0.25, 100, 400};
 
 double dot(const Vector& a, const Vector& b) {
     double sum = 0;
@@ -301,7 +302,7 @@ CoupledSection couple_section(const DisplacedSection& section, SectionTarget tar
                 out.displacement = {Vector(applied.begin(), applied.begin()+n), Vector(applied.begin()+n, applied.end())};
                 return;
             }
-            applied = mixer.next(applied, residual, weight);
+            applied = mixer.next(applied, residual, how.weight);
             if (part < 1 && (std::max(out.wall_residual, out.wake_residual) < calm || ++waited >= longest_wait)) {
                 part = std::min(1., part+rise);
                 waited = 0;

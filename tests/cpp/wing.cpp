@@ -168,6 +168,7 @@ void coupled_wing() {
     layer.model = aero::TurbulentModel::energy_shear_lag;
     aero::CouplingSettings none;
     none.strength = 0;
+    none.start = aero::CouplingSettings::Start::standard;   // no start succeeds without displacement, and the gentle one is slow to say so
     const auto without = aero::couple_wing(wing, lattice, 3, {}, section, layer, none);
     const auto one_way = aero::solve_wing(lattice, 3, 0);
     double gap = 0;
@@ -187,6 +188,22 @@ void coupled_wing() {
     for (int j = 0; j < n; ++j)
         uneven = std::max(uneven, std::abs(with.layers.strips[j].lowered-with.layers.strips[n-1-j].lowered));
     check(uneven < 1e-5, "both halves lose the same incidence");
+
+    // A section that the standard start loses is found by the gentle one (issue #100).
+    const aero::DisplacedSection thick(aero::naca_section(0.04, 0.4, 0.12, aero::CouplingSettings::panels, aero::CouplingSettings::shortest),
+                                       aero::CouplingSettings::wake_length, aero::CouplingSettings::wake_intervals);
+    layer.trip = 0.08;
+    aero::CouplingSettings first;
+    first.start = aero::CouplingSettings::Start::standard;
+    const aero::SectionTarget four{aero::SectionTarget::Kind::alpha, 4};
+    const auto lost = aero::couple_section(thick, four, 4e6, layer, first), found = aero::couple_section(thick, four, 4e6, layer);
+    check(!lost.converged && !lost.gentle_start && lost.failure, "NACA 4412 at 4 degrees: the standard start fails");
+    check(found.converged && found.gentle_start && !found.failure && found.drag, "the gentle start finds it");
+    check(found.lift > 0.88 && found.lift < 0.89, "its lift: " + std::to_string(found.lift));
+    const aero::SectionTarget two{aero::SectionTarget::Kind::alpha, 2};
+    const auto easy = aero::couple_section(thick, two, 4e6, layer, first), same = aero::couple_section(thick, two, 4e6, layer);
+    check(easy.converged && same.converged && !same.gentle_start && same.lift == easy.lift && same.updates == easy.updates,
+          "a section that the standard start finds is left to it");
 
     // A flat wing lowered evenly by d is the wing at an incidence lower by d, to second order in d.
     const aero::Wing flat = rectangle(3);
@@ -310,6 +327,7 @@ void thick_wing() {
     layer.model = aero::TurbulentModel::energy_shear_lag;
     aero::CouplingSettings none;
     none.strength = 0;
+    none.start = aero::CouplingSettings::Start::standard;   // no start succeeds without displacement, and the gentle one is slow to say so
     const auto coupled = aero::couple_wing(wing, lattice, 3, {}, section, layer, none, &thickness);
     double gap = 0;
     for (std::size_t k = 0; k < coupled.solution.circulation.size(); ++k)
