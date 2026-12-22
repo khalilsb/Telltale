@@ -127,7 +127,7 @@
             }
           },
           "profile": {
-            "description": "A propeller's slipstream: the speed and the upwash each strip inside meets, at its distance from the axis, linear between the radii and held beyond them. Optional; without it every strip inside meets speed and no upwash",
+            "description": "A propeller's slipstream: the speed and the upwash each strip inside meets, at its distance from the axis, linear between the radii and held beyond them; a strip on the axis takes the mean of the two sides. Optional; without it every strip inside meets the tube's speed and no upwash",
             "type": "object",
             "additionalProperties": false,
             "required": ["r", "inboard", "outboard"],
