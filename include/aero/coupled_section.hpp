@@ -64,6 +64,8 @@ struct CoupledWing {
     bool converged{};                     // the lifts stand still and every strip's layers are coupled
     int passes{};
     double coupled_area{};                // part of the strips' area whose layers are coupled
+    std::vector<int> updates;             // of each strip's section, summed over the passes and over the starts tried
+    std::vector<char> gentle_start;       // whether each strip was last begun afresh with the gentle start, or failed with it
 };
 // A strip whose layers cannot be coupled is lowered as its nearest coupled neighbours are, by a
 // straight line across the span, and is reported as failed. `layer.drag_station` is not used: the

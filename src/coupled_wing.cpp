@@ -43,7 +43,9 @@ CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha, 
     const double lift_per_degree = std::numbers::pi*std::numbers::pi/90;
     std::vector<double> lowered(n), circulation;
     std::vector<CoupledSection> strips(n);
-    std::vector<bool> coupled(n);
+    std::vector<bool> coupled(n), ever(n);   // ever: coupled on some pass
+    out.updates.assign(n, 0);
+    out.gentle_start.assign(n, false);
     std::vector<double> by_thickness(n);
     bool carried = true;   // every strip's lift is one that both sections can carry
     double step = 1, last_change = INFINITY;
@@ -60,13 +62,21 @@ CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha, 
             if (strips[j].converged) {
                 const auto start = std::move(strips[j].displacement);
                 strips[j] = couple_section(section, target, reynolds, layer, settings, &start);
+                out.updates[j] += strips[j].updates;
                 if (strips[j].converged) return;
             }
             strips[j] = couple_section(section, target, reynolds, layer, settings);
+            out.updates[j] += strips[j].updates;
+            out.gentle_start[j] = strips[j].gentle_start;
         });
         std::vector<double> wanted(n);
+        bool joined = false;   // a strip has coupled for the first time, after the first pass
         for (int j = 0; j < n; ++j) {
             coupled[j] = strips[j].converged;
+            if (coupled[j] && !ever[j]) {
+                ever[j] = true;
+                joined = joined || out.passes > 1;
+            }
             if (coupled[j]) wanted[j] = strips[j].alpha-strips[j].alpha_one_way;
         }
         bridge(wanted, coupled, out.layers.strips);
@@ -86,8 +96,9 @@ CoupledWing couple_wing(const Wing& wing, const Lattice& lattice, double alpha, 
             out.converged = still && carried && std::all_of(coupled.begin(), coupled.end(), [](bool c) { return c; });
             break;
         }
-        // Near its highest lift a section answers a small change of lift with a large one of incidence.
-        if (change > 0.7*last_change) step = std::max(0.5*step, 0.1);
+        // Near its highest lift a section answers a small change of lift with a large one of incidence. A strip that
+        // couples for the first time also makes the change large, once: it had its neighbours' incidence until then.
+        if (change > 0.7*last_change && !joined) step = std::max(0.5*step, 0.1);
         last_change = change;
         for (int j = 0; j < n; ++j) lowered[j] += step*(wanted[j]-lowered[j]);
     }

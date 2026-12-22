@@ -355,6 +355,8 @@ json run(const json& j) {
                 out["strips"][k]["incidence_lowered"] = coupled->layers.strips[k].lowered;
                 if (thick) out["strips"][k]["incidence_lowered_by_thickness"] = coupled->layers.strips[k].lowered_by_thickness;
                 out["strips"][k]["one_way_circulation"] = coupled->one_way.strips[k].circulation;
+                out["strips"][k]["updates"] = coupled->updates[k];
+                out["strips"][k]["gentle_start"] = coupled->gentle_start[k] != 0;
             }
             out["coupling"] = {{"converged", coupled->converged}, {"passes", coupled->passes},
                                {"coupled_area_fraction", coupled->coupled_area}, {"one_way", loads(coupled->one_way)}};
