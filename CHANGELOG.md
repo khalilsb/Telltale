@@ -10,9 +10,8 @@ a minor version may change case files or results.
 - A second measured wing: the seven tapered NACA 44-series wings of NACA TN 1270, with aspect ratios of 8 to 12, whose wall
   corrections are stated (#99, [chapter 10](docs/theory/10-validation.md#seven-tapered-wings)). No change to the programs. With
   thickness and coupled layers the lift slope is 2.9% and 3.9% above the measured smooth one on the two wings that can be run,
-  against a limit of 2%: recorded as not met. The thin lattice is 2.6% to 6.5% high, and the rise of its slope from aspect ratio 8
-  to 12 agrees with the measured one within 0.03%. The coupled layers do not converge on the five wings with roots of 18.4% or
-  thicker (#100).
+  against a limit of 2%: recorded as not met. The thin lattice is 2.6% to 6.5% high. The coupled layers do not converge on the
+  five wings with roots of 18.4% or thicker (#100).
 - Wings in round jets of uniform speed, such as a propeller's slipstream without its swirl, in `aero-wing` (#81,
   [chapter 14](docs/theory/14-slipstream.md)). A `slipstreams` block gives each jet's span position, radius, speed and
   length. Its edge is a layer of source panels that keeps the pressure and the flow direction the same on both sides, solved

@@ -193,19 +193,58 @@ Slopes per degree; in brackets against the measured smooth slope.
 - **The coupled slope is above the smooth wing's on both wings**, by 2.9% and 3.9%, and above the rough wing's by 9.0% and 7.5%. By
   the rule written above, the model is too high on a wing whose wall correction is stated. The two limits are recorded as known in
   `tn1270.py` and are reported at every run.
-- **The linear reading** gives the same coupled slopes within 0.05%.
+- **The linear reading** gives the same coupled slopes within 0.06%.
 - **The thin lattice** is 2.6% to 6.5% above the smooth slopes, more on the thicker roots, as expected.
-- **The ratio across aspect ratio is right.** From aspect ratio 8 to 12 at one root thickness the thin slope rises by the measured
+- **The ratio across aspect ratio agrees.** From aspect ratio 8 to 12 at one root thickness the thin slope rises by the measured
   ratio within 0.03%. The report's own calculation misses it by 2.5%.
 - **Thickness alone moves the slope the wrong way.** On the same planform, a 24% root in place of a 16% one lowers the measured
   slope by 3.0%. The thin lattice gives −0.1% and the thick one +3.1%.
-- **The straight-line reading fits the measured angles of zero lift.** The thin lattice is within 0.02° to 0.35° of the smooth ones
-  with it, and 0.01° to 0.66° more positive with the linear reading. This was not scored.
+- **The straight-line reading fits the measured angles of zero lift better with the thin lattice.** It is within 0.01° to 0.35° of
+  the smooth ones with it, and 0.01° to 0.60° more positive with the linear reading. This was not scored. (Corrected after the
+  review: this first said 0.02° to 0.35° and 0.01° to 0.66°, and did not say that it holds for the thin lattice only.)
 - **160 by 16 panels** change the thin slopes by 0.01% to 0.04%.
 - **The pitching moment at zero lift** is 0.005 to 0.020 more negative than measured, thin or thick.
 
 Worked out after the run, so not a test: the section behind these strips is known to have a lift slope 3.6% above Ladson's for a
 tripped NACA 0012 in two dimensions ([chapter 12](../../docs/theory/12-wing-strips.md)). On a wing of aspect ratio 8 the slope is
-0.76 of the section's, so that excess alone would put the wing 2.7% high. The 2.9% and 3.9% found here are of that size. Together
-with the ratio across aspect ratio, this points at the section and not at the lattice. On the semispan wing the same model is 7.4%
-high with the walls modelled, so about 4% to 5% there is not explained by the section.
+0.76 of the section's, so the same excess on these sections would put the wing 2.7% high. That is the size of the least excess
+found here. (Revised after the review. This paragraph first went on to say that the result points at the section and not at the
+lattice, and that 4% to 5% of the semispan wing's excess is then not explained by the section. Neither follows; see below.)
+
+## After the review
+
+One reviewer, on 22 December 2026, after the first run. The scored results did not change.
+
+- **Passes of the coupling.** An incidence could count although the coupling had stopped at the program's ceiling of 40 passes,
+  unsettled: the program's own `converged` is false as soon as one strip fails, the last strip of the rounded tip does fail, and
+  so the script could not use it. An incidence now also needs fewer than 40 passes. The eight scored incidences took 3 at most.
+- **The tip.** The frozen planform's tip is not that of Fig. 1. Its parabola has the vertex at the tip and meets the straight
+  edges at an angle; the figure has each edge turn tangentially into the tip, which removes a sixth of the tip's rectangle where
+  the frozen one removes a third. With the figure's tip and the area of Table I:
+
+  | | Frozen planform | The tip of Fig. 1 | The report |
+  |---|---|---|---|
+  | Span over the root's thickness, six wings | 34.80 to 34.85 | 34.93 to 35.00 | 35 |
+  | The same, 2.5-8-44,24 | 23.21 | 23.33 | 23.3 |
+  | Mean aerodynamic chord against Table I | +0.3% to +0.7% | −0.04% to +0.07%, and −0.24% on 3.5-12-44,22.1 | |
+
+  So the frozen root chord is 0.3% to 0.5% too large, and the limit of 1% on the mean aerodynamic chord let that through. The
+  frozen planform stays the scored one. The figure's tip is now run beside it without limits: the thin slopes are 0.08% to 0.19%
+  lower with it, and the coupled slopes are 2.8% and 3.8% above the smooth wing's in place of 2.9% and 3.9%.
+- **The angle of zero lift with the other models**, model less measured smooth. Thickness alone: −0.61° to −0.23° with straight
+  lines and −0.24° to +0.42° with the linear reading, so it does not tell the readings apart. Thickness and layers, two wings:
+  +0.15° and +0.07° with straight lines, +0.80° and +0.63° with the linear reading.
+- **What the result does not show.**
+  - The 2.9% and 3.9% are over the smooth wing, and a tripped model should lie below it. The excess is between those and the 9.0%
+    and 7.5% over the rough wing. The section's known 3.6%, which is for a NACA 0012 at a Reynolds number of 6 million, accounts
+    for the lower end only, if it holds for these sections at all.
+  - The ratio across aspect ratio cannot clear the lattice. It rests on one pair and the thin model; with thickness the ratio is
+    1.2% above the measured one; the measured slopes are good to about 1%; and an error of the lattice that put the wing of aspect
+    ratio 8 3% high would move the ratio by under 1%.
+  - The 7.4% of the semispan wing is a median error in section load, not a slope, so no remainder can be taken from it here. And
+    nothing in this comparison tests that tunnel's walls.
+- **The Mach factor** of the coupled slope uses the rough table's Mach number, since the coupled run has that table's Reynolds
+  number. With the smooth table's it would differ by less than 0.01%.
+- **The rough slope of 2.5-8-44,24**, quoted above as 5.4% below that of 2.5-8-44,16: the report says the roughness on that wing
+  "was lighter than on the other wings".
+- **The table** `wing-tn1270.csv` of the first run had unquoted commas in its model names. It was written again.

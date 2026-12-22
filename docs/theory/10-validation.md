@@ -695,13 +695,20 @@ Three things it does not state, each settled before the first run (`verification
   tip section, which gives less twist inboard than a washout that grows linearly. The linear reading is run beside it.
 - **The incidences behind the slope.** The model's slope is the line through −4°, −3°, −2° and −1° of the root chord.
 
+**The tip was frozen in a shape that is not the report's.** The review found it after the first run. The frozen planform rounds
+the tip with a parabola that has its vertex at the tip, and so meets the straight edges at an angle. The report's Fig. 1 has each
+edge turn tangentially into the tip. With the figure's tip the root chord is 0.3% to 0.5% smaller, and the span over the root's
+thickness comes out at 34.9 to 35.0, and 23.33 on the seventh wing, where the report gives 35 and 23.3. The frozen planform gives
+34.8 and 23.2. It stays the scored one, because it was the one frozen, and the figure's tip is run beside it.
+
 ### What the model can run
 
 The lattice is meant to be compared with thickness and coupled layers together: thickness raises the lift slope, the layers lower
-it, and either alone is wrong by more than the gap in question. On these sections that is mostly not possible. The coupled layers
-of [chapter 12](12-wing-strips.md#strips-that-change-the-lift) do not converge on a section with 4% camber that is 15% thick or
-more ([issue #100](https://github.com/khalilsb/Telltale/issues/100)). Trials on another wing showed this before the limits were
-written, and five of the seven roots are 18.4% or thicker. So three models are run:
+it, and either alone is wrong by more than the gap in question. On these sections that is mostly not possible. With 4% camber
+and a trip, the coupled layers of [chapter 12](12-wing-strips.md#strips-that-change-the-lift) do not converge at 2° on a section
+that is 15% thick or more, and with a root of 20% or more they do not converge at any incidence tried
+([issue #100](https://github.com/khalilsb/Telltale/issues/100)). Near zero lift a 16% root still converges. Trials on another
+wing showed this before the limits were written, and five of the seven roots are 18.4% or thicker. So three models are run:
 
 | Model | Wings | Compared with a limit |
 |---|---|---|
@@ -713,6 +720,11 @@ A trip at 0.08c is neither of the tested surfaces. The grains of the rough wing 
 are laminar further back. So the tripped model should lie between the measured rough slope and the smooth one, and nearer the
 smooth one. The limit is that it lies no more than 2% outside that bracket. The coupled runs are at Mach 0, because `aero-wing`
 refuses layers with a Mach number, and their slope is multiplied by the 0.6% that the Mach number adds to the thick wing.
+
+An incidence counts if at least 99.5% of the area couples, only strips of the rounded tip fail, and the coupling settles before
+the program's ceiling of 40 passes. The program's own flag cannot be used: `converged` is false whenever a strip fails, and
+the narrow strips at the very tip of the rounded planform do, with 99.9% of the area coupled. The ceiling was added to the rule
+after the review, which found that a loop stopped at the ceiling would otherwise have counted. The loops here took 3 passes at most.
 
 Neither the thin slopes nor the bracket were blind: a formula for thin wings and a trial on a similar wing had shown roughly where
 they would fall. The limits file lists what had been seen.
@@ -742,7 +754,7 @@ Slopes per degree, with the difference from the measured smooth slope in bracket
 |---|---:|---:|---|
 | Area of the lattice against the report's Table I | within 0.06% | 0.2% | yes |
 | Mean aerodynamic chord of the planform against Table I | +0.3% to +0.7% | 1% | yes |
-| Incidences at which the coupled layers converge, on each of the two wings | 4 of 4 | at least 3 | yes |
+| Incidences that count, on each of the two wings | 4 of 4 | at least 3 | yes |
 | Slope with thickness and layers, outside the bracket: 2.5-8-44,16 | 2.9% above the smooth slope | 2% | **no** |
 | The same: 3.5-8-44,14.7 | 3.9% above the smooth slope | 2% | **no** |
 | Thin slope of 2.5-12-44,24 over 2.5-8-44,24, against the measured ratio | +0.03% | 3% | yes |
@@ -750,15 +762,29 @@ Slopes per degree, with the difference from the measured smooth slope in bracket
 - **The full model is too high.** With thickness and layers the slope lies 2.9% and 3.9% above the smooth wing's, where it should
   lie below it, and 9.0% and 7.5% above the rough wing's. The two results are recorded as known in `tn1270.py` and are reported at
   every run.
-- **The effect of aspect ratio is right.** 2.5-8-44,24 and 2.5-12-44,24 have the same sections and aspect ratios of 8 and 12. The
-  measured slope rises by 9.4% between them, and the thin lattice's by the same within 0.03%. The report's own calculation, a
-  lifting line with measured section data, misses that ratio by 2.5%.
+- **The rise with aspect ratio agrees, and that is a weak check.** 2.5-8-44,24 and 2.5-12-44,24 have the same root and tip
+  sections and aspect ratios of 8 and 12; their washout is 2.4° and 3.0° and their Reynolds numbers 4.3 and 2.9 million. The
+  measured slope rises by 9.4% between them. The thin lattice's rises by the same within 0.03%, and with thickness by 1.2% more.
+  The report's own calculation, a lifting line with measured section data, misses the ratio by 2.5%. But the measured slopes are
+  good to perhaps 1%, and an error of the lattice large enough to put the wing of aspect ratio 8 3% high would move this ratio
+  by less than 1%. So this agreement does not clear the lattice.
 - **Thickness without layers moves the slope the wrong way.** 2.5-8-44,16 and 2.5-8-44,24 have the same planform. With the
   thicker root the measured slope is 3.0% lower. The thin lattice gives no change and the thick one 3.1% more.
 - **The thin lattice is 2.6% to 6.5% high,** more on the thicker roots. A thin wing does not lose slope to its layers, and these
-  sections do: the rough wings have 3% to 9% less slope than the smooth ones.
-- **The washout along straight lines fits.** With it, the thin lattice's angle of zero lift is within 0.02° to 0.35° of the
-  measured one. With the linear reading it is 0.01° to 0.66° more positive. This was not scored.
+  sections do: the rough wings have 3% to 9% less slope than the smooth ones. The report says the roughness on 2.5-8-44,24 was
+  lighter than on the others.
+- **The washout along straight lines fits better, except with thickness alone.** The angle of zero lift, model less measured
+  smooth:
+
+  | Model | Straight lines | Linear |
+  |---|---|---|
+  | Thin, seven wings | −0.35° to −0.01° | +0.01° to +0.60° |
+  | Thickness alone, seven wings | −0.61° to −0.23° | −0.24° to +0.42° |
+  | Thickness and layers, two wings | +0.15°, +0.07° | +0.80°, +0.63° |
+
+  Thickness alone makes the angle more negative with either reading, so it cannot tell them apart. This was not scored.
+- **The report's tip changes little.** With the tip of Fig. 1 the thin slopes are 0.08% to 0.19% lower, and the slopes with
+  thickness and layers are 2.8% and 3.8% above the smooth wing's in place of 2.9% and 3.9%.
 - The pitching moment at zero lift is 0.005 to 0.020 more negative than measured. Doubling the panels in both directions changes
   the thin slopes by at most 0.04%.
 
@@ -767,12 +793,20 @@ Slopes per degree, with the difference from the measured smooth slope in bracket
 The limits file said beforehand what each result would mean. A slope more than 2% above the smooth wing means the model is too
 high on a wing whose wall correction is stated, so the excess on the semispan wing is less likely to be that test's walls alone.
 
-Worked out after the run, and so not a test: the excess here is of the size the section alone explains. In two dimensions the
-section behind the strips, with thickness and layers, has a lift slope 3.6% above Ladson's measured one
-([chapter 12](12-wing-strips.md#thickness-in-the-lift)). A wing of aspect ratio 8 has 0.76 of its section's slope, so that
-excess alone puts the wing 2.7% high. The lattice's own part, the effect of aspect ratio, agrees with the measurement. On the
-semispan wing the same model is 7.4% high with the walls modelled, so 4% to 5% there is still not explained by the section, and
-the walls of that test remain the first suspect for it.
+How much too high is not fixed by this test. A tripped model should lie below the smooth wing, so the 2.9% and 3.9% are the
+least of it, and the 9.0% and 7.5% above the rough wing are the most.
+
+Two things were worked out after the run. They are not tests.
+
+- **A known excess of the section is of the size of the least excess here.** In two dimensions the section behind the strips,
+  with thickness and layers, has a lift slope 3.6% above Ladson's for a NACA 0012 tripped at 0.05c, at a Reynolds number of 6
+  million ([chapter 12](12-wing-strips.md#thickness-in-the-lift)). A wing of aspect ratio 8 has 0.76 of its section's slope, so
+  the same excess on these sections would put the wing 2.7% high. Whether these cambered sections have that excess is not known.
+- **This comparison does not separate the lattice from the section.** The rise of the slope with aspect ratio is its only check of
+  the lattice alone, and it is too weak for that, as said above.
+
+So the excess on the semispan wing is still unexplained, and nothing here tests that tunnel's walls. What is new is that the full
+model is too high, by 3% at the least, on a second set of wings measured in another tunnel.
 
 This rests on two wings of aspect ratio 8, near zero lift, with a trip that is neither tested surface. It does not validate the
 wing.
