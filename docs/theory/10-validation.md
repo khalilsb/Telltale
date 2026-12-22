@@ -697,7 +697,7 @@ Three things it does not state, each settled before the first run (`verification
 
 **The tip was frozen in a shape that is not the report's.** The review found it after the first run. The frozen planform rounds
 the tip with a parabola that has its vertex at the tip, and so meets the straight edges at an angle. The report's Fig. 1 has each
-edge turn tangentially into the tip. With the figure's tip the root chord is 0.3% to 0.5% smaller, and the span over the root's
+edge turn tangentially into the tip. With the figure's tip the root chord is 0.4% to 0.5% smaller, and the span over the root's
 thickness comes out at 34.9 to 35.0, and 23.33 on the seventh wing, where the report gives 35 and 23.3. The frozen planform gives
 34.8 and 23.2. It stays the scored one, because it was the one frozen, and the figure's tip is run beside it.
 
@@ -708,7 +708,8 @@ it, and either alone is wrong by more than the gap in question. On these section
 and a trip, the coupled layers of [chapter 12](12-wing-strips.md#strips-that-change-the-lift) do not converge at 2° on a section
 that is 15% thick or more, and with a root of 20% or more they do not converge at any incidence tried
 ([issue #100](https://github.com/khalilsb/Telltale/issues/100)). Near zero lift a 16% root still converges. Trials on another
-wing showed this before the limits were written, and five of the seven roots are 18.4% or thicker. So three models are run:
+wing showed this before the limits were written. Five of the seven roots are 18.4% or thicker, and on those wings 10% to 30% of
+the area couples at −2°. So three models are run:
 
 | Model | Wings | Compared with a limit |
 |---|---|---|
@@ -721,10 +722,10 @@ are laminar further back. So the tripped model should lie between the measured r
 smooth one. The limit is that it lies no more than 2% outside that bracket. The coupled runs are at Mach 0, because `aero-wing`
 refuses layers with a Mach number, and their slope is multiplied by the 0.6% that the Mach number adds to the thick wing.
 
-An incidence counts if at least 99.5% of the area couples, only strips of the rounded tip fail, and the coupling settles before
-the program's ceiling of 40 passes. The program's own flag cannot be used: `converged` is false whenever a strip fails, and
+An incidence counts if the thickness alone converges, at least 99.5% of the area couples, only strips of the rounded tip fail,
+and the coupling settles before the program's ceiling of 40 passes. The program's own flag cannot be used: `converged` is false whenever a strip fails, and
 the narrow strips at the very tip of the rounded planform do, with 99.9% of the area coupled. The ceiling was added to the rule
-after the review, which found that a loop stopped at the ceiling would otherwise have counted. The loops here took 3 passes at most.
+after the review, which found that a loop stopped at the ceiling would otherwise have counted. The eight scored incidences took 3 passes at most.
 
 Neither the thin slopes nor the bracket were blind: a formula for thin wings and a trial on a similar wing had shown roughly where
 they would fall. The limits file lists what had been seen.

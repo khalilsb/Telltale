@@ -251,8 +251,8 @@ tolerances pass on holdouts.
   thickness and layers the lift slope is 2.9% and 3.9% above the measured smooth one on the two wings that can be run, against a
   limit of 2%, and it should lie below it. So the full model is too high on a second set of wings, by 3% at the least. The
   comparison does not separate the lattice from the section, and it does not test the semispan wing's tunnel walls, so that
-  wing's excess is still unexplained. The other five wings cannot be run: with 4% camber the coupled layers do not converge on a
-  root of 20% or more at any incidence tried, nor on a 15% section at 2° (issue #100).
+  wing's excess is still unexplained. The other five wings, with roots of 18.4% or thicker, cannot be run: their coupled layers
+  do not converge, and 10% to 30% of the area couples at −2° (issue #100).
 
 Exit: measured section pressures/span loading and a paired tip increment pass;
 near/far-field drag and load integration are consistent.  Only then proceed to

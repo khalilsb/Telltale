@@ -193,10 +193,11 @@ Slopes per degree; in brackets against the measured smooth slope.
 - **The coupled slope is above the smooth wing's on both wings**, by 2.9% and 3.9%, and above the rough wing's by 9.0% and 7.5%. By
   the rule written above, the model is too high on a wing whose wall correction is stated. The two limits are recorded as known in
   `tn1270.py` and are reported at every run.
-- **The linear reading** gives the same coupled slopes within 0.06%.
+- **The linear reading** gives the same coupled slopes within 0.06%. (Corrected after the review: this first said 0.05%.)
 - **The thin lattice** is 2.6% to 6.5% above the smooth slopes, more on the thicker roots, as expected.
 - **The ratio across aspect ratio agrees.** From aspect ratio 8 to 12 at one root thickness the thin slope rises by the measured
-  ratio within 0.03%. The report's own calculation misses it by 2.5%.
+  ratio within 0.03%. The report's own calculation misses it by 2.5%. (Reworded after the review: the heading first said that
+  the ratio "is right".)
 - **Thickness alone moves the slope the wrong way.** On the same planform, a 24% root in place of a 16% one lowers the measured
   slope by 3.0%. The thin lattice gives −0.1% and the thick one +3.1%.
 - **The straight-line reading fits the measured angles of zero lift better with the thin lattice.** It is within 0.01° to 0.35° of
@@ -213,11 +214,15 @@ lattice, and that 4% to 5% of the semispan wing's excess is then not explained b
 
 ## After the review
 
-One reviewer, on 22 December 2026, after the first run. The scored results did not change.
+One reviewer and then one verifier of the fixes, on 22 December 2026, after the first run. The scored results did not change.
 
 - **Passes of the coupling.** An incidence could count although the coupling had stopped at the program's ceiling of 40 passes,
-  unsettled: the program's own `converged` is false as soon as one strip fails, the last strip of the rounded tip does fail, and
+  unsettled: the program's own `converged` is false as soon as one strip fails, the last strips of the rounded tip do fail, and
   so the script could not use it. An incidence now also needs fewer than 40 passes. The eight scored incidences took 3 at most.
+- **One condition the script still cannot see.** The program's `converged` also needs every strip's lift to be one that its
+  thick section can carry. The result does not say so by itself, and the `thickness.converged` of a coupled result belongs to
+  the run without layers. That run converged at the same four incidences, at lifts close to the coupled ones, so a strip that
+  could not be carried is unlikely here; it was not checked.
 - **The tip.** The frozen planform's tip is not that of Fig. 1. Its parabola has the vertex at the tip and meets the straight
   edges at an angle; the figure has each edge turn tangentially into the tip, which removes a sixth of the tip's rectangle where
   the frozen one removes a third. With the figure's tip and the area of Table I:
@@ -228,7 +233,7 @@ One reviewer, on 22 December 2026, after the first run. The scored results did n
   | The same, 2.5-8-44,24 | 23.21 | 23.33 | 23.3 |
   | Mean aerodynamic chord against Table I | +0.3% to +0.7% | −0.04% to +0.07%, and −0.24% on 3.5-12-44,22.1 | |
 
-  So the frozen root chord is 0.3% to 0.5% too large, and the limit of 1% on the mean aerodynamic chord let that through. The
+  So the frozen root chord is 0.4% to 0.5% too large, and the limit of 1% on the mean aerodynamic chord let that through. The
   frozen planform stays the scored one. The figure's tip is now run beside it without limits: the thin slopes are 0.08% to 0.19%
   lower with it, and the coupled slopes are 2.8% and 3.8% above the smooth wing's in place of 2.9% and 3.9%.
 - **The angle of zero lift with the other models**, model less measured smooth. Thickness alone: −0.61° to −0.23° with straight
@@ -244,7 +249,7 @@ One reviewer, on 22 December 2026, after the first run. The scored results did n
   - The 7.4% of the semispan wing is a median error in section load, not a slope, so no remainder can be taken from it here. And
     nothing in this comparison tests that tunnel's walls.
 - **The Mach factor** of the coupled slope uses the rough table's Mach number, since the coupled run has that table's Reynolds
-  number. With the smooth table's it would differ by less than 0.01%.
+  number. With the smooth table's the factor would differ by about 0.03% (an estimate from the two Mach numbers, not a run).
 - **The rough slope of 2.5-8-44,24**, quoted above as 5.4% below that of 2.5-8-44,16: the report says the roughness on that wing
   "was lighter than on the other wings".
 - **The table** `wing-tn1270.csv` of the first run had unquoted commas in its model names. It was written again.
