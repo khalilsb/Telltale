@@ -243,7 +243,11 @@ nacelle, the change of the slipstream by the wing, and its tilt at incidence.
 ### In the lattice
 
 A profile gives, for each side, the speed $u$ and the upwash $w$ at radii from the axis, linear between them and held beyond them.
-A strip inside the tube meets them at its middle. With $\mathbf e = \mathbf t\times\hat{\mathbf y}/|\mathbf t\times\hat{\mathbf y}|$,
+A strip inside the tube meets them at its middle. A strip whose middle lies within a quarter of its width of the axis straddles
+it, and takes the mean of the two sides. Without that rule, such a strip, found when the piece inside a tube has an odd number of
+strips, took its side from the rounding of its middle, and could take one side on the jet and the other on its mirror image. The
+review of piece 2 found it: the loads at $y$ and $-y$ then differed by up to 0.10 of the circulation. None of the checks below had
+an odd piece, so none of their results changed. With $\mathbf e = \mathbf t\times\hat{\mathbf y}/|\mathbf t\times\hat{\mathbf y}|$,
 normal to the free stream and the span, the right-hand side at its control points and the force on its segments become
 
 $$
@@ -278,8 +282,9 @@ every case; the reference's sign was corrected, and no limit was changed.
 
 The limits are 2% at $(U_j/U)^2 = 1$ and 3% at 1.851, on the lift and on the inboard minus outboard load; the largest
 difference is reported. All twelve are met. Cases without a profile gave the same bytes as the program before the change (15
-cases, and 5 with a profile of the tube's own speed, checked by hand), and the mirror image carries the mirrored load to
-$10^{-12}$ of the largest (`tests/cpp/slipstream.cpp`).
+cases, and 5 with a profile of the tube's own speed, checked by hand and recorded in the limits file), and the mirror image
+carries the mirrored load to $10^{-12}$ of the largest, with an even and with an odd number of strips in the tube
+(`tests/cpp/slipstream.cpp`).
 
 ### PROWIM
 

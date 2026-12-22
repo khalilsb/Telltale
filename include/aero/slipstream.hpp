@@ -13,7 +13,8 @@ namespace aero {
 // What a propeller's slipstream does inside its tube, as the distance r from the axis (chapter 14): for each side, the onset
 // speed over the free stream's and the upwash, the velocity normal to the free stream and the span, over the free stream's
 // speed. Linear between the radii, held beyond the first and the last. For a tube at y > 0 the inboard side is |y| < y_j, on
-// the tube and on its mirror image alike, so the mirror image carries the mirrored swirl; for a tube at y = 0 it is y < 0.
+// the tube and on its mirror image alike, so the mirror image carries the mirrored swirl; for a tube at y = 0 it is y < 0. A
+// strip whose middle is within a quarter of its width of the axis takes the mean of the two sides.
 struct SlipstreamProfile {
     struct Side { std::vector<double> speed, upwash; };
     std::vector<double> r;  // increasing, from 0

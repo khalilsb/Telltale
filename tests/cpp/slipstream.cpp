@@ -185,6 +185,34 @@ void propeller_profile() {
         check(asymmetry <= 1e-12*largest, "a profiled tube and its mirror image: equal loads at -y and y at " + std::to_string(alpha)
                                           + " deg, difference " + std::to_string(asymmetry/largest));
     }
+    // An odd number of strips in the tube puts one on its axis, up to rounding: it and its image take the mean of the two sides,
+    // so the loads stay mirrored (the review of piece 2 in slipstream-limits.md).
+    for (int spanwise : {20, 32}) {
+        std::vector<aero::Slipstream> odd{{1.2, 0.45, 1.2, 4, 8, 16, 16}};
+        odd[0].profile = swirling(0.45);
+        aero::LatticeSettings o = settings;
+        o.spanwise = spanwise;
+        o.cuts = aero::slipstream_cuts(wing, odd, o);
+        const auto l = aero::build_lattice(wing, o);
+        const auto s = aero::solve_in_slipstreams(wing, l, odd, 4);
+        const auto& strips = s.wing.strips;
+        int inside = 0, axis = 0;
+        double asymmetry = 0, largest = 0;
+        for (std::size_t k = 0; k < strips.size(); ++k) {
+            if (strips[k].y > 0 && std::abs(strips[k].y-1.2) < 0.45) ++inside;
+            if (std::abs(std::abs(strips[k].y)-1.2) < 1e-9) {
+                ++axis;
+                check(std::abs(s.strip_speed[k]-1.125) < 1e-15 && std::abs(s.strip_upwash[k]-0.005) < 1e-15,
+                      "a strip on the axis takes the mean of the two sides");
+            }
+            const std::size_t m = strips.size()-1-k;
+            asymmetry = std::max(asymmetry, std::abs(strips[k].circulation*s.strip_speed[k]-strips[m].circulation*s.strip_speed[m]));
+            largest = std::max(largest, std::abs(strips[k].circulation*s.strip_speed[k]));
+        }
+        check(inside%2 == 1 && axis == 2, "an odd number of strips in the tube, one on each axis, at spanwise " + std::to_string(spanwise));
+        check(asymmetry <= 1e-12*largest, "an odd number of strips: equal loads at -y and y, difference " + std::to_string(asymmetry/largest));
+    }
+
     // The strips beside the axis: inboard (toward the root) up, outboard down, on both halves.
     const auto s = aero::solve_in_slipstreams(wing, lattice, tubes, 2);
     int up = 0, down = 0;

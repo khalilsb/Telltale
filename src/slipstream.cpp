@@ -271,14 +271,13 @@ SlipstreamSolution solve_in_slipstreams(const Wing& wing, const Lattice& lattice
     out.strip_speed.assign(strips, 1.);
     out.strip_upwash.assign(strips, 0.);
     for (int j = 0; j < strips; ++j) {
-        const double middle = 0.5*(lattice.node(0, j)[1]+lattice.node(0, j+1)[1]);
+        const double left = lattice.node(0, j)[1], right = lattice.node(0, j+1)[1];
+        const double middle = 0.5*(left+right);
         for (const auto& tube : tubes) {
             if (!(std::abs(middle-tube.y) < tube.radius)) continue;
             out.strip_speed[j] = tube.given->speed;
             if (!tube.given->profile) continue;
             const auto& p = *tube.given->profile;
-            const bool inboard = tube.y > 0 ? middle < tube.y : tube.y < 0 ? middle > tube.y : middle < 0;
-            const auto& side = inboard ? p.inboard : p.outboard;
             const double r = std::abs(middle-tube.y);
             auto at = [&](const std::vector<double>& v) {
                 if (r <= p.r.front()) return v.front();
@@ -287,6 +286,16 @@ SlipstreamSolution solve_in_slipstreams(const Wing& wing, const Lattice& lattice
                 const double f = (r-p.r[k-1])/(p.r[k]-p.r[k-1]);
                 return v[k-1]+f*(v[k]-v[k-1]);
             };
+            // A strip whose middle is within a quarter of its width of the axis straddles it and takes the mean of the two
+            // sides, so that it and its mirror image agree whatever the rounding of their middles. Every other strip lies half
+            // a strip or more from the axis and takes the side of its middle.
+            if (r < 0.25*std::abs(right-left)) {
+                out.strip_speed[j] = 0.5*(at(p.inboard.speed)+at(p.outboard.speed));
+                out.strip_upwash[j] = 0.5*(at(p.inboard.upwash)+at(p.outboard.upwash));
+                continue;
+            }
+            const bool inboard = tube.y > 0 ? middle < tube.y : tube.y < 0 ? middle > tube.y : middle < 0;
+            const auto& side = inboard ? p.inboard : p.outboard;
             out.strip_speed[j] = at(side.speed);
             out.strip_upwash[j] = at(side.upwash);
         }

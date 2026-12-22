@@ -420,7 +420,8 @@ metres:
 | `upwash` | Velocity normal to the free stream and the span, upward, over the free stream's speed, at each radius |
 
 - Each strip inside the jet meets the speed and the upwash at the distance of its middle from the axis. Between the radii they
-  are linear; beyond them, up to the jet's edge, they keep the first or the last value.
+  are linear; beyond them, up to the jet's edge, they keep the first or the last value. When the piece of span inside a jet
+  has an odd number of strips, the middle one lies on the axis and takes the mean of the two sides.
 - The jet's own `speed` is then used only in the condition at its edge.
 - A profile of the jet's own speed without upwash gives the same result as no profile.
 - Each strip also writes its `upwash`.
