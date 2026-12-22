@@ -64,7 +64,7 @@ SectionSides sides(const DisplacedSection& section, const Vector& speed, double 
     auto side = [&](std::ptrdiff_t from, int step) {  // upper side: step -1, where u is positive
         SectionSide out{{{0, 0}}, {x0}};
         auto& e = out.edge;
-        std::vector<EdgeSample> gentle;   // the two stations just ahead of start_x
+        std::vector<EdgeSample> ahead;   // the two stations just ahead of start_x
         // The speed at `at` on the straight line through the last two stations.
         auto line = [&e](double at) {
             const auto &p = e[e.size()-1], &q = e[e.size()-2];
@@ -75,8 +75,8 @@ SectionSides sides(const DisplacedSection& section, const Vector& speed, double 
             if (distance < 1e-9) continue;
             double v = -step*u[k];
             if (true_part < 1 && x[k] > start_x && e.size() > 10) {
-                if (gentle.size() < 2) gentle = {e[e.size()-2], e.back()};
-                const auto &p = gentle[1], &q = gentle[0];
+                if (ahead.size() < 2) ahead = {e[e.size()-2], e.back()};
+                const auto &p = ahead[1], &q = ahead[0];
                 v = std::lerp(p.speed+(p.speed-q.speed)*(distance-p.s)/(p.s-q.s), v, true_part);
             }
             if (!(v > 0)) throw std::domain_error("the wall flow reverses before the trailing edge");
@@ -246,6 +246,7 @@ CoupledSection couple_section(const DisplacedSection& section, SectionTarget tar
     // One start, to convergence or failure. Fills the fields of `out` that belong to the coupled flow.
     auto run = [&](const Start& how) {
         const Problem problem{section, target, 1/reynolds, layer, settings.strength, how};
+        out.wall_residual = out.wake_residual = 0;   // not those of a start that was tried before
         Vector applied(none), good;   // good: the last displacement whose layers stayed attached
         if (start) {
             std::copy(start->wall.begin(), start->wall.end(), applied.begin());

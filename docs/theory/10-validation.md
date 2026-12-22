@@ -775,7 +775,8 @@ Slopes per degree, with the difference from the measured smooth slope in bracket
 - **The two added wings say the same.** Their slopes lie 2.5% and 4.1% above the smooth wing's, and 10.7% and 12.3% above the
   rough wing's. The limits file had expected 3% to 5% from the first two wings, so this was not a blind test. These two are less
   sure than the first two: their roots are found only by the gentle start, near the edge of what the attached layers can
-  describe, and on 2.5-10-44,20 one of the four incidences does not count, with 94% of the area coupled.
+  describe, and on 2.5-10-44,20 one of the four incidences does not count, with 94% of the area coupled. The output of
+  `aero-wing` does not say which start found a strip.
 - **The rise with aspect ratio agrees, and that is a weak check.** 2.5-8-44,24 and 2.5-12-44,24 have the same root and tip
   sections and aspect ratios of 8 and 12; their washout is 2.4° and 3.0° and their Reynolds numbers 4.3 and 2.9 million. The
   measured slope rises by 9.4% between them. The thin lattice's rises by the same within 0.03%, and with thickness by 1.2% more.

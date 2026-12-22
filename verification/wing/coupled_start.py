@@ -3,8 +3,9 @@
 A coupled section begins with the standard start and, if that fails, with a gentler one. The limits are in
 coupled-start-limits.md, committed before this script was run. Two sets of sections are run:
 
-- the development set, on which the gentle start was chosen: nothing measured on it tests that start, except that the
-  standard start's answers must not change;
+- the development set, on which the gentle start was chosen: nothing measured on it tests that start, except that a
+  case the standard start finds must not change when the gentle one is allowed behind it. Both sides of that are this
+  program's: it guards the fallback, not the standard start itself;
 - a second set of eight families that had not been run when the limits were written.
 
 For each case: both starts allowed, the standard start alone, and, where the standard start finds the case, the gentle
@@ -42,7 +43,7 @@ BRANCH_END = 3.03
 # Limits of coupled-start-limits.md that the first run did not meet, with the values of that run. A change of more
 # than KNOWN_DRIFT fails the test.
 KNOWN_UNMET = {
-    # 4 degrees fails between 3 and 5 degrees, which converge (first run, of 1635af6).
+    # 4 degrees fails between 3 and 5 degrees, which converge (first run: the program and the limits of 1635af6).
     "Coupled start, 3% camber at 0.3c, 17% thick: incidences that fail between two that converge": 1.,
 }
 KNOWN_DRIFT = .002
@@ -139,6 +140,7 @@ def compare(rows):
         both = [r for r in mine if r["found"] == "standard" and not math.isnan(r["gentle_lift"])]
         check(f"{label}: cases that the standard start finds and the gentle start alone does not",
               float(sum(r["found"] == "standard" and math.isnan(r["gentle_lift"]) for r in mine)))
+        check(f"{label}: cases compared between the gentle start alone and the standard start", float(len(both)), above=.5)
         check(f"{label}: lift with the gentle start alone less with the standard start, largest of {len(both)}",
               max((abs(r["gentle_lift"]-r["lift"]) for r in both), default=0.), below=LIFT)
 
@@ -154,12 +156,17 @@ def compare(rows):
         if any(r["found"] != "standard" for r in mine):
             check(f"Coupled start, {family}: largest shape factor at the trailing edge among the cases found",
                   max((r["shape"] for r in mine if r["found"] != "none"), default=0.), above=SHAPE)
+    lower = {(r["family"], r["alpha"]) for r in second if r["found"] != "none"}
+    hard = [r for r in second if r["found"] == "gentle" and (r["family"], r["alpha"]-1) in lower]
     continued = [r for r in second if not math.isnan(r["continued_lift"])]
+    check("Coupled start, second set: cases only the gentle start finds that have a converged neighbour 1 degree lower", float(len(hard)))
+    check(f"Coupled start, second set: of those, cases whose run continued from the neighbour converges, of {len(hard)}",
+          float(len(continued)), above=.5)
     check(f"Coupled start, second set: lift from the gentle start less continued from 1 degree lower, largest of {len(continued)}",
           max((abs(r["continued_lift"]-r["lift"]) for r in continued), default=0.), below=LIFT)
     again = [r for r in second if r["family"] in BY_LIFT and r["found"] != "none"]
     solved = [r for r in again if not math.isnan(r["alpha_by_lift"])]
-    check(f"Coupled start, second set: cases solved again for their lift that converge, of {len(again)}", float(len(solved)))
+    check(f"Coupled start, second set: cases solved again for their lift that converge, of {len(again)}", float(len(solved)), above=.5)
     check(f"Coupled start, second set: incidence found for the lift less the incidence, degrees, largest of {len(solved)}",
           max((abs(r["alpha_by_lift"]-r["alpha"]) for r in solved), default=0.), below=ANGLE)
     return failures
@@ -211,7 +218,7 @@ def main():
               f"updates {r['updates']:3d} gentle alone {r['gentle_lift']:+.5f} continued {r['continued_lift']:+.5f} by lift {r['alpha_by_lift']:+.4f}")
     if args.csv:
         with args.csv.open("w", newline="", encoding="utf-8") as stream:
-            columns = [k for k in rows[0] if k not in ("standard_converged", "standard_lift", "standard_updates")]
+            columns = [k for k in rows[0] if k not in ("standard_converged", "standard_lift")]
             out = csv.DictWriter(stream, fieldnames=columns, lineterminator="\n", extrasaction="ignore", quoting=csv.QUOTE_NONNUMERIC)
             out.writeheader()
             out.writerows([{k: float(f"{v:.6g}") if isinstance(v, float) and not math.isnan(v) else "" if isinstance(v, float) else v

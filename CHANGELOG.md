@@ -8,11 +8,12 @@ a minor version may change case files or results.
 ### Added
 
 - A second, gentler start for the coupled section of `aero-wing`, tried when the first one fails (#100,
-  [chapter 12](docs/theory/12-wing-strips.md#how-far-the-start-reaches)). `"coupling": "displacement"` now reaches sections whose
-  shape factor at the trailing edge is 2.4 to 2.8, where it stopped at 2.25: with 4% camber, a NACA 4412 to 6° in place of 2°,
+  [chapter 12](docs/theory/12-wing-strips.md#how-far-the-start-reaches)). `"coupling": "displacement"` now finds sections whose
+  shape factor at the trailing edge is up to 2.78, where the largest was 2.26: with 4% camber, a NACA 4412 to 6° in place of 2°,
   and a NACA 4418 to 0° where it did not couple at all. Sections that coupled before give the same numbers. Two more wings of
   NACA TN 1270 can be run; their slopes are 2.5% and 4.1% above the measured smooth ones, against a limit of 2%: recorded as not
-  met. Thicker cambered roots at working lift still do not couple (#102).
+  met. Thicker cambered roots at working lift still do not couple (#102). A wing on which strips still fail is slower than
+  before, ten times in one case (#103).
 - A second measured wing: the seven tapered NACA 44-series wings of NACA TN 1270, with aspect ratios of 8 to 12, whose wall
   corrections are stated (#99, [chapter 10](docs/theory/10-validation.md#seven-tapered-wings)). No change to the programs. With
   thickness and coupled layers the lift slope is 2.9% and 3.9% above the measured smooth one on the two wings that can be run,

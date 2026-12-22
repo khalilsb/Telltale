@@ -48,7 +48,7 @@ MAX_PASSES = 40                                        # CoupledWing::max_passes
 KNOWN_UNMET = {
     "2.5-8-44,16, coupled with a trip: slope outside the bracket from the rough 0.0774 to the smooth 0.082, over the smooth": .0290812,
     "3.5-8-44,14.7, coupled with a trip: slope outside the bracket from the rough 0.0785 to the smooth 0.0812, over the smooth": .0393222,
-    # The two added wings, in their first run (of 1635af6).
+    # The two added wings, in their first run: the program of 1635af6, the limits of 7981984.
     "2.5-10-44,20, coupled with a trip: slope outside the bracket from the rough 0.0796 to the smooth 0.086, over the smooth": .0250539,
     "3.5-10-44,18.4, coupled with a trip: slope outside the bracket from the rough 0.079 to the smooth 0.0852, over the smooth": .0410244,
 }

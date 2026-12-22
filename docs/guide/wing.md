@@ -474,12 +474,15 @@ case["slipstreams"] = [s.tube]          # also s.thrust_coefficient, s.radius an
   | 12% | 8° or more | 8° or more | 6° |
   | 15% | 8° or more | 8° or more | 4° |
   | 18% | 8° or more | 4° | 0° |
-  | 21% | 2° | 0° | −4° |
+  | 21% | −2° to 2° | 0° | −4° only |
   | 24% | 0° only | −2° | not at all |
 
   So a wing with a thick cambered root cannot be run with thickness and layers together at its working lift yet
   ([issue #102](https://github.com/khalilsb/Telltale/issues/102)). Check `coupled_area_fraction`. A strip that fails takes the
   change of incidence of its neighbours, so a few failed strips move the lift little, but their profile drag is missing.
+  Such a wing is also slow: every strip that fails tries both starts again on each pass of the wing. One incidence of a wing
+  on which 28 of 80 strips fail took 4 minutes, ten times as long as before the second start was added
+  ([issue #103](https://github.com/khalilsb/Telltale/issues/103)).
 - Against seven measured tapered wings with NACA 44-series sections and aspect ratios of 8 to 12
   ([chapter 10](../theory/10-validation.md#seven-tapered-wings)), the lift slope of the thin wing is 2.6% to 6.5% too high, and
   with `thickness` alone 12% to 21%. With thickness and layers and a trip, on the four wings that can be run and near zero lift,
