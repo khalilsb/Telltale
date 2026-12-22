@@ -341,12 +341,21 @@ int main(int argc, char** argv) try {
         layer.model=aero::TurbulentModel::energy_shear_lag;
         Coupling settings;
         settings.strength=item.value("strength",1.);
+        // Checks only: "only" tries one of the two starts, "continue" starts each run from the last converged one,
+        // and "start" gives the first one a displacement.
+        if (item.contains("only")) settings.start=item["only"]=="gentle" ? Coupling::Start::gentle : Coupling::Start::standard;
+        const bool carry=item.value("continue",false);
+        std::optional<aero::Displacement> start;
+        if (item.contains("start")) start=aero::Displacement{item["start"].at("wall").get<std::vector<double>>(),
+                                                             item["start"].at("wake").get<std::vector<double>>()};
         const bool by_lift=item.contains("lift");
         const auto kind=by_lift ? aero::SectionTarget::Kind::lift : aero::SectionTarget::Kind::alpha;
         json out=json::array();
         for (double value:item.at(by_lift ? "lift" : "alpha").get<std::vector<double>>()) {
-            const auto r=aero::couple_section(section,{kind,value},item.at("reynolds"),layer,settings);
-            json row{{"converged",r.converged},{"updates",r.updates},{"alpha",r.alpha},{"lift",r.lift},
+            const auto r=aero::couple_section(section,{kind,value},item.at("reynolds"),layer,settings,start ? &*start : nullptr);
+            if (carry && r.converged) start=r.displacement;
+            if (!carry) start.reset();
+            json row{{"converged",r.converged},{"gentle_start",r.gentle_start},{"updates",r.updates},{"alpha",r.alpha},{"lift",r.lift},
                 {"alpha_one_way",r.alpha_one_way},{"lift_one_way",r.lift_one_way},
                 {"drag",r.drag ? json(*r.drag) : json(nullptr)},
                 {"wall_residual",r.wall_residual},{"wake_residual",r.wake_residual},
