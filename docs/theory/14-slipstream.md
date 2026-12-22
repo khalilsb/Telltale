@@ -323,10 +323,36 @@ chordwise panels and 32 × 48 tube panels, and the tube ends 10 chords behind th
 
 **Why $J$ is too high.** At 0° both sides overshoot: the three inboard rows, where the swirl is upward, lie 0.020 to 0.062
 above the measured ones, and the three outboard rows, where it is downward, 0.017 to 0.031 below them. At 4° and 8°, after the
-scaling, the outboard rows lie within 0.013 of the measured ones and the excess is inboard, 0.056 to 0.121 (the figure). The swirl
-acts too strongly, and more so as the incidence grows. Veldhuis's own lattice
-showed the same before he applied a swirl recovery factor of about 0.5. No such factor, and no other number fitted to the data, is
-used here. The three results are recorded as known in `prowim.py` and are reported at every run.
+scaling, the outboard rows lie within 0.013 of the measured ones and the excess is inboard, 0.056 to 0.121 (the figure). Veldhuis's
+own lattice was too high at 0° as well, before he applied a swirl recovery factor of about 0.5. No such factor, and no other
+number fitted to the data, is used here. The three results are recorded as known in `prowim.py` and are reported at every run.
+
+**Two parts.** The excess is not all the swirl's. In the lattice the load is a sum of two parts. The first comes from
+$-u^2\,\mathbf t\cdot\mathbf n$: it grows with the incidence, and depends on the speeds in the jet but not on the swirl. The second
+comes from $-u\,w\,\mathbf e\cdot\mathbf n$: it is the swirl's, and the incidence enters this term only through
+$\mathbf e\cdot\mathbf n$, its cosine, which is 1% below 1 at 8°. The wing is run flat, so at 0° the first part is zero and $J$ is the swirl's alone.
+
+| | 0° | 4° | 8° |
+|---|---:|---:|---:|
+| $J$ measured | 0.162 | 0.185 | 0.181 |
+| $J$ computed, scaled as above | 0.230 | 0.271 | 0.293 |
+| Computed less measured | 0.068 | 0.087 | 0.111 |
+| Growth from 0°, measured | | 0.023 | 0.019 |
+| Growth from 0°, computed | | 0.042 | 0.063 |
+
+- **The swirl's part** is 0.068 too high at 0°, or 42%.
+- **The part that grows with the incidence** is too high as well. From 0° to 8° the computed $J$ grows by 0.063 and the measured
+  one by 0.019. So of the 0.111 at 8°, 0.068 was there at 0° and 0.044 came with the incidence. This split of the measured $J$ takes
+  the measured swirl's part to stay the same from 0° to 8°. That was not measured: the profiles are from 4° only.
+- **Where.** From 0° to 8°, before the scaling, the three inboard rows gain 0.706 in section lift against 0.631 measured, 12% too
+  much, and the three outboard rows 0.640 against 0.611, 5% too much. The four rows outside the slipstream, from 74.8% to 91.9%,
+  gain 0.433 against 0.428, 1% too much. So the wing outside the slipstream answers the incidence as measured, and the wing inside
+  it answers too strongly, more so inboard.
+
+The part that grows with the incidence is not the swirl's, so a swirl recovery factor would not remove it. Its cause is not known. It may lie in the
+jet of the [first sections](#the-edge-of-a-jet) of this chapter, which is checked against Lan's method and the slender limit but against
+no measurement, in the profiles of 4° used at every incidence, or in the slipstream's tilt and its change by the wing, which are
+left out. The numbers above come from `verification/wing/wing-prowim.csv`, the table behind the figure.
 
 Three assumptions bear on it, and each is reported rather than removed:
 
@@ -340,7 +366,8 @@ Three assumptions bear on it, and each is reported rather than removed:
 
 ## What this does not show
 
-- Agreement of the propeller's effect with PROWIM: the jump across the slipstream is 42% to 62% too high, against 20%.
+- Agreement of the propeller's effect with PROWIM: the jump across the slipstream is 42% to 62% too high, against 20%. The
+  swirl's part is 42% too high, and the part that grows with the incidence is too high for a reason that is not the swirl.
 - A propeller from its thrust and torque. The slipstream comes from measured profiles, and there is no nacelle, no change of the
   slipstream by the wing, no tilt at incidence, and no swirl recovery by the wing.
 - Two propellers turning the same way, as on the ATR 42: the mirror image's swirl is mirrored.

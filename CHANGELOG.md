@@ -16,6 +16,13 @@ a minor version may change case files or results.
   and 2.6%. Against Lan (1974), the load added meets its limit of 0.015 outboard but is 0.018 to 0.023 too high at the
   middle of the jet, and the spread of Lan's lift added over the panel counts is 2.5% against 2%: these three limits are
   recorded as not met. Cases without a slipstream give the same output as before, byte for byte.
+- A propeller's slipstream from its measured profiles (#81, [chapter 14](docs/theory/14-slipstream.md#the-propeller)). A
+  slipstream takes a `profile`: the speed and the upwash at radii from the axis, for the inboard and the outboard side.
+  `aeroflow.propeller.slipstream` makes one from the total pressure and the swirl measured behind the disc. A slender wing in
+  such a slipstream meets the exact load within 1.0%. On the PROWIM wing (Veldhuis 2005) the jump of the section lift across
+  the slipstream is 42%, 47% and 62% too high at 0°, 4° and 8°, against a limit of 20%: recorded as not met. The swirl's
+  part is 42% too high, and the part that grows with the incidence is too high as well. Two propellers turning the same
+  way are not supported (#96).
 - Sections whose sides cross the chord line, such as NLF(1)-0416 and NACA 6412, in the cut-cell
   solver ([chapter 3](docs/theory/03-lift.md#sides-that-cross-the-chord-line)). `aero airfoil`
   gives their nose by index (`nose_index`) and asks for `"frame": "trailing_edge_bisector"`. The
