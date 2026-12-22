@@ -3,8 +3,8 @@
 The data, every setting and the limits are in tn1270-limits.md, committed before aero-wing was run on any of the seven
 planforms. Three models are run: the thin lattice and the lattice with thickness, on all seven wings and with the Mach
 number of the test, and thickness with coupled layers and a trip on the two wings whose roots are thin enough for the
-layers to converge. Only the last is compared with a limit on the measured slope, as a bracket between the rough and
-the smooth wing.
+layers to couple on nearly all of the area. Only the last is compared with a limit on the measured slope, as a bracket
+between the rough and the smooth wing.
 
 Added after the review, without limits: the number of passes of the coupling, which an incidence that counts must now
 keep below the program's ceiling, and the same wings with the tip drawn as Fig. 1 has it, tangent to both edges.
@@ -157,7 +157,7 @@ def line(w, result, keep=None):
 def counts(point):
     """Whether an incidence counts: the thickness converged, nearly all of the area coupled, only strips of the
     rounded tip failed, and the coupling stopped before the program's ceiling on its passes. The program's own
-    `converged` cannot be used: it is false as soon as one strip fails, and the last strip of the rounded tip does. The
+    `converged` cannot be used: it is false as soon as one strip fails, and the last strips of the rounded tip do. The
     ceiling was added after the review: without it a loop that stopped unsettled would have counted."""
     layer = point["boundary_layer"]
     inside = [s for s in layer["strips"] if s["failure"] and abs(s["y"]) <= (1-TIP)*SEMISPAN]

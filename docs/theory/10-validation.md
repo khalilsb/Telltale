@@ -793,6 +793,7 @@ Slopes per degree, with the difference from the measured smooth slope in bracket
 
 The limits file said beforehand what each result would mean. A slope more than 2% above the smooth wing means the model is too
 high on a wing whose wall correction is stated, so the excess on the semispan wing is less likely to be that test's walls alone.
+That is a statement about likelihood, written before the run. It is not a measurement of those walls.
 
 How much too high is not fixed by this test. A tripped model should lie below the smooth wing, so the 2.9% and 3.9% are the
 least of it, and the 9.0% and 7.5% above the rough wing are the most.

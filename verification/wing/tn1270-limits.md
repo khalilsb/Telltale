@@ -233,6 +233,10 @@ One reviewer and then one verifier of the fixes, on 22 December 2026, after the 
   | The same, 2.5-8-44,24 | 23.21 | 23.33 | 23.3 |
   | Mean aerodynamic chord against Table I | +0.3% to +0.7% | −0.04% to +0.07%, and −0.24% on 3.5-12-44,22.1 | |
 
+  The −0.24% is the table's own: its 1.382 ft for 3.5-12-44,22.1 does not follow the other two wings of that taper, whose
+  pattern gives 1.378 ft. The scan reads 1.382, with the third digit struck over. All of Table I was checked against the scan
+  again after the review.
+
   So the frozen root chord is 0.4% to 0.5% too large, and the limit of 1% on the mean aerodynamic chord let that through. The
   frozen planform stays the scored one. The figure's tip is now run beside it without limits: the thin slopes are 0.08% to 0.19%
   lower with it, and the coupled slopes are 2.8% and 3.8% above the smooth wing's in place of 2.9% and 3.9%.
