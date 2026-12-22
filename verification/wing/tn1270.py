@@ -9,6 +9,9 @@ between the rough and the smooth wing.
 Added after the review, without limits: the number of passes of the coupling, which an incidence that counts must now
 keep below the program's ceiling, and the same wings with the tip drawn as Fig. 1 has it, tangent to both edges.
 
+Added with issue #100: two more wings, whose roots of 18.4% and 20% the coupled section's gentle start can find. Their
+limits were committed before their coupled slope was run.
+
     python tn1270.py aero-wing [--csv table.csv] [--plot fig.png]
 """
 import argparse
@@ -33,6 +36,8 @@ CAMBER = {"maximum": .04, "position": .4}
 TIP_THICKNESS = .12
 LAYERS = dict(trip_x_over_c=.08, transition_length_over_c=.01, coupling="displacement")
 COUPLED = ("2.5-8-44,16", "3.5-8-44,14.7")             # roots of 16% or thinner
+# Added with issue #100, whose gentle start couples them: scored by the same rule, on the frozen settings only.
+ADDED = ("2.5-10-44,20", "3.5-10-44,18.4")
 PAIR = ("2.5-8-44,24", "2.5-12-44,24")                 # one root thickness, aspect ratios 8 and 12
 SECTION_PAIR = ("2.5-8-44,16", "2.5-8-44,24")          # one planform, roots of 16% and 24%
 AREA_LIMIT, MAC_LIMIT, COUNT_LIMIT, BRACKET_LIMIT, RATIO_LIMIT = .002, .01, 3, .02, .03
@@ -43,6 +48,9 @@ MAX_PASSES = 40                                        # CoupledWing::max_passes
 KNOWN_UNMET = {
     "2.5-8-44,16, coupled with a trip: slope outside the bracket from the rough 0.0774 to the smooth 0.082, over the smooth": .0290812,
     "3.5-8-44,14.7, coupled with a trip: slope outside the bracket from the rough 0.0785 to the smooth 0.0812, over the smooth": .0393222,
+    # The two added wings, in their first run (of 1635af6).
+    "2.5-10-44,20, coupled with a trip: slope outside the bracket from the rough 0.0796 to the smooth 0.086, over the smooth": .0250539,
+    "3.5-10-44,18.4, coupled with a trip: slope outside the bracket from the rough 0.079 to the smooth 0.0852, over the smooth": .0410244,
 }
 KNOWN_DRIFT = .002
 
@@ -189,6 +197,11 @@ def run(exe):
             jobs[name, "coupled"] = lambda w=w, layers=layers: solve(exe, w, thick=True, layers=layers)
             jobs[name, "coupled, linear"] = lambda w=w, layers=layers: solve(exe, w, reading="linear", thick=True, layers=layers)
             jobs[name, "coupled, tangent tip"] = lambda w=w, layers=layers: solve(exe, w, thick=True, layers=layers, tip="tangent")
+        elif name in ADDED:
+            rough = tables[name, "rough"]["mach_fig3"]
+            jobs[name, "thick, Mach 0"] = lambda w=w: solve(exe, w, thick=True)
+            jobs[name, "thick, rough Mach"] = lambda w=w, rough=rough: solve(exe, w, thick=True, mach=rough)
+            jobs[name, "coupled"] = lambda w=w, layers=layers: solve(exe, w, thick=True, layers=layers)
         else:
             jobs[name, "coupled"] = lambda w=w, layers=layers: solve(exe, w, thick=True, layers=layers, alphas=(-2.,))
     order = sorted(jobs, key=lambda key: "coupled" not in key[1])        # the long ones first
@@ -241,7 +254,7 @@ def compare(wings, tables, found):
                        line(w, found[name, "thin, linear"])["alpha0"]-fit["alpha0"])
                 record(f"{name}, thin: slope with the tip tangent to both edges / with the frozen planform - 1",
                        line(w, found[name, "thin, tangent tip"])["slope"]/fit["slope"]-1)
-        if name not in COUPLED:
+        if name not in COUPLED+ADDED:
             share = found[name, "coupled"]["points"][0]["boundary_layer"]["coupling"]["coupled_area_fraction"]
             share = 0. if share is None else share
             record(f"{name}: share of the area that couples at -2 degrees, with a trip", share)
@@ -257,11 +270,11 @@ def compare(wings, tables, found):
         record(f"{model}: slope of {b} over {a}, minus 1 (measured smooth "
                f"{tables[b, 'smooth']['slope_measured']/tables[a, 'smooth']['slope_measured']-1:+.3f})", slopes[1]/slopes[0]-1)
 
-    for name in COUPLED:
+    for name in COUPLED+ADDED:
         w, smooth, rough = wings[name], tables[name, "smooth"]["slope_measured"], tables[name, "rough"]["slope_measured"]
         mach = line(w, found[name, "thick, rough Mach"])["slope"]/line(w, found[name, "thick, Mach 0"])["slope"]
         record(f"{name}: thick slope at the rough wing's Mach number over that at Mach 0, minus 1", mach-1)
-        for model in ("coupled", "coupled, linear", "coupled, tangent tip"):
+        for model in ("coupled", "coupled, linear", "coupled, tangent tip") if name in COUPLED else ("coupled",):
             result = found[name, model]
             keep = [counts(p) for p in result["points"]]
             share = min(p["boundary_layer"]["coupling"]["coupled_area_fraction"] for p in result["points"])

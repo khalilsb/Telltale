@@ -248,11 +248,12 @@ tolerances pass on holdouts.
   (issue #78) the median is 7.4% and the largest error 17.4%, next to the root at −4°. About 7% of the load is unexplained, so the
   wing is still not validated.
   A second comparison (issue #99), with the seven tapered wings of NACA TN 1270, whose wall corrections are stated: with
-  thickness and layers the lift slope is 2.9% and 3.9% above the measured smooth one on the two wings that can be run, against a
-  limit of 2%, and it should lie below it. So the full model is too high on a second set of wings, by 3% at the least. The
+  thickness and layers the lift slope is 2.5% to 4.1% above the measured smooth one on the four wings that can be run, against a
+  limit of 2%, and it should lie below it. So the full model is too high on a second set of wings, by 2.5% at the least. The
   comparison does not separate the lattice from the section, and it does not test the semispan wing's tunnel walls, so that
-  wing's excess is still unexplained. The other five wings, with roots of 18.4% or thicker, cannot be run: their coupled layers
-  do not converge, and 10% to 30% of the area couples at −2° (issue #100).
+  wing's excess is still unexplained. Two of the four wings could be run only after issue #100 gave the coupled section a second,
+  gentler start. The other three, with roots of 22.1% and 24%, still cannot: 40% to 52% of their area couples at −2°, because the
+  layer at the trailing edge nears separation there, which the attached layers and their march cannot pass (issue #102).
 
 Exit: measured section pressures/span loading and a paired tip increment pass;
 near/far-field drag and load integration are consistent.  Only then proceed to

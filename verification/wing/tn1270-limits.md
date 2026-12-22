@@ -312,6 +312,25 @@ passes. The linear reading and the tip of Fig. 1 are not run on these two wings.
   the two cannot be told apart.
 - *Fewer than three incidences count:* the wing is reported as not run, and the share of the area at each incidence is given.
 
-**A caution on these two.** Their roots are found only by the gentle start, and they lie near the edge of what the attached layers
+**A caution on these two, written beforehand.** Their roots are found only by the gentle start, and they lie near the edge of what the attached layers
 can describe: the shape factor at the trailing edge of a NACA 4418 at −2° is 2.4, against 2.1 on a NACA 4415 there. The slope of
 the model is less sure on them than on the first two wings, by an amount that is not known.
+
+### First run of the two added wings
+
+On 22 December 2026, with the addition above as committed in 7981984.
+
+| Wing | Incidences that count | Smallest share of the area | Most passes | Slope | Above the smooth | Above the rough |
+|---|---:|---:|---:|---:|---:|---:|
+| 2.5-10-44,20 | 3 of 4 | 94.4% | 4 | 0.0882 | +2.51% | +10.7% |
+| 3.5-10-44,18.4 | 4 of 4 | 99.92% | 3 | 0.0887 | +4.10% | +12.3% |
+
+- **Neither meets the 2%.** Both lie above the smooth slope, as the first two wings do and as was expected above. They are
+  recorded as known in `tn1270.py`.
+- **One incidence of 2.5-10-44,20 does not count:** 94.4% of its area couples there. Its slope is the line through the other
+  three.
+- **The factor for the Mach number** is 0.98% and 1.03% on these two wings, against 0.6% on the first two.
+- **The angle of zero lift** is 0.31° and 0.28° above the measured smooth one, and 0.09° and 0.02° below the measured rough one.
+- **The other three wings** couple 52%, 43% and 40% of their area at −2°
+  ([issue #102](https://github.com/khalilsb/Telltale/issues/102)).
+- The scored rows of the first two wings did not change in any digit.

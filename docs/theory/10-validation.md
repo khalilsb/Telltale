@@ -704,28 +704,34 @@ thickness comes out at 34.9 to 35.0, and 23.33 on the seventh wing, where the re
 ### What the model can run
 
 The lattice is meant to be compared with thickness and coupled layers together: thickness raises the lift slope, the layers lower
-it, and either alone is wrong by more than the gap in question. On these sections that is mostly not possible. With 4% camber
-and a trip, the coupled layers of [chapter 12](12-wing-strips.md#strips-that-change-the-lift) do not converge at 2° on a section
-that is 15% thick or more, and with a root of 20% or more they do not converge at any incidence tried
-([issue #100](https://github.com/khalilsb/Telltale/issues/100)). Near zero lift a 16% root still converges. Trials on another
-wing showed this before the limits were written. Five of the seven roots are 18.4% or thicker, and on those wings 10% to 30% of
-the area couples at −2°. So three models are run:
+it, and either alone is wrong by more than the gap in question. On these sections that is only partly possible. The coupled
+layers of [chapter 12](12-wing-strips.md#how-far-the-start-reaches) stop where the layer at the trailing edge nears separation,
+and with 4% camber and a trip a thick root reaches that at low lift. When the limits were written, only the two wings with roots of
+16% or thinner could be run, and those near zero lift. [Issue #100](https://github.com/khalilsb/Telltale/issues/100) then gave
+the coupled section a second start, and two more wings, with roots of 18.4% and 20%, couple near zero lift. On the three with
+roots of 22.1% and 24%, 40% to 52% of the area couples at −2° ([issue #102](https://github.com/khalilsb/Telltale/issues/102)).
+So three models are run:
 
 | Model | Wings | Compared with a limit |
 |---|---|---|
 | Thin lattice, with the test's Mach number | all seven | no: its sections have the slope of a thin wing |
 | Thickness without layers, with the Mach number | all seven | no: the layers are left out |
-| Thickness and coupled layers, trip at 0.08c | the two with roots of 16% or thinner | yes |
+| Thickness and coupled layers, trip at 0.08c | the two with roots of 16% or thinner, and the two added | yes |
+
+The two added wings are scored by the same rule and limit, which were committed for them before their slope was run. They were
+chosen as the first two were, on the share of the area that couples at −2° and on nothing else.
 
 A trip at 0.08c is neither of the tested surfaces. The grains of the rough wing thicken the layer, and the smooth wing's layers
 are laminar further back. So the tripped model should lie between the measured rough slope and the smooth one, and nearer the
 smooth one. The limit is that it lies no more than 2% outside that bracket. The coupled runs are at Mach 0, because `aero-wing`
-refuses layers with a Mach number, and their slope is multiplied by the 0.6% that the Mach number adds to the thick wing.
+refuses layers with a Mach number, and their slope is multiplied by what the Mach number adds to the thick wing: 0.6% on the
+first two wings and 1.0% on the two added.
 
 An incidence counts if the thickness alone converges, at least 99.5% of the area couples, only strips of the rounded tip fail,
 and the coupling settles before the program's ceiling of 40 passes. The program's own flag cannot be used: `converged` is false whenever a strip fails, and
 the narrow strips at the very tip of the rounded planform do, with 99.9% of the area coupled. The ceiling was added to the rule
-after the review, which found that a loop stopped at the ceiling would otherwise have counted. The eight scored incidences took 3 passes at most.
+after the review, which found that a loop stopped at the ceiling would otherwise have counted. The scored incidences took 4 passes
+at most.
 
 Neither the thin slopes nor the bracket were blind: a formula for thin wings and a trial on a similar wing had shown roughly where
 they would fall. The limits file lists what had been seen.
@@ -744,25 +750,32 @@ Slopes per degree, with the difference from the measured smooth slope in bracket
 | Wing | Smooth | Rough | Thin | Thickness | Thickness and layers | Area that couples at −2° |
 |---|---:|---:|---:|---:|---:|---:|
 | 2.5-8-44,16 | 0.0820 | 0.0774 | 0.0841 (+2.6%) | 0.0920 (+12.2%) | **0.0844 (+2.9%)** | 100% |
-| 2.5-10-44,20 | 0.0860 | 0.0796 | 0.0887 (+3.2%) | 0.0991 (+15.3%) | | 25% |
-| 2.5-12-44,24 | 0.0870 | 0.0792 | 0.0920 (+5.8%) | 0.1051 (+20.7%) | | 13% |
-| 2.5-8-44,24 | 0.0795 | 0.0732 | 0.0841 (+5.7%) | 0.0948 (+19.3%) | | 13% |
+| 2.5-10-44,20 | 0.0860 | 0.0796 | 0.0887 (+3.2%) | 0.0991 (+15.3%) | **0.0882 (+2.5%)** | 100% |
+| 2.5-12-44,24 | 0.0870 | 0.0792 | 0.0920 (+5.8%) | 0.1051 (+20.7%) | | 43% |
+| 2.5-8-44,24 | 0.0795 | 0.0732 | 0.0841 (+5.7%) | 0.0948 (+19.3%) | | 40% |
 | 3.5-8-44,14.7 | 0.0812 | 0.0785 | 0.0839 (+3.3%) | 0.0913 (+12.4%) | **0.0844 (+3.9%)** | 100% |
-| 3.5-10-44,18.4 | 0.0852 | 0.0790 | 0.0889 (+4.3%) | 0.0988 (+15.9%) | | 30% |
-| 3.5-12-44,22.1 | 0.0870 | 0.0795 | 0.0927 (+6.5%) | 0.1052 (+21.0%) | | 10% |
+| 3.5-10-44,18.4 | 0.0852 | 0.0790 | 0.0889 (+4.3%) | 0.0988 (+15.9%) | **0.0887 (+4.1%)** | 100% |
+| 3.5-12-44,22.1 | 0.0870 | 0.0795 | 0.0927 (+6.5%) | 0.1052 (+21.0%) | | 52% |
 
 | Check | Result | Limit | Met |
 |---|---:|---:|---|
 | Area of the lattice against the report's Table I | within 0.06% | 0.2% | yes |
 | Mean aerodynamic chord of the planform against Table I | +0.3% to +0.7% | 1% | yes |
-| Incidences that count, on each of the two wings | 4 of 4 | at least 3 | yes |
+| Incidences that count, on each of the first two wings | 4 of 4 | at least 3 | yes |
+| The same on the two added wings: 2.5-10-44,20 and 3.5-10-44,18.4 | 3 of 4, 4 of 4 | at least 3 | yes |
 | Slope with thickness and layers, outside the bracket: 2.5-8-44,16 | 2.9% above the smooth slope | 2% | **no** |
 | The same: 3.5-8-44,14.7 | 3.9% above the smooth slope | 2% | **no** |
+| The same, added: 2.5-10-44,20 | 2.5% above the smooth slope | 2% | **no** |
+| The same, added: 3.5-10-44,18.4 | 4.1% above the smooth slope | 2% | **no** |
 | Thin slope of 2.5-12-44,24 over 2.5-8-44,24, against the measured ratio | +0.03% | 3% | yes |
 
 - **The full model is too high.** With thickness and layers the slope lies 2.9% and 3.9% above the smooth wing's, where it should
   lie below it, and 9.0% and 7.5% above the rough wing's. The two results are recorded as known in `tn1270.py` and are reported at
   every run.
+- **The two added wings say the same.** Their slopes lie 2.5% and 4.1% above the smooth wing's, and 10.7% and 12.3% above the
+  rough wing's. The limits file had expected 3% to 5% from the first two wings, so this was not a blind test. These two are less
+  sure than the first two: their roots are found only by the gentle start, near the edge of what the attached layers can
+  describe, and on 2.5-10-44,20 one of the four incidences does not count, with 94% of the area coupled.
 - **The rise with aspect ratio agrees, and that is a weak check.** 2.5-8-44,24 and 2.5-12-44,24 have the same root and tip
   sections and aspect ratios of 8 and 12; their washout is 2.4° and 3.0° and their Reynolds numbers 4.3 and 2.9 million. The
   measured slope rises by 9.4% between them. The thin lattice's rises by the same within 0.03%, and with thickness by 1.2% more.
@@ -781,7 +794,8 @@ Slopes per degree, with the difference from the measured smooth slope in bracket
   |---|---|---|
   | Thin, seven wings | −0.35° to −0.01° | +0.01° to +0.60° |
   | Thickness alone, seven wings | −0.61° to −0.23° | −0.24° to +0.42° |
-  | Thickness and layers, two wings | +0.15°, +0.07° | +0.80°, +0.63° |
+  | Thickness and layers, the first two wings | +0.15°, +0.07° | +0.80°, +0.63° |
+  | Thickness and layers, the two added wings | +0.31°, +0.28° | not run |
 
   Thickness alone makes the angle more negative with either reading, so it cannot tell them apart. This was not scored.
 - **The report's tip changes little.** With the tip of Fig. 1 the thin slopes are 0.08% to 0.19% lower, and the slopes with
@@ -796,7 +810,8 @@ high on a wing whose wall correction is stated, so the excess on the semispan wi
 That is a statement about likelihood, written before the run. It is not a measurement of those walls.
 
 How much too high is not fixed by this test. A tripped model should lie below the smooth wing, so the 2.9% and 3.9% are the
-least of it, and the 9.0% and 7.5% above the rough wing are the most.
+least of it, and the 9.0% and 7.5% above the rough wing are the most. On the two added wings the same two ends are 2.5% and 4.1%,
+and 10.7% and 12.3%.
 
 Two things were worked out after the run. They are not tests.
 
@@ -808,10 +823,10 @@ Two things were worked out after the run. They are not tests.
   the lattice alone, and it is too weak for that, as said above.
 
 So the excess on the semispan wing is still unexplained, and nothing here tests that tunnel's walls. What is new is that the full
-model is too high, by 3% at the least, on a second set of wings measured in another tunnel.
+model is too high, by 2.5% at the least, on a second set of wings measured in another tunnel.
 
-This rests on two wings of aspect ratio 8, near zero lift, with a trip that is neither tested surface. It does not validate the
-wing.
+This rests on four wings of aspect ratios 8 and 10, near zero lift, with a trip that is neither tested surface. It does not
+validate the wing.
 
 ## What this does not show
 
@@ -829,8 +844,8 @@ wing.
 - A swept wing, and drag. The semispan
   test measured pressures only, and the drag of the seven tapered wings was not compared, so the profile drag of
   [chapter 12](12-wing-strips.md) has no measured wing behind it.
-- The full model on a thick cambered root. Five of the seven tapered wings could not be run with coupled layers
-  ([issue #100](https://github.com/khalilsb/Telltale/issues/100)), and the two that could were run only near zero lift.
+- The full model on a thick cambered root. Three of the seven tapered wings cannot be run with coupled layers
+  ([issue #102](https://github.com/khalilsb/Telltale/issues/102)), and the four that can were run only near zero lift.
 - The seven tapered wings at higher lift, their drag, and their highest lift over drag, which is what a design study ranks by.
 - Free transition on NACA 0012 against measured transition points. The comparison with XFOIL is
   one code against another.

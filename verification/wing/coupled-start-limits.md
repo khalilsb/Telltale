@@ -91,3 +91,42 @@ that each start reaches, and the number of updates.
   address them.
 - Whether the attached layers are right near their limit. The second set says where the start finds an answer, not whether a
   real section is still attached there.
+
+## First run
+
+On 22 December 2026, with the limits above as committed in 1635af6.
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| Development set: cases of the standard start that change when the gentle start is allowed | 0 | exactly | yes |
+| Development set: cases found with both starts allowed | 64 of 105, the standard start alone 35 | at least 60 | yes |
+| Second set: the same identity | 0 | exactly | yes |
+| Second set: incidences that fail between two that converge | 1, in one family | none | **no** |
+| Second set: largest shape factor at the trailing edge among the cases found, lowest family | 2.39 | at least 2.3 | yes |
+| Lift with the gentle start alone less with the standard start: development set, 35 cases | 0.00044 | 0.002 | yes |
+| The same: second set, 22 cases | 0.00095 | 0.002 | yes |
+| Incidence found for the lift less the incidence, 12 cases | 0.0053° | 0.02° | yes |
+| Lift from the gentle start less continued from 1° lower, 8 cases | 0.00067 | 0.002 | yes |
+
+Each family of the second set, at 13 incidences:
+
+| Family | Found by the standard start | Found with both | Largest shape factor found |
+|---|---:|---:|---:|
+| NACA 4414.7 | 5 | 9 | 2.59 |
+| NACA 4418.4 | 0 | 4 | 2.59 |
+| NACA 4420 | 0 | 3 | 2.73 |
+| NACA 4422.1 | 0 | 1 | 2.78 |
+| 3% camber at 0.3c, 17% thick | 4 | 9 | 2.71 |
+| NACA 6414 | 2 | 5 | 2.53 |
+| NACA 4415, 1 million | 1 | 6 | 2.58 |
+| NACA 0018, 10 million | 10 | 13 | 2.39 |
+
+- **The limit that is not met.** The 3% mean line fails at 4° and converges at 3° and 5°, with shape factors of 2.45 and 2.71.
+  So near its edge the gentle start can fail where an answer exists. The result is recorded as known in `coupled_start.py`, and a
+  change in it fails the test.
+- **Largest shape factor found:** 2.25 with the standard start and 2.65 with the gentle one on the development set, 2.26 and
+  2.78 on the second set.
+- **Updates:** up to 43 with the standard start, and up to 355 for a case that the gentle start finds.
+- **Solved again for the lift,** 12 of 13 cases converge. The one that does not is the 3% mean line at 5°.
+- **Continued from 1° lower,** 8 of the gentle start's cases have a neighbour from which the continued run converges.
+- The second set has 104 cases: the standard start finds 22 and the two together 50.

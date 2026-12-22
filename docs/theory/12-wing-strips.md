@@ -291,14 +291,110 @@ is half a chord long in 40 intervals, along the bisector of the trailing edge.
 passes deep, with a weight of 0.5). Two things need care:
 
 - *The trailing edge.* Without displacement, the speed falls so steeply there that every layer
-  separates. The first passes therefore continue the speed from $x/c=0.95$ in a straight line. The true speed is
-  then brought in by quarters, each time the residual falls below 0.005. If a layer separates, the last
-  step is halved. The converged answer uses the true speed only.
+  separates. The first passes therefore run on a gentler speed: from a station ahead of the edge they continue the speed
+  in a straight line. The true speed is then brought in by quarters, each time the residual falls below 0.005. If a
+  layer separates, the last step is halved. The converged answer uses the true speed only. There are two such starts;
+  [the next section](#how-far-the-start-reaches) says why and how far they reach.
 - *The nose.* Evenly graded panels are far shorter at the nose than the layer is thick. The
   blowing then zigzags from panel to panel near stagnation, hence the shortest panel there.
 
 A strip has converged when, three passes in a row, blowing and sources change by less than $10^{-4}$ of
 the free stream and the lift by less than $10^{-5}$.
+
+### How far the start reaches
+
+Until [issue #100](https://github.com/khalilsb/Telltale/issues/100) there was one start, and a section whose first pass failed was reported as failed. On sections of 18%
+and more, and on thinner ones at a few degrees, that happened although an attached solution exists: a run continued in small
+steps from a converged neighbour finds it. Two things stopped the first pass.
+
+- **The line began too late.** It began at $x/c=0.95$. On a thick section the speed is already falling steeply there, and the
+  line keeps that fall to the edge.
+- **Only the wall was gentle.** Without displacement the wake's speed dips just behind the edge, 5% below the speed at the edge
+  on a NACA 4412 at 2° and 10% on a NACA 0021 at 0°, and the wake of the first pass took that dip.
+
+So there are now two starts:
+
+| | Standard start | Gentle start |
+|---|---|---|
+| The wall speed continues in a straight line from | 0.95c | 0.85c |
+| The wake's speed | the true one from the first pass | brought in with the wall's, from the speed at the edge |
+| Weight of the mixing | 0.5 | 0.25 |
+| Times it may go back after a pass that separates | 20 | 100 |
+| Updates at most | 80 | 400 |
+
+The standard start is tried first, and the gentle one only when it fails. A section that the standard start finds is therefore
+found exactly as before, and no result from before the change moves. A strip that starts from the displacement of its last pass
+uses neither.
+
+```{figure} ../figures/wing-coupled-start.png
+:alt: Which NACA sections each start of the coupled section finds, by thickness, camber and incidence, and the shape factor at the trailing edge
+
+Three maps: each case is found by the standard start, only by the gentle one, or by neither. Reynolds number 4 million, trip at
+0.08c. Bottom right: the shape factor at the trailing edge of the cases with 4% camber. Circles are the standard start's and
+squares the gentle one's.
+```
+
+On the 105 cases of the figure the standard start finds 35 and the two together 64. The gentle start was chosen on these cases,
+so they do not test it. The test is a second set of eight families that had not been run when the limits were committed
+([`coupled-start-limits.md`](../../verification/wing/coupled-start-limits.md)), each at −4° to 8° in steps of 1°.
+`verification/wing/coupled_start.py` runs both sets, as the CTest `wing-coupled-start`:
+
+| Family | Found by the standard start | Found by both | Largest shape factor found |
+|---|---:|---:|---:|
+| NACA 4414.7 | 5 of 13 | 9 | 2.59 |
+| NACA 4418.4 | 0 | 4 | 2.59 |
+| NACA 4420 | 0 | 3 | 2.73 |
+| NACA 4422.1 | 0 | 1 | 2.78 |
+| 3% camber at 0.3c, 17% thick | 4 | 9 | 2.71 |
+| NACA 6414 | 2 | 5 | 2.53 |
+| NACA 4415 at a Reynolds number of 1 million | 1 | 6 | 2.58 |
+| NACA 0018 at 10 million | 10 | 13 | 2.39 |
+
+The first four are the roots of the thicker wings of [chapter 10](10-validation.md#seven-tapered-wings).
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| Cases of the standard start that change when the gentle one is allowed, both sets | none | none | yes |
+| First set: cases found | 64 of 105 | at least 60 | yes |
+| Second set: incidences that fail between two that converge | one | none | **no** |
+| Second set: largest shape factor found, in each family | 2.39 to 2.78 | at least 2.3 | yes |
+| Lift with the gentle start alone, less with the standard start, 57 cases | up to 0.0009 | 0.002 | yes |
+| Lift from the gentle start, less continued from 1° lower, 8 cases | up to 0.0007 | 0.002 | yes |
+| Incidence found for the lift of a converged case, 12 cases | within 0.005° | 0.02° | yes |
+
+**What stops the start.** The measure is the shape factor $H$ at the trailing edge. The standard start reaches 2.25, and the
+gentle one 2.4 to 2.8. The closure of [chapter 6](06-boundary-layers.md#turbulent-energy-and-shear-lag) finds $H$ from the
+energy shape factor $H^{\ast}$, and its attached branch ends where $H^{\ast}$ has its minimum, at $H_0=3+400/Re_\theta$, which
+is about 3.03 at these trailing edges:
+
+$$
+H^{\ast}-H^{\ast}_{\min}=\frac{1.5\,(2-H^{\ast}_{\min})}{H+0.5}\left(\frac{H_0-H}{H_0-1}\right)^2,
+\qquad H^{\ast}_{\min}=1.5+\frac{4}{Re_\theta} .
+$$
+
+At $H=2.5$ that margin is 0.018. By the energy equation of chapter 6, a fall of the edge speed by 1% takes
+$H^{\ast}(H-1)\times 1\%=0.023$ from $H^{\ast}$, and each of the last panels brings a fall of nearly that size. So near $H_0$
+a pass whose displacement is slightly off separates in the last panels, and the nearer the layer is to $H_0$, the smaller the
+step the iteration can take. This is an estimate: it leaves out what dissipation and friction give back.
+
+What follows from that:
+
+- **The gentle start does not find every attached solution.** Continued in steps of 0.05° from a converged neighbour, NACA 4412,
+  4418, 4421, 4424 and 0018 go on to shape factors of 2.6 to 2.8, a little beyond where the gentle start stops.
+- **Near its edge the start can fail by chance.** In the second set the 3% mean line fails at 4°, between 3° and 5°, which
+  converge. That limit is recorded as not met. On a wing such a strip takes its change of incidence from its neighbours, as
+  [below](#the-wing-around-them).
+- **Beyond it another method is needed.** With 4% camber the start leaves out NACA 4418 from 2°, NACA 4420 from −1° and NACA 4424
+  everywhere. The closure has no separated branch, and a march on a given edge speed cannot pass separation
+  ([issue #102](https://github.com/khalilsb/Telltale/issues/102)).
+- **Whether a real section is still attached there is not tested.** The second set says where the start finds an answer, not
+  whether that answer is right.
+- **The lift depends on the start, by up to 0.001.** One converged run changes by less than $10^{-5}$ between passes, so this is a
+  property of the iteration and not of either start ([issue #86](https://github.com/khalilsb/Telltale/issues/86)).
+- **Free transition is not addressed.** There the failures are at the onset.
+
+On a wing the gain is the area that couples. On the five thicker wings of chapter 10 at −2° it rises from 25% and 30% to
+99.97% and 99.98% with roots of 20% and 18.4%, and from 10% to 13% to 40% to 52% with roots of 22.1% and 24%.
 
 ### The wing around them
 
@@ -550,4 +646,4 @@ At 98% of the semispan the three grids of the 3D panel method do not converge st
 | Thickness in the lift | `aero::lattice_section`, `aero::thicken_wing` in `src/wing.cpp` |
 | 3D panel method, as a reference | `python/aeroflow/thick_panel.py` |
 | Command and case file | `apps/aero_wing.cpp`, `schemas/wing.schema.json`, [Finite wings](../guide/wing.md#profile-drag) |
-| Checks and figures | `verification/wing/strips.py`, `verification/wing/coupled_wing.py`, `verification/wing/thickness.py`, `verification/wing/varying.py`, `tests/python/test_wing.py`, `tests/python/test_displaced_section.py` |
+| Checks and figures | `verification/wing/strips.py`, `verification/wing/coupled_wing.py`, `verification/wing/coupled_start.py`, `verification/wing/thickness.py`, `verification/wing/varying.py`, `tests/python/test_wing.py`, `tests/python/test_displaced_section.py` |

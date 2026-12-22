@@ -465,14 +465,25 @@ case["slipstreams"] = [s.tube]          # also s.thrust_coefficient, s.radius an
   drag behind it is 1.8% low on average against Ladson's NACA 0012 at 6 million, tripped, with
   errors from −6.8% to +3.2%.
 - The wing does not stall. Strips that separate are reported, not modelled.
-- `displacement` coupling does not converge on thick cambered sections. With 4% camber and a trip, a NACA 4412 converges at 2°
-  and a NACA 4415 does not; near zero lift a 16% root still converges, and a 20% root does not at any incidence tried. A wing
-  with an 18% root and no camber converges at 2°. So a wing with a thick cambered root cannot be run with thickness and layers together
-  yet ([issue #100](https://github.com/khalilsb/Telltale/issues/100)). Check `coupled_area_fraction`.
+- `displacement` coupling stops where the layer at a strip's trailing edge nears separation, which a thick or cambered section
+  reaches at low lift ([chapter 12](../theory/12-wing-strips.md#how-far-the-start-reaches)). With a trip at 0.08c and a Reynolds
+  number of 4 million, a strip couples from −4° up to about these incidences, in steps of 2°:
+
+  | Thickness | No camber | 2% camber | 4% camber |
+  |---|---|---|---|
+  | 12% | 8° or more | 8° or more | 6° |
+  | 15% | 8° or more | 8° or more | 4° |
+  | 18% | 8° or more | 4° | 0° |
+  | 21% | 2° | 0° | −4° |
+  | 24% | 0° only | −2° | not at all |
+
+  So a wing with a thick cambered root cannot be run with thickness and layers together at its working lift yet
+  ([issue #102](https://github.com/khalilsb/Telltale/issues/102)). Check `coupled_area_fraction`. A strip that fails takes the
+  change of incidence of its neighbours, so a few failed strips move the lift little, but their profile drag is missing.
 - Against seven measured tapered wings with NACA 44-series sections and aspect ratios of 8 to 12
   ([chapter 10](../theory/10-validation.md#seven-tapered-wings)), the lift slope of the thin wing is 2.6% to 6.5% too high, and
-  with `thickness` alone 12% to 21%. With thickness and layers and a trip, on the two wings that can be run and near zero lift, it
-  is 2.9% and 3.9% above the smooth wing's, where it should lie below it, against a limit of 2%.
+  with `thickness` alone 12% to 21%. With thickness and layers and a trip, on the four wings that can be run and near zero lift,
+  it is 2.5% to 4.1% above the smooth wing's, where it should lie below it, against a limit of 2%.
 - All sections belong to the NACA four-digit family. The five-digit and other sections of real transport wings are not available yet.
 - The wake is straight along the free stream. It does not roll up.
 - Against one measured wing, a rectangular NACA 0012 of aspect ratio 5.9, the section load has
