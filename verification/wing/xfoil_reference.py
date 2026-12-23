@@ -5,7 +5,7 @@
 XFOIL is not in the repository, and the tests do not run it. xfoil-slope-limits.md gives the settings and says which file was
 used; another one is refused. XFOIL gets 241 points of the NACA section, closed at the trailing edge, and puts panels of its own on it. N
 is their number and T XFOIL's ratio of the panel density at the trailing edge to that at the nose. Some runs open the trailing edge by
-a small gap: from 0.0001 chords on XFOIL calls it blunt, and puts a panel across it in place of its equation for a sharp edge.
+a small gap: from 0.0001 chords on XFOIL calls it blunt, and asks for a streamline at the last node in place of its equation for a sharp edge.
 --check compares with the committed tables in place of writing them.
 """
 import argparse

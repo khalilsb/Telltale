@@ -961,7 +961,7 @@ out of that equation, and the model counts them ([chapter 12](12-wing-strips.md#
 after the comparison, so the three tests of it have no limits:
 
 - *XFOIL without that equation gives the model's slope.* It uses the equation only where it calls the edge sharp. With the edge opened by
-  0.00011 of the chord it calls it blunt and puts a panel across the gap instead. The section is all but the same: without layers the
+  0.00011 of the chord it calls it blunt and asks for a streamline at the last node instead. The section is all but the same: without layers the
   slope moves by 0.02% at most. With layers it jumps, and the difference is gone on all four sections:
 
   | Model over XFOIL, 200 panels | NACA 0012 | NACA 4412 | NACA 4415 | NACA 4418 |
@@ -1008,8 +1008,10 @@ panels at the edge are halved and the wake intervals cut to a sixth.
 Measured is Ladson's slope for the NACA 0012 and the faired smooth line of Report 824 for the others.
 
 - **The excess over the measurements is not a fault of this code alone.** Without its equation for a sharp edge XFOIL has all of it, on all
-  four sections. So it lies in what the two share, the closures and the thin layer at the edge, or in the measurements. This
+  four sections, at a gap too small to matter without layers. So it lies in what the two share, the closures and the thin layer at the edge, or in the measurements. This
   comparison cannot tell these apart, and the cause is still open.
+- **Both codes close the trailing edge,** where the original four-digit formula leaves it open by 0.0025c at 12% thickness. That does not explain the excess: the
+  table above has XFOIL's slope rising with the gap, so an open edge makes it larger.
 - **XFOIL's agreement with the measured slopes at its usual panels is no guide:** it comes with a last panel of about 0.005c on a sharp
   edge, and goes with a shorter panel or a hair's breadth of gap.
 

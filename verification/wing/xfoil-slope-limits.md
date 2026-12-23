@@ -141,8 +141,9 @@ source influence"), and counts the other three (`GGCALC`). It reports a sharp ed
    first three sections, the speed on the bisector from 0.0004c to 0.1c inside the edge is at most 0.005 with it. Without it, it reaches
    0.10 to 0.17 at 0.0004c and 0.05 to 0.07 at 0.002c. The converged NACA 4418 with the term has at most 0.003.
 
-XFOIL with the term put in was not run. The displacement thicknesses in 1, the dip in 2, the NACA 4418 on fine panels and the doubled
-dissipation below come from runs that no committed script repeats.
+XFOIL with the term put in was not run. No committed script repeats these: the displacement thicknesses in 1, the dip in 2, the NACA 4418
+on fine panels, the speeds inside the body at 0.0004c, and the doubled dissipation below. Nor, after the review, the 13.5% with 0°, the
+ratios of 2.8 to 17, the transition at 0.059c and the runs with the edge of the original formula.
 
 **What this means for the excess over the measurements.** The columns "XFOIL over it" and the shares of the excess in the first run hold
 for XFOIL's panels there and not in general. Over the measured lines XFOIL has:
@@ -203,8 +204,8 @@ sources, made with a changed copy of the program until now, is the option `edge_
 One reviewer, on 23 December 2026. No scored number changed. Everything in this section came after the results.
 
 - **XFOIL with its edge opened by a hair has the model's slope,** on all four sections. The reviewer found this, and `xfoil_reference.py` now
-  makes the runs. XFOIL uses its equation for a sharp edge below a gap of 0.0001 chords. From there on it puts a panel across the gap, and no
-  equation leaves out the wake's sources. The gap is opened in proportion to $x$. With layers, 200 panels, the model over XFOIL:
+  makes the runs. XFOIL uses its equation for a sharp edge below a gap of 0.0001 chords. From there on it asks for a streamline at the last
+  node instead, and no equation leaves out the wake's sources. The panel across the gap is there on both sides of that limit. The gap is opened in proportion to $x$. With layers, 200 panels, the model over XFOIL:
 
   | Gap at the edge | NACA 0012 | NACA 4412 | NACA 4415 | NACA 4418 |
   |---|---:|---:|---:|---:|
@@ -241,8 +242,16 @@ One reviewer, on 23 December 2026. No scored number changed. Everything in this 
   | | NACA 0012 | NACA 4412 | NACA 4415 | NACA 4418 |
   |---|---:|---:|---:|---:|
   | XFOIL's slope over the rough lines of Report 824 | | +4.5% | +5.1% | +1.5% |
-  | Angle of zero lift, model | 0.00° | −4.00° | −3.95° | −3.84° |
+  | Angle of zero lift, model | 0.00° | −4.01° | −3.94° | −3.84° |
   | Angle of zero lift, XFOIL | 0.00° | −3.93° | −3.80° | −3.56° |
 
 - **The layer is not laminar up to the trip everywhere.** On the lower side of the NACA 4412 at −4° XFOIL has transition at 0.059c, ahead of
   the trip, even with $N_{\text{crit}}=25$.
+
+One verifier, on the same day, checked the fixes.
+
+- **The jump is at XFOIL's limit and nowhere else.** Between gaps of 0.000099c and 0.000101c its slope rises by 2.0%, 2.6%, 4.7% and 10.4%, in the order
+  of the tables, and from there to 0.0005c by 0.5% to 0.8%. Opening only the upper or only the lower side gives the same within 0.1%.
+- **The shared shape is not neutral.** Both codes close the trailing edge. With that of the original four-digit formula, open by 0.0025c to
+  0.0038c, XFOIL is 6.4%, 6.9%, 8.4% and 9.5% above the measured slopes. So closing the edge does not explain the excess: it makes it smaller.
+  What edge the tunnel models had was not looked up.

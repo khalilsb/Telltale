@@ -134,7 +134,7 @@ These are results of a program, not measurements. XFOIL 6.99 (M. Drela and H. Yo
 
 | File | Content |
 |---|---|
-| `xfoil_lift.csv` | Lift at five incidences with layers and without, for seven ways to panel each section |
+| `xfoil_lift.csv` | Lift at five incidences with layers and without: seven ways to panel each section, six runs with its trailing edge opened by a small gap, and one with a critical N of 9 |
 | `xfoil_layers.csv` | Speed, displacement thickness and shape factor along the wall and the wake, one incidence of each section |
 
 [`../xfoil-slope-limits.md`](../xfoil-slope-limits.md) gives the settings and the checksum of the program.
