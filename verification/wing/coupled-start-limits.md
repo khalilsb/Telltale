@@ -225,11 +225,11 @@ is compared with the limits below. The developer set them, and the owner has not
 **What had been seen when this was written.**
 
 - *One wing,* 2.5-12-44,24 at −2°, with a program that wrote what each strip did on each pass. Of 52,938 updates of a section,
-  44,002 were spent on strips that fail. The passes rose to 13 because one strip on each half coupled for the first time on the
+  44,002 were spent on runs that failed. The passes rose to 13 because one strip on each half coupled for the first time on the
   third pass and the step was halved; from then on each pass halved the change and no more. Three updates in a hundred went to
   strips whose continued run failed first.
 - *Both sets above,* 209 cases, with a program that wrote every step. In the 57 cases that only the gentle start finds, the
-  smallest step from which it went back was 0.006, so 0.003 after halving. In most of the 75 that fail after some passes it
+  smallest step from which it went back was about 0.006, so about 0.003 after halving. In most of the 75 that fail after some passes it
   went down to $10^{-5}$ to $10^{-8}$, again and again. Replayed on those records, 0.001 takes the updates of the failures from
   9449 to 3182 and stops no run that converges. 0.003 stops none either, and 0.005 stops one.
 - *The same wing with both rules:* 14,466 updates and 6 passes. The same strips fail, the area coupled is the same, and no
@@ -239,7 +239,9 @@ So the 0.001 was chosen on both sets above, and neither tests it.
 
 *Corrected after the first run:* this list first said 54,438 updates, a sum that was wrong, and $1.6\times10^{-6}$, which was the
 change of a strip's force and not of its coefficient. The 9449 is from the program that wrote every step. The one without that
-output gives 9646, since four of the runs that fail take another path when the rounding differs.
+output gives 9646, since four of the runs that fail take another path when the rounding differs. It said that the 44,002 were
+spent on strips that fail. That is what the failed runs took; the strips that fail in the end took 42,762 of it. And the steps
+were written with one digit, so whether 0.003 stops a run that converges is not settled. That 0.001 stops none of these is.
 
 **Sections not run before.** Six families at −4° to 8° in steps of 1°, 78 cases, with the trip and transition length used above:
 
@@ -323,7 +325,7 @@ this; the review of the change found it. On 3.5-12-44,22.1 at −4° the gentle 
 converged on the first pass after going back 58 times. It now gives up there. Both strips couple on the second pass, at another
 lift, and the wing ends at the same answer within $4\times10^{-9}$. These are two of the 275 gentle starts that converged on
 the seven wings. By the rule above it means that 0.001 is too large for that run. Had it happened on the last pass, the strip
-would have been reported as failed and the wing's profile drag withheld.
+would have been reported as failed, and a wing whose other strips all couple would have lost its profile drag.
 
 Nine sections like that strip were then run with both programs, with thicknesses of 21.50% to 21.54% and lifts of −0.012 to
 −0.003. The same four converge with both. The other five fail with both, after steps down to $5\times10^{-6}$ or less. So whether

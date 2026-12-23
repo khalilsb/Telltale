@@ -334,7 +334,7 @@ $$
 $$
 
 where $x_k$ are the blowing speeds and source strengths after going back, as shares of the free stream. In the two sets of cases
-below, no run that converges went back to a step under 0.003, and the value was chosen on them
+below, the smallest step to which a run that converges went back was about 0.003, and the value was chosen on them
 ([issue #103](https://github.com/khalilsb/Telltale/issues/103)).
 
 The standard start is tried first, and the gentle one only when it fails. A section that the standard start finds is therefore
@@ -438,15 +438,15 @@ What the runs show:
 - **A strip that fails still costs time, on every pass of the wing.** A strip that has not converged starts afresh on each pass
   and tries both starts. When the gentle start was added, one
   incidence of the wing 2.5-12-44,24 of chapter 10 at −2°, where 28 of the 80 strips fail, took 232 s in place of 23 s
-  ([issue #103](https://github.com/khalilsb/Telltale/issues/103)). A trace of that wing gave two reasons. The failing strips took
-  83% of the updates, nearly all of them going back at the same $p$. And one strip on each half coupled for the first time on the
+  ([issue #103](https://github.com/khalilsb/Telltale/issues/103)). A trace of that wing gave two reasons. The runs that
+  failed took 83% of the updates, most of them going back at the same $p$. And one strip on each half coupled for the first time on the
   third pass, which halved $s$ for good and drew the wing out to 13 passes. The last row of the table above and the rule for $s$
   [below](#the-wing-around-them) answer these. The wing now takes 6 passes and 14,466 updates of a section in place of 52,938,
   and no strip's lift coefficient moves by more than $4\times10^{-6}$.
 
   The rules were found on that wing. On seven other cases, which took 4 passes before and after, the updates fall to 0.71 of what
   they were, against a limit of 0.5: recorded as **not met**
-  ([`coupled-start-limits.md`](../../verification/wing/coupled-start-limits.md)). The failing strips fall to 0.46, but the strips
+  ([`coupled-start-limits.md`](../../verification/wing/coupled-start-limits.md)). The strips that fail in the end fall to 0.46, but the strips
   that couple took nearly half of the updates, and theirs hardly change. The same strips couple in the end, and no lift
   coefficient moved by more than $10^{-8}$. On the way there, one strip on each half of one wing lost its first pass: its gentle
   start used to converge after going back 58 times, and now gives up. It couples on the next pass. Near the edge of what the
