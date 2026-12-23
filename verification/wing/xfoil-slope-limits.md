@@ -68,3 +68,28 @@ Ladson; the lift lost to the layers in both; the angle of zero lift in both; eve
 - **Anything else** is a split, and is reported as one, with the share of each section's excess that XFOIL has too.
 
 Whatever comes out, nothing in the model is changed or tuned by this piece.
+
+## First run
+
+On 23 December 2026, with the limits above as committed in 12b18bd. The four limits on the slope with layers are not met.
+
+| Section | Model | XFOIL | Model over XFOIL | Limit | Met | Model over the measured slope | XFOIL over it |
+|---|---:|---:|---:|---:|---|---:|---:|
+| NACA 4412 | 0.1119 | 0.1094 | +2.35% | 2% | **no** | +4.4% | +2.0% |
+| NACA 4415 | 0.1116 | 0.1069 | +4.46% | 2% | **no** | +5.3% | +0.8% |
+| NACA 4418 | 0.1102 | 0.0995 | +10.79% | 2% | **no** | +5.4% | −4.8% |
+| NACA 0012 | 0.1126 | 0.1103 | +2.06% | 2% | **no** | +4.2% | +2.1% |
+
+The measured slopes are the faired smooth lines of Report 824, and Ladson's for the NACA 0012. Without layers the four slopes agree
+within 0.01% (limit 0.2%, met). Both converge at 5, 5, 4 and 5 of 5 incidences (at least 3, met). With $N_{\text{crit}}=9$ the
+differences are 2.5%, 4.6%, 10.8% and 2.1%.
+
+- **By the rule above this is a split.** XFOIL has 0.46 and 0.15 of the model's excess on the NACA 4412 and 4415 and 0.50 on the NACA
+  0012. On the NACA 4418 it lies below the measured line. The 1% expected from the NACA 2409 was wrong for these sections.
+- **The layers of the model take too little lift compared with XFOIL's,** and the difference grows with the thickness: 7.5%, 9.8% and
+  13.0% of the slope against 9.6%, 13.7% and 21.5%.
+
+**Where the two differ.** A look after the result, without limits, at one incidence: the cambered sections at −2°, the NACA 0012 at 2°.
+Up to 0.9c the edge speeds agree within 1.5% and the displacement thicknesses within 4%. At the edge the model's speed is 1.7% to 2.4%
+higher on both sides, and its displacement thickness is 12% to 23% smaller on the upper side and 10% to 17% on the lower one. Why is not
+known.
