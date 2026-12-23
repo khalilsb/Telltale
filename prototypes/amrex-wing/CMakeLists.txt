@@ -1,0 +1,15 @@
+# Trial for issue #40: a wing on cut cells, with a smooth vortex sheet as the known flow.
+# Built on its own, never by the root project or CI. See README.md.
+cmake_minimum_required(VERSION 3.24)
+project(amrex_wing LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_EXTENSIONS OFF)
+add_executable(sheet-test sheet_test.cpp)
+find_package(AMReX 26.12 REQUIRED COMPONENTS 3D EB LSOLVERS)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
+  add_executable(amrex-wing main.cpp)
+  target_link_libraries(amrex-wing PRIVATE AMReX::amrex)
+  if(WIN32)
+    target_link_libraries(amrex-wing PRIVATE psapi)
+  endif()
+endif()
