@@ -214,7 +214,7 @@ One reviewer, on 23 December 2026. No scored number changed. Everything in this 
   | 0.001c | −0.96% | −1.26% | −1.33% | −1.32% |
 
   The jump comes where XFOIL changes its equation and the section hardly changes: without layers its slope moves by 0.02% at most at a gap of
-  0.00011c. At that gap the slope also depends much less on the last panel: from about 0.01c to 0.001c it moves by 0.2% to 0.4%, where that
+  0.00011c. At that gap the slope also depends much less on the last panel: from about 0.01c to 0.001c it moves by 0.1% to 0.4%, where that
   of the sharp edge moves by 1.3% to 15%. (The NACA 4412 misses one incidence with the longest panel, so it has two panels of three.)
   This confirms the cause on the NACA 4418 too, where the model without the term does not converge. It takes away the whole
   equation, not the one term.
