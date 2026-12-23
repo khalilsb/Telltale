@@ -91,5 +91,44 @@ differences are 2.5%, 4.6%, 10.8% and 2.1%.
 
 **Where the two differ.** A look after the result, without limits, at one incidence: the cambered sections at −2°, the NACA 0012 at 2°.
 Up to 0.9c the edge speeds agree within 1.5% and the displacement thicknesses within 5%. At the edge the model's speed is 1.7% to 2.4%
-higher on both sides, and its displacement thickness is 12% to 23% smaller on the upper side and 10% to 17% on the lower one. Why is not
-known.
+higher on both sides, and its displacement thickness is 12% to 23% smaller on the upper side and 10% to 17% on the lower one. The next
+section gives the cause.
+
+## Why the two differ at the edge
+
+Looked for on 23 December 2026, after the scored run. Nothing here has a limit, and the scored result above stands. The variants of
+the model were built outside the repository, and the model is unchanged.
+
+**The cause is one term of XFOIL's equation at a sharp edge.** Both codes close the panel equations by asking for no velocity along the
+bisector, at a point just inside the edge. Wall vorticity, wall sources, wake sources and the free stream all drive a velocity there. The
+model counts all four. XFOIL 6.99 leaves out the wake sources (`QDCALC` in `xpanel.f`, under "sharp TE gamma extrapolation also has no
+source influence"), and counts the other three (`GGCALC`). So with layers, its flow just inside the edge is not at rest.
+
+1. *Each half agrees when it is given the other's input.* With XFOIL's displacement, the model's outer flow gives lifts of 0.2211, 0.2108,
+   0.1937 and 0.1580 on the NACA 0012, 4412, 4415 and 4418, where XFOIL has 0.2209, 0.2111, 0.1935 and 0.1574. On XFOIL's edge speeds
+   the model's layers give its displacement thickness at the edge within 1.5%, and within 6% on the NACA 4418.
+2. *XFOIL's slope depends on its panel at the edge, and the model's hardly does.* Without layers XFOIL's slope stays within 0.07% on the
+   same panels.
+
+   | Section | XFOIL, last panel 0.009c to 0.011c | 0.005c to 0.006c (scored) | 0.0006c to 0.0008c | Model over XFOIL, scored | Model over the finest |
+   |---|---:|---:|---:|---:|---:|
+   | NACA 0012 | 0.1101 | 0.1103 | 0.1116 | +2.1% | +0.9% |
+   | NACA 4412 | 0.1090 | 0.1094 | 0.1111 | +2.4% | +0.7% |
+   | NACA 4415 | 0.1059 | 0.1069 | 0.1102 | +4.5% | +1.2% |
+   | NACA 4418 | 0.0932 | 0.0995 | 0.1074 | +10.8% | +2.6% |
+
+   XFOIL's slope is still rising at the finest panels. Fits to it give no reliable limit, so it is not shown that the two would meet.
+   Panels of half the length and wake intervals of a sixth move the model by 0.2% or less on the first three. On the NACA 4418 it then
+   converges at 3 of 5 incidences only.
+3. *Without that term the model does what XFOIL does.* On the first three sections its slope falls to 0.5%, 0.9% and 2.1% below XFOIL's,
+   from 2.1%, 2.4% and 4.5% above, and it now rises as the edge panel shrinks. At the edge its $H$ on the upper side is 1.758, 2.004 and
+   2.333, where XFOIL has 1.759, 1.997 and 2.315 and the model as it is has 1.675, 1.868 and 2.070. On the NACA 4418 this variant
+   converges at one incidence of five, so there the cause is not confirmed in this way. XFOIL with the term put in was not run.
+
+**What this means for the excess over the measurements.** The part of the excess that XFOIL does not have is no evidence of a fault in
+the model: it comes from the term that XFOIL leaves out, and shrinks as XFOIL's edge panel does. The excess of 4.2% to 5.4% itself is not
+explained. It lies in what the two codes share, which is the closures and the thin layer at the edge, or in the measurements, or in both.
+
+**Another difference, which is not the cause.** XFOIL doubles the dissipation in the wake, because a wake has two halves (`xblsys.f`).
+The model does not, and neither does equation 66 of the MFOIL paper, which it follows. Doubling it makes the slopes 0.06% to 0.25%
+steeper and the drag 0.03% to 0.14% higher. Whether the model should do so is a separate question.
