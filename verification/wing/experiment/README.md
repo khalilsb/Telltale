@@ -126,3 +126,15 @@ Abbott, von Doenhoff and Stivers, *Summary of Airfoil Data*, NACA Report 824, 19
 | `r824_lift.csv` | Pages 141 to 143: lift against incidence of the NACA 4412, 4415 and 4418, traced by `../r824.py` |
 
 [`../section-slope-limits.md`](../section-slope-limits.md) describes the test and says how well the two readings agree.
+
+## XFOIL on the NACA 0012, 4412, 4415 and 4418
+
+These are results of a program, not measurements. XFOIL 6.99 (M. Drela and H. Youngren) is not in the repository, and no test runs it.
+`../xfoil_reference.py` runs it and writes both tables, and with `--check` it compares them with a new run.
+
+| File | Content |
+|---|---|
+| `xfoil_lift.csv` | Lift at five incidences with layers and without, for seven ways to panel each section |
+| `xfoil_layers.csv` | Speed, displacement thickness and shape factor along the wall and the wake, one incidence of each section |
+
+[`../xfoil-slope-limits.md`](../xfoil-slope-limits.md) gives the settings and the checksum of the program.

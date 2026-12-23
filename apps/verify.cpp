@@ -334,7 +334,8 @@ int main(int argc, char** argv) try {
                                                             item.value("nose",Coupling::shortest.nose)});
         const aero::DisplacedSection section(points,item.value("wake_length",Coupling::wake_length),
                                              item.value("wake_intervals",Coupling::wake_intervals),
-                                             item.contains("wake_angle") ? std::optional(item["wake_angle"].get<double>()) : std::nullopt);
+                                             item.contains("wake_angle") ? std::optional(item["wake_angle"].get<double>()) : std::nullopt,
+                                             item.value("edge_feels_wake",true));   // false in checks only
         aero::StripLayerSettings layer;
         if (item.contains("trip")) layer.trip=item["trip"].get<double>();
         layer.transition_length=item.value("transition_length",0.);
@@ -362,7 +363,7 @@ int main(int argc, char** argv) try {
                 {"drag",r.drag ? json(*r.drag) : json(nullptr)},
                 {"wall_residual",r.wall_residual},{"wake_residual",r.wake_residual},
                 {"failure",r.failure ? json(r.failure->side+(r.failure->x ? " at x/c "+std::to_string(*r.failure->x) : "")+": "+r.failure->reason) : json(nullptr)},
-                {"wall",r.displacement.wall},{"wake",r.displacement.wake},{"wake_speed",r.wake_speed}};
+                {"wall",r.displacement.wall},{"wake",r.displacement.wake},{"wake_speed",r.wake_speed},{"nodes",section.nodes()}};
             for (const auto* side:{&r.upper,&r.lower}) {
                 json s{{"x",side->flow.x},{"speed",json::array()},{"s",json::array()},
                        {"delta_star",json::array()},{"shape",json::array()}};
@@ -383,7 +384,8 @@ int main(int argc, char** argv) try {
         const auto item=nlohmann::json::parse(std::cin);
         std::vector<aero::Point> points;
         for (const auto& p:item.at("points")) points.push_back({p.at(0).get<double>(),p.at(1).get<double>()});
-        const aero::DisplacedSection section(points,item.at("wake_length"),item.at("wake_intervals"));
+        const aero::DisplacedSection section(points,item.at("wake_length"),item.at("wake_intervals"),
+                                             std::nullopt,item.value("edge_feels_wake",true));
         nlohmann::json out=nlohmann::json::array();
         for (const auto& load:item.at("loads")) {
             const auto wall=load.at("wall").get<std::vector<double>>(), wake=load.at("wake").get<std::vector<double>>();

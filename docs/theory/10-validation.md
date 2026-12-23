@@ -906,7 +906,8 @@ The elliptic wing tests one term of the series only; the last row is the check t
 step to the wings also needs all five section slopes at 4 million, and the script fails without them.
 
 - **The section is too steep.** The layers take off two thirds to three quarters of what the thickness adds beyond the measured slope, and
-  not the rest. The cause is not known ([issue #105](https://github.com/khalilsb/Telltale/issues/105)).
+  not the rest. The cause is not known. With short panels at the edge XFOIL has much of the excess too
+  ([below](#the-section-beside-xfoil)).
 - **Near the design lift, where the report takes its slopes,** the excess is much the same: 4.3% and 4.7% on the NACA 4412 and 4415
   from −1° to 2°. The NACA 4418 has too few incidences there.
 - **At 12% thickness it is not the camber.** A NACA 0012 with the same trip at 0.08c is 5.0% above the faired smooth line and 4.2%
@@ -934,6 +935,68 @@ step to the wings also needs all five section slopes at 4 million, and the scrip
 - The NACA 4418 fails at 0° and converges at −1° and 1°, both from the gentle start. Its slope is the line through the other
   four incidences.
 
+### The section beside XFOIL
+
+Is the section too steep because of a fault in this code? XFOIL solves the same kind of model, an integral layer with lag coupled to a
+panel method, and was written by others. Both ran the same four sections at a Reynolds number of 6 million with the trip at 0.08c.
+The two share the kind of closure, so where they agree, both can still be wrong.
+
+```{figure} ../figures/wing-section-xfoil.png
+:alt: Lift slopes of the model and XFOIL against the length of the last panel, the speed across the trailing edge, and the error of two edge equations against exact flows
+
+Above: how far the slopes lie above the measured ones, against the length of the panel at the edge. Below: the speed across the edge
+of a NACA 0012, and the error of the edge equation with the wake and without it, against exact flows.
+```
+
+The limits are in [`xfoil-slope-limits.md`](../../verification/wing/xfoil-slope-limits.md). The developer set them, and the owner has
+not reviewed them. `verification/wing/section_xfoil.py` checks them as the CTest `wing-section-xfoil`, with XFOIL's results from a table.
+
+| Check | NACA 0012 | NACA 4412 | NACA 4415 | NACA 4418 | Limit | Met |
+|---|---:|---:|---:|---:|---:|---|
+| Slope without layers, model over XFOIL | 0.00% | +0.01% | 0.00% | 0.00% | 0.2% | yes |
+| Slope with layers, model over XFOIL | +2.1% | +2.3% | +4.5% | +10.8% | 2% | **no** |
+
+**The two differ in one term.** Both ask for no flow just inside the trailing edge. XFOIL leaves the wake's sources out of that
+equation, and the model counts them ([chapter 12](12-wing-strips.md#one-section-with-its-layers)). This was looked for after the comparison:
+
+- *Without that term the model gives XFOIL's speed at the edge.* With XFOIL's displacement as input it is 0.851, 0.857, 0.837 and 0.826,
+  within 1.1% of XFOIL's on all four sections. With the term it is 0.96 to 1.08.
+- *Coupled without that term, the model behaves as XFOIL does* on the first three sections. The slope falls to 0.5%, 0.9% and
+  2.1% below XFOIL's, and depends on the last panel as XFOIL's does. So the term explains somewhat more than the difference, and
+  what is left is not explained. The NACA 4418 converges at one incidence of five in this form, which is too few for a slope.
+
+**The exact flows favour the model's equation.** On the Kármán–Trefftz sections of [chapter 3](03-lift.md#sources-at-the-edge) the flow
+with blowing and wake sources is known. The limits for this were committed before it was run:
+
+| Speed on the two panels at the edge, largest error / free stream | 16° edge | 16°, cambered | 1° edge | 6°, drooped | Limit | Met |
+|---|---:|---:|---:|---:|---:|---|
+| With the wake's sources, as in the model | 0.005 | 0.004 | 0.001 | 0.004 | 0.02 | yes |
+| Without them, as in XFOIL | 0.019 | 0.018 | 0.014 | 0.018 | | |
+| The second over the first | 3.9 | 4.6 | 21 | 4.7 | at least 2 | yes |
+
+The lift at given sources is within 0.08% of the exact one either way. The term matters because the layers respond to the speed at the
+edge, and the lift to the layers.
+
+**XFOIL's slope depends on its last panel.** The model's changes by about 0.2% at most on the first three sections when the panels at
+the edge are halved and the wake intervals cut to a sixth.
+
+| Slope above the measured one | NACA 0012 | NACA 4412 | NACA 4415 | NACA 4418 |
+|---|---:|---:|---:|---:|
+| XFOIL, last panel 0.009c to 0.011c | +2.0% | +1.7% | −0.1% | −10.8% |
+| XFOIL, 0.005c to 0.006c, as compared above | +2.1% | +2.0% | +0.8% | −4.8% |
+| XFOIL, 0.0006c to 0.0008c | +3.3% | +3.7% | +4.0% | +2.8% |
+| Model | +4.2% | +4.4% | +5.3% | +5.4% |
+
+Measured is Ladson's slope for the NACA 0012 and the faired smooth line of Report 824 for the others.
+
+- **The excess over the measurements is still not explained.** With short panels at the edge XFOIL has most of it on the first three
+  sections and half of it on the NACA 4418. So that much is not a fault of this code alone. It can lie in what the two share, the
+  closures and the thin layer at the edge, or in the measurements. This comparison cannot tell these apart.
+- **It is not shown that the two codes would meet.** XFOIL's slope still rose from a last panel of 0.0012c to one of 0.0007c, much
+  shorter ones were not tried, and 0.7% to 2.6% is left between the two.
+- **XFOIL's agreement with the measured slopes at its usual panels is no guide:** it comes with a last panel of about 0.005c and goes
+  with a shorter one.
+
 ## What this does not show
 
 - Coupled lift at 6° and above. The laminar layer separates ahead of the trip there, before the first update.
@@ -953,6 +1016,7 @@ step to the wings also needs all five section slopes at 4 million, and the scrip
 - The full model on a thick cambered root. Three of the seven tapered wings cannot be run with coupled layers
   ([issue #102](https://github.com/khalilsb/Telltale/issues/102)), and the four that can were run only near zero lift.
 - The seven tapered wings at higher lift, their drag, and their highest lift over drag, which is what a design study ranks by.
+- Why the coupled sections are 4% to 5% too steep ([issue #105](https://github.com/khalilsb/Telltale/issues/105)).
 - Free transition on NACA 0012 against measured transition points. The comparison with XFOIL is
   one code against another.
 
@@ -970,6 +1034,7 @@ step to the wings also needs all five section slopes at 4 million, and the scrip
 | Transition on given edge speeds | `aero-verify --transition`, in `apps/verify.cpp` |
 | Pressures read from TM-110148 | `verification/wing/tm110148.py` |
 | The seven tapered wings | `verification/wing/tn1270.py`, limits in `verification/wing/tn1270-limits.md`, tables in `verification/wing/experiment/tn1270_*.csv` |
+| The section beside XFOIL | `verification/wing/section_xfoil.py`, tables by `verification/wing/xfoil_reference.py` |
 | Semispan wing comparison | `verification/wing/semispan.py` |
 | Tunnel walls | `python/aeroflow/tunnel.py` |
 

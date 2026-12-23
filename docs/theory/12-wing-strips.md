@@ -283,6 +283,20 @@ $$
 \sigma_k=\frac{m_{k+1}-m_k}{s_{k+1}-s_k}.
 $$
 
+**The equation at the edge.** The first and the last node are both the trailing edge, so their two equations are the same, and one is
+replaced by the condition of no flow just inside the edge ([above](#edge-speed-of-a-strip)). With sources it has four parts:
+
+$$
+\mathbf e_b\cdot\left(\mathbf U_\infty+\mathbf u_\gamma+\mathbf u_\sigma+\mathbf u_{\sigma^w}\right)(z_b)=0 ,
+$$
+
+with $z_b$ on the bisector $\mathbf e_b$ of the edge, a tenth of the shorter edge panel inside it, and $\mathbf u$ the velocity that
+the sheet strength $\gamma$, the blowing $\sigma$ and the wake's sources $\sigma^w$ drive there. The wall blows most, and the wake takes
+back most, right at the edge. A source sheet drives a velocity that grows like $\tfrac{\sigma}{2\pi}\ln\tfrac1r$ towards its end, so
+at $z_b$ the wake's part is not small. Without it the flow in the corner is not at rest, the speed at the edge depends on the length of
+the last panel, and through that speed so do the layers and the lift. XFOIL leaves it out, and
+[chapter 10](10-validation.md#the-section-beside-xfoil) shows what that does.
+
 The section has 512 panels, none shorter than 0.004 of a side at the trailing edge, as in
 [chapter 8](08-coupling.md#what-the-lift-loss-depends-on), or than 0.001 at the nose. The wake
 is half a chord long in 40 intervals, along the bisector of the trailing edge.
@@ -621,7 +635,8 @@ thick tip, falls in the same way: 9.13%, 8.31% and 7.41%. These wings were not c
 The thin strip without layers is closest to the measured slope, because two omissions cancel. With both effects the
 slope is 3.6% too high, and with the layers alone about 5% too low. **More physics does not give a better prediction
 here**, and the remaining 3.6% is unexplained. NACA 44-series sections are 4.4% to 5.4% too steep in the same way, about as much
-as the excess of four measured wings calls for ([chapter 10](10-validation.md#the-sections-behind-these-wings),
+as the excess of four measured wings calls for ([chapter 10](10-validation.md#the-sections-behind-these-wings)). With short
+panels at the edge XFOIL has most of that excess on three of four sections ([chapter 10](10-validation.md#the-section-beside-xfoil),
 [issue #105](https://github.com/khalilsb/Telltale/issues/105)).
 
 **The section above 4.5°.** On this section the coupled layers do not settle on one answer to better than about 0.1% in lift
@@ -722,4 +737,4 @@ At 98% of the semispan the three grids of the 3D panel method do not converge st
 | Thickness in the lift | `aero::lattice_section`, `aero::thicken_wing` in `src/wing.cpp` |
 | 3D panel method, as a reference | `python/aeroflow/thick_panel.py` |
 | Command and case file | `apps/aero_wing.cpp`, `schemas/wing.schema.json`, [Finite wings](../guide/wing.md#profile-drag) |
-| Checks and figures | `verification/wing/strips.py`, `verification/wing/coupled_wing.py`, `verification/wing/coupled_start.py`, `verification/wing/thickness.py`, `verification/wing/varying.py`, `tests/python/test_wing.py`, `tests/python/test_displaced_section.py` |
+| Checks and figures | `verification/wing/strips.py`, `verification/wing/coupled_wing.py`, `verification/wing/coupled_start.py`, `verification/wing/thickness.py`, `verification/wing/varying.py`, `verification/wing/section_xfoil.py`, `tests/python/test_wing.py`, `tests/python/test_displaced_section.py` |

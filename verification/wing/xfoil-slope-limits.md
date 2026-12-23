@@ -97,7 +97,7 @@ section gives the cause.
 ## Why the two differ at the edge
 
 Looked for on 23 December 2026, after the scored run. Nothing here has a limit, and the scored result above stands. The variants of
-the model were built outside the repository, and the model is unchanged.
+the model were first built outside the repository. The model is unchanged.
 
 **The cause is one term of XFOIL's equation at a sharp edge.** Both codes close the panel equations by asking for no velocity along the
 bisector, at a point just inside the edge. Wall vorticity, wall sources, wake sources and the free stream all drive a velocity there. The
@@ -113,7 +113,7 @@ source influence"), and counts the other three (`GGCALC`). It reports a sharp ed
    | Section | XFOIL, last panel 0.009c to 0.011c | 0.005c to 0.006c (scored) | 0.0006c to 0.0008c | Model over XFOIL, scored | Model over the finest |
    |---|---:|---:|---:|---:|---:|
    | NACA 0012 | 0.1101 | 0.1103 | 0.1116 | +2.1% | +0.9% |
-   | NACA 4412 | 0.1090 | 0.1094 | 0.1111 | +2.4% | +0.7% |
+   | NACA 4412 | 0.1090 | 0.1094 | 0.1111 | +2.3% | +0.7% |
    | NACA 4415 | 0.1059 | 0.1069 | 0.1102 | +4.5% | +1.2% |
    | NACA 4418 | 0.0932 | 0.0995 | 0.1074 | +10.8% | +2.6% |
 
@@ -132,7 +132,7 @@ source influence"), and counts the other three (`GGCALC`). It reports a sharp ed
 
    The lift for a given displacement does not show it: it is the same within 0.0005 with and without the term.
 4. *Coupled without that term, the model does what XFOIL does,* on the first three sections. Its slope falls to 0.5%, 0.9% and 2.1% below
-   XFOIL's, from 2.1%, 2.4% and 4.5% above, and it now rises as the edge panel shrinks. At the edge its $H$ on the upper side is 1.758,
+   XFOIL's, from 2.1%, 2.3% and 4.5% above, and it now rises as the edge panel shrinks. At the edge its $H$ on the upper side is 1.758,
    2.004 and 2.333, where XFOIL has 1.759, 1.997 and 2.315 and the model as it is has 1.675, 1.868 and 2.070. On the NACA 4418 this
    variant converges at one incidence of five. So the term explains somewhat more than the difference, and a smaller one of the
    opposite sign is left, whose cause is not known.
@@ -182,3 +182,16 @@ If the last one fails, the exact flows do not favour the model's equation, and t
 the coupled flows of the four sections at the incidences above, is at most 0.01 of the free stream. It is not a test of a prediction.
 
 Everything else that the script publishes has no limit.
+
+**First run of the script,** 23 December 2026, with the limits as committed in b3f17f5. All of the limits in this section are met.
+
+| Section | Lift over the exact one | Speed at the edge, error with the wake's sources | Without them | Ratio |
+|---|---:|---:|---:|---:|
+| 16° edge | +0.075% | 0.0049 | 0.0191 | 3.9 |
+| 16° edge, cambered | +0.003% | 0.0039 | 0.0182 | 4.6 |
+| 1° edge | −0.009% | 0.0007 | 0.0141 | 20.7 |
+| 6° edge, drooped 12° | −0.077% | 0.0038 | 0.0181 | 4.7 |
+
+The largest speed inside the body is 0.0048 with the wake's sources, and 0.105, 0.113 and 0.168 without them on the three sections that
+converge. The script repeats the four slopes of the first run above to every digit given there. The model without the wake's
+sources, made with a changed copy of the program until now, is the option `edge_feels_wake` of `aero-verify`.

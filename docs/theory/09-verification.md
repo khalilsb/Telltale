@@ -67,7 +67,8 @@ The first makes the wall a streamline and leaves the flow inside at rest, so the
 outside the wall equals $\gamma$ and $C_p=1-(\gamma/U_\infty)^2$. The second is the Kutta
 condition. The first and last nodes are both the trailing edge, so one more condition is needed.
 The third provides it: no flow along the bisector $\mathbf e_b$ at a point $z_b$ just inside the
-trailing edge. XFOIL uses the same three conditions.
+trailing edge. XFOIL uses the same three conditions. With layers its third one leaves out the sources of the wake, and this one does
+not ([chapter 12](12-wing-strips.md#one-section-with-its-layers)).
 
 Before it is trusted, the panel method must reproduce exact flows:
 

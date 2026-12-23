@@ -1,0 +1,96 @@
+"""Write the tables of XFOIL's lift and layers that section_xfoil.py compares the model with.
+
+    python xfoil_reference.py xfoil.exe [--check]
+
+XFOIL is not in the repository, and the tests do not run it. xfoil-slope-limits.md gives the settings and says which file was
+used; another one is refused. XFOIL gets 241 points of the NACA section, closed at the trailing edge, and puts panels of its own on it. N
+is their number and T XFOIL's ratio of the panel density at the trailing edge to that at the nose. --check compares with the
+committed tables in place of writing them.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import csv
+import hashlib
+import io
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+
+import _aeroflow  # noqa: F401
+from aeroflow.coordinates import naca4
+from aeroflow.parallel import workers
+
+DATA = Path(__file__).resolve().parent/"experiment"
+SHA256 = "c17342f84ae260c2b11a74cd0e2fb8189a5f8954c6bb7a8467a0f27055c7faea"
+CODES = ("0012", "4412", "4415", "4418")
+SCORED = (200, .15)
+GRIDS = ((120, .15), SCORED, (280, .15), (200, .4), (240, 1.), (280, 2.), (280, 8.))
+LAYERS_AT = {"0012": 2., "4412": -2., "4415": -2., "4418": -2.}
+SLOPE_COLUMNS = ("section", "n", "t", "critical_n", "last_panel", "alpha", "lift")     # critical_n 0: without layers
+LAYER_COLUMNS = ("section", "alpha", "s", "x", "speed", "delta_star", "shape")
+
+
+def incidences(code):
+    """In the order in which XFOIL goes through them."""
+    return (-4., -2., 0., 2., 4.) if code == "0012" else (0., -1., -2., -3., -4.)
+
+
+def run(exe, code, grid, critical, alphas, dump=False):
+    """(last panel, {incidence: lift}, rows of the dump). Incidences at which XFOIL does not converge are left out."""
+    with tempfile.TemporaryDirectory() as folder:
+        folder = Path(folder)
+        (folder/"s.dat").write_text("section\n"+"".join(f" {x:.10f} {y:.10f}\n" for x, y in naca4(code, 120)), encoding="ascii")
+        lines = ["PLOP", "G F", "", "LOAD s.dat", "PPAR", f"N {grid[0]}", f"T {grid[1]}", "", "", "PSAV panels.txt", "OPER", "ITER 400"]
+        if critical:
+            lines += ["VISC 6000000", "VPAR", "XTR 0.08 0.08", f"N {critical}", ""]
+        lines += ["PACC", "polar.txt", "", *(f"ALFA {a}" for a in alphas), *(["DUMP layers.txt"] if dump else []), "PACC", "", "QUIT", ""]
+        done = subprocess.run([exe], input="\n".join(lines), cwd=folder, capture_output=True, text=True, errors="replace", timeout=100)
+        if "Sharp trailing edge" not in done.stdout:
+            raise RuntimeError(f"NACA {code}: XFOIL does not report a sharp trailing edge")
+        nodes = np.array([[float(v) for v in row.split()] for row in (folder/"panels.txt").read_text().splitlines() if len(row.split()) == 2])
+        polar = (folder/"polar.txt").read_text().split("---\n")[-1]
+        lift = {float(r.split()[0]): float(r.split()[1]) for r in polar.splitlines() if len(r.split()) >= 7}
+        rows = []
+        if dump:
+            for row in (folder/"layers.txt").read_text().splitlines():
+                values = row.split()
+                if not row.startswith("#") and len(values) >= 8:
+                    rows.append([values[k] for k in (0, 1, 3, 4, 7)])
+        return float(np.hypot(*(nodes[1]-nodes[0]))), lift, rows
+
+
+def tables(exe):
+    wanted = [(c, g, n) for c in CODES for g in GRIDS for n in (25, 0)]+[(c, SCORED, 9) for c in CODES]
+    with ThreadPoolExecutor(workers(len(wanted))) as pool:
+        slopes = list(pool.map(lambda w: run(exe, *w, incidences(w[0])), wanted))
+        layers = list(pool.map(lambda c: run(exe, c, SCORED, 25, (LAYERS_AT[c],), dump=True)[2], CODES))
+    return {"xfoil_lift.csv": ("Lift of XFOIL 6.99, Reynolds number 6 million, trip at 0.08c. critical_n 0: without layers.", SLOPE_COLUMNS,
+                               [(c, g[0], g[1], n, f"{last:.5f}", a, lift[a]) for (c, g, n), (last, lift, _) in zip(wanted, slopes) for a in sorted(lift)]),
+            "xfoil_layers.csv": ("Layers of XFOIL 6.99 with 200 panels, from the upper side of the edge around the nose to the lower, then the wake.",
+                                 LAYER_COLUMNS, [(c, LAYERS_AT[c], *row) for c, rows in zip(CODES, layers) for row in rows])}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("xfoil", type=Path)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    if hashlib.sha256(args.xfoil.read_bytes()).hexdigest() != SHA256:
+        sys.exit("this is not the XFOIL that the tables were made with")
+    for name, (note, columns, rows) in tables(str(args.xfoil.resolve())).items():
+        text = io.StringIO()
+        text.write(f"# {note} Written by ../xfoil_reference.py.\n")
+        out = csv.writer(text, lineterminator="\n")
+        out.writerow(columns)
+        out.writerows(rows)
+        if not args.check:
+            (DATA/name).write_text(text.getvalue(), encoding="utf-8", newline="\n")
+        elif (DATA/name).read_text(encoding="utf-8") != text.getvalue():
+            sys.exit(f"{name} differs from the committed table")
+
+
+if __name__ == "__main__":
+    main()
