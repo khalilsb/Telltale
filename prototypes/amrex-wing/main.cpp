@@ -19,6 +19,7 @@
 #include <AMReX_EBMultiFabUtil.H>
 #include <AMReX_MLEBABecLap.H>
 #include <AMReX_MLMG.H>
+#include <AMReX_ParallelDescriptor.H>
 #include <AMReX_ParmParse.H>
 #include <cstdio>
 #include <exception>
@@ -51,6 +52,20 @@ struct Wing {
         const double z = std::abs(p[2]), side = tip-std::abs(p[1]);
         const double in = p[0] < 0 ? p[0]-z : p[0] > 1 ? 1-p[0]-z : half_thickness(p[0], thickness)-z;
         return std::min(in, side);
+    }
+};
+
+// AMReX asks for the sign at every grid point of the box, billions of them on a fine grid. Far from the wing the answer is known.
+struct Shop : EB2::GeometryShop<Wing> {
+    Wing wing;
+    explicit Shop(const Wing& w) : EB2::GeometryShop<Wing>(w), wing(w) {}
+    int getBoxType(const Box& nodes, const Geometry& geom, RunOn where, const Box& bounding) const noexcept {
+        const auto lo = geom.ProbLoArray();
+        const auto h = geom.CellSizeArray();
+        const double from[3] = {0, -wing.tip, -.5*wing.thickness}, to[3] = {1, wing.tip, .5*wing.thickness};
+        for (int d = 0; d < 3; ++d)
+            if (lo[d]+(nodes.smallEnd(d)-1)*h[d] > to[d]+1e-6 || lo[d]+(nodes.bigEnd(d)+1)*h[d] < from[d]-1e-6) return allregular;
+        return EB2::GeometryShop<Wing>::getBoxType(nodes, geom, where, bounding);
     }
 };
 
@@ -157,7 +172,7 @@ int main(int argc, char* argv[]) {
             maps[l].define(grids[l]);
             domain.refine(2);
         }
-        EB2::Build(EB2::makeShop(Wing{s.thickness, tip}), geom.back(), levels-1, levels-1+30, 4, false);
+        EB2::Build(Shop(Wing{s.thickness, tip}), geom.back(), levels-1, levels-1+30, 4, false);
         Vector<std::unique_ptr<EBFArrayBoxFactory>> factory(levels);
         for (int l = 0; l < levels; ++l) factory[l] = makeEBFabFactory(geom[l], grids[l], maps[l], {2,2,2}, EBSupport::full);
         const double geometry_seconds = amrex::second()-start;
@@ -183,12 +198,14 @@ int main(int argc, char* argv[]) {
                 const auto bc = factory[l]->getBndryCent().const_array(mfi);
                 LoopOnCpu(mfi.validbox(), [&](int i, int j, int k) {
                     if (!fl(i,j,k).isSingleValued()) return;
-                    Wall w{mfi.LocalIndex(), IntVect(i,j,k), {lo[0]+(i+.5+bc(i,j,k,0))*h, (j+.5+bc(i,j,k,1))*h, lo[2]+(k+.5+bc(i,j,k,2))*h},
+                    Wall w{mfi.index(), IntVect(i,j,k), {lo[0]+(i+.5+bc(i,j,k,0))*h, (j+.5+bc(i,j,k,1))*h, lo[2]+(k+.5+bc(i,j,k,2))*h},
                            {ax(i,j,k)-ax(i+1,j,k), ay(i,j,k)-ay(i,j+1,k), az(i,j,k)-az(i,j,k+1)}};
                     walls[l].push_back(w);
                 });
             }
         }
+        ParallelDescriptor::ReduceLongSum(cells); ParallelDescriptor::ReduceRealSum(solid);
+        ParallelDescriptor::ReduceRealMin(first); ParallelDescriptor::ReduceRealMax(last); ParallelDescriptor::ReduceRealMax(farthest);
 
         // The sheet starts at the focus of the nose, where the 2D solver starts it.
         Sheet sheet;
@@ -380,17 +397,23 @@ int main(int argc, char* argv[]) {
             }
         }
         const double solve_seconds = amrex::second()-before_solves;
+        ParallelDescriptor::ReduceRealSum(strength.data(), int(strength.size()));
+        ParallelDescriptor::ReduceRealMax(imbalance);
+        long long pieces = (long long)walls[top].size(), failed = std::count_if(fits.begin(), fits.end(), [](const Fit& f) { return !f.good; });
+        double memory = peak_memory_mb();
+        ParallelDescriptor::ReduceLongSum(pieces); ParallelDescriptor::ReduceLongSum(failed); ParallelDescriptor::ReduceRealSum(memory);
+        const bool speaks = ParallelDescriptor::IOProcessor();
+        const auto print = [&](const char* format, auto... values) { if (speaks) std::printf(format, values...); };
 
-        std::printf("{\"cells_per_chord\": %d, \"levels\": %d, \"section\": %d, \"aspect\": %g, \"thickness\": %g, \"box\": %g, \"offset\": %g, "
-                    "\"chordwise\": %d, \"spanwise\": %d, \"cells\": %lld, \"finest_cells\": %lld, \"wall_pieces\": %zu, \"failed_fits\": %lld, ",
-                    s.cells, levels, s.section, s.aspect, s.thickness, s.half*h0, s.offset, s.chordwise, s.spanwise, cells,
-                    (long long)grids[top].numPts(), walls[top].size(),
-                    (long long)std::count_if(fits.begin(), fits.end(), [](const Fit& f) { return !f.good; }));
-        std::printf("\"solid\": %.8g, \"solid_from\": %.6g, \"solid_to\": %.6g, \"solid_tip\": %.6g, \"imbalance\": %.3e, \"residual\": %.3e, "
+        print("{\"cells_per_chord\": %d, \"processes\": %d, \"levels\": %d, \"section\": %d, \"aspect\": %g, \"thickness\": %g, \"box\": %g, \"offset\": %g, "
+                    "\"chordwise\": %d, \"spanwise\": %d, \"cells\": %lld, \"finest_cells\": %lld, \"wall_pieces\": %lld, \"failed_fits\": %lld, ",
+                    s.cells, ParallelDescriptor::NProcs(), levels, s.section, s.aspect, s.thickness, s.half*h0, s.offset, s.chordwise, s.spanwise, cells,
+                    (long long)grids[top].numPts(), pieces, failed);
+        print("\"solid\": %.8g, \"solid_from\": %.6g, \"solid_to\": %.6g, \"solid_tip\": %.6g, \"imbalance\": %.3e, \"residual\": %.3e, "
                     "\"geometry_seconds\": %.2f, \"sheet_seconds\": %.2f, \"solve_seconds\": %.2f, \"solves\": %d, \"memory_mb\": %.0f, \"iterations\": [",
-                    solid, first, last, farthest, imbalance, worst_residual, geometry_seconds, sheet_seconds, solve_seconds, solves, peak_memory_mb());
-        for (std::size_t n = 0; n < iterations.size(); ++n) std::printf("%s%d", n ? ", " : "", iterations[n]);
-        std::printf("], \"runs\": [");
+                    solid, first, last, farthest, imbalance, worst_residual, geometry_seconds, sheet_seconds, solve_seconds, solves, memory);
+        for (std::size_t n = 0; n < iterations.size(); ++n) print("%s%d", n ? ", " : "", iterations[n]);
+        print("], \"runs\": [");
         for (std::size_t a = 0; a < s.alpha.size(); ++a) {
             const double angle = s.alpha[a]*3.14159265358979323846/180, U[2] = {std::cos(angle), std::sin(angle)};
             const int used = s.section ? rows : rows-2;      // the last two rows feel the corner of the tip
@@ -425,17 +448,18 @@ int main(int argc, char* argv[]) {
                 for (int d = 0; d < 3; ++d) force[d] += cp*walls[top][p].area[d]*h*h;    // the area points into the wing
                 area += std::hypot(walls[top][p].area[0], walls[top][p].area[1], walls[top][p].area[2])*h*h;
             }
+            ParallelDescriptor::ReduceRealSum(force, 3); ParallelDescriptor::ReduceRealSum(area);
             const double reference = s.section ? width : tip;
             const double lift = (force[2]*U[0]-force[0]*U[1])/reference, drag = (force[0]*U[0]+force[2]*U[1])/reference;
-            std::printf("%s{\"alpha\": %g, \"cl_circulation\": %.8f, \"cl_pressure\": %.8f, \"cd_pressure\": %.8f, \"edge_left\": %.3e, \"wetted\": %.6f, \"y\": [",
+            print("%s{\"alpha\": %g, \"cl_circulation\": %.8f, \"cl_pressure\": %.8f, \"cd_pressure\": %.8f, \"edge_left\": %.3e, \"wetted\": %.6f, \"y\": [",
                         a ? ", " : "", s.alpha[a], s.section ? 2*gamma(0) : 2*total/tip, lift, drag, std::sqrt(left/std::max(whole, 1e-300)), area);
             const int stations = s.section ? 1 : 60;
-            for (int j = 0; j < stations; ++j) std::printf("%s%.6f", j ? ", " : "", s.section ? 0. : tip*(j+.5)/stations);
-            std::printf("], \"circulation\": [");
-            for (int j = 0; j < stations; ++j) std::printf("%s%.8f", j ? ", " : "", gamma(s.section ? 0. : tip*(j+.5)/stations));
-            std::printf("]}");
+            for (int j = 0; j < stations; ++j) print("%s%.6f", j ? ", " : "", s.section ? 0. : tip*(j+.5)/stations);
+            print("], \"circulation\": [");
+            for (int j = 0; j < stations; ++j) print("%s%.8f", j ? ", " : "", gamma(s.section ? 0. : tip*(j+.5)/stations));
+            print("]}");
             if (s.out.empty() || a) continue;
-            if (std::FILE* f = std::fopen((s.out+"-wall.csv").c_str(), "wb")) {
+            if (std::FILE* f = std::fopen((s.out+"-wall-"+std::to_string(ParallelDescriptor::MyProc())+".csv").c_str(), "wb")) {
                 std::fprintf(f, "x,y,z,area_x,area_y,area_z,u,v,w\n");
                 for (std::size_t p = 0; p < walls[top].size(); ++p) if (fits[p].good) std::fprintf(f, "%.5f,%.5f,%.5f,%.4e,%.4e,%.4e,%.5f,%.5f,%.5f\n",
                     walls[top][p].at[0], walls[top][p].at[1], walls[top][p].at[2], walls[top][p].area[0]*h*h, walls[top][p].area[1]*h*h, walls[top][p].area[2]*h*h,
@@ -443,7 +467,7 @@ int main(int argc, char* argv[]) {
                 std::fclose(f);
             }
         }
-        std::printf("]}\n");
+        print("]}\n");
     } catch (const std::exception& e) {
         std::printf("{\"error\": \"%s\"}\n", e.what());
         status = 1;
