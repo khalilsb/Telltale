@@ -90,6 +90,6 @@ differences are 2.5%, 4.6%, 10.8% and 2.1%.
   13.0% of the slope against 9.6%, 13.7% and 21.5%.
 
 **Where the two differ.** A look after the result, without limits, at one incidence: the cambered sections at −2°, the NACA 0012 at 2°.
-Up to 0.9c the edge speeds agree within 1.5% and the displacement thicknesses within 4%. At the edge the model's speed is 1.7% to 2.4%
+Up to 0.9c the edge speeds agree within 1.5% and the displacement thicknesses within 5%. At the edge the model's speed is 1.7% to 2.4%
 higher on both sides, and its displacement thickness is 12% to 23% smaller on the upper side and 10% to 17% on the lower one. Why is not
 known.
