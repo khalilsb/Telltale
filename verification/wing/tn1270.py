@@ -42,6 +42,7 @@ PAIR = ("2.5-8-44,24", "2.5-12-44,24")                 # one root thickness, asp
 SECTION_PAIR = ("2.5-8-44,16", "2.5-8-44,24")          # one planform, roots of 16% and 24%
 AREA_LIMIT, MAC_LIMIT, COUNT_LIMIT, BRACKET_LIMIT, RATIO_LIMIT = .002, .01, 3, .02, .03
 COUPLED_AREA = .995
+PARTLY_COUPLED_PASSES = 10                             # issue #103: coupled-start-limits.md, the cost of a strip that fails
 MAX_PASSES = 40                                        # CoupledWing::max_passes: the loop stops there, settled or not
 # Limits the first run (of 4d10e6d) did not meet, with their values: the coupled slope lies above the smooth wing's. A
 # change of more than KNOWN_DRIFT, or a change in which limits are unmet, fails the test.
@@ -258,6 +259,10 @@ def compare(wings, tables, found):
             share = found[name, "coupled"]["points"][0]["boundary_layer"]["coupling"]["coupled_area_fraction"]
             share = 0. if share is None else share
             record(f"{name}: share of the area that couples at -2 degrees, with a trip", share)
+            layer = found[name, "coupled"]["points"][0]["boundary_layer"]
+            record(f"{name}: passes of the coupling at -2 degrees, with a trip", layer["coupling"]["passes"], below=PARTLY_COUPLED_PASSES+.5)
+            record(f"{name}: updates of all strips at -2 degrees, with a trip", sum(s["updates"] for s in layer["strips"]))
+            record(f"{name}: of these, updates of the strips that fail in the end", sum(s["updates"] for s in layer["strips"] if s["failure"]))
             rows.append(dict(wing=name, model="coupled", incidences=0, coupled_area=share, slope_smooth=smooth["slope_measured"],
                              slope_rough=rough["slope_measured"], slope_report=smooth["slope_generalized"]))
 

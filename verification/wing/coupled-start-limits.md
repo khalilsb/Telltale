@@ -282,3 +282,35 @@ The limits of `tn1270-limits.md` and the values recorded there as known stand as
 
 **What each result would mean.** A case that is lost means that 0.001 is too large, and it is reported as that; the value is not
 tuned to the new cases. More passes on a wing would mean that the damping is needed when a strip joins.
+
+### What the first run of these gave
+
+Run on 22 December 2026, after the limits above were committed. One limit is not met.
+
+| Check, new program against the one before the change | Result | Limit | Met |
+|---|---:|---:|---|
+| All 287 section cases: found before and not now | none | none | yes |
+| The same: a case found by both, 157 of them, has another lift, incidence or number of updates | none | none | yes |
+| The 78 new cases: updates of the cases that neither program finds | 1533 of 4490, 0.34 | below 0.6 | yes |
+| The seven wings: strips that coupled before and do not now | none | none | yes |
+| The seven wings: largest change of a strip's lift coefficient | $2.2\times10^{-9}$ | below 0.0001 | yes |
+| The seven wings together: updates of the sections | 91,283 of 129,072, 0.71 | below 0.5 | **no** |
+| The seven wings, each: passes, new less old | 0 | at most 0 | yes |
+
+| Wing | Strips of 80 that fail | Updates before | Now | Ratio |
+|---|---:|---:|---:|---:|
+| 2.5-8-44,24 at −4° | 20 | 17,472 | 11,578 | 0.66 |
+| 2.5-8-44,24 at −2° | 30 | 22,788 | 13,850 | 0.61 |
+| 3.5-12-44,22.1 at −4° | 6 | 11,904 | 11,354 | 0.95 |
+| 3.5-12-44,22.1 at −2° | 22 | 22,800 | 16,614 | 0.73 |
+| 2.5-12-44,24 at −4° | 18 | 18,852 | 14,280 | 0.76 |
+| 2.5-12-44,24 at −1° | 32 | 23,404 | 12,417 | 0.53 |
+| 2.5-10-44,20 at −1° | 4 | 11,852 | 11,190 | 0.94 |
+
+**Why 0.5 is missed.** This was worked out after the result. The strips that fail in the end take 30,820 updates in place of
+67,337, a ratio of 0.46. The strips that couple took 48% of the updates before, and still take 98% of what they took. So even
+failures that cost nothing would have left 0.47. The limit rested on the one wing traced, where 84% of the updates went to
+failures, over 13 passes. Each of these seven took 4 passes, before and after, so none of them shows that the second rule
+helps. That is known on the traced wing only.
+
+The 0.001 and the limit stay as they were.

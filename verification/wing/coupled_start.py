@@ -47,6 +47,7 @@ KNOWN_UNMET = {
     "Coupled start, 3% camber at 0.3c, 17% thick: incidences that fail between two that converge": 1.,
 }
 KNOWN_DRIFT = .002
+FAILED = 4000                                          # updates of all the cases that neither start finds (issue #103)
 
 
 def couple(verify, family, **item):
@@ -143,6 +144,11 @@ def compare(rows):
         check(f"{label}: cases compared between the gentle start alone and the standard start", float(len(both)), above=.5)
         check(f"{label}: lift with the gentle start alone less with the standard start, largest of {len(both)}",
               max((abs(r["gentle_lift"]-r["lift"]) for r in both), default=0.), below=LIFT)
+
+    # What a case costs that neither start finds: a strip of a wing that fails pays it on every pass (issue #103).
+    lost = [r["updates"] for r in rows if r["found"] == "none"]
+    check(f"Coupled start, both sets: updates of the {len(lost)} cases that neither start finds, summed", float(sum(lost)), below=FAILED+.5)
+    check("Coupled start, both sets: most updates of a case that neither start finds", float(max(lost, default=0)))
 
     second = [r for r in rows if r["set"] == "second"]
     for family in dict.fromkeys(r["family"] for r in second):

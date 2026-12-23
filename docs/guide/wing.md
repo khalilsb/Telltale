@@ -208,6 +208,10 @@ Rounded, at 4°:
 - Each strip adds `incidence_lowered`, the incidence in degrees that its layers are worth, and
   `one_way_circulation`, its circulation without them. With [`thickness`](#lift-with-thickness) the first is the sum of
   both effects, and the second includes the thickness.
+- Each strip also adds `updates`, how many times its section and its layers were solved again, over all passes and over every
+  start that was tried, and `gentle_start`. That is true if the strip was last begun afresh with the second, gentler start
+  ([chapter 12](../theory/12-wing-strips.md#how-far-the-start-reaches)), or failed with it. Many updates on strips with a
+  `failure` say where the time of a slow run goes.
 - Give a trip and a transition length. An abrupt trip, or a predicted onset that moves, can keep
   a strip from converging.
 - `section_thickness` shapes the flow that the layers see. It does not act on the lift by itself. On a real section,
@@ -480,9 +484,8 @@ case["slipstreams"] = [s.tube]          # also s.thrust_coefficient, s.radius an
   So a wing with a thick cambered root cannot be run with thickness and layers together at its working lift yet
   ([issue #102](https://github.com/khalilsb/Telltale/issues/102)). Check `coupled_area_fraction`. A strip that fails takes the
   change of incidence of its neighbours, so a few failed strips move the lift little, but their profile drag is missing.
-  Such a wing is also slow: every strip that fails tries both starts again on each pass of the wing. In one timing, one incidence
-  of a wing on which 28 of 80 strips fail took 4 minutes, ten times as long as before the second start was added
-  ([issue #103](https://github.com/khalilsb/Telltale/issues/103)).
+  Such a wing is also slower: every strip that fails tries both starts again on each pass of the wing. `updates` shows which
+  strips the time goes to ([chapter 12](../theory/12-wing-strips.md#how-far-the-start-reaches)).
 - Against seven measured tapered wings with NACA 44-series sections and aspect ratios of 8 to 12
   ([chapter 10](../theory/10-validation.md#seven-tapered-wings)), the lift slope of the thin wing is 2.6% to 6.5% too high, and
   with `thickness` alone 12% to 21%. With thickness and layers and a trip, on the four wings that can be run and near zero lift,

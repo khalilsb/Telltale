@@ -338,6 +338,8 @@ def test_coupled_strips_lower_the_lift_and_keep_the_one_way_wing_beside_it():
         assert s["incidence_lowered"] > 0
         assert s["one_way_circulation"] == pytest.approx(plain["circulation"], rel=1e-12)
         assert s["lift_coefficient"] == pytest.approx(2*coupled["circulation"]/coupled["chord"], rel=1e-12)
+        # Each pass settles for at least three passes of the section, and a thin section needs no gentle start.
+        assert s["updates"] >= 3*coupling["passes"] and s["gentle_start"] is False
     # A symmetric wing upside down carries the same load the other way.
     down, under = strips(PLAIN, COUPLED, alpha=-2.)
     assert down["far_field"]["lift"] == pytest.approx(-point["far_field"]["lift"], rel=1e-4)
