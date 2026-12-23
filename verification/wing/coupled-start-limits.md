@@ -313,6 +313,10 @@ Run on 22 December 2026, after the limits above were committed. One limit is not
 | 2.5-12-44,24 at −1° | 32 | 23,404 | 12,417 | 0.53 |
 | 2.5-10-44,20 at −1° | 4 | 11,852 | 11,190 | 0.94 |
 
+The old program does not write its updates. So the counts of the wings before the change, here and for the wing traced above, are
+from the same algorithm in a build that also printed each run. As with the sections, a run that fails can take a slightly
+different path there.
+
 **Why 0.5 is missed.** This was worked out after the result. The strips that fail in the end take 30,820 updates in place of
 67,337, a ratio of 0.46. The strips that couple took 48% of the updates before, and still take 98% of what they took. So even
 failures that cost nothing would have left 0.47. The limit rested on the one wing traced, where 83% of the updates went to
