@@ -114,7 +114,9 @@ struct Settings {
     int half = 32;                  // the box reaches half*base chords from the wing, a multiple of 16
     double thickness = .12, aspect = 6;
     int section = 0;                // 1: the wing spans the box, for the flow of a section
-    int chordwise = 16, spanwise = 12;  // pieces of the sheet
+    int chordwise = 16;             // pieces of the sheet along the chord
+    int spanwise = 0;               // pieces along the half span at the sines of even angles; 0: graded towards the tip
+    double last = 1, ratio = 1.6, most = .5; // graded: the last piece in cells, the growth inwards, the longest in chords
     double offset = .3, tip_offset = 0; // of the leading edge from a grid plane, in largest cells; of the box along y
     int pad = 6;                    // cells around the wing on every level
     std::vector<double> alpha{4.};
@@ -137,7 +139,7 @@ int main(int argc, char* argv[]) {
         ParmParse pp;
         pp.query("cells", s.cells); pp.query("base", s.base); pp.query("half", s.half); pp.query("thickness", s.thickness);
         pp.query("aspect", s.aspect); pp.query("section", s.section); pp.query("chordwise", s.chordwise);
-        pp.query("spanwise", s.spanwise); pp.query("offset", s.offset); pp.query("tip_offset", s.tip_offset);
+        pp.query("spanwise", s.spanwise); pp.query("last", s.last); pp.query("ratio", s.ratio); pp.query("most", s.most); pp.query("offset", s.offset); pp.query("tip_offset", s.tip_offset);
         pp.query("pad", s.pad); pp.queryarr("alpha", s.alpha); pp.query("tol", s.tol); pp.query("threads", s.threads);
         pp.query("max_grid", s.max_grid); pp.query("out", s.out);
         const int levels = 1+int(std::lround(std::log2(s.cells*s.base)));
@@ -211,7 +213,8 @@ int main(int argc, char* argv[]) {
         Sheet sheet;
         const double nose = 1.1019*s.thickness*s.thickness/2;
         sheet.set_chord(nose, 1., s.chordwise, 1000.);
-        if (s.section) sheet.set_section(1e4); else sheet.set_span(tip, s.spanwise);
+        if (s.section) sheet.set_section(1e4); else
+            sheet.set_span(s.spanwise ? Sheet::sine_knots(tip, s.spanwise) : Sheet::graded_knots(tip, s.last*geom[levels-1].CellSize(0), s.ratio, s.most));
         const int shapes = sheet.count(), solves = 2+shapes;
         std::vector<std::vector<double>> known(levels);      // known velocity at the walls: 3*solves per piece
         const double before_sheet = amrex::second();
@@ -316,6 +319,11 @@ int main(int argc, char* argv[]) {
                 flux[l][d].define(faces, maps[l], 1, 0, MFInfo(), *factory[l]);
             }
         }
+        MLEBABecLap op(geom, grids, maps, LPInfo(), amrex::GetVecOfConstPtrs(factory));
+        op.setDomainBC({LinOpBCType::Dirichlet, LinOpBCType::Neumann, LinOpBCType::Dirichlet},
+                       {LinOpBCType::Dirichlet, s.section ? LinOpBCType::Neumann : LinOpBCType::Dirichlet, LinOpBCType::Dirichlet});
+        op.setScalars(0., 1.);
+        for (int l = 0; l < levels; ++l) { phi[l].setVal(0.); op.setLevelBC(l, &phi[l]); op.setACoeffs(l, zero[l]); op.setBCoeffs(l, amrex::GetArrOfConstPtrs(one[l])); }
         std::vector<double> strength(std::size_t(rows)*solves), wall_speed(walls[top].size()*3*solves);
         std::vector<Vector<MultiFab>> kept(solves);
         std::vector<int> iterations;
@@ -335,11 +343,6 @@ int main(int argc, char* argv[]) {
                     largest = std::max(largest, std::abs(out/(vf*H)));
                 }
             }
-            MLEBABecLap op(geom, grids, maps, LPInfo(), amrex::GetVecOfConstPtrs(factory));
-            op.setDomainBC({LinOpBCType::Dirichlet, LinOpBCType::Neumann, LinOpBCType::Dirichlet},
-                           {LinOpBCType::Dirichlet, s.section ? LinOpBCType::Neumann : LinOpBCType::Dirichlet, LinOpBCType::Dirichlet});
-            op.setScalars(0., 1.);
-            for (int l = 0; l < levels; ++l) { op.setLevelBC(l, &phi[l]); op.setACoeffs(l, zero[l]); op.setBCoeffs(l, amrex::GetArrOfConstPtrs(one[l])); }
             MLMG mlmg(op);
             mlmg.setMaxIter(100); mlmg.setVerbose(0);
             mlmg.solve(amrex::GetVecOfPtrs(phi), amrex::GetVecOfConstPtrs(rhs), s.tol, 0.);
@@ -407,7 +410,7 @@ int main(int argc, char* argv[]) {
 
         print("{\"cells_per_chord\": %d, \"processes\": %d, \"levels\": %d, \"section\": %d, \"aspect\": %g, \"thickness\": %g, \"box\": %g, \"offset\": %g, "
                     "\"chordwise\": %d, \"spanwise\": %d, \"cells\": %lld, \"finest_cells\": %lld, \"wall_pieces\": %lld, \"failed_fits\": %lld, ",
-                    s.cells, ParallelDescriptor::NProcs(), levels, s.section, s.aspect, s.thickness, s.half*h0, s.offset, s.chordwise, s.spanwise, cells,
+                    s.cells, ParallelDescriptor::NProcs(), levels, s.section, s.aspect, s.thickness, s.half*h0, s.offset, s.chordwise, (int(sheet.ys.size())-1)/2, cells,
                     (long long)grids[top].numPts(), pieces, failed);
         print("\"solid\": %.8g, \"solid_from\": %.6g, \"solid_to\": %.6g, \"solid_tip\": %.6g, \"imbalance\": %.3e, \"residual\": %.3e, "
                     "\"geometry_seconds\": %.2f, \"sheet_seconds\": %.2f, \"solve_seconds\": %.2f, \"solves\": %d, \"memory_mb\": %.0f, \"iterations\": [",

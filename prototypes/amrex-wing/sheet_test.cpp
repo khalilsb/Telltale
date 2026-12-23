@@ -8,7 +8,7 @@ int main() {
     const double pi = 3.14159265358979323846;
     Sheet s;
     s.set_chord(.008, 1., 16, 1000.);
-    s.set_span(3., 12);
+    s.set_span(Sheet::sine_knots(3., 12));
     std::vector<double> u(3*s.count()), a(u), b(u);
     double worst_sum = 0, worst_flow = 0, worst_section = 0;
     const double points[][3] = {{.5,.4,.06}, {.97,1.2,.02}, {.3,2.95,-.05}, {1.3,2.99,.04}, {-.2,3.3,.1}, {.6,.01,3.}};
