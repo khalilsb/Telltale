@@ -4,8 +4,9 @@
 
 XFOIL is not in the repository, and the tests do not run it. xfoil-slope-limits.md gives the settings and says which file was
 used; another one is refused. XFOIL gets 241 points of the NACA section, closed at the trailing edge, and puts panels of its own on it. N
-is their number and T XFOIL's ratio of the panel density at the trailing edge to that at the nose. --check compares with the
-committed tables in place of writing them.
+is their number and T XFOIL's ratio of the panel density at the trailing edge to that at the nose. Some runs open the trailing edge by
+a small gap: from 0.0001 chords on XFOIL calls it blunt, and puts a panel across it in place of its equation for a sharp edge.
+--check compares with the committed tables in place of writing them.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -28,8 +29,11 @@ SHA256 = "c17342f84ae260c2b11a74cd0e2fb8189a5f8954c6bb7a8467a0f27055c7faea"
 CODES = ("0012", "4412", "4415", "4418")
 SCORED = (200, .15)
 GRIDS = ((120, .15), SCORED, (280, .15), (200, .4), (240, 1.), (280, 2.), (280, 8.))
+BLUNT = 1e-4                                           # chords: the gap from which XFOIL calls the edge blunt
+# (gap, panels): just below and just above that, the latter on three ways to panel the section, and two wider ones.
+OPENED = ((9e-5, SCORED), (1.1e-4, (120, .15)), (1.1e-4, SCORED), (1.1e-4, (280, 2.)), (3e-4, SCORED), (1e-3, SCORED))
 LAYERS_AT = {"0012": 2., "4412": -2., "4415": -2., "4418": -2.}
-SLOPE_COLUMNS = ("section", "n", "t", "critical_n", "last_panel", "alpha", "lift")     # critical_n 0: without layers
+SLOPE_COLUMNS = ("section", "gap", "n", "t", "critical_n", "last_panel", "alpha", "lift")     # critical_n 0: without layers
 LAYER_COLUMNS = ("section", "alpha", "s", "x", "speed", "delta_star", "shape")
 
 
@@ -38,18 +42,22 @@ def incidences(code):
     return (-4., -2., 0., 2., 4.) if code == "0012" else (0., -1., -2., -3., -4.)
 
 
-def run(exe, code, grid, critical, alphas, dump=False):
+def run(exe, code, gap, grid, critical, alphas, dump=False):
     """(last panel, {incidence: lift}, rows of the dump). Incidences at which XFOIL does not converge are left out."""
+    points = naca4(code, 120)
+    points[:121, 1] += gap/2*points[:121, 0]           # the upper side up and the lower down, in proportion to x
+    points[121:, 1] -= gap/2*points[121:, 0]
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
-        (folder/"s.dat").write_text("section\n"+"".join(f" {x:.10f} {y:.10f}\n" for x, y in naca4(code, 120)), encoding="ascii")
-        lines = ["PLOP", "G F", "", "LOAD s.dat", "PPAR", f"N {grid[0]}", f"T {grid[1]}", "", "", "PSAV panels.txt", "OPER", "ITER 400"]
+        (folder/"s.dat").write_text("section\n"+"".join(f" {x:.10f} {y:.10f}\n" for x, y in points), encoding="ascii")
+        lines = ["PLOP", "G F", "", "LOAD s.dat", "PPAR", f"N {grid[0]}", f"T {grid[1]}", "", "", "PSAV panels.txt", "OPER", "ITER 300"]
         if critical:
             lines += ["VISC 6000000", "VPAR", "XTR 0.08 0.08", f"N {critical}", ""]
         lines += ["PACC", "polar.txt", "", *(f"ALFA {a}" for a in alphas), *(["DUMP layers.txt"] if dump else []), "PACC", "", "QUIT", ""]
         done = subprocess.run([exe], input="\n".join(lines), cwd=folder, capture_output=True, text=True, errors="replace", timeout=100)
-        if "Sharp trailing edge" not in done.stdout:
-            raise RuntimeError(f"NACA {code}: XFOIL does not report a sharp trailing edge")
+        kind = "Blunt" if gap >= BLUNT else "Sharp"
+        if f"{kind} trailing edge" not in done.stdout:
+            raise RuntimeError(f"NACA {code}, gap {gap:g}: XFOIL does not report a {kind.lower()} trailing edge")
         nodes = np.array([[float(v) for v in row.split()] for row in (folder/"panels.txt").read_text().splitlines() if len(row.split()) == 2])
         polar = (folder/"polar.txt").read_text().split("---\n")[-1]
         lift = {float(r.split()[0]): float(r.split()[1]) for r in polar.splitlines() if len(r.split()) >= 7}
@@ -63,12 +71,13 @@ def run(exe, code, grid, critical, alphas, dump=False):
 
 
 def tables(exe):
-    wanted = [(c, g, n) for c in CODES for g in GRIDS for n in (25, 0)]+[(c, SCORED, 9) for c in CODES]
+    wanted = [(c, gap, g, n) for c in CODES for gap, g in (*((0., g) for g in GRIDS), *OPENED) for n in (25, 0)]
+    wanted += [(c, 0., SCORED, 9) for c in CODES]
     with ThreadPoolExecutor(workers(len(wanted))) as pool:
         slopes = list(pool.map(lambda w: run(exe, *w, incidences(w[0])), wanted))
-        layers = list(pool.map(lambda c: run(exe, c, SCORED, 25, (LAYERS_AT[c],), dump=True)[2], CODES))
-    return {"xfoil_lift.csv": ("Lift of XFOIL 6.99, Reynolds number 6 million, trip at 0.08c. critical_n 0: without layers.", SLOPE_COLUMNS,
-                               [(c, g[0], g[1], n, f"{last:.5f}", a, lift[a]) for (c, g, n), (last, lift, _) in zip(wanted, slopes) for a in sorted(lift)]),
+        layers = list(pool.map(lambda c: run(exe, c, 0., SCORED, 25, (LAYERS_AT[c],), dump=True)[2], CODES))
+    return {"xfoil_lift.csv": ("Lift of XFOIL 6.99, Reynolds number 6 million, trip at 0.08c. gap: of the opened trailing edge, in chords. critical_n 0: without layers.", SLOPE_COLUMNS,
+                               [(c, gap, g[0], g[1], n, f"{last:.5f}", a, lift[a]) for (c, gap, g, n), (last, lift, _) in zip(wanted, slopes) for a in sorted(lift)]),
             "xfoil_layers.csv": ("Layers of XFOIL 6.99 with 200 panels, from the upper side of the edge around the nose to the lower, then the wake.",
                                  LAYER_COLUMNS, [(c, LAYERS_AT[c], *row) for c, rows in zip(CODES, layers) for row in rows])}
 

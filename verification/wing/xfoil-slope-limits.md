@@ -117,7 +117,8 @@ source influence"), and counts the other three (`GGCALC`). It reports a sharp ed
    | NACA 4415 | 0.1059 | 0.1069 | 0.1102 | +4.5% | +1.2% |
    | NACA 4418 | 0.0932 | 0.0995 | 0.1074 | +10.8% | +2.6% |
 
-   XFOIL's slope is still rising at the finest panels. Fits to it give no reliable limit, so it is not shown that the two would meet.
+   From 0.0012c to 0.0007c XFOIL's slope still rises on all four. Over the last, small step it still does on the NACA 4415 and 4418 only.
+   Fits to it give no reliable limit.
    At the edge of the NACA 0012 at 2° XFOIL's speed dips at one node, 0.866, 0.844, 0.866 with 200 panels, and the dip shrinks with the
    panel, to 0.860, 0.855, 0.860.
    Panels of half the length and wake intervals of a sixth move the model by about 0.2% or less on the first three. On the NACA 4418 it then
@@ -138,9 +139,10 @@ source influence"), and counts the other three (`GGCALC`). It reports a sharp ed
    opposite sign is left, whose cause is not known.
 5. *Which of the two leaves the flow inside the body at rest,* as the method assumes: the one with the term. In the coupled flows of the
    first three sections, the speed on the bisector from 0.0004c to 0.1c inside the edge is at most 0.005 with it. Without it, it reaches
-   0.11 to 0.17 at 0.0004c and 0.05 to 0.07 at 0.002c. The converged NACA 4418 with the term has at most 0.003.
+   0.10 to 0.17 at 0.0004c and 0.05 to 0.07 at 0.002c. The converged NACA 4418 with the term has at most 0.003.
 
-XFOIL with the term put in was not run.
+XFOIL with the term put in was not run. The displacement thicknesses in 1, the dip in 2, the NACA 4418 on fine panels and the doubled
+dissipation below come from runs that no committed script repeats.
 
 **What this means for the excess over the measurements.** The columns "XFOIL over it" and the shares of the excess in the first run hold
 for XFOIL's panels there and not in general. Over the measured lines XFOIL has:
@@ -152,8 +154,8 @@ for XFOIL's panels there and not in general. Over the measured lines XFOIL has:
 | NACA 4415 | +0.8% | +4.0% | +5.3% |
 | NACA 4418 (−4° to −1°) | −4.8% | +2.8% | +5.4% |
 
-So with fine panels at the edge, most of the excess on the first three sections, and half of it on the NACA 4418, is in XFOIL too. This
-comparison does not tell the closures and the thin layer at the edge from the measurements. Without the term the model is 1.6% and 1.1%
+So with fine panels at the edge, most of the excess on the first three sections, and half of it on the NACA 4418, is in XFOIL too. *After
+the review, below, it is all of it on all four.* This comparison does not tell the closures and the thin layer at the edge from the measurements. Without the term the model is 1.6% and 1.1%
 above the measured lines and 1.3% below on the first three. That is no reason to leave it out: it is nearer because the flow inside the
 body is not at rest, its slope depends on the panel, and it loses the NACA 4418.
 
@@ -195,3 +197,52 @@ Everything else that the script publishes has no limit.
 The largest speed inside the body is 0.0048 with the wake's sources, and 0.105, 0.113 and 0.168 without them on the three sections that
 converge. The script repeats the four slopes of the first run above to every digit given there. The model without the wake's
 sources, made with a changed copy of the program until now, is the option `edge_feels_wake` of `aero-verify`.
+
+## After the review
+
+One reviewer, on 23 December 2026. No scored number changed. Everything in this section came after the results.
+
+- **XFOIL with its edge opened by a hair has the model's slope,** on all four sections. The reviewer found this, and `xfoil_reference.py` now
+  makes the runs. XFOIL uses its equation for a sharp edge below a gap of 0.0001 chords. From there on it puts a panel across the gap, and no
+  equation leaves out the wake's sources. The gap is opened in proportion to $x$. With layers, 200 panels, the model over XFOIL:
+
+  | Gap at the edge | NACA 0012 | NACA 4412 | NACA 4415 | NACA 4418 |
+  |---|---:|---:|---:|---:|
+  | 0.00009c, sharp to XFOIL | +2.03% | +2.33% | +4.39% | +10.52% |
+  | 0.00011c, blunt to XFOIL | +0.04% | −0.31% | −0.24% | +0.08% |
+  | 0.0003c | −0.31% | −0.58% | −0.60% | −0.43% |
+  | 0.001c | −0.96% | −1.26% | −1.33% | −1.32% |
+
+  The jump comes where XFOIL changes its equation and the section hardly changes: without layers its slope moves by 0.02% at most at a gap of
+  0.00011c. At that gap the slope also depends much less on the last panel: from about 0.01c to 0.001c it moves by 0.2% to 0.4%, where that
+  of the sharp edge moves by 1.3% to 15%. (The NACA 4412 misses one incidence with the longest panel, so it has two panels of three.)
+  This confirms the cause on the NACA 4418 too, where the model without the term does not converge. It takes away the whole
+  equation, not the one term.
+- **So XFOIL has the whole excess over the measured slopes:** 4.2%, 4.7%, 5.5% and 5.4% at a gap of 0.00011c, where the model has 4.2%,
+  4.4%, 5.3% and 5.4%. The rule above for a slope within 2% of XFOIL's then says that the excess belongs to the method, with its closures,
+  or to the measurements. But that is a reading after the result. The scored comparison, with the edge closed, stays a split.
+- **XFOIL's own solution leaves the wake out.** The reviewer put its dumped speeds and mass defect on its own panels. Along the bisector at its point
+  inside the edge the velocity is −0.002 to −0.004 without the wake's sources, and −0.12 to −0.23 with them. So the program that was
+  run does what the source says. No committed script repeats this.
+- **The incidences of the slope are now fixed:** −4° to −1° on the NACA 4418, where 0° did not converge in the first run, and all five on the
+  others. With 0° the 10.8% would be about 13.5%, so a compiler with which 0° converges would have failed the test. A recorded slope may move by
+  0.005 before the test fails, as in `section_slope.py`.
+- **The speed inside the body** is now taken from 0.002c inwards. The nearest point before, 0.0004c, is the point of the edge equation
+  itself, where the model's speed is zero by construction. From 0.002c to 0.1c it is at most 0.005 with the wake's sources, and 0.047, 0.050 and 0.068
+  without them. The guard of 0.01 stays.
+- **What the limits against the exact flows test.** The same four flows had been run before with the model's equation, for the lift and for
+  the speed further than 0.02 chords from the edge (`tests/python/test_displaced_section.py`). New were the speed at the edge and the other form.
+  The limit of 0.02 does not tell the two forms apart, because both meet it. Only the ratio does. On the panels next to those two the
+  other form is no worse. The reviewer varied the edge panels, the wake intervals and the sources on two sections: the ratio stays between
+  2.8 and 17, and without the wake's sources the error does not fall as the panels shrink.
+- **At the same last panel** the model without the term is 0.6%, 1.0% and 2.6% below XFOIL. The 0.5%, 0.9% and 2.1% above compare different panels.
+- **Promised above and missing in the first run:**
+
+  | | NACA 0012 | NACA 4412 | NACA 4415 | NACA 4418 |
+  |---|---:|---:|---:|---:|
+  | XFOIL's slope over the rough lines of Report 824 | | +4.5% | +5.1% | +1.5% |
+  | Angle of zero lift, model | 0.00° | −4.00° | −3.95° | −3.84° |
+  | Angle of zero lift, XFOIL | 0.00° | −3.93° | −3.80° | −3.56° |
+
+- **The layer is not laminar up to the trip everywhere.** On the lower side of the NACA 4412 at −4° XFOIL has transition at 0.059c, ahead of
+  the trip, even with $N_{\text{crit}}=25$.

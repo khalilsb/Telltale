@@ -10,8 +10,9 @@ a minor version may change case files or results.
 - The coupled section beside XFOIL 6.99 on the NACA 0012, 4412, 4415 and 4418
   ([chapter 10](docs/theory/10-validation.md#the-section-beside-xfoil)). Results do not change. The slope with layers is 2.1%, 2.3%,
   4.5% and 10.8% above XFOIL's, against a limit of 2%: recorded as not met. XFOIL leaves the wake's sources out of its equation at a
-  sharp trailing edge, and exact flows favour counting them, as the model does. With short panels at the edge XFOIL is itself 2.8% to
-  4.0% above the measured slopes. Why the sections are too steep is still open (#105). `aero-verify` gets the option
+  sharp trailing edge, and exact flows favour counting them, as the model does. With its edge opened by
+  0.00011 chords XFOIL does not use that equation, and has the model's slope within 0.3%. So the excess over the measured slopes is not
+  a fault of this code alone. What causes it is still open (#105). `aero-verify` gets the option
   `edge_feels_wake`, for checks only.
 - The lift slope of the NACA 4412, 4415 and 4418 with coupled layers against NACA Report 824
   ([chapter 10](docs/theory/10-validation.md#the-sections-behind-these-wings)). No change to the programs. The sections are 4.4%,
