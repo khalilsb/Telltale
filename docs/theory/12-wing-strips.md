@@ -442,7 +442,8 @@ What the runs show:
   failed took 83% of the updates, most of them going back at the same $p$. And one strip on each half coupled for the first time on the
   third pass, which halved $s$ for good and drew the wing out to 13 passes. The last row of the table above and the rule for $s$
   [below](#the-wing-around-them) answer these. The wing now takes 6 passes and 14,466 updates of a section in place of 52,938,
-  and no strip's lift coefficient moves by more than $4\times10^{-6}$.
+  and no strip's lift coefficient moves by more than $4\times10^{-6}$. On one laptop with nothing else running, that is 57 s and
+  62 s in place of 152 s and 158 s.
 
   The rules were found on that wing. On seven other cases, which took 4 passes before and after, the updates fall to 0.71 of what
   they were, against a limit of 0.5: recorded as **not met**
