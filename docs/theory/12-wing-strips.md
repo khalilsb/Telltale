@@ -436,20 +436,21 @@ What the runs show:
   ([issue #86](https://github.com/khalilsb/Telltale/issues/86)).
 - **Free transition is not addressed.** There the failures are at the onset.
 - **A strip that fails still costs time, on every pass of the wing.** A strip that has not converged starts afresh on each pass
-  and tries both starts. Continuing from its last displacement seldom helps: in three cases at the edge of what the gentle start
-  finds, a run continued from its own answer converged at 0.02° more and failed at 0.1° more. When the gentle start was added, one
+  and tries both starts. When the gentle start was added, one
   incidence of the wing 2.5-12-44,24 of chapter 10 at −2°, where 28 of the 80 strips fail, took 232 s in place of 23 s
   ([issue #103](https://github.com/khalilsb/Telltale/issues/103)). A trace of that wing gave two reasons. The failing strips took
-  84% of the updates, nearly all of them going back at the same $p$. And one strip on each half coupled for the first time on the
+  83% of the updates, nearly all of them going back at the same $p$. And one strip on each half coupled for the first time on the
   third pass, which halved $s$ for good and drew the wing out to 13 passes. The last row of the table above and the rule for $s$
-  [below](#the-wing-around-them) answer these. The wing now takes 6 passes and 14,466 updates of a section in place of 54,438,
-  and no strip's lift coefficient moves by more than $2\times10^{-6}$.
+  [below](#the-wing-around-them) answer these. The wing now takes 6 passes and 14,466 updates of a section in place of 52,938,
+  and no strip's lift coefficient moves by more than $4\times10^{-6}$.
 
   The rules were found on that wing. On seven other cases, which took 4 passes before and after, the updates fall to 0.71 of what
   they were, against a limit of 0.5: recorded as **not met**
   ([`coupled-start-limits.md`](../../verification/wing/coupled-start-limits.md)). The failing strips fall to 0.46, but the strips
-  that couple took nearly half of the updates, and theirs hardly change. No strip was lost, and no lift coefficient moved by more
-  than $10^{-8}$. On 287 single sections, the 157 that were found are found with the same numbers, and on the 78 of them that were
+  that couple took nearly half of the updates, and theirs hardly change. The same strips couple in the end, and no lift
+  coefficient moved by more than $10^{-8}$. On the way there, one strip on each half of one wing lost its first pass: its gentle
+  start used to converge after going back 58 times, and now gives up. It couples on the next pass. Near the edge of what the
+  start finds, this can also leave a strip failed that coupled before. On 287 single sections, the 157 that were found are found with the same numbers, and on the 78 of them that were
   new the failures take 0.34 of the updates. These comparisons of two programs were made once. The output gives the `updates` of
   each strip, and `gentle_start` says whether it needed the second start.
 
@@ -470,7 +471,8 @@ $\Delta\alpha_j$ (`incidence_lowered`), which gives new lifts, and so on until n
 changes by more than $10^{-5}$. Four or five passes are usual. The lattice matrix does not change, so it is also
 solved only once.
 
-Each pass $n$ moves a strip by a share $s$ of the way to what its layers ask for:
+Each pass $n$ moves a strip by a share $s$ of the way to what its layers ask for, with the part of the
+[thickness](#thickness-in-the-lift) added when that is given:
 
 $$
 \Delta\alpha_j^{(n+1)}=\Delta\alpha_j^{(n)}+s\left(\Delta\alpha_{\text{layers},j}^{(n)}-\Delta\alpha_j^{(n)}\right).

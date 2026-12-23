@@ -296,7 +296,8 @@ a minor version may change case files or results.
   [chapter 12](docs/theory/12-wing-strips.md#how-far-the-start-reaches)). The gentle start gives up when it is stuck, and a strip
   that couples late no longer slows the whole wing down. The wing that was ten times slower takes 27% of the section updates it
   took, and 6 passes in place of 13. On seven other cases the updates fall to 71%, against a limit of 50%: recorded as not met. The
-  same strips couple as before, and no lift coefficient of a strip moves by more than 0.000002. The output of a coupled run
+  same strips couple as before on these eight, and no lift coefficient of a strip moves by more than 0.000004. A strip near the
+  edge of what the start finds can fail where it coupled before. The output of a coupled run
   gives each strip's `updates` and `gentle_start`.
 - The C++ header `aero/joukowski.hpp` is now `aero/airfoil.hpp`, with `Airfoil` and
   `solve_airfoil`. Results of existing cases are unchanged.

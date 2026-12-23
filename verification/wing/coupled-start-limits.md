@@ -224,7 +224,7 @@ is compared with the limits below. The developer set them, and the owner has not
 
 **What had been seen when this was written.**
 
-- *One wing,* 2.5-12-44,24 at −2°, with a program that wrote what each strip did on each pass. Of 54,438 updates of a section,
+- *One wing,* 2.5-12-44,24 at −2°, with a program that wrote what each strip did on each pass. Of 52,938 updates of a section,
   44,002 were spent on strips that fail. The passes rose to 13 because one strip on each half coupled for the first time on the
   third pass and the step was halved; from then on each pass halved the change and no more. Three updates in a hundred went to
   strips whose continued run failed first.
@@ -233,9 +233,13 @@ is compared with the limits below. The developer set them, and the owner has not
   went down to $10^{-5}$ to $10^{-8}$, again and again. Replayed on those records, 0.001 takes the updates of the failures from
   9449 to 3182 and stops no run that converges. 0.003 stops none either, and 0.005 stops one.
 - *The same wing with both rules:* 14,466 updates and 6 passes. The same strips fail, the area coupled is the same, and no
-  strip's lift moves by more than $1.6\times10^{-6}$.
+  strip's lift coefficient moves by more than $3.1\times10^{-6}$.
 
 So the 0.001 was chosen on both sets above, and neither tests it.
+
+*Corrected after the first run:* this list first said 54,438 updates, a sum that was wrong, and $1.6\times10^{-6}$, which was the
+change of a strip's force and not of its coefficient. The 9449 is from the program that wrote every step. The one without that
+output gives 9646, since four of the runs that fail take another path when the rounding differs.
 
 **Sections not run before.** Six families at −4° to 8° in steps of 1°, 78 cases, with the trip and transition length used above:
 
@@ -293,7 +297,7 @@ Run on 22 December 2026, after the limits above were committed. One limit is not
 | The same: a case found by both, 157 of them, has another lift, incidence or number of updates | none | none | yes |
 | The 78 new cases: updates of the cases that neither program finds | 1533 of 4490, 0.34 | below 0.6 | yes |
 | The seven wings: strips that coupled before and do not now | none | none | yes |
-| The seven wings: largest change of a strip's lift coefficient | $2.2\times10^{-9}$ | below 0.0001 | yes |
+| The seven wings: largest change of a strip's lift coefficient | $4.0\times10^{-9}$ | below 0.0001 | yes |
 | The seven wings together: updates of the sections | 91,283 of 129,072, 0.71 | below 0.5 | **no** |
 | The seven wings, each: passes, new less old | 0 | at most 0 | yes |
 
@@ -309,8 +313,20 @@ Run on 22 December 2026, after the limits above were committed. One limit is not
 
 **Why 0.5 is missed.** This was worked out after the result. The strips that fail in the end take 30,820 updates in place of
 67,337, a ratio of 0.46. The strips that couple took 48% of the updates before, and still take 98% of what they took. So even
-failures that cost nothing would have left 0.47. The limit rested on the one wing traced, where 84% of the updates went to
-failures, over 13 passes. Each of these seven took 4 passes, before and after, so none of them shows that the second rule
-helps. That is known on the traced wing only.
+failures that cost nothing would have left 0.47. The limit rested on the one wing traced, where 83% of the updates went to
+runs that fail, over 13 passes. Each of these seven took 4 passes, before and after, so none of them shows that the second rule
+helps. That is known on the traced wing only, and of the three checks of the passes kept in `tn1270.py` only the one on that wing
+is known to fail without the rule.
+
+**One run that converged is lost, on one pass.** The checks above compare the strips that couple in the end, and so they do not show
+this; the review of the change found it. On 3.5-12-44,22.1 at −4° the gentle start of strips 35 and 44, one on each half,
+converged on the first pass after going back 58 times. It now gives up there. Both strips couple on the second pass, at another
+lift, and the wing ends at the same answer within $4\times10^{-9}$. These are two of the 275 gentle starts that converged on
+the seven wings. By the rule above it means that 0.001 is too large for that run. Had it happened on the last pass, the strip
+would have been reported as failed and the wing's profile drag withheld.
+
+Nine sections like that strip were then run with both programs, with thicknesses of 21.50% to 21.54% and lifts of −0.012 to
+−0.003. The same four converge with both. The other five fail with both, after steps down to $5\times10^{-6}$ or less. So whether
+the start finds such a section is a matter of chance, with either rule.
 
 The 0.001 and the limit stay as they were.
