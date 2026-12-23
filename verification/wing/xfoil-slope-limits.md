@@ -160,3 +160,25 @@ body is not at rest, its slope depends on the panel, and it loses the NACA 4418.
 **Another difference, which is not the cause.** XFOIL doubles the dissipation in the wake, because a wake has two halves (`xblsys.f`).
 The model does not, and neither does equation 66 of the MFOIL paper, which it follows. Doubling it makes the slopes 0.06% to 0.25%
 steeper and the drag 0.03% to 0.14% higher. Whether the model should do so is a separate question.
+
+## Limits for the committed script
+
+Set on 23 December 2026 before `section_xfoil.py` was written. The developer set them, and the owner has not reviewed them.
+
+**Against exact flows. Not run when this was written.** The four Kármán–Trefftz sections of `verification/airfoil/edge_sources.py` have
+an exact flow with blowing through the wall and sources along the wake, the wake along the bisector of the edge. It says which treatment
+of the edge is right, where the comparison with XFOIL only says that they differ. The sections have 256 panels, 0.004 of a side long at
+the edge, and 20 wake intervals. The speed is the mean over a panel, over the free stream's.
+
+| Check, with the wake's sources in the edge equation | Limit |
+|---|---|
+| Lift against the exact one, each section | within 0.1%, the limit of `test_displaced_section.py` |
+| Speed on the two panels at the edge against the exact one, each section | within 0.02 |
+| The same error without the wake's sources in the equation, over the one with them, each section | at least 2 |
+
+If the last one fails, the exact flows do not favour the model's equation, and the text above has to say so.
+
+**A guard, set after its value had been seen** (0.005): the speed inside the body on the bisector, 0.0004c to 0.1c ahead of the edge, in
+the coupled flows of the four sections at the incidences above, is at most 0.01 of the free stream. It is not a test of a prediction.
+
+Everything else that the script publishes has no limit.
