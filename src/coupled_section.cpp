@@ -19,14 +19,16 @@ constexpr double first_rise = 0.25, calm = 5e-3;
 // a section it finds is found as before. It leaves the wake's speed as it is, which dips behind the edge, and its
 // straight line keeps the steep fall that a thick section already has at 0.95. The gentle start begins the
 // line earlier, brings the wake's speed in with the wall's, from the speed at the edge, mixes with half the
-// weight, and may go back more often and take more updates.
+// weight, and may go back more often and take more updates. It gives up when only a step of less than `smallest`
+// keeps the layers attached before the true speed is in: at that part of the speed the iteration cannot move.
 struct Start {
     double from;      // x/c where the straight line begins
     bool wake;        // the wake's speed is brought in as the wall's is
     double weight;    // of the mixing
     int retreats, updates;
+    double smallest;  // largest change of a speed in a step that is still worth trying; 0 tries every step
 };
-constexpr Start standard{0.95, false, 0.5, 20, CouplingSettings::max_updates}, gentle{0.85, true, 0.25, 100, 400};
+constexpr Start standard{0.95, false, 0.5, 20, CouplingSettings::max_updates, 0}, gentle{0.85, true, 0.25, 100, 400, 1e-3};
 
 double dot(const Vector& a, const Vector& b) {
     double sum = 0;
@@ -262,6 +264,7 @@ CoupledSection couple_section(const DisplacedSection& section, SectionTarget tar
             Pass pass;
             auto failure = problem.run(applied, part, pass);
             const bool last = i >= how.updates;
+            bool stuck = false;
             if (failure && !good.empty() && !last && ++retreats <= how.retreats) {
                 // A step can leave the attached model although the solution lies in it: go back half way.
                 if (part > good_part) {
@@ -269,10 +272,19 @@ CoupledSection couple_section(const DisplacedSection& section, SectionTarget tar
                     part = good_part;
                     applied = good;
                     waited = 0;
-                } else for (std::size_t k = 0; k < applied.size(); ++k) applied[k] = 0.5*(applied[k]+good[k]);
-                mixer.clear();
-                settled = 0;
-                continue;
+                } else {
+                    double moved = 0;
+                    for (std::size_t k = 0; k < applied.size(); ++k) {
+                        applied[k] = 0.5*(applied[k]+good[k]);
+                        moved = std::max(moved, std::abs(applied[k]-good[k]));
+                    }
+                    stuck = part < 1 && moved < how.smallest;
+                }
+                if (!stuck) {
+                    mixer.clear();
+                    settled = 0;
+                    continue;
+                }
             }
             Vector residual;
             if (!failure) {

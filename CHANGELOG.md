@@ -17,7 +17,7 @@ a minor version may change case files or results.
   and a NACA 4418 to 0° where it did not couple at all. Sections that coupled before give the same numbers. Two more wings of
   NACA TN 1270 can be run; their slopes are 2.5% and 4.1% above the measured smooth ones, against a limit of 2%: recorded as not
   met. Thicker cambered roots at working lift still do not couple (#102). A wing on which strips still fail is slower than
-  before, ten times in one case (#103).
+  before, ten times in one case; the first entry under "Changed" takes back part of that (#103).
 - A second measured wing: the seven tapered NACA 44-series wings of NACA TN 1270, with aspect ratios of 8 to 12, whose wall
   corrections are stated (#99, [chapter 10](docs/theory/10-validation.md#seven-tapered-wings)). No change to the programs. With
   thickness and coupled layers the lift slope is 2.9% and 3.9% above the measured smooth one on the two wings that could be run
@@ -292,6 +292,13 @@ a minor version may change case files or results.
 
 ### Changed
 
+- A wing with coupled layers on which strips fail takes less time (#103,
+  [chapter 12](docs/theory/12-wing-strips.md#how-far-the-start-reaches)). The gentle start gives up when it is stuck, and a strip
+  that couples late no longer slows the whole wing down. The wing that was ten times slower takes 27% of the section updates it
+  took, and 6 passes in place of 13. On seven other cases the updates fall to 71%, against a limit of 50%: recorded as not met. The
+  same strips couple as before on these eight, and no lift coefficient of a strip moves by more than 0.000004. A strip near the
+  edge of what the start finds can fail where it coupled before. The output of a coupled run
+  gives each strip's `updates` and `gentle_start`.
 - The C++ header `aero/joukowski.hpp` is now `aero/airfoil.hpp`, with `Airfoil` and
   `solve_airfoil`. Results of existing cases are unchanged.
 
