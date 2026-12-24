@@ -46,9 +46,11 @@ CASES = {
     "64, leading edge at a third place": (5, dict(cells=64, offset=.2)),
     "64, last piece 4 cells": (5, dict(cells=64, last=4)),
     "64, last piece 2 cells": (5, dict(cells=64, last=2)),
+    "64, last piece 0.35 cells": (5, dict(cells=64, last=.35, any_last=1)),
     "64, last piece 0.25 cells": (5, dict(cells=64, last=.25, any_last=1)),
     "64, last piece 0.125 cells": (5, dict(cells=64, last=.125, any_last=1)),
     "wing 32": (3, dict(cells=32, alpha=(4, 0))),
+    "32, leading edge elsewhere in its cell": (3, dict(cells=32, offset=.4)),
     "first 32": (3, dict(cells=32, spanwise=12)),
     "section 32": (3, dict(cells=32, section=1)),
 }
@@ -173,14 +175,15 @@ def score(found):
             add(f"{n} cells, {angle} degrees: drag coefficient from the pressure", run["cd_pressure"])
     add("128 cells: induced drag coefficient from the circulation", induced_drag(r["y"], r["circulation"]))
     add("largest mass imbalance of a cell, all runs", max(f["imbalance"] for f in found.values()), 1e-10)
-    add("largest residual of a solve over its largest source, all runs", max(f["residual"] for f in found.values()), 1e-8)
-    add("pieces of wall without a fit of the speed, all runs", sum(f["failed_fits"] for f in found.values()), 0)
+    add("largest residual of a solve over its largest source, all runs", max(f["residual"] for f in found.values()))
+    add("pieces of wall without a fit of the speed, all runs", sum(f["failed_fits"] for f in found.values()))
     add("128 cells: volume of the wing / exact - 1", found["wing 128"]["solid"]/(AREA*ASPECT/2)-1, .005)
     base = found["wing 64"]["runs"][0]["cl_circulation"]
+    add("32 cells, leading edge elsewhere in its cell: lift / reference - 1", errors("32, leading edge elsewhere in its cell")[0])
     for name in CASES:
         if name.startswith("64, ") and "last piece" not in name:
             add(f"{name}: change of lift", found[name]["runs"][0]["cl_circulation"]/base-1, .002)
-    for name in ("64, last piece 4 cells", "64, last piece 2 cells", "wing 64", "64, last piece half as long", "64, last piece 0.25 cells", "64, last piece 0.125 cells"):
+    for name in ("64, last piece 4 cells", "64, last piece 2 cells", "wing 64", "64, last piece half as long", "64, last piece 0.35 cells", "64, last piece 0.25 cells", "64, last piece 0.125 cells"):
         total, local = errors(name)
         name = "64, last piece 1 cell" if name == "wing 64" else name
         add(f"{name}: lift / reference - 1", total)

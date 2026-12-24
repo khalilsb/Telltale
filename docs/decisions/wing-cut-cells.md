@@ -96,7 +96,8 @@ that the pieces could not take away grew from 0.2% to 9%, and it spoiled the fit
 as a cell, and each piece further in is 1.6 times longer, up to half a chord. That is 12 to 14 pieces on the two finer grids. So the wing's rows above
 are not a blind test. The section does not use these pieces, and its settings did not change, apart from one early run with a smaller box, given below.
 
-The reference is a limit taken from three grids. It is 0.12% above its own finest grid, so differences of about 0.1% say little.
+The reference is a limit taken from three grids. Its lift is 0.12% above that on its own finest grid, and its
+load inboard of 90% up to 0.18%. So differences of 0.1% in the lift, or 0.2% in the load, say little.
 
 At 64 cells per chord, the lift changes by these amounts with the numerical choices, against a limit of 0.2% each:
 
@@ -117,12 +118,13 @@ The section feels the box more. With a box half as large it is 0.21% low at 128 
 | 2 | −0.53% | −0.9% | −9.6% | −0.23% |
 | **1, as used** | −0.30% | −0.6% | −6.8% | −0.12% |
 | 0.5 | −0.01% | +0.1% | +2.9% | −0.01% |
+| 0.35 | +0.60% | +1.2% | +18% | |
 | 0.25 | −0.05% | +1.0% | +19% | |
 | 0.125 | −0.44% | +2.0% | +61% | |
 
 Longer pieces cannot follow the load. Shorter ones give far too much load at the tip, and what is left of the flow around the edge does not show it. The likely
 reason is that the last two rows of cells are left out of the fit, so nothing holds a piece that short. The
-error passes through zero near half a cell, so the −0.01% there is not a better answer. One cell was chosen before these runs, and the program now refuses less than half a cell.
+error in the lift changes sign twice below one cell, so neither the −0.01% nor the −0.05% is a better answer. One cell was chosen before these runs, and the program now refuses less than half a cell.
 At 128 cells per chord the limits are met from half a cell to two cells. A tip that needs no such choice is still to be found.
 
 **Pressure.** The lift from the pressure on the cut cells is 0.5% below that from the circulation at 128 cells (limit 2%). **The drag from the
@@ -136,8 +138,8 @@ pressure cannot be used yet:**
 At 128 cells the value at 4° looks close, but part of that is cancellation: from 0° to 4° the drag rises by 0.0064, 18% more than the induced drag.
 In two dimensions such an error came from the nose ([chapter 5](../theory/05-leading-edge.md)). Whether it does here was not looked at.
 
-**Cost.** The grids have 2.5 million cells at 128 cells per chord. The 15 solves took 4 to 8 minutes on 8 processes of a laptop
-that was doing other work, and 5.7 GB. Most of that is one solve for each spanwise shape.
+**Cost.** The grids have 2.5 million cells at 128 cells per chord. The 15 solves took 6 minutes in the stored run, and 4 to 8 in others, on 8 processes
+of a laptop that was doing other work. They used 5.4 GB. Most of that is one solve for each spanwise shape.
 
 All numbers are in [the results table](../../prototypes/amrex-wing/results.csv).
 

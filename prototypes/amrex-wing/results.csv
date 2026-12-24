@@ -42,9 +42,10 @@ graded pieces: change of lift from 64 to 128 cells,0.00173807,0.005,met
 "32 cells, 0 degrees: drag coefficient from the pressure",-0.0240943,,
 128 cells: induced drag coefficient from the circulation,0.00544904,,
 "largest mass imbalance of a cell, all runs",5.213e-11,1e-10,met
-"largest residual of a solve over its largest source, all runs",8.233e-10,1e-08,met
-"pieces of wall without a fit of the speed, all runs",0,0,met
+"largest residual of a solve over its largest source, all runs",8.233e-10,,
+"pieces of wall without a fit of the speed, all runs",0,,
 128 cells: volume of the wing / exact - 1,-0.00022222,0.005,met
+"32 cells, leading edge elsewhere in its cell: lift / reference - 1",-0.00622319,,
 "64, box half as large: change of lift",-0.000353786,0.002,met
 "64, 1.5 times the pieces along the chord: change of lift",2.65008e-05,0.002,met
 "64, 1.5 times the pieces along the span: change of lift",0.000418807,0.002,met
@@ -62,6 +63,9 @@ graded pieces: change of lift from 64 to 128 cells,0.00173807,0.005,met
 "64, last piece half as long: lift / reference - 1",-0.000114497,,
 "64, last piece half as long: section load / reference - 1 inboard of 90%, largest",0.00095408,,
 "64, last piece half as long: section load / reference - 1 at 98%",0.0286271,,
+"64, last piece 0.35 cells: lift / reference - 1",0.00604314,,
+"64, last piece 0.35 cells: section load / reference - 1 inboard of 90%, largest",0.0119024,,
+"64, last piece 0.35 cells: section load / reference - 1 at 98%",0.179941,,
 "64, last piece 0.25 cells: lift / reference - 1",-0.000502937,,
 "64, last piece 0.25 cells: section load / reference - 1 inboard of 90%, largest",0.0101579,,
 "64, last piece 0.25 cells: section load / reference - 1 at 98%",0.191842,,

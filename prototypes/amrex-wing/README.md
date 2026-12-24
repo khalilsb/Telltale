@@ -43,7 +43,7 @@ mpiexec -n 8 build/amrex/wing-mpi/Release/amrex-wing.exe cells=64 threads=1 alph
 | `aspect`, `thickness` | Aspect ratio, and thickness over chord | 6, 0.12 |
 | `section` | 1 lets the wing span the box, for the flow of a section | 0 |
 | `base`, `half` | Largest cell in chords, and the reach of the box in such cells | 0.5, 32 |
-| `pad` | Cells around the wing on every level | 6 |
+| `pad` | Cells around the wing on every level. Below 6 the program may stop, because the finest grid can end before the fit at the edge does | 6 |
 | `offset` | Place of the leading edge in the largest cells | 0.3 |
 | `chordwise` | Pieces of the sheet along the chord | 16 |
 | `last`, `ratio`, `most` | Pieces along the span: the last one in finest cells, the growth inwards, the longest in chords | 1, 1.6, 0.5 |

@@ -90,14 +90,15 @@ The table comes from `prototypes/amrex-wing/measure.py`. By the first rule, step
 
 ## After the review
 
-One reviewer, on the same day. All the numbers above stand. They were run again with the corrected program, and the lifts are the same to every digit stored.
+One reviewer, on the same day. All the cases above were run again with the corrected program, and the lifts are the same to every digit stored.
+The mass imbalance above now also covers the cases added below.
 
 - **A fault in the fit at the edge.** It weighs 8 faces behind the edge, and at some places of the leading edge in its cell the finest grid held only 6. The
-  missing ones counted as no speed. At `offset` 0.2 and 64 cells the lift was then 0.97% low, and at 0.4 and 32 cells 1.97% low. No case above was touched. The finest grid now
+  missing ones counted as no speed. At `offset` 0.2 and 64 cells the lift was then 0.97% low, and at 0.4 and 32 cells 1.97% low. Those two values come from the program before the correction. No case above was touched. The finest grid now
   always holds the faces, and the program stops if it does not. The two cases are now 0.28% and 0.62% low.
-- **The last piece has a window, not a limit.** At 64 cells, with a last piece of 4, 2, 1, 0.5, 0.25 and 0.125 cells, the lift is −1.9%, −0.53%, −0.30%, −0.01%, −0.05% and −0.44% off,
-  and the load at 98% is −48%, −9.6%, −6.8%, +2.9%, +19% and +61% off. Below half a cell the program now refuses to run unless told to.
-- **The reference** is 0.12% above its own finest grid, so agreement closer than about 0.1% means nothing.
+- **The last piece has a window, not a limit.** At 64 cells, with a last piece of 4, 2, 1, 0.5, 0.35, 0.25 and 0.125 cells, the lift is −1.9%, −0.53%, −0.30%, −0.01%, +0.60%, −0.05% and −0.44% off,
+  and the load at 98% is −48%, −9.6%, −6.8%, +2.9%, +18%, +19% and +61% off. Below half a cell the program now refuses to run unless told to.
+- **The reference** is 0.12% above its own finest grid in lift, and up to 0.18% in the load inboard of 90%. Agreement closer than that says little.
 - **The section at 128 cells was first run with a box half as large:** 0.21% low, within the limit of 0.3%. The run in the table has the box of all the
   other cases.
 - **The drag from the pressure** is wrong by 0.0014 at 0° at 128 cells, and by 0.024 at 32. It has no limit here and cannot be used yet.
