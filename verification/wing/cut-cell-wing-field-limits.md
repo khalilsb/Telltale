@@ -30,3 +30,23 @@ Reported without a limit: the largest single errors, and everything closer to th
 ## If a limit is missed
 
 It stays in the table as missed. A change of the interpolation after the first comparison is written down here with its reason, and the first numbers are kept.
+
+## Result
+
+Run on 24 December 2026 with the program of commit 1b9b26b. All numbers are in [the results table](../../prototypes/amrex-wing/flow-results.csv).
+
+| Check | 64 cells | 128 cells | Limit | Met |
+|---|---:|---:|---:|---|
+| Known flow, 2 cells or more from the wall | 3.2% | 1.14% | 5% | yes |
+| Known flow, 0.1 chords or more from the wall | 1.47% | 1.06% | 1% | **no** |
+| Both errors larger at 64 cells | | | | yes |
+| Circulation around the loops, largest of four | 0.013% | 0.003% | 0.5% | yes |
+| Change from 64 to 128 cells | | 0.035% | 1% | yes |
+| Streamlines that end inside the wing or at its wall, of 170 | 0 | 0 | none | yes |
+| Same digits with and without the new output, at 32 cells | | | same | yes |
+
+**One limit was missed and stays missed.** Nothing was changed after the scored runs.
+
+Before them, a run at 32 cells that was not scored had 14 of the 170 streamlines stopped at the wall. The program then got the step along the wall. It was used for some steps by 12 lines at 64 cells and by 2 at 128.
+
+Largest single errors of the known flow at 128 cells, over the largest exact velocity: 2.2% two cells or more from the wall and 1.7% a tenth of a chord or more. Closer than 2 cells the error is 2.6%, against 9.7% at 64 cells.

@@ -355,6 +355,63 @@ none in the six meshes above. The drag from the pressure still cannot be used.
 
 All numbers are in [the results table](../../prototypes/amrex-wing/mesh-results.csv).
 
+## The flow around the wing
+
+The solve gives the flow everywhere, and the steps above only used it on the wall. The program now also gives the velocity at any point and follows streamlines, and [`aero flow`](../guide/flow.md) shows them.
+
+![A slice, the wake one chord behind, and streamlines of the turboprop-like wing](../figures/wing-cut-cells-flow.png)
+
+At a point $\mathbf p$ in the air
+
+$$
+\mathbf u(\mathbf p)=\mathbf U_\infty+\mathbf u_s(\mathbf p)+\frac{\sum_iw_i\,(\nabla r)_i}{\sum_iw_i},\qquad c_p=1-\frac{|\mathbf u|^2}{U_\infty^2} .
+$$
+
+- **The sheet's part** comes from the closed forms, at the point itself.
+- **The solved part** is mixed from the eight cells around the point, on the finest grid that has all eight, with the weights $w_i$ of linear interpolation. Cells inside the wing are left out, and so are cells across the thin rear half of it. The grid is slanted,
+  so its derivatives are turned back first: $r_z=r_Z$ and $r_y=r_Y-s\,r_Z$ for the slant $Z=z-s\,y$.
+- **Streamlines** solve $d\mathbf p/d\ell=\mathbf u/|\mathbf u|$ with fourth-order Runge-Kutta steps of half a cell. Next to the wall the interpolated velocity is not quite along it, so a step that would enter the wing goes along the wall instead.
+
+### Is it the velocity of the solution?
+
+These checks do not ask again whether the solution is right. Their limits were committed before the code, and are **not reviewed by the owner** ([limits](../../verification/wing/cut-cell-wing-field-limits.md)). The wing is the turboprop-like one of step 3, at 4°.
+For the known flow, dipoles inside the wing replace the wind, so the velocity is known exactly.
+
+| Check | 64 cells per chord | 128 | Limit at 128 | Met |
+|---|---:|---:|---:|---|
+| Known flow, 2 cells or more from the wall: error, root mean square | 3.2% | 1.14% | 5%, and less than at 64 | yes |
+| Known flow, 0.1 chords or more from the wall | 1.47% | 1.06% | 1%, and less than at 64 | **no** |
+| Known flow, closer than 2 cells | 9.7% | 2.6% | | |
+| Velocity around a loop 0.25 chords outside a section, against the sheet's circulation, largest of four | 0.013% | 0.003% | 0.5% | yes |
+| Streamlines that end at the wing, of 170 | 0 | 0 | 0 | yes |
+| Streamlines led along the wall for some steps | 12 | 2 | | |
+| Change of the velocity from 64 to 128 cells, over the flight speed | | 0.035% | 1% | yes |
+
+**One limit was missed,** 1.06% against 1%, and nothing was changed for it. Most of the error is in the plane at 50% of the span. One of the dipoles lies in that plane, and at 0.1 chords from the wall the cells are 4 to 16 times larger than at the wall.
+The velocity around the wing in the wind changes by only 0.035% between the grids, with a largest single change of 2.6%.
+
+In a first try with 32 cells, 14 of the 170 streamlines stopped at the wall. The steps along the wall were added for that, before any run that was scored.
+
+With and without the new output the program prints the same results, digit for digit.
+
+### The pressure at the nose
+
+Drawing the pressure on the whole wing showed something that the lift had hidden. Inboard of 90% of the span the pressure coefficient at 64 and 128 cells differs by
+
+| Part of the chord | Largest difference |
+|---|---:|
+| 10% to 95% | 0.02 |
+| 5% to 10% | 0.13 |
+| 2% to 5% | 0.25 |
+| 1% to 2% | 0.44 |
+| First 1% | 1.5 |
+
+The speed on the wall comes from a fit to the cells around each piece of wall, and the fit leaves out cells on the other side of the chord line. The thin tail needs that. At the nose it takes away some of the cells, so it was the first suspect. **Lifting the rule did not help.** With it
+only on the rear half of the chord, at 64 cells, the differences at the nose stay as large, and the lift from the pressure moves from 0.1% to 2.2% below that from the circulation. The program was left as it is and the cause is open.
+The drag from the pressure, which cannot be used either, depends on the same speeds.
+
+All scores are in [the results table](../../prototypes/amrex-wing/flow-results.csv).
+
 ## What this does not show
 
 - **A bent trailing edge.** A wing with a kink, like the outer panel of a regional turboprop, needs a slant that changes along the span. One with a curved edge needs one that follows it. Neither was tried.
@@ -371,6 +428,6 @@ The trial is complete for wings with a straight trailing edge. By the rule in th
 
 1. **A kink in the trailing edge,** where the slant of the grid changes along the span.
 2. **Camber.** The flat sheet fits into some cambered sections, for example 12% thick with 3% of camber at 40% of the chord and no incidence, but no such wing was run or compared. Others need a sheet that curves too.
-3. **The speed on the wall,** the weak part of the method, and with it the drag from the pressure and any boundary layer.
+3. **The speed on the wall,** the weak part of the method, [above all at the nose](#the-pressure-at-the-nose), and with it the drag from the pressure and any boundary layer.
 4. **A mesh from the owner's own tools,** to choose a format with names and marked edges ([#82](https://github.com/khalilsb/Telltale/issues/82)).
 5. **Production code:** the trial builds outside the programs and CI.

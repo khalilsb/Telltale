@@ -10,6 +10,7 @@ never build it.
 | `sheet_test.cpp` | Its checks: direct integration, no divergence or curl, and the 2D series |
 | `mesh.hpp` | A wing from triangles: distance and side of a point, and the box around a slice |
 | `mesh_test.cpp` | Its checks on a prepared wing: every triangle in turn, and the solid angle |
+| `field.hpp` | The velocity at any point from the solution on all grids, and streamlines |
 | `main.cpp` | Solves one wing at any number of incidences and prints one JSON line |
 | `measure.py` | Runs every case, scores it against the [limits](../../verification/wing/cut-cell-wing-limits.md) and stores the results |
 | `sweep.py` | The same for the wings with sweep, twist and dihedral, and their [limits](../../verification/wing/cut-cell-wing-sweep-limits.md) |
@@ -18,6 +19,9 @@ never build it.
 | `surface.py` | Makes the meshes, writes and reads them as STL, runs the wings from them, and scores them against their [limits](../../verification/wing/cut-cell-wing-mesh-limits.md) |
 | `plot_surface.py` | Draws their figure. `aero figures wing-cut-cells-mesh` runs it |
 | `mesh-reference.csv`, `mesh-results.json`, `mesh-results.csv` | Their reference, raw output and scores |
+| `flow.py` | Runs a wing with points and streamlines around it, and scores the velocity against its [limits](../../verification/wing/cut-cell-wing-field-limits.md) |
+| `plot_flow.py` | Draws their figure. `aero figures wing-cut-cells-flow` runs it |
+| `flow-planes.csv`, `flow-lines.csv`, `flow-results.csv` | The velocity in planes, the streamlines, and the scores |
 | `plot.py` | Draws the figure from the stored results. `aero figures wing-cut-cells` runs it |
 | `reference.csv` | The 3D panel method on three grids, with its wake in the plane of the wing and along the stream |
 | `results.json`, `results.csv`, `surface-pressure.csv` | Raw output, scores, and the pressure on the upper side |
@@ -36,6 +40,7 @@ build/amrex/wing-mpi/Release/sheet-test.exe
 python prototypes/amrex-wing/measure.py build/amrex/wing-mpi/Release/amrex-wing.exe
 python prototypes/amrex-wing/sweep.py build/amrex/wing-mpi/Release/amrex-wing.exe
 python prototypes/amrex-wing/surface.py build/amrex/wing-mpi/Release/amrex-wing.exe
+python prototypes/amrex-wing/flow.py build/amrex/wing-mpi/Release/amrex-wing.exe
 ```
 
 The program also builds against the serial AMReX and gives the same numbers. The stored results of `measure.py` come from the program of step 1.
@@ -54,6 +59,8 @@ aero mesh my-wing.stl --out wing.txt
 build/amrex/wing-mpi/Release/mesh-test.exe wing.txt
 mpiexec -n 8 build/amrex/wing-mpi/Release/amrex-wing.exe cells=64 threads=1 first=0.0625 mesh=wing.txt
 ```
+
+[`aero flow`](../../docs/guide/flow.md) does both and shows the result in 3D.
 
 The lift coefficient then stands for the area of the mesh's plan, and lengths for a root chord of 1.
 
@@ -80,3 +87,6 @@ The lift coefficient then stands for the area of the mesh's plan, and lengths fo
 | `spanwise` | If not 0, that many pieces at the sines of even angles instead: the first settings | 0 |
 | `threads` | Threads per process for the sheet's velocity | 4 |
 | `out` | Prefix of files with the velocity on the wall, one per process | none |
+| `points` | File of points, three numbers a line, in root chords. The velocity there goes to `<out>-points.csv` | none |
+| `lines` | File of points where streamlines start. They go to `<out>-lines-<process>.csv` | none |
+| `until` | Place along $x$ where streamlines end | 3 |
