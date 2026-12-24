@@ -12,7 +12,7 @@ aero mesh my-wing.stl
 from (0, 0, -0.089999) to (1, 4.125, 0.25159)
 no faults
 semispan 4.125, tip chord 0.5, aspect ratio 11, with a root chord of 1
-trailing edge: -2.21 degrees back, 3.27 degrees up, corner 24.6 degrees at the root and 17.9 at the tip
+trailing edge: -2.21 degrees back, 3.27 degrees up, corner 24.59 degrees at the root and 17.89 at the tip
 ```
 
 The solver for such wings is still [a trial](https://github.com/khalilsb/Telltale/blob/main/prototypes/amrex-wing/README.md) outside the installed programs. `--out wing.txt` writes the file that it reads.
@@ -35,7 +35,7 @@ flowchart LR
 - **The right half,** open or closed at $y=0$, or the whole wing with edges along $y=0$.
 - **Normals outwards,** which means that the corners of a triangle run counter-clockwise seen from outside.
 - **A sharp trailing edge,** with less than 60° inside the wing, all the way from the root to the tip. A thin blunt edge has to be closed first.
-- **At least five digits after the point** for a chord of 1. Points closer than $2\times10^{-7}$ of the size of the mesh become one.
+- **At least five digits after the point** for a chord of 1 and up to about 100 panels along each side of the chord. Finer meshes need more. Points closer than $2\times10^{-7}$ of the size of the mesh become one.
 - **Triangles.** Text files may hold several named solids. Their names are kept and appear in the list of faults. Binary files have no names.
 
 ## Faults
@@ -64,6 +64,7 @@ The command says `not for the cut-cell program`, gives the reason, and also retu
 - the trailing edge is off the straight line from root to tip by more than $10^{-4}$ root chords. Below that, each section is moved with its edge;
 - the mesh is more than one closed body, or the two halves of a whole wing are not mirror images;
 - a flat sheet from the trailing edge along $x$ does not reach at least 0.3 root chords into every section. At 12% thickness that rules out an angle of 5° between a section and the $x$ axis, a tip chord of 0.3, and camber of 4%.
+  The three add up: 3% of camber passes with the chord along $x$, and not with the section 1° nose up.
 
 ## How fine the mesh must be
 
@@ -90,5 +91,5 @@ curve = surface_mesh.section(half, y=1.0)        # (x, z), from the tail along t
 
 - CGNS files and quadrilaterals. The format for meshes with names and marked edges will be chosen after looking at a real export ([issue #82](https://github.com/khalilsb/Telltale/issues/82)).
 - Trailing edges with a kink or a curve. The check for faults accepts them, the solver does not.
-- Camber. A wing with 3% of camber and 12% of thickness is accepted, but no result with camber has been checked.
+- Camber. Some cambered wings are accepted, for example 12% thick with 3% of camber at 40% of the chord, but no result with camber has been checked.
 - Bodies other than a wing: a fuselage has no sharp edge from the root to the tip. In Python, `check(mesh, wing=False)` leaves that fault out.

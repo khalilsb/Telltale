@@ -219,11 +219,13 @@ def right_half(mesh):
     keep = y.max(axis=1) > 0
     if not keep.any():
         raise MeshError("no wing at y > 0")
-    return SurfaceMesh(points, mesh.faces[keep], mesh.part[keep], mesh.names)
+    used, faces = np.unique(mesh.faces[keep], return_inverse=True)
+    return SurfaceMesh(points[used], faces.reshape(-1, 3), mesh.part[keep], mesh.names)
 
 
 def must_mirror(mesh, half):
-    """A whole wing needs two halves alike: the sections of the left one lie on those of the right one."""
+    """A whole wing needs two halves alike: the sections of the left one lie on those of the right one, but for what the flat triangles take off
+    a round nose, which differs when the halves are cut into other triangles."""
     if mesh.points[:, 1].min() > -1e-6*mesh.size:
         return
     left = right_half(SurfaceMesh(mesh.points*[1, -1, 1], mesh.faces[:, ::-1], mesh.part, mesh.names))
@@ -232,7 +234,7 @@ def must_mirror(mesh, half):
         raise MeshError("the two halves of the wing are not mirror images: one is longer")
     for y in np.array([.013, .27, .51, .77, .97])*tip:
         a, b = section(half, y), section(left, y)
-        if max(apart(a, b).max(), apart(b, a).max()) > 2e-3*np.ptp(a[:, 0]):
+        if max(apart(a, b).max(), apart(b, a).max()) > 2e-3*np.ptp(a[:, 0])+max(flatness(a), flatness(b)):
             raise MeshError(f"the two halves of the wing are not mirror images: their sections at y = {y:.4g} differ")
 
 
@@ -440,6 +442,16 @@ def section(half, y, tail=None, table=None):
     return curve
 
 
+def flatness(curve):
+    """About how far the straight pieces of a section lie inside the round shape they stand for: an arc of length s that turns by an angle t is
+    s t / 8 high. Twice that is allowed, for pieces of unequal length. The tail, the first point, is a true corner."""
+    piece = np.roll(curve, -1, axis=0)-curve
+    long = np.linalg.norm(piece, axis=1)
+    piece, long = piece[long > 1e-9*long.sum()], long[long > 1e-9*long.sum()]
+    turn = np.arctan2(piece[:-1, 0]*piece[1:, 1]-piece[:-1, 1]*piece[1:, 0], (piece[:-1]*piece[1:]).sum(axis=1))
+    return float((np.abs(turn)*np.maximum(long[:-1], long[1:])).max()/4)
+
+
 def apart(points, curve):
     """Distance of each point from a closed curve of straight pieces."""
     d = np.roll(curve, -1, axis=0)-curve
@@ -491,8 +503,8 @@ def prepare(mesh, straight=1e-4, faults=None):
     if faults:
         raise MeshError("; ".join(map(str, faults)))
     half = right_half(mesh)
-    links = np.concatenate([half.faces[:, :2], half.faces[:, 1:]])
-    count = len(np.unique(lowest(links, len(half.points))[half.faces]))
+    links = np.concatenate([mesh.faces[:, :2], mesh.faces[:, 1:]])
+    count = len(np.unique(lowest(links, len(mesh.points))[mesh.faces]))
     if count > 1:
         raise MeshError(f"{count} separate bodies; the wing must be one closed surface")
     must_mirror(mesh, half)
@@ -558,14 +570,16 @@ def describe(source, out=None):
 
 def sheet_length(e, upper, lower):
     """How far ahead of the tail, along x, a flat sheet stays well inside a section: within 0.7 of its half thickness from its middle, and
-    no nearer to the nose than its focus, where the half thickness is twice the distance from the nose. A ten-thousandth of a chord is let
+    no nearer to the nose than its focus, where the half thickness is twice the distance from the nose. On a nose of few flat pieces that place can
+    be missing, so the focus of the parabola through the thickness at 5% of the chord, t^2 / 4x, is a second bound. A ten-thousandth of a chord is let
     pass, because next to the edge the section is no thicker than the rounding of some files."""
     q = e@e
     d = np.arange(1, 5000)/5000*e[0]
     along, across = 1-d*e[0]/q, d*e[1]/q
     top, bottom = (np.interp(along, side[::-1, 0], side[::-1, 1]) for side in (upper, lower))
     half = .5*(top-bottom)
-    out = (np.abs(across-.5*(top+bottom)) > .7*half+1e-4) | (half > 2*along)
+    focus = .25*np.interp(.05, along[::-1], half[::-1])**2/.05
+    out = (np.abs(across-.5*(top+bottom)) > .7*half+1e-4) | (half > 2*along) | (along < focus)
     return float(d[max(out.argmax()-1, 0)] if out.any() else d[-1])
 
 

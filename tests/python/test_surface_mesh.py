@@ -249,6 +249,50 @@ def test_the_command(tmp_path):
     assert done.returncode == 1 and "not an STL file" in done.stderr
 
 
+def equal_steps(count, thickness, shift, strips=12):
+    """A half wing whose section has pieces of equal length, so that the nose is coarse."""
+    fine = np.linspace(0, 2*math.pi, 20001)
+    curve = sm.surface_points(fine, 0*fine, 2., thickness)[:, [0, 2]]
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(curve, axis=0), axis=1))]
+    angle = np.interp(np.r_[0, np.arange(1, count)+shift]*s[-1]/count, s, fine)
+    y, ring = np.linspace(0, 2, strips+1), len(angle)
+    points = sm.surface_points(np.repeat(angle, strips+1), np.tile(y, ring), 2., thickness, sweep=20.)
+    k, j = (v.ravel() for v in np.meshgrid(np.arange(ring), np.arange(strips), indexing="ij"))
+    n = strips+1
+    a, b, c, d = n*k+j, n*k+j+1, n*((k+1)%ring)+j+1, n*((k+1)%ring)+j
+    return points, np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
+
+
+def joined(right, left):
+    """A whole wing of two halves with other triangles. The seam and the tips do not fit, so it is for `must_mirror` only."""
+    (p, f), (q, g) = right, left
+    return sm.SurfaceMesh(np.r_[p, q*[1, -1, 1]], np.r_[f, g[:, ::-1]+len(p)], np.zeros(len(f)+len(g), int))
+
+
+@pytest.mark.parametrize("count, thickness", [(100, .12), (60, .12), (60, .18), (200, .12)])
+def test_halves_of_other_triangles_are_mirror_images(count, thickness):
+    good = joined(equal_steps(count, thickness, 0), equal_steps(count, thickness, -.5))
+    sm.must_mirror(good, sm.right_half(good))
+    for change in ([[1, .36, 0], [0, 1, 0], [0, 0, 1]], [[1, 0, 0], [0, 1, 0], [0, .1, 1]]):      # oblique, banked
+        bad = sm.SurfaceMesh(good.points@np.array(change).T, good.faces, good.part, good.names)
+        with pytest.raises(sm.MeshError, match="mirror"):
+            sm.must_mirror(bad, sm.right_half(bad))
+
+
+def test_half_of_a_whole_wing_can_be_prepared():
+    mesh = whole(wing())[0]
+    half = sm.right_half(mesh)
+    assert half.points[:, 1].min() == 0 and sm.prepare(half).area == pytest.approx(sm.prepare(mesh).area)
+
+
+@pytest.mark.parametrize("count", [40, 100, 200])
+def test_the_sheet_stays_off_a_coarse_nose(count):
+    points, faces = equal_steps(count, .12, 0)
+    curve = sm.section(sm.SurfaceMesh(points, faces, np.zeros(len(faces), int)), 1.)
+    e, upper, lower = sm.two_sides(curve)
+    assert .004 < 1-sm.sheet_length(e, upper, lower) < .012        # the focus of the round nose is 0.008 behind it
+
+
 def test_wings_without_room_for_the_sheet():
     # The program stops when the sheet cannot reach 0.3 root chords into every section, so the file must not be written.
     assert sm.prepare(turned(wing(), 4.)).sheet < .7
