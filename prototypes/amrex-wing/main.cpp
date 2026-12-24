@@ -69,6 +69,13 @@ struct Shop : EB2::GeometryShop<Wing> {
     }
 };
 
+// The fit at the edge looks this far behind it. Its weight falls to zero from 7.5 to 8.5 cells.
+constexpr int reach = 10;
+double edge_weight(double cells) {
+    const double t = std::clamp(8.5-cells, 0., 1.);
+    return t*t*(3-2*t)/(1+cells*cells);
+}
+
 // Weighted least squares: the rows of the pseudo-inverse for the first `want` unknowns.
 template<int N> bool invert(std::array<std::array<double,N>,N> m, std::array<std::array<double,N>,N>& out) {
     for (auto& r : out) r.fill(0);
@@ -117,12 +124,13 @@ struct Settings {
     int chordwise = 16;             // pieces of the sheet along the chord
     int spanwise = 0;               // pieces along the half span at the sines of even angles; 0: graded towards the tip
     double last = 1, ratio = 1.6, most = .5; // graded: the last piece in cells, the growth inwards, the longest in chords
-    double offset = .3, tip_offset = 0; // of the leading edge from a grid plane, in largest cells; of the box along y
+    int any_last = 0;               // 1 allows a last piece below half a cell, which the rows of cells no longer determine
+    double offset = .3;            // of the leading edge from a grid plane, in largest cells
     int pad = 6;                    // cells around the wing on every level
     std::vector<double> alpha{4.};
     double tol = 1e-9;
     int threads = 4, max_grid = 32;
-    std::string out;                // prefix of the files with wall and field
+    std::string out;                // prefix of the files with the wall
 };
 
 struct Wall { int box; IntVect cell; double at[3], area[3]; };  // area: out of the fluid, over h^2
@@ -139,11 +147,12 @@ int main(int argc, char* argv[]) {
         ParmParse pp;
         pp.query("cells", s.cells); pp.query("base", s.base); pp.query("half", s.half); pp.query("thickness", s.thickness);
         pp.query("aspect", s.aspect); pp.query("section", s.section); pp.query("chordwise", s.chordwise);
-        pp.query("spanwise", s.spanwise); pp.query("last", s.last); pp.query("ratio", s.ratio); pp.query("most", s.most); pp.query("offset", s.offset); pp.query("tip_offset", s.tip_offset);
+        pp.query("spanwise", s.spanwise); pp.query("last", s.last); pp.query("any_last", s.any_last); pp.query("ratio", s.ratio); pp.query("most", s.most); pp.query("offset", s.offset);
         pp.query("pad", s.pad); pp.queryarr("alpha", s.alpha); pp.query("tol", s.tol); pp.query("threads", s.threads);
         pp.query("max_grid", s.max_grid); pp.query("out", s.out);
         const int levels = 1+int(std::lround(std::log2(s.cells*s.base)));
         if (std::abs(s.base*s.cells-std::pow(2., levels-1)) > 1e-9 || levels < 2) amrex::Abort("cells*base must be a power of two");
+        if (s.last < .5 && !s.any_last) amrex::Abort("last must be at least 0.5: shorter pieces at the tip give a wrong load there");
         const double tip = s.section ? 1e30 : s.aspect/2, start = amrex::second();
 
         // Nested boxes. Each level but the first covers the wing and `pad` of its own cells around it.
@@ -161,8 +170,16 @@ int main(int argc, char* argv[]) {
             region[l] = domain;
             if (l) {
                 const double H = geom[l-1].CellSize(0), room = s.pad*H/2;
-                const double from[3] = {-room, 0, -.5*s.thickness-room}, to[3] = {1+room, s.section ? width : tip+room, .5*s.thickness+room};
+                const double from[3] = {-room, 0, -.5*s.thickness-room};
+                double to[3] = {1+room, s.section ? width : tip+room, .5*s.thickness+room};
                 Box b;
+                if (l == levels-1) {                          // room for the fit at the edge
+                    const double h = H/2;
+                    const double first = std::ceil((1-lo[0])/h-1e-9);
+                    int faces = 0;
+                    while (faces < reach && edge_weight((lo[0]+(first+faces+.5)*h-1)/h) > 0) ++faces;
+                    to[0] = std::max(to[0], lo[0]+(first+faces)*h);
+                }
                 for (int d = 0; d < 3; ++d) {                 // multiples of 4 cells of the level below
                     int a = 4*int(std::floor((from[d]-lo[d])/H/4+1e-9)), e = 4*int(std::ceil((to[d]-lo[d])/H/4-1e-9))-1;
                     b.setSmall(d, std::max(a, region[l-1].smallEnd(d)+(d == 1 && a <= 0 ? 0 : 2)));
@@ -234,7 +251,6 @@ int main(int argc, char* argv[]) {
             known[l] = complete(points);
         }
         // Faces in the plane of the wake behind the edge: rows along y, `reach` faces each.
-        constexpr int reach = 10;
         const int top = levels-1;
         const double h = geom[top].CellSize(0);
         const int row0 = int(std::ceil((1-lo[0])/h-1e-9)), plane = int(std::lround(-lo[2]/h));
@@ -257,8 +273,8 @@ int main(int argc, char* argv[]) {
             for (int i = 0; i < reach; ++i) {
                 const double d = along(i)/h;
                 basis[i] = {std::pow(d, corner-1), std::pow(d, 3*corner-1), std::pow(d, 5*corner-1)};
-                const double t = std::clamp(8.5-d, 0., 1.);
-                weight[i] = t*t*(3-2*t)/(1+d*d);
+                weight[i] = edge_weight(d);
+                if (weight[i] > 0 && row0+i > region[top].bigEnd(0)) amrex::Abort("the finest grid ends before the last face of the fit at the edge");
                 for (int a = 0; a < 3; ++a) for (int b = 0; b < 3; ++b) m[a][b] += weight[i]*basis[i][a]*basis[i][b];
             }
             if (!invert<3>(m, inverse)) amrex::Abort("the fit at the edge failed");
@@ -325,7 +341,6 @@ int main(int argc, char* argv[]) {
         op.setScalars(0., 1.);
         for (int l = 0; l < levels; ++l) { phi[l].setVal(0.); op.setLevelBC(l, &phi[l]); op.setACoeffs(l, zero[l]); op.setBCoeffs(l, amrex::GetArrOfConstPtrs(one[l])); }
         std::vector<double> strength(std::size_t(rows)*solves), wall_speed(walls[top].size()*3*solves);
-        std::vector<Vector<MultiFab>> kept(solves);
         std::vector<int> iterations;
         double worst_residual = 0, imbalance = 0;
         const double before_solves = amrex::second();
@@ -393,10 +408,6 @@ int main(int argc, char* argv[]) {
                     }
                     wall_speed[(q*solves+n)*3+d] = u[d]+sum;
                 }
-            }
-            if (!s.out.empty()) for (int l = 0; l < levels; ++l) {
-                kept[n].emplace_back(grids[l], maps[l], 1, 0);
-                MultiFab::Copy(kept[n][l], phi[l], 0, 0, 1, 0);
             }
         }
         const double solve_seconds = amrex::second()-before_solves;

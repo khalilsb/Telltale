@@ -34,6 +34,7 @@ CASES = {
     "section 128": (6, dict(cells=128, section=1)),
     "128, last piece half as long": (8, dict(cells=128, last=.5)),
     "128, last piece twice as long": (8, dict(cells=128, last=2)),
+    "section 128, box half as large": (6, dict(cells=128, section=1, half=16)),
     "wing 64": (5, dict(cells=64, alpha=(4, 0))),
     "first 64": (5, dict(cells=64, spanwise=12)),
     "section 64": (5, dict(cells=64, section=1)),
@@ -42,6 +43,11 @@ CASES = {
     "64, 1.5 times the pieces along the span": (5, dict(cells=64, ratio=1.35, most=.33)),
     "64, last piece half as long": (5, dict(cells=64, last=.5)),
     "64, leading edge elsewhere in its cell": (5, dict(cells=64, offset=.3141)),
+    "64, leading edge at a third place": (5, dict(cells=64, offset=.2)),
+    "64, last piece 4 cells": (5, dict(cells=64, last=4)),
+    "64, last piece 2 cells": (5, dict(cells=64, last=2)),
+    "64, last piece 0.25 cells": (5, dict(cells=64, last=.25, any_last=1)),
+    "64, last piece 0.125 cells": (5, dict(cells=64, last=.125, any_last=1)),
     "wing 32": (3, dict(cells=32, alpha=(4, 0))),
     "first 32": (3, dict(cells=32, spanwise=12)),
     "section 32": (3, dict(cells=32, section=1)),
@@ -64,9 +70,10 @@ def solve(exe, processes, settings, out=None, timeout=1500):
 class Processors:
     """Run jobs side by side while their processes fit into `total`."""
     def __init__(self, total):
-        self.free, self.change = total, threading.Condition()
+        self.total, self.free, self.change = total, total, threading.Condition()
 
     def run(self, need, job):
+        need = min(need, self.total)
         with self.change:
             self.change.wait_for(lambda: self.free >= need)
             self.free -= need
@@ -144,6 +151,8 @@ def score(found):
         r = found[f"section {n}"]["runs"][0]
         add(f"section, {n} cells: lift from the circulation / 2D panel method - 1", r["cl_circulation"]/section-1, limit)
         add(f"section, {n} cells: lift from the pressure / 2D panel method - 1", r["cl_pressure"]/section-1)
+    r = found["section 128, box half as large"]["runs"][0]
+    add("section, 128 cells, box half as large: lift from the circulation / 2D panel method - 1", r["cl_circulation"]/section-1, .003)
     for label, name in (("first settings", "first"), ("graded pieces", "wing")):
         for n in CELLS:
             total, local = errors(f"{name} {n}")
@@ -159,18 +168,32 @@ def score(found):
     add("128 cells, 0 degrees: lift coefficient", level["cl_circulation"], 1e-6)
     add("128 cells: drag coefficient from the pressure", r["cd_pressure"])
     add("128 cells, 0 degrees: drag coefficient from the pressure, exactly 0", level["cd_pressure"])
+    for n in (64, 32):
+        for run, angle in zip(found[f"wing {n}"]["runs"], ("4", "0")):
+            add(f"{n} cells, {angle} degrees: drag coefficient from the pressure", run["cd_pressure"])
     add("128 cells: induced drag coefficient from the circulation", induced_drag(r["y"], r["circulation"]))
     add("largest mass imbalance of a cell, all runs", max(f["imbalance"] for f in found.values()), 1e-10)
+    add("largest residual of a solve over its largest source, all runs", max(f["residual"] for f in found.values()), 1e-8)
+    add("pieces of wall without a fit of the speed, all runs", sum(f["failed_fits"] for f in found.values()), 0)
     add("128 cells: volume of the wing / exact - 1", found["wing 128"]["solid"]/(AREA*ASPECT/2)-1, .005)
     base = found["wing 64"]["runs"][0]["cl_circulation"]
     for name in CASES:
-        if name.startswith("64, "):
-            add(f"{name}: change of lift", found[name]["runs"][0]["cl_circulation"]/base-1, None if "half as long" in name else .002)
+        if name.startswith("64, ") and "last piece" not in name:
+            add(f"{name}: change of lift", found[name]["runs"][0]["cl_circulation"]/base-1, .002)
+    for name in ("64, last piece 4 cells", "64, last piece 2 cells", "wing 64", "64, last piece half as long", "64, last piece 0.25 cells", "64, last piece 0.125 cells"):
+        total, local = errors(name)
+        name = "64, last piece 1 cell" if name == "wing 64" else name
+        add(f"{name}: lift / reference - 1", total)
+        add(f"{name}: section load / reference - 1 inboard of 90%, largest", local[inboard][np.abs(local[inboard]).argmax()])
+        add(f"{name}: section load / reference - 1 at 98%", local[-1])
     for name in ("128, last piece twice as long", "128, last piece half as long"):
         total, local = errors(name)
         add(f"{name}: lift / reference - 1", total)
         add(f"{name}: section load / reference - 1 inboard of 90%, largest", local[inboard][np.abs(local[inboard]).argmax()])
     along = read_reference("along the stream")[0]
+    with (HERE/"reference.csv").open(encoding="utf-8") as stream:
+        finest = float(next(csv.DictReader(stream))[f"{GRIDS[-1][0]}x{GRIDS[-1][1]}"])
+    add("reference: lift extrapolated / on its finest grid - 1", lift/finest-1)
     add("reference: lift with its wake in the plane of the wing / along the stream - 1", lift/along-1)
     return rows
 

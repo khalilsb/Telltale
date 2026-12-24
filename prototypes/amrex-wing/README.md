@@ -47,6 +47,7 @@ mpiexec -n 8 build/amrex/wing-mpi/Release/amrex-wing.exe cells=64 threads=1 alph
 | `offset` | Place of the leading edge in the largest cells | 0.3 |
 | `chordwise` | Pieces of the sheet along the chord | 16 |
 | `last`, `ratio`, `most` | Pieces along the span: the last one in finest cells, the growth inwards, the longest in chords | 1, 1.6, 0.5 |
+| `any_last` | 1 allows `last` below 0.5, where the load at the tip goes wrong | 0 |
 | `spanwise` | If not 0, that many pieces at the sines of even angles instead: the first settings | 0 |
 | `threads` | Threads per process for the sheet's velocity | 4 |
 | `out` | Prefix of files with the velocity on the wall, one per process | none |
