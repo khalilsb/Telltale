@@ -260,9 +260,36 @@ Exit: measured section pressures/span loading and a paired tip increment pass;
 near/far-field drag and load integration are consistent.  Only then proceed to
 clean-aircraft controls and, separately, weak-transonic fluxes.
 
+### The wing on cut cells
+
+Decided by the owner on 23 December 2026: the production method stays the one named at the top of this plan, potential flow on
+a cut-cell grid, in three dimensions and from a surface mesh. The vortex lattice was meant as a first step towards it: it gives span
+loads quickly, and its sheet is the known flow the grid needs. Thickness, layers, tail and slipstream were then built on the
+lattice, and the wing on cut cells was left for last. It now comes first, and nothing more is added to the lattice until its trial is judged.
+
+A sharp trailing edge must lie on a grid plane ([decision](decisions/refined-grid.md#decision)), and circulation that varies along the
+span has not been tried. So a trial comes before any production code
+([#40](https://github.com/khalilsb/Telltale/issues/40)):
+
+1. A straight, untwisted NACA 0012 wing, against the 3D panel method of `aeroflow.thick_panel`. *Status:*
+   [done](decisions/wing-cut-cells.md). The lift is within 0.12% and the load inboard of 90% within 0.2% at 128 cells per chord, after a first run missed its limits and
+   the sheet was changed near the tip. The treatment of the tip still has a length to choose, and the drag from the pressure cannot be used yet.
+2. The same wing with twist and with sweep, where the edge cannot stay on one grid plane.
+3. A wing read from a surface mesh ([#82](https://github.com/khalilsb/Telltale/issues/82)).
+
+If step 2 works, cut cells carry the wing, and the lattice stays as a quick check. If it does not, the fallback is a 3D
+panel method on the surface mesh ([#83](https://github.com/khalilsb/Telltale/issues/83)), with a linear Mach correction.
+
+Four gaps stay on either route, and they block the first use of this plan, ranking at matched lift in cruise and climb:
+
+- coupled layers on thick cambered sections at working lift ([#102](https://github.com/khalilsb/Telltale/issues/102));
+- section drag, compared with measurements on the NACA 0012 only, and no measured wing drag;
+- layers at a Mach number, and flow at a Mach number around a body on cut cells ([#9](https://github.com/khalilsb/Telltale/issues/9));
+- sections beyond the four-digit family.
+
 ### Towards a regional turboprop
 
-In this order. The first three steps build on the lattice and its strips.
+What the lattice and its strips have, and what comes after the wing on cut cells. The order of steps 4 to 6 depends on the trial above.
 
 | Step | Issue | What it adds |
 |---|---|---|
@@ -271,7 +298,7 @@ In this order. The first three steps build on the lattice and its strips.
 | 3 | [#81](https://github.com/khalilsb/Telltale/issues/81) | Round jets, and a propeller's slipstream from its measured profiles of speed and swirl, are in. On the PROWIM wing the jump of the section lift across the slipstream is 42% to 62% too high. Still to come: a propeller from its thrust and torque, and two turning the same way ([#96](https://github.com/khalilsb/Telltale/issues/96)) |
 | 4 | [#82](https://github.com/khalilsb/Telltale/issues/82) | Import of a surface mesh, for example from Pointwise |
 | 5 | [#83](https://github.com/khalilsb/Telltale/issues/83) | Fuselage and nacelles with a 3D panel method |
-| 6 | [#40](https://github.com/khalilsb/Telltale/issues/40) | The 3D field around the wing |
+| 6 | [#40](https://github.com/khalilsb/Telltale/issues/40) | The wing on cut cells and its 3D field. Moved to the front, [see above](#the-wing-on-cut-cells) |
 
 No result for a tail or a fin is to be called validated while the load of the semispan wing above is unexplained.
 Compressible flow in the cut-cell solver ([#9](https://github.com/khalilsb/Telltale/issues/9)) is a separate task.

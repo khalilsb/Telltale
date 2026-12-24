@@ -107,4 +107,5 @@ guide/developer
 conventions
 implementation_plan
 decisions/refined-grid
+decisions/wing-cut-cells
 ```

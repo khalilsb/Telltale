@@ -59,6 +59,12 @@ def test_thick_panels_mirror_and_turn_with_the_incidence():
     assert 1.0 < thick_panel.lift_coefficient(edge, up)/thin["lift"] < 1.12
 
 
+def test_the_wake_of_the_thick_panels_can_leave_the_stream():
+    plain, along, flat = (thick_panel.rectangular_wing(4, .12, 4., 8, 4, **o)[2] for o in ({}, {"wake_angle": 4.}, {"wake_angle": 0.}))
+    assert np.array_equal(plain, along)
+    assert 1e-5 < np.abs(flat/plain-1).max() < 5e-3
+
+
 def test_tapered_thick_panels():
     # A wing that is rectangular but for rounding takes the general path and must give the same wing.
     _, edge, plain = thick_panel.rectangular_wing(4, .12, 3., 8, 4)

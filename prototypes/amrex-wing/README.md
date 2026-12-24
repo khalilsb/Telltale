@@ -1,0 +1,53 @@
+# Trial of a wing on cut cells
+
+The program behind [a wing on cut cells](../../docs/decisions/wing-cut-cells.md), step 1 of
+[issue #40](https://github.com/khalilsb/Telltale/issues/40). It is not part of Telltale. The main build, CI and `aero verify`
+never build it.
+
+| File | Purpose |
+|---|---|
+| `sheet.hpp` | Velocity of the smooth vortex sheet, in closed form |
+| `sheet_test.cpp` | Its checks: direct integration, no divergence or curl, and the 2D series |
+| `main.cpp` | Solves one wing at any number of incidences and prints one JSON line |
+| `measure.py` | Runs every case, scores it against the [limits](../../verification/wing/cut-cell-wing-limits.md) and stores the results |
+| `plot.py` | Draws the figure from the stored results. `aero figures wing-cut-cells` runs it |
+| `reference.csv` | The 3D panel method on three grids, with its wake in the plane of the wing and along the stream |
+| `results.json`, `results.csv`, `surface-pressure.csv` | Raw output, scores, and the pressure on the upper side |
+
+## Build
+
+This needs the 3D AMReX of the [first trial](../amrex-sphere/README.md#build), installed with `-DAMReX_MPI=ON`. From the repository
+root, with `$sdk` the folder of the Microsoft MPI kit that holds `Include` and `Lib`:
+
+```powershell
+cmake -S prototypes/amrex-wing -B build/amrex/wing-mpi "-DCMAKE_PREFIX_PATH=$PWD/build/amrex/install-mpi" `
+  "-DMPI_CXX_INCLUDE_DIRS=$sdk/Include" "-DMPI_CXX_HEADER_DIR=$sdk/Include" `
+  "-DMPI_msmpi_LIBRARY=$sdk/Lib/x64/msmpi.lib" -DMPI_CXX_LIB_NAMES=msmpi
+cmake --build build/amrex/wing-mpi --config Release
+build/amrex/wing-mpi/Release/sheet-test.exe
+python prototypes/amrex-wing/measure.py build/amrex/wing-mpi/Release/amrex-wing.exe
+```
+
+The program also builds against the serial AMReX and gives the same numbers.
+
+## Run one case
+
+```powershell
+mpiexec -n 8 build/amrex/wing-mpi/Release/amrex-wing.exe cells=64 threads=1 alpha=4 0
+```
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `cells` | Finest cells per chord. Times `base` it must be a power of two | 32 |
+| `alpha` | Incidences in degrees. More of them cost no more solves | 4 |
+| `aspect`, `thickness` | Aspect ratio, and thickness over chord | 6, 0.12 |
+| `section` | 1 lets the wing span the box, for the flow of a section | 0 |
+| `base`, `half` | Largest cell in chords, and the reach of the box in such cells | 0.5, 32 |
+| `pad` | Cells around the wing on every level. Below 6 the program may stop, because the finest grid can end before the fit at the edge does | 6 |
+| `offset` | Place of the leading edge in the largest cells | 0.3 |
+| `chordwise` | Pieces of the sheet along the chord | 16 |
+| `last`, `ratio`, `most` | Pieces along the span: the last one in finest cells, the growth inwards, the longest in chords | 1, 1.6, 0.5 |
+| `any_last` | 1 allows `last` below 0.5, where the load at the tip goes wrong | 0 |
+| `spanwise` | If not 0, that many pieces at the sines of even angles instead: the first settings | 0 |
+| `threads` | Threads per process for the sheet's velocity | 4 |
+| `out` | Prefix of files with the velocity on the wall, one per process | none |

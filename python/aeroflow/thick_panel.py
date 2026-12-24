@@ -141,13 +141,14 @@ def rectangular_wing(aspect, thickness, alpha, chordwise, spanwise, **options):
     return tapered_wing(aspect, 1., (thickness, thickness), alpha, chordwise, spanwise, **options)
 
 
-def tapered_wing(aspect, taper, thickness, alpha, chordwise, spanwise, *, tip=8, form="stream", whole=False, wake=1000.):
+def tapered_wing(aspect, taper, thickness, alpha, chordwise, spanwise, *, tip=8, form="stream", whole=False, wake=1000., wake_angle=None):
     """A wing with symmetric sections at `alpha` degrees, with tips cut off square.
 
     The chord falls linearly from 1 at the root to `taper` at the tip about a straight quarter-chord line, and
     thickness / chord varies linearly between the two values of `thickness`, root and tip. `chordwise` panels on each
     side of the section, `spanwise` strips on each half, `tip` panels across the thickness of the tip. With `whole`
-    both halves are panelled instead of mirrored, as a check. Returns the strips' positions, their edges and their
+    both halves are panelled instead of mirrored, as a check. The wake lies along the stream, or `wake_angle` degrees above
+    the chord line. Returns the strips' positions, their edges and their
     circulation for a stream of speed 1.
 
     Where the thickness varies the panels are twisted. They are then cut into triangles, the lower side and the other half
@@ -218,7 +219,9 @@ def tapered_wing(aspect, taper, thickness, alpha, chordwise, spanwise, *, tip=8,
         angle, source = twisted_influence(centre, corners, blown, not whole)
     matrix = -angle                                               # d/dn(1/r) integrates to minus the solid angle
     ends = np.array([[section[0, 0], y, 0.] for section, y in zip(around, edge)])
-    tail = np.array([[a, a+wake*stream, b+wake*stream, b] for a, b in zip(ends[:-1], ends[1:])])
+    a = a if wake_angle is None else math.radians(wake_angle)
+    along = wake*np.array([math.cos(a), 0., math.sin(a)])
+    tail = np.array([[a, a+along, b+along, b] for a, b in zip(ends[:-1], ends[1:])])
     behind = solid_angle(centre, tail)                            # its normal points up
     if not whole:
         behind += solid_angle(centre*MIRROR, tail)
