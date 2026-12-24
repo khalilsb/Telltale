@@ -447,6 +447,7 @@ int main(int argc, char* argv[]) {
         // with the known normal slope. `rows_of` keeps the three rows that give the gradient.
         struct Fit { std::vector<IntVect> cells; std::vector<double> row; double slope[3]; bool good; };
         std::vector<Fit> fits(walls[top].size());
+        long long weak = 0;                                 // fits by a plane
         for (std::size_t n = 0; n < fits.size(); ++n) {
             const auto& w = walls[top][n];
             const auto fl = factory[top]->getMultiEBCellFlagFab()[w.box].const_array();
@@ -472,16 +473,31 @@ int main(int argc, char* argv[]) {
             }
             constexpr double wall_weight = 100;
             for (int a = 0; a < 3; ++a) for (int e = 0; e < 3; ++e) m[1+a][1+e] += wall_weight*normal[a]*normal[e];
-            f.good = f.cells.size() >= 14 && invert<N>(m, inverse);
-            if (!f.good) continue;
-            for (int g = 0; g < 3; ++g) {
-                for (std::size_t c = 0; c < f.cells.size(); ++c) {
-                    double sum = 0;
-                    for (int a = 0; a < N; ++a) sum += inverse[1+g][a]*basis[c][a];
-                    f.row.push_back(sum*weight[c]/h);
+            // The weights of the three slopes, from the first `terms` functions. Their size says how much the fit amplifies: 1 to 3 as a rule,
+            // thousands where the cells hardly determine it.
+            const auto slopes = [&](int terms) {
+                f.row.clear();
+                double most = 0;
+                for (int g = 0; g < 3; ++g) {
+                    double size = 0;
+                    for (std::size_t c = 0; c < f.cells.size(); ++c) {
+                        double sum = 0;
+                        for (int a = 0; a < terms; ++a) sum += inverse[1+g][a]*basis[c][a];
+                        f.row.push_back(sum*weight[c]/h);
+                        size += std::abs(sum*weight[c]);
+                    }
+                    f.slope[g] = 0;
+                    for (int a = 0; a < 3; ++a) f.slope[g] += wall_weight*inverse[1+g][1+a]*normal[a];
+                    most = std::max(most, size);
                 }
-                f.slope[g] = 0;
-                for (int a = 0; a < 3; ++a) f.slope[g] += wall_weight*inverse[1+g][1+a]*normal[a];
+                return most;
+            };
+            constexpr double strongest = 10;
+            f.good = f.cells.size() >= 14 && invert<N>(m, inverse) && slopes(N) < strongest;
+            if (!f.good) {                                   // a plane instead
+                ++weak;
+                for (int a = 4; a < N; ++a) for (int e = 0; e < N; ++e) m[a][e] = m[e][a] = a == e;
+                f.good = invert<N>(m, inverse) && slopes(4) < strongest;
             }
         }
 
@@ -670,9 +686,8 @@ int main(int argc, char* argv[]) {
                 }
                 ParallelDescriptor::ReduceRealSum(wrong); ParallelDescriptor::ReduceRealSum(exact);
                 dipole_error = std::sqrt(wrong/exact);
-                continue;
             }
-            for (MFIter mfi(phi[top]); mfi.isValid(); ++mfi) {
+            if (!s.dipoles) for (MFIter mfi(phi[top]); mfi.isValid(); ++mfi) {
                 const auto p = phi[top].const_array(mfi);
                 const Box& b = mfi.validbox();
                 if (b.smallEnd(2) > plane || b.bigEnd(2) < plane) continue;
@@ -712,21 +727,31 @@ int main(int argc, char* argv[]) {
             }
         }
         const double solve_seconds = amrex::second()-before_solves;
+        double wall_error = 0;                              // the dipoles' speed at the wall: known plus found must be nothing
+        if (s.dipoles) {
+            double wrong = 0, exact = 0;
+            for (std::size_t p = 0; p < walls[top].size(); ++p) if (fits[p].good) {
+                const double size = std::hypot(walls[top][p].area[0], walls[top][p].area[1], walls[top][p].area[2]);
+                for (int d = 0; d < 3; ++d) { wrong += size*wall_speed[p*3+d]*wall_speed[p*3+d]; exact += size*known[top][p*3+d]*known[top][p*3+d]; }
+            }
+            ParallelDescriptor::ReduceRealSum(wrong); ParallelDescriptor::ReduceRealSum(exact);
+            wall_error = std::sqrt(wrong/exact);
+        }
         ParallelDescriptor::ReduceRealSum(strength.data(), int(strength.size()));
         ParallelDescriptor::ReduceRealMax(imbalance);
         long long pieces = (long long)walls[top].size(), failed = std::count_if(fits.begin(), fits.end(), [](const Fit& f) { return !f.good; });
         double memory = peak_memory_mb();
-        ParallelDescriptor::ReduceLongSum(pieces); ParallelDescriptor::ReduceLongSum(failed); ParallelDescriptor::ReduceRealSum(memory);
+        ParallelDescriptor::ReduceLongSum(pieces); ParallelDescriptor::ReduceLongSum(failed); ParallelDescriptor::ReduceLongSum(weak); ParallelDescriptor::ReduceRealSum(memory);
         const bool speaks = ParallelDescriptor::IOProcessor();
         const auto print = [&](const char* format, auto... values) { if (speaks) std::printf(format, values...); };
         if (s.dipoles) s.alpha.clear();
 
         print("{\"cells_per_chord\": %d, \"processes\": %d, \"levels\": %d, \"section\": %d, \"aspect\": %g, \"thickness\": %g, \"box\": %g, \"offset\": %g, "
-                    "\"chordwise\": %d, \"spanwise\": %d, \"cells\": %lld, \"finest_cells\": %lld, \"wall_pieces\": %lld, \"failed_fits\": %lld, ",
+                    "\"chordwise\": %d, \"spanwise\": %d, \"cells\": %lld, \"finest_cells\": %lld, \"wall_pieces\": %lld, \"failed_fits\": %lld, \"plane_fits\": %lld, ",
                     s.cells, ParallelDescriptor::NProcs(), levels, s.section, s.aspect, s.thickness, s.half*h0, s.offset, s.chordwise, (int(sheet.ys.size())-1)/2, cells,
-                    (long long)grids[top].numPts(), pieces, failed);
-        print("\"sweep\": %g, \"twist\": %g, \"dihedral\": %g, \"turn\": %g, \"lean\": %.8g, \"rise\": %.8g, \"sheet_from\": %.4g, \"passes\": %d, \"change\": %.3e, \"dipole_error\": %.4e, ",
-                    s.sweep, s.twist, s.dihedral, s.turn, wing.lean, rise, nose, *std::max_element(repeats.begin(), repeats.end()), worst_change, dipole_error);
+                    (long long)grids[top].numPts(), pieces, failed, weak);
+        print("\"sweep\": %g, \"twist\": %g, \"dihedral\": %g, \"turn\": %g, \"lean\": %.8g, \"rise\": %.8g, \"sheet_from\": %.4g, \"passes\": %d, \"change\": %.3e, \"dipole_error\": %.4e, \"wall_error\": %.4e, ",
+                    s.sweep, s.twist, s.dihedral, s.turn, wing.lean, rise, nose, *std::max_element(repeats.begin(), repeats.end()), worst_change, dipole_error, wall_error);
         print("\"solid\": %.8g, \"solid_from\": %.6g, \"solid_to\": %.6g, \"solid_tip\": %.6g, \"imbalance\": %.3e, \"residual\": %.3e, "
                     "\"geometry_seconds\": %.2f, \"sheet_seconds\": %.2f, \"solve_seconds\": %.2f, \"solves\": %d, \"memory_mb\": %.0f, \"iterations\": [",
                     solid, first, last, farthest, imbalance, worst_residual, geometry_seconds, sheet_seconds, solve_seconds, solves, memory);
