@@ -1,0 +1,46 @@
+quantity,value,limit,result
+"section, 32 cells: lift from the circulation / 2D panel method - 1",-0.00169291,,
+"section, 32 cells: lift from the pressure / 2D panel method - 1",-0.0107589,,
+"section, 64 cells: lift from the circulation / 2D panel method - 1",-0.000992496,0.005,met
+"section, 64 cells: lift from the pressure / 2D panel method - 1",0.00524349,,
+"section, 128 cells: lift from the circulation / 2D panel method - 1",-0.000587425,0.003,met
+"section, 128 cells: lift from the pressure / 2D panel method - 1",-0.000280192,,
+"first settings, 32 cells: lift / reference - 1",-0.00639764,,
+"first settings, 32 cells: section load / reference - 1 inboard of 90%, largest",-0.0127165,,
+"first settings, 32 cells: section load / reference - 1 at 95% and 98%, largest",-0.203933,,
+"first settings, 32 cells: flow around the edge left after the Kutta condition",0.002411,,
+"first settings, 64 cells: lift / reference - 1",-0.00557452,,
+"first settings, 64 cells: section load / reference - 1 inboard of 90%, largest",-0.0114355,,
+"first settings, 64 cells: section load / reference - 1 at 95% and 98%, largest",-0.11368,,
+"first settings, 64 cells: flow around the edge left after the Kutta condition",0.04321,,
+"first settings, 128 cells: lift / reference - 1",-0.00894654,0.005,not met
+"first settings, 128 cells: section load / reference - 1 inboard of 90%, largest",-0.0217278,0.01,not met
+"first settings, 128 cells: section load / reference - 1 at 95% and 98%, largest",-0.112384,,
+"first settings, 128 cells: flow around the edge left after the Kutta condition",0.09285,,
+first settings: change of lift from 64 to 128 cells,-0.00339093,0.005,met
+"graded pieces, 32 cells: lift / reference - 1",-0.00690573,,
+"graded pieces, 32 cells: section load / reference - 1 inboard of 90%, largest",-0.0137621,,
+"graded pieces, 32 cells: section load / reference - 1 at 95% and 98%, largest",-0.22213,,
+"graded pieces, 32 cells: flow around the edge left after the Kutta condition",0.003442,,
+"graded pieces, 64 cells: lift / reference - 1",-0.00296012,,
+"graded pieces, 64 cells: section load / reference - 1 inboard of 90%, largest",-0.00594502,,
+"graded pieces, 64 cells: section load / reference - 1 at 95% and 98%, largest",-0.0684881,,
+"graded pieces, 64 cells: flow around the edge left after the Kutta condition",0.002583,,
+"graded pieces, 128 cells: lift / reference - 1",-0.00122719,0.005,met
+"graded pieces, 128 cells: section load / reference - 1 inboard of 90%, largest",-0.00195729,0.01,met
+"graded pieces, 128 cells: section load / reference - 1 at 95% and 98%, largest",-0.0199218,,
+"graded pieces, 128 cells: flow around the edge left after the Kutta condition",0.00187,,
+graded pieces: change of lift from 64 to 128 cells,0.00173807,0.005,met
+128 cells: lift from the pressure / from the circulation - 1,-0.00520952,0.02,met
+"128 cells, 0 degrees: lift coefficient",0,1e-06,met
+128 cells: drag coefficient from the pressure,0.00505622,,
+"128 cells, 0 degrees: drag coefficient from the pressure, exactly 0",-0.00135106,,
+128 cells: induced drag coefficient from the circulation,0.00544904,,
+"largest mass imbalance of a cell, all runs",1.833e-11,1e-10,met
+128 cells: volume of the wing / exact - 1,-0.00022222,0.005,met
+"64, box half as large: change of lift",-0.000353786,0.002,met
+"64, 1.5 times the pieces along the chord: change of lift",2.65008e-05,0.002,met
+"64, 1.5 times the pieces along the span: change of lift",0.000418807,0.002,met
+"64, last piece half as long: change of lift",0.00285407,,
+"64, leading edge elsewhere in its cell: change of lift",0.000449819,0.002,met
+reference: lift with its wake in the plane of the wing / along the stream - 1,-0.000393821,,

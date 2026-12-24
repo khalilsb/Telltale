@@ -49,3 +49,40 @@ around the trailing edge after the Kutta condition, time and memory.
 
 Step 1 cannot make cut cells the main route by itself. The largest known risk, an edge that leaves its grid plane, is step 2.
 Settings are not tuned after the comparison. If one has to change, the first result stays here.
+
+## First run
+
+23 December 2026, with 12 pieces of the sheet along the half span at the sines of even angles.
+
+| Check | 32 cells | 64 | 128 | Limit | Met |
+|---|---:|---:|---:|---:|---|
+| Lift against the reference | −0.64% | −0.56% | −0.89% | 0.5% | **no** |
+| Load inboard of 90%, largest | −1.3% | −1.1% | −2.2% | 1% | **no** |
+| Flow around the edge left after the Kutta condition | 0.2% | 4.3% | 9.3% | | |
+
+The error did not fall, so by the third rule its cause was looked for. It is the sheet near the tip. With 18 pieces at 64 cells the lift
+is 0.27% low and what is left at the edge is 0.3%. The box, the pieces along the chord and the place of the leading edge change the lift by 0.05%
+at most.
+
+## After a change of the sheet
+
+The pieces are now graded: the last one at the tip is one finest cell long, each further in is 1.6 times longer, and the longest is half a chord. These
+three numbers were chosen once, from the shape of the load at a tip, and not changed after the runs. This is no longer a blind test.
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| Section, 64 and 128 cells: circulation | −0.10%, −0.06% | 0.5%, 0.3% | yes |
+| Wing, 128 cells: lift | −0.12% | 0.5% | yes |
+| Wing, 128 cells: load inboard of 90%, largest | −0.20% | 1% | yes |
+| Change of lift from 64 to 128 cells | 0.17% | 0.5% | yes |
+| Lift from the pressure against the circulation | −0.52% | 2% | yes |
+| Lift coefficient at 0° | 0 | $10^{-6}$ | yes, by symmetry |
+| Largest mass imbalance of a cell | $2\times10^{-11}$ | $10^{-10}$ | yes |
+| Volume of the wing | −0.02% | 0.5% | yes |
+| Box, pieces along the chord, pieces along the span, place of the leading edge | −0.04%, 0.00%, +0.04%, +0.04% | 0.2% each | yes |
+
+"1.5 times the pieces along the span" is a growth of 1.35 and a longest piece of a third of a chord, with the last piece unchanged. With the last
+piece half as long, a check added afterwards, the lift at 64 cells rises by 0.29%. That is more than 0.2%, and the choice of the last piece
+is the largest numerical uncertainty left.
+
+The table comes from `prototypes/amrex-wing/measure.py`. By the first rule, step 2 is next.

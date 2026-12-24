@@ -271,7 +271,8 @@ A sharp trailing edge must lie on a grid plane ([decision](decisions/refined-gri
 span has not been tried. So a trial comes before any production code
 ([#40](https://github.com/khalilsb/Telltale/issues/40)):
 
-1. A straight, untwisted NACA 0012 wing, against the 3D panel method of `aeroflow.thick_panel`.
+1. A straight, untwisted NACA 0012 wing, against the 3D panel method of `aeroflow.thick_panel`. *Status:*
+   [done](decisions/wing-cut-cells.md). The lift is within 0.12% and the load inboard of 90% within 0.2% at 128 cells per chord.
 2. The same wing with twist and with sweep, where the edge cannot stay on one grid plane.
 3. A wing read from a surface mesh ([#82](https://github.com/khalilsb/Telltale/issues/82)).
 
