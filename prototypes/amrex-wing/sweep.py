@@ -54,31 +54,33 @@ def endless(sweep, dihedral):
 
 
 def write_reference():
-    """Two series of grids, one finer along the chord and one along the span, and one grid between them as a check."""
-    rows = []
+    """Nine grids, finer along the chord and along the span, their limit both ways, and one more grid along the span as a check."""
+    rows, counts = [], (24, 48, 96)
+    names = [f"{c}x{s}" for c in counts for s in counts]
     for wing, angles in {**WINGS, "straight": {}}.items():
         def values(c, s):
             y, edge, g = lofted_wing(ASPECT, THICKNESS, ALPHA, c, s, wake_angle=0., root=True, **angles)
             print(f"{wing}, {c} x {s}: lift {lift_coefficient(edge, g):.6f}", flush=True)
             return np.r_[lift_coefficient(edge, g), at_stations(y, g, ASPECT/2)]
-        chord, span = [values(c, 24) for c in (12, 24, 48, 96)], [values(12, s) for s in (48, 96, 192)]
-        base = chord[0]
-        limit = base+(limit_of(*chord[1:])-base)+(limit_of(*span)-base)
-        shorter = base+(2*chord[3]-chord[2]-base)+(2*span[2]-span[1]-base)          # the two finest grids of each series, error a h
-        predicted = chord[2]+span[1]-base
-        columns = [*chord, *span, limit, shorter, predicted, values(48, 96)]
+        grid = [[values(c, s) for s in counts] for c in counts]
+        limit = limit_of(*(limit_of(*line) for line in grid))
+        shorter = 2*(2*grid[2][2]-grid[2][1])-(2*grid[1][2]-grid[1][1])             # the two finest grids each way, error a h
+        a, b, c = grid[1]
+        predicted = (a-7*b+14*c)/8                      # the parabola through h, h/2, h/4 at h/8
+        columns = [*(v for line in grid for v in line), limit, shorter, predicted, values(48, 192)]
         rows += [[wing, name, *line] for name, line in zip(["lift", *(f"{s:g}" for s in STATIONS)], np.array(columns).T)]
     for sweep, dihedral in ((0., 0.), (20., 0.), (0., 15.)):
         found = []
-        for c in (12, 24, 48, 96):
+        for c in counts:
             y, _, g = lofted_wing(LONG, THICKNESS, ALPHA, c, 24, sweep=sweep, dihedral=dihedral, wake_angle=0.)
             found.append(g[np.argmin(abs(y-.45*LONG/2))]/endless(sweep, dihedral)-1)
-        rows.append([f"aspect ratio {LONG:g}, sweep {sweep:g}, dihedral {dihedral:g}", "load / endless wing - 1", *found, "", "", "", limit_of(*found[1:]), "", "", ""])
+        rows.append([f"aspect ratio {LONG:g}, sweep {sweep:g}, dihedral {dihedral:g}", "load / endless wing - 1",
+                     *(v for f in found for v in (f, "", "")), limit_of(*found), "", "", ""])
     old, new = rectangular_wing(ASPECT, THICKNESS, ALPHA, 20, 10)[2], lofted_wing(ASPECT, THICKNESS, ALPHA, 20, 10)[2]
-    rows.append(["straight", "largest change against rectangular_wing", *[""]*7, np.abs(new/old-1).max(), "", "", ""])
+    rows.append(["straight", "largest change against rectangular_wing", *[""]*9, np.abs(new/old-1).max(), "", "", ""])
     with (HERE/"sweep-reference.csv").open("w", newline="", encoding="utf-8") as stream:
         out = csv.writer(stream, lineterminator="\n")
-        out.writerow(["wing", "quantity", "12x24", "24x24", "48x24", "96x24", "12x48", "12x96", "12x192", "limit", "limit of two grids", "48x96 predicted", "48x96"])
+        out.writerow(["wing", "quantity", *names, "limit", "limit of two grids", "48x192 predicted", "48x192"])
         out.writerows([*row[:2], *(v if isinstance(v, str) else f"{v:.8g}" for v in row[2:])] for row in rows)
 
 
@@ -123,11 +125,11 @@ def score(found):
         lifts = reference[wing, "lift"]
         loads = {k: np.array([reference[wing, f"{s:g}"][k] for s in STATIONS]) for k in lifts}
         peak = loads["limit"].max()
-        add(f"{wing}, reference: lift, predicted for the grid 48 x 96 / found - 1", lifts["48x96 predicted"]/lifts["48x96"]-1, .002)
-        add(f"{wing}, reference: load inboard of 90%, predicted - found, over the peak, largest", largest((loads["48x96 predicted"]-loads["48x96"])[inboard])/peak, .003)
+        add(f"{wing}, reference: lift, predicted for the grid 48 x 192 / found - 1", lifts["48x192 predicted"]/lifts["48x192"]-1, .002)
+        add(f"{wing}, reference: load inboard of 90%, predicted - found, over the peak, largest", largest((loads["48x192 predicted"]-loads["48x192"])[inboard])/peak, .003)
         add(f"{wing}, reference: lift, limit of two grids / of three - 1", lifts["limit of two grids"]/lifts["limit"]-1)
         add(f"{wing}, reference: load inboard of 90%, limit of two grids - of three, over the peak, largest", largest((loads["limit of two grids"]-loads["limit"])[inboard])/peak)
-        for name, (middle, fine) in (("along the chord", ("48x24", "96x24")), ("along the span", ("12x96", "12x192"))):
+        for name, (middle, fine) in (("along the chord", ("48x96", "96x96")), ("along the span", ("96x48", "96x96"))):
             add(f"{wing}, reference: lift, middle / fine grid {name} - 1", lifts[middle]/lifts[fine]-1, .005)
             add(f"{wing}, reference: load inboard of 90%, middle - fine grid {name}, over the peak, largest", largest((loads[middle]-loads[fine])[inboard])/peak, .005)
         for n in CELLS:
@@ -143,7 +145,7 @@ def score(found):
             add(f"{wing}, {n} cells: flow around the edge left after the Kutta condition", r["edge_left"])
         last, before = (found[f"{wing} {n}"]["runs"][0]["cl_circulation"] for n in (128, 64))
         add(f"{wing}: change of lift from 64 to 128 cells", last/before-1, .005)
-        for column in ("limit of two grids", "48x96"):
+        for column in ("limit of two grids", "96x96"):
             lift, off = compare(found[f"{wing} 128"]["runs"][0], wing, column)
             add(f"{wing}, 128 cells: lift / the reference's {column} - 1", lift)
             add(f"{wing}, 128 cells: load inboard of 90% - the reference's {column}, over the peak, largest", largest(off[inboard]))

@@ -99,6 +99,31 @@ with 24, 48 and 96 panels along each side of the chord at 24 strips, and 48, 96 
 solved as a check: it must agree within 0.2% in lift and within 0.3% of the peak in load inboard of 90%. How far it is off is the reference's stated uncertainty, or
 the change of the limit when the coarsest grid of each series is left out, if that is larger.
 
+### Its result: the reference fails its check
+
+23 December 2026. The sum of the two series against the grid 48 × 96, for the swept, the twisted and the wing with all three:
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| Lift, predicted against found | +0.004%, −0.186%, −0.203% | 0.2% | **no** |
+| Load inboard of 90%, the same, largest | +0.02%, −0.18%, −0.21% | 0.3% | yes |
+| Trial at 128 cells against this reference: lift | −0.15%, +0.26%, +0.15% | 0.5% | not judged |
+| Trial at 128 cells against this reference: load inboard of 90%, largest | +0.64%, +0.53%, −0.89% | 1% | not judged |
+
+With twist the errors along the chord and along the span do not simply add. Against the grid 48 × 96 itself the root load of the wing with all three is 1.22% too low, and lift 0.58%.
+So this reference cannot decide the load of that wing, and by the rule at the top a finer one is needed.
+
+### The third rule for the reference
+
+Written on 23 December 2026 after the result above, and before any of the new grids was solved. All nine grids of 24, 48 and 96 panels by 24, 48 and 96 strips are solved.
+For each number of panels the limit of the three strip counts is taken, and then the limit of these three values, both with the error $ah+bh^2$. That needs no sum of errors.
+
+- **Check:** the three strip counts at 48 panels predict the grid 48 × 192, which is solved. It must agree within 0.2% in lift and 0.3% of the peak in load inboard of 90%.
+- **Uncertainty:** the difference to the limit from the two finest grids each way (error $ah$), or the miss of the check, whichever is larger.
+- **Verdict:** a limit of the trial counts as met or missed only if it stays so when the reference moves by its uncertainty. Otherwise the table says "not decided".
+- The trial's runs stay as they are. The three wings are also run at 128 cells with pieces of the sheet of at most a quarter chord, which had helped at the root at 64 cells. That is reported beside the
+  first result and does not replace it.
+
 ## Result
 
 23 December 2026. Three values are the swept wing, the twisted one and the one with all three. No setting of the method was changed after a comparison. The table comes from `prototypes/amrex-wing/sweep.py`.
