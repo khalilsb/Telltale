@@ -94,29 +94,46 @@ of `aeroflow.thick_panel` with its wake in the plane of the wing. The limits wer
 falls to the tip like a square root, and 12 such pieces cannot follow it. Finer cells look closer to the tip, so the flow around the edge
 that the pieces could not take away grew from 0.2% to 9%, and it spoiled the fit along the whole span. Now the last piece is as long
 as a cell, and each piece further in is 1.6 times longer, up to half a chord. That is 12 to 14 pieces on the two finer grids. So the wing's rows above
-are not a blind test. The section's are: its settings never changed.
+are not a blind test. The section does not use these pieces, and its settings did not change, apart from one early run with a smaller box, given below.
 
-At 64 cells per chord, the lift changes by these amounts with the numerical choices, against a limit of 0.2% for the first four:
+The reference is a limit taken from three grids. It is 0.12% above its own finest grid, so differences of about 0.1% say little.
+
+At 64 cells per chord, the lift changes by these amounts with the numerical choices, against a limit of 0.2% each:
 
 | Change | Lift |
 |---|---:|
 | Box half as large | −0.04% |
 | 1.5 times the pieces along the chord | 0.00% |
-| 1.5 times the pieces along the span | +0.04% |
-| Leading edge at another place in its cell | +0.04% |
-| Last piece at the tip half a cell long | +0.29% |
+| 1.5 times the pieces along the span, with the last one unchanged | +0.04% |
+| Leading edge at two other places in its cell | +0.04%, +0.02% |
 
-The last row has no limit of its own. It is as large as the error on that grid, so **the tip is where most of the remaining error comes from**.
-At 128 cells the length of the last piece matters less, and the limits are met with all three:
+The section feels the box more. With a box half as large it is 0.21% low at 128 cells per chord, where the table above has 0.06%.
 
-| Last piece at 128 cells per chord | Lift | Load inboard of 90%, largest |
-|---|---:|---:|
-| Two cells | −0.23% | −0.5% |
-| One cell, as in the results above | −0.12% | −0.2% |
-| Half a cell | −0.01% | 0.0% |
+**The last piece at the tip matters more than all of these, and shorter is not better.** Its length has a window, from about half a cell to two cells:
 
-**Pressure.** The lift from the pressure on the cut cells is 0.5% below that from the circulation at 128 cells (limit 2%). The drag from the pressure is
-less good: 0.0051, where the circulation gives an induced drag of 0.0054. At 0°, where it should be 0, it is −0.0014.
+| Length of the last piece, in cells | Lift, 64 cells per chord | Load inboard of 90%, largest | Load at 98% | Lift, 128 cells per chord |
+|---:|---:|---:|---:|---:|
+| 4 | −1.9% | −6.3% | −48% | |
+| 2 | −0.53% | −0.9% | −9.6% | −0.23% |
+| **1, as used** | −0.30% | −0.6% | −6.8% | −0.12% |
+| 0.5 | −0.01% | +0.1% | +2.9% | −0.01% |
+| 0.25 | −0.05% | +1.0% | +19% | |
+| 0.125 | −0.44% | +2.0% | +61% | |
+
+Longer pieces cannot follow the load. Shorter ones give far too much load at the tip, and what is left of the flow around the edge does not show it. The likely
+reason is that the last two rows of cells are left out of the fit, so nothing holds a piece that short. The
+error passes through zero near half a cell, so the −0.01% there is not a better answer. One cell was chosen before these runs, and the program now refuses less than half a cell.
+At 128 cells per chord the limits are met from half a cell to two cells. A tip that needs no such choice is still to be found.
+
+**Pressure.** The lift from the pressure on the cut cells is 0.5% below that from the circulation at 128 cells (limit 2%). **The drag from the
+pressure cannot be used yet:**
+
+| Drag coefficient | 32 cells per chord | 64 | 128 | Expected |
+|---|---:|---:|---:|---:|
+| At 0° | −0.0241 | −0.0155 | −0.0014 | 0 |
+| At 4° | −0.0099 | −0.0055 | 0.0051 | 0.0054, the induced drag from the circulation |
+
+At 128 cells the value at 4° looks close, but part of that is cancellation: from 0° to 4° the drag rises by 0.0064, 18% more than the induced drag.
 In two dimensions such an error came from the nose ([chapter 5](../theory/05-leading-edge.md)). Whether it does here was not looked at.
 
 **Cost.** The grids have 2.5 million cells at 128 cells per chord. The 15 solves took 4 to 8 minutes on 8 processes of a laptop

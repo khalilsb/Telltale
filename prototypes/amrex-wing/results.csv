@@ -5,6 +5,7 @@ quantity,value,limit,result
 "section, 64 cells: lift from the pressure / 2D panel method - 1",0.00524349,,
 "section, 128 cells: lift from the circulation / 2D panel method - 1",-0.000587425,0.003,met
 "section, 128 cells: lift from the pressure / 2D panel method - 1",-0.000280192,,
+"section, 128 cells, box half as large: lift from the circulation / 2D panel method - 1",-0.0020824,0.003,met
 "first settings, 32 cells: lift / reference - 1",-0.00639764,,
 "first settings, 32 cells: section load / reference - 1 inboard of 90%, largest",-0.0127165,,
 "first settings, 32 cells: section load / reference - 1 at 95% and 98%, largest",-0.203933,,
@@ -35,16 +36,41 @@ graded pieces: change of lift from 64 to 128 cells,0.00173807,0.005,met
 "128 cells, 0 degrees: lift coefficient",0,1e-06,met
 128 cells: drag coefficient from the pressure,0.00505622,,
 "128 cells, 0 degrees: drag coefficient from the pressure, exactly 0",-0.00135106,,
+"64 cells, 4 degrees: drag coefficient from the pressure",-0.00554888,,
+"64 cells, 0 degrees: drag coefficient from the pressure",-0.0155335,,
+"32 cells, 4 degrees: drag coefficient from the pressure",-0.00992566,,
+"32 cells, 0 degrees: drag coefficient from the pressure",-0.0240943,,
 128 cells: induced drag coefficient from the circulation,0.00544904,,
-"largest mass imbalance of a cell, all runs",1.833e-11,1e-10,met
+"largest mass imbalance of a cell, all runs",5.213e-11,1e-10,met
+"largest residual of a solve over its largest source, all runs",8.233e-10,1e-08,met
+"pieces of wall without a fit of the speed, all runs",0,0,met
 128 cells: volume of the wing / exact - 1,-0.00022222,0.005,met
 "64, box half as large: change of lift",-0.000353786,0.002,met
 "64, 1.5 times the pieces along the chord: change of lift",2.65008e-05,0.002,met
 "64, 1.5 times the pieces along the span: change of lift",0.000418807,0.002,met
-"64, last piece half as long: change of lift",0.00285407,,
 "64, leading edge elsewhere in its cell: change of lift",0.000449819,0.002,met
+"64, leading edge at a third place: change of lift",0.000187115,0.002,met
+"64, last piece 4 cells: lift / reference - 1",-0.018935,,
+"64, last piece 4 cells: section load / reference - 1 inboard of 90%, largest",-0.0634355,,
+"64, last piece 4 cells: section load / reference - 1 at 98%",-0.477102,,
+"64, last piece 2 cells: lift / reference - 1",-0.00530083,,
+"64, last piece 2 cells: section load / reference - 1 inboard of 90%, largest",-0.00909983,,
+"64, last piece 2 cells: section load / reference - 1 at 98%",-0.0955251,,
+"64, last piece 1 cell: lift / reference - 1",-0.00296012,,
+"64, last piece 1 cell: section load / reference - 1 inboard of 90%, largest",-0.00594502,,
+"64, last piece 1 cell: section load / reference - 1 at 98%",-0.0684881,,
+"64, last piece half as long: lift / reference - 1",-0.000114497,,
+"64, last piece half as long: section load / reference - 1 inboard of 90%, largest",0.00095408,,
+"64, last piece half as long: section load / reference - 1 at 98%",0.0286271,,
+"64, last piece 0.25 cells: lift / reference - 1",-0.000502937,,
+"64, last piece 0.25 cells: section load / reference - 1 inboard of 90%, largest",0.0101579,,
+"64, last piece 0.25 cells: section load / reference - 1 at 98%",0.191842,,
+"64, last piece 0.125 cells: lift / reference - 1",-0.00435097,,
+"64, last piece 0.125 cells: section load / reference - 1 inboard of 90%, largest",0.0201555,,
+"64, last piece 0.125 cells: section load / reference - 1 at 98%",0.611344,,
 "128, last piece twice as long: lift / reference - 1",-0.00232356,,
 "128, last piece twice as long: section load / reference - 1 inboard of 90%, largest",-0.00541742,,
 "128, last piece half as long: lift / reference - 1",-0.000100971,,
 "128, last piece half as long: section load / reference - 1 inboard of 90%, largest",-0.000448103,,
+reference: lift extrapolated / on its finest grid - 1,0.00119859,,
 reference: lift with its wake in the plane of the wing / along the stream - 1,-0.000393821,,

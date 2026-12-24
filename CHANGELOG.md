@@ -10,7 +10,7 @@ a minor version may change case files or results.
 - A trial of a wing on cut cells, outside the programs ([decision page](docs/decisions/wing-cut-cells.md), #40). A smooth vortex sheet with
   a circulation that varies along the span carries the jump of the wake, and AMReX solves the rest. On a straight NACA 0012 wing
   the lift is 0.12% below a 3D panel method at 128 cells per chord, and the load inboard of 90% is within 0.2%. The first settings missed their limits, and the
-  sheet was changed after that. Sweep, twist and surface meshes are not covered yet. `aeroflow.thick_panel` gets the option `wake_angle`.
+  sheet was changed after that. The drag from the pressure cannot be used yet. Sweep, twist and surface meshes are not covered yet. `aeroflow.thick_panel` gets the option `wake_angle`.
 - The coupled section beside XFOIL 6.99 on the NACA 0012, 4412, 4415 and 4418
   ([chapter 10](docs/theory/10-validation.md#the-section-beside-xfoil)). Results do not change. The slope with layers is 2.1%, 2.3%,
   4.5% and 10.8% above XFOIL's, against a limit of 2%: recorded as not met. XFOIL leaves the wake's sources out of its equation at a

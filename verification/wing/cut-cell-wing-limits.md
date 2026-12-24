@@ -77,13 +77,27 @@ three numbers were chosen once, from the shape of the load at a tip, and not cha
 | Change of lift from 64 to 128 cells | 0.17% | 0.5% | yes |
 | Lift from the pressure against the circulation | −0.52% | 2% | yes |
 | Lift coefficient at 0° | 0 | $10^{-6}$ | yes, by symmetry |
-| Largest mass imbalance of a cell | $2\times10^{-11}$ | $10^{-10}$ | yes |
+| Largest mass imbalance of a cell | $5\times10^{-11}$ | $10^{-10}$ | yes |
 | Volume of the wing | −0.02% | 0.5% | yes |
 | Box, pieces along the chord, pieces along the span, place of the leading edge | −0.04%, 0.00%, +0.04%, +0.04% | 0.2% each | yes |
 
 "1.5 times the pieces along the span" is a growth of 1.35 and a longest piece of a third of a chord, with the last piece unchanged. With the last
 piece half as long, a check added afterwards, the lift at 64 cells rises by 0.29%. That is more than 0.2%, and the choice of the last piece
 is the largest numerical uncertainty left. So it was varied at 128 cells too: with a last piece of two cells, one cell and half a cell the lift is
-0.23%, 0.12% and 0.01% low, and all three meet the limits.
+0.23%, 0.12% and 0.01% low, and all three meet the limits. This is not convergence: see below.
 
 The table comes from `prototypes/amrex-wing/measure.py`. By the first rule, step 2 is next.
+
+## After the review
+
+One reviewer, on the same day. All the numbers above stand. They were run again with the corrected program, and the lifts are the same to every digit stored.
+
+- **A fault in the fit at the edge.** It weighs 8 faces behind the edge, and at some places of the leading edge in its cell the finest grid held only 6. The
+  missing ones counted as no speed. At `offset` 0.2 and 64 cells the lift was then 0.97% low, and at 0.4 and 32 cells 1.97% low. No case above was touched. The finest grid now
+  always holds the faces, and the program stops if it does not. The two cases are now 0.28% and 0.62% low.
+- **The last piece has a window, not a limit.** At 64 cells, with a last piece of 4, 2, 1, 0.5, 0.25 and 0.125 cells, the lift is −1.9%, −0.53%, −0.30%, −0.01%, −0.05% and −0.44% off,
+  and the load at 98% is −48%, −9.6%, −6.8%, +2.9%, +19% and +61% off. Below half a cell the program now refuses to run unless told to.
+- **The reference** is 0.12% above its own finest grid, so agreement closer than about 0.1% means nothing.
+- **The section at 128 cells was first run with a box half as large:** 0.21% low, within the limit of 0.3%. The run in the table has the box of all the
+  other cases.
+- **The drag from the pressure** is wrong by 0.0014 at 0° at 128 cells, and by 0.024 at 32. It has no limit here and cannot be used yet.
