@@ -16,7 +16,7 @@ Open C:\...\build\my-wing\view.html
 The page is one file. It opens in a browser with WebGL 2 and needs no network, so it can be copied or sent as it is.
 
 **The solver is still a trial** and does not come with the package. Build it once, as
-[its README](https://github.com/khalilsb/Telltale/blob/main/prototypes/amrex-wing/README.md#build) says. It needs AMReX and MPI. Without it the command stops and says where it looked.
+[its README](https://github.com/khalilsb/Telltale/blob/main/prototypes/amrex-wing/README.md#build) says. It needs AMReX and MPI. Without it the command stops and says where it looked. The command also needs scipy, which the [installation](install.md) includes.
 
 ```mermaid
 flowchart LR
@@ -66,13 +66,13 @@ The pressure coefficient is $c_p=1-|\mathbf u|^2/U_\infty^2$, without compressib
 |---|---|
 | Lift, and load along the span | Within 0.2% of a panel method on [one turboprop-like wing](../decisions/wing-cut-cells.md#result-of-step-3) at 128 cells, inboard of 90% of the semispan |
 | Velocity in the air | [About 1% error on a known flow](../decisions/wing-cut-cells.md#the-flow-around-the-wing) at 128 cells, two cells or more from the wall |
-| Pressure on the wall from 10% to 95% of the chord | Changes by at most 0.02 from 64 to 128 cells |
+| Pressure on the wall from 10% to 95% of the chord | On the same wing, changes by at most 0.02 from 64 to 128 cells inboard of 90% of the semispan. Nearer to the tip by more, up to 0.13 in the last 2% |
 | Pressure on the first 10% of the chord | **[Not reliable](../decisions/wing-cut-cells.md#the-pressure-at-the-nose).** It changes by up to 0.25 at 2% to 5%, and by more than 1 in the first 1% |
 | Drag from the pressure | **Not usable,** so the page does not show it |
 
 No measurement has been compared with these results. Do not use them for design decisions.
 
-The mesh has to meet the [conditions of `aero mesh`](surface-mesh.md#good-meshes-that-the-solver-cannot-use): one wing with a straight, sharp trailing edge and little camber.
+The mesh has to meet the [conditions of `aero mesh`](surface-mesh.md#good-meshes-that-the-solver-cannot-use): one wing with a straight, sharp trailing edge and little camber. Its semispan may be up to 12 root chords.
 
 ## Files in the folder
 

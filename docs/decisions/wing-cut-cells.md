@@ -387,7 +387,7 @@ For the known flow, dipoles inside the wing replace the wind, so the velocity is
 | Streamlines led along the wall for some steps | 12 | 2 | | |
 | Change of the velocity from 64 to 128 cells, over the flight speed | | 0.035% | 1% | yes |
 
-**One limit was missed,** 1.06% against 1%, and nothing was changed for it. Most of the error is in the plane at 50% of the span. One of the dipoles lies in that plane, and at 0.1 chords from the wall the cells are 4 to 16 times larger than at the wall.
+**One limit was missed,** 1.06% against 1%, and nothing was changed for it. About 95% of the squared error is in the plane at 50% of the span, in which one of the dipoles lies, and there 98% of it comes from cells 2 to 4 times larger than those at the wall.
 The velocity around the wing in the wind changes by only 0.035% between the grids, with a largest single change of 2.6%.
 
 In a first try with 32 cells, 14 of the 170 streamlines stopped at the wall. The steps along the wall were added for that, before any run that was scored.
@@ -403,7 +403,7 @@ Drawing the pressure on the whole wing showed something that the lift had hidden
 | 10% to 95% | 0.02 |
 | 5% to 10% | 0.13 |
 | 2% to 5% | 0.25 |
-| 1% to 2% | 0.44 |
+| 1% to 2% | 0.5 |
 | First 1% | 1.5 |
 
 The speed on the wall comes from a fit to the cells around each piece of wall, and the fit leaves out cells on the other side of the chord line. The thin tail needs that. At the nose it takes away some of the cells, so it was the first suspect. **Lifting the rule did not help.** With it

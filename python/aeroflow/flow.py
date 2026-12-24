@@ -4,6 +4,7 @@ The solver is the trial program of prototypes/amrex-wing, which has to be built 
 trailing edge of the root is at x = 1, y = 0, z = 0.
 """
 import base64
+from importlib.util import find_spec
 import json
 import math
 import os
@@ -23,6 +24,7 @@ HEIGHTS = (-.4, -.28, -.2, -.14, -.1, -.07, -.045, -.02, .005, .03, .06, .1, .16
 RINGS = np.r_[0, np.geomspace(.004, .8, 31)]+.002               # distances of a slice's points from the section, in its chords
 SIDE, FAN = 48, 25                                              # points along each side of a section, and directions around its tail
 AROUND = 2*SIDE+FAN                                             # directions of a slice in all
+WIDEST = 12                                                     # semispan in root chords that the solver's box has room for
 BEHIND, GRID = 1., .05                                          # the plane across the wake: chords behind the root's trailing edge, and its spacing
 
 
@@ -61,10 +63,15 @@ def line_starts(wing):
     return np.array(out)
 
 
+def behind(wing):
+    """Place along x of the plane across the wake."""
+    return 1+max(0., wing.lean*wing.tip)+BEHIND
+
+
 def wake_points(wing):
     y, z = np.arange(0, 1.25*wing.tip+GRID, GRID), np.arange(-1, 1+GRID/2, GRID)+.5*wing.rise*wing.tip
     gy, gz = np.meshgrid(y, z, indexing="ij")
-    return np.stack([np.full(gy.shape, 1+max(0., wing.lean*wing.tip)+BEHIND), gy, gz], axis=-1)
+    return np.stack([np.full(gy.shape, behind(wing)), gy, gz], axis=-1)
 
 
 def in_space(wing):
@@ -73,6 +80,22 @@ def in_space(wing):
     points = shape.points.copy()
     points[:, 2] += wing.rise*points[:, 1]
     return type(shape)(points, shape.faces, shape.part, shape.names)
+
+
+def answer(done):
+    """The solver's report. What it prints when it fails is not always JSON."""
+    said = done.stdout
+    if '{"error": "' in said:
+        raise FlowError("the solver stopped: "+said.split('{"error": "', 1)[1].splitlines()[0].removesuffix('"}'))
+    report = [line for line in said.splitlines() if line.startswith("{")]
+    if "nan" in "".join(report):                                # said first: the solver may also fail after this
+        raise FlowError("the solver found no solution for this wing: its lift is not a number")
+    if done.returncode or not report:
+        raise FlowError(f"the solver stopped with code {done.returncode}: "+(done.stderr or said).strip()[-500:])
+    try:
+        return json.loads(report[0])
+    except json.JSONDecodeError:
+        raise FlowError("the solver's report cannot be read") from None
 
 
 def launcher(processes):
@@ -90,20 +113,23 @@ def solve(source, folder, *, cells=64, alpha=4., processes=8, solver=SOLVER, tim
     if not solver.exists():
         raise FlowError(f"no solver at {solver}; build it as prototypes/amrex-wing/README.md says, or name it with --solver")
     wing = prepare(read_stl(source))
+    if wing.tip > WIDEST:
+        raise FlowError(f"the semispan is {wing.tip:.4g} root chords, and the solver has room for {WIDEST}")
     folder = Path(folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
-    for old in (*folder.glob("flow-wall-*.csv"), *folder.glob("flow-lines-*.csv"), *folder.glob("flow-points.csv"), *folder.glob("flow.json")):
-        old.unlink()                                            # of a run with another number of processes
+    for old in (*folder.glob("flow-wall-*.csv"), *folder.glob("flow-lines-*.csv"), *folder.glob("flow-points.csv"), *folder.glob("flow.json"), *folder.glob("view.html")):
+        old.unlink()                                            # so that a run that fails does not leave another wing's results
     write_wing(folder/"wing.txt", wing)
     shape = in_space(wing)
     points = np.concatenate([*(slice_points(wing, shape, part*wing.tip).reshape(-1, 3) for part in STATIONS), wake_points(wing).reshape(-1, 3)])
     np.savetxt(folder/"points.txt", points, fmt="%.9g")
     np.savetxt(folder/"starts.txt", line_starts(wing).reshape(-1, 3), fmt="%.9g")
-    settings = dict(cells=cells, alpha=alpha, first=.0625, threads=1, mesh="wing.txt", points="points.txt", lines="starts.txt", until=5, out="flow")
-    done = subprocess.run([*launcher(processes), str(solver), *(f"{k}={v}" for k, v in settings.items())], cwd=folder, capture_output=True, text=True, timeout=timeout)
-    report = [line for line in done.stdout.splitlines() if line.startswith("{")]
-    if not report or "error" in (run := json.loads(report[0])):
-        raise FlowError("the solver stopped: "+(run["error"] if report else (done.stderr or done.stdout).strip()[-500:]))
+    settings = dict(cells=cells, alpha=alpha, first=.0625, threads=1, mesh="wing.txt", points="points.txt", lines="starts.txt", until=max(5., round(behind(wing)+1, 6)), out="flow")
+    try:
+        done = subprocess.run([*launcher(processes), str(solver), *(f"{k}={v}" for k, v in settings.items())], cwd=folder, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise FlowError(f"the solver did not finish within {timeout/60:g} minutes") from None
+    run = answer(done)
     (folder/"flow.json").write_text(json.dumps(run)+"\n", encoding="utf-8", newline="\n")
     return run
 
@@ -244,6 +270,8 @@ def write_page(path, data, name):
 def run(source, folder, **settings):
     """What `aero flow` does: solve, or with no `source` only write the page again. Returns the lines to print."""
     folder = Path(folder)
+    if find_spec("scipy") is None:
+        raise FlowError("this needs scipy: python -m pip install scipy")
     if source is not None:
         solve(source, folder, **settings)
     data = results(folder)

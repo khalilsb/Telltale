@@ -101,8 +101,12 @@ def test_a_value_on_the_mesh_is_the_one_of_the_wall_around_it(wing):
     slope = np.array([.3, -.1, 0.])
     found = flow.on_mesh(shape, at, out, size, at@slope+np.where(out[:, 2] > 0, 1, -1), .05)
     inner = (shape.points[:, 1] > .1) & (shape.points[:, 1] < 2.9) & (shape.points[:, 0]-wing.lean*shape.points[:, 1] < .95) & (shape.points[:, 0]-wing.lean*shape.points[:, 1] > .1)
-    wanted = shape.points@slope
-    assert np.abs(np.abs(found-wanted)-1)[inner].max() < .01     # each side keeps its own value
+    facing = np.zeros(len(shape.points))
+    for k in range(3):
+        np.add.at(facing, shape.faces[:, k], np.cross(shape.corners[:, 1]-shape.corners[:, 0], shape.corners[:, 2]-shape.corners[:, 0])[:, 2])
+    wanted = shape.points@slope+np.sign(facing)
+    assert np.abs(found-wanted)[inner].max() < .01               # each side keeps its own value
+    assert min((facing[inner] > 0).sum(), (facing[inner] < 0).sum()) > 100
     assert inner.sum() > 200
 
 
@@ -151,5 +155,46 @@ def test_what_goes_wrong_is_said(tmp_path, monkeypatch, capsys):
     with pytest.raises(SystemExit, match="no results in"):
         cli.main()
     monkeypatch.setattr(flow.subprocess, "run", lambda command, **_: subprocess.CompletedProcess(command, 1, '{"error": "the box is too small"}\n', ""))
+    (tmp_path/"out").mkdir()
+    (tmp_path/"out/view.html").write_text("of another wing\n", encoding="utf-8")
     with pytest.raises(flow.FlowError, match="the box is too small"):
         flow.solve(tmp_path/"wing.stl", tmp_path/"out", processes=1, solver=sys.executable)
+    assert not (tmp_path/"out/view.html").exists()
+
+
+@pytest.mark.parametrize("code, said, message", [
+    (0, '{"cells": 5, "runs": [{"cl_circulation": -nan(ind)}]}', "not a number"),
+    (3, '{"cells": 5, "runs": [{"cl_circulation": -nan(ind)}]}', "not a number"),
+    (1, '{"error": "cannot open "C:\\a\\b""}', r'cannot open "C:\\a\\b"$'),
+    (1, '{"cells": 5, "runs": [{"error": "no room"}', "no room$"),
+    (3, '{"cells": 5}', "code 3"),
+    (0, "", "code 0"),
+    (0, '{"cells": 5, "ru', "cannot be read")])
+def test_a_report_that_is_not_json(code, said, message):
+    with pytest.raises(flow.FlowError, match=message):
+        flow.answer(subprocess.CompletedProcess([], code, said+"\n", ""))
+
+
+def test_what_is_refused_before_the_solver_runs(tmp_path, monkeypatch):
+    def never(*_, **__):
+        raise AssertionError("the solver was started")
+    monkeypatch.setattr(flow.subprocess, "run", never)
+    write_stl(tmp_path/"long.stl", wing_mesh(26, .12, 24, 10))
+    with pytest.raises(flow.FlowError, match="semispan is 13 root chords"):
+        flow.run(tmp_path/"long.stl", tmp_path/"out", processes=1, solver=sys.executable)
+    monkeypatch.setattr(flow, "find_spec", lambda name: None)
+    with pytest.raises(flow.FlowError, match="needs scipy"):
+        flow.run(tmp_path/"long.stl", tmp_path/"out", processes=1, solver=sys.executable)
+
+
+def test_the_streamlines_reach_past_a_swept_tip(tmp_path, monkeypatch):
+    seen = {}
+    def run(command, **_):
+        seen.update(w.split("=") for w in command if "=" in w)
+        return subprocess.CompletedProcess(command, 0, '{"cells": 5}\n', "")
+    monkeypatch.setattr(flow.subprocess, "run", run)
+    for sweep, least in ((0., 5.), (35., 6*np.tan(np.radians(35))+2.9)):
+        write_stl(tmp_path/"wing.stl", wing_mesh(12, .12, 24, 10, sweep=sweep))
+        flow.solve(tmp_path/"wing.stl", tmp_path/"out", processes=1, solver=sys.executable)
+        assert float(seen["until"]) >= least
+        assert np.loadtxt(tmp_path/"out/points.txt")[:, 0].max() < float(seen["until"])
