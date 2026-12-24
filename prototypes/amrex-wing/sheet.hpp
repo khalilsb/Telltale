@@ -59,14 +59,19 @@ struct Sheet {
         return y;
     }
     // Knots from the root to the tip: the last piece is `last` long, each further in `ratio` times longer, up to `most`.
-    // The load falls to the tip like a square root, which takes such pieces to follow.
-    static std::vector<double> graded_knots(double tip, double last, double ratio, double most) {
+    // The load falls to the tip like a square root, which takes such pieces to follow. With `first` above 0 the pieces
+    // grow from that length at the root in the same way: sweep and twist bend the load there, and a spline that is
+    // its own mirror image has no slope at y = 0.
+    static std::vector<double> graded_knots(double tip, double last, double ratio, double most, double first) {
         std::vector<double> out{0.};                        // distances from the tip
         for (double d = last; d < most && out.back()+d < tip; d *= ratio) out.push_back(out.back()+d);
-        const double left = tip-out.back();
+        std::vector<double> near{0.};                       // distances from the root
+        if (first > 0) for (double d = first; d < most && near.back()+d < tip-out.back(); d *= ratio) near.push_back(near.back()+d);
+        const double left = tip-near.back()-out.back();
         const int n = std::max(1, int(std::ceil(left/most-1e-9)));
         const double inner = out.back();
         for (int k = 1; k <= n; ++k) out.push_back(inner+left*k/n);
+        for (std::size_t k = near.size()-1; k-- > 0;) out.push_back(tip-near[k]);
         std::vector<double> y;
         for (std::size_t k = out.size(); k-- > 0;) y.push_back(k+1 == out.size() ? 0. : tip-out[k]);
         return y;

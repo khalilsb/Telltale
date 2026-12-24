@@ -124,6 +124,21 @@ For each number of panels the limit of the three strip counts is taken, and then
 - The trial's runs stay as they are. The three wings are also run at 128 cells with pieces of the sheet of at most a quarter chord, which had helped at the root at 64 cells. That is reported beside the
   first result and does not replace it.
 
+### Its result: the reference holds, and one limit of the trial is missed
+
+24 December 2026. The grid 48 × 192 is predicted within 0.04% in lift and 0.03% in load for all three wings, and the uncertainty is at most 0.10% in lift and 0.08% in load.
+
+**The wing with all three misses the limit of the load:** −1.21% at the root at 128 cells, against 1%, and −1.39% at 64. The other limits are met. The error does not halve, so by the rule above the cause had to be found.
+
+**The cause** is the sheet at the root and not the edge. The spline that carries the load along the span is its own mirror image, so it has no slope at the root, but sweep and twist bend the load there. With pieces of 1/2, 1/4, 1/8 and 1/16 chord
+the root is −1.39%, −0.88%, −0.58%, −0.38% off at 64 cells, and the lift stays the same to 0.005%.
+
+### Second setting of the sheet
+
+Written on 24 December 2026, before any run with it at 128 cells. The piece at the root is 1/16 chord long, and the next ones grow by the factor 1.6 up to half a chord, as at the tip. Seen before this was written: the wing with all three at 64 cells, −0.41% at the
+root and −0.33% in lift. The three wings are run with it at 64 and 128 cells. **The limits stay as they are** and all of them must be met with this one setting. The runs at 128 cells with pieces of a quarter chord, planned above, are left out,
+because this setting does the same with fewer solves. The first result stays in the table.
+
 ## Result
 
 23 December 2026. Three values are the swept wing, the twisted one and the one with all three. No setting of the method was changed after a comparison. The table comes from `prototypes/amrex-wing/sweep.py`.

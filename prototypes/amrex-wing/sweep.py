@@ -1,9 +1,9 @@
 """Run the wings with sweep, twist and dihedral, score them against the limits, and store the results.
 
-python sweep.py EXE [--jobs 8] [--reference]
+python sweep.py EXE [--jobs 8] [--reference] [--missing]
 
 EXE is the MPI build of README.md. `--jobs` is the number of processes at once. With 8 the cases run one after another, which is the
-fastest on a laptop that does other work. `--reference` also solves the 3D panel method again (about half an hour, 6 GB) and writes
+fastest on a laptop that does other work. `--reference` also solves the 3D panel method again (over an hour, 6 GB) and writes
 sweep-reference.csv. The limits are in verification/wing/cut-cell-wing-sweep-limits.md. Not part of `aero verify`.
 """
 import argparse
@@ -32,6 +32,7 @@ CASES |= {
     "all three, leading edge elsewhere in its cell": (6, dict(cells=64, offset=.2, **WINGS["all three"])),
     "all three, two more passes": (6, dict(cells=64, extra=2, **WINGS["all three"])),
     **{f"{wing}, sheet pieces of a quarter chord at most": (6, dict(cells=64, most=.25, **angles)) for wing, angles in WINGS.items()},   # added after the first run
+    **{f"{wing}, short pieces at the root {n}": (p, dict(cells=n, first=.0625, **angles)) for n, p in ((128, 8), (64, 6)) for wing, angles in WINGS.items()},   # the second setting
     "dihedral 64": (6, dict(cells=64, dihedral=5)),
     "straight 64": (6, dict(cells=64)),
     "dipoles, straight": (4, dict(cells=64, dipoles=1)),
@@ -101,12 +102,12 @@ def largest(values):
 
 
 def score(found):
-    """Rows of (quantity, value, limit or None)."""
+    """Rows of (quantity, value, limit or None, uncertainty of the reference)."""
     reference, rows, at = read_reference(), [], np.array(STATIONS)
     inboard = at <= .9
 
-    def add(name, value, limit=None):
-        rows.append((name, value, limit))
+    def add(name, value, limit=None, doubt=0.):
+        rows.append((name, value, limit, doubt))
     add("reference, straight wing: largest change against the earlier function", reference["straight", "largest change against rectangular_wing"]["limit"], .001)
     for sweep, dihedral in ((0, 0), (20, 0), (0, 15)):
         r = reference[f"aspect ratio {LONG:g}, sweep {sweep}, dihedral {dihedral}", "load / endless wing - 1"]
@@ -132,29 +133,34 @@ def score(found):
         for name, (middle, fine) in (("along the chord", ("48x96", "96x96")), ("along the span", ("96x48", "96x96"))):
             add(f"{wing}, reference: lift, middle / fine grid {name} - 1", lifts[middle]/lifts[fine]-1, .005)
             add(f"{wing}, reference: load inboard of 90%, middle - fine grid {name}, over the peak, largest", largest((loads[middle]-loads[fine])[inboard])/peak, .005)
-        for n in CELLS:
-            r, top = found[f"{wing} {n}"]["runs"][0], n == CELLS[-1]
-            lift, off = compare(r, wing)
-            add(f"{wing}, {n} cells: lift / reference - 1", lift, .005 if top else None)
-            add(f"{wing}, {n} cells: load inboard of 90% - reference, over the peak, largest", largest(off[inboard]), .01 if top else None)
-            add(f"{wing}, {n} cells: load at the root - reference, over the peak", off[0])
-            add(f"{wing}, {n} cells: load from 10% to 90% - reference, over the peak, largest", largest(off[inboard][1:]))
-            add(f"{wing}, {n} cells: load at 95% and 98% - reference, over the peak, largest", largest(off[~inboard]))
-            add(f"{wing}, {n} cells: lift from the pressure / from the circulation - 1", r["cl_pressure"]/r["cl_circulation"]-1, .02 if top else None)
-            add(f"{wing}, {n} cells: drag coefficient from the pressure", r["cd_pressure"])
-            add(f"{wing}, {n} cells: flow around the edge left after the Kutta condition", r["edge_left"])
-        last, before = (found[f"{wing} {n}"]["runs"][0]["cl_circulation"] for n in (128, 64))
-        add(f"{wing}: change of lift from 64 to 128 cells", last/before-1, .005)
-        for column in ("limit of two grids", "96x96"):
-            lift, off = compare(found[f"{wing} 128"]["runs"][0], wing, column)
-            add(f"{wing}, 128 cells: lift / the reference's {column} - 1", lift)
-            add(f"{wing}, 128 cells: load inboard of 90% - the reference's {column}, over the peak, largest", largest(off[inboard]))
+        doubt = {"lift": max(abs(lifts["limit of two grids"]/lifts["limit"]-1), abs(lifts["48x192 predicted"]/lifts["48x192"]-1)),
+                 "load": max(np.abs((loads[p]-loads[q])[inboard]).max()/peak for p, q in (("limit of two grids", "limit"), ("48x192 predicted", "48x192")))}
+        add(f"{wing}, reference: its uncertainty, lift", doubt["lift"])
+        add(f"{wing}, reference: its uncertainty, load inboard of 90%, over the peak", doubt["load"])
+        for case, cells in ((wing, CELLS), (f"{wing}, short pieces at the root", CELLS[1:])):
+            for n in cells:
+                r, top = found[f"{case} {n}"]["runs"][0], n == CELLS[-1]
+                lift, off = compare(r, wing)
+                add(f"{case}, {n} cells: lift / reference - 1", lift, .005 if top else None, doubt["lift"])
+                add(f"{case}, {n} cells: load inboard of 90% - reference, over the peak, largest", largest(off[inboard]), .01 if top else None, doubt["load"])
+                add(f"{case}, {n} cells: load at the root - reference, over the peak", off[0])
+                add(f"{case}, {n} cells: load from 10% to 90% - reference, over the peak, largest", largest(off[inboard][1:]))
+                add(f"{case}, {n} cells: load at 95% and 98% - reference, over the peak, largest", largest(off[~inboard]))
+                add(f"{case}, {n} cells: lift from the pressure / from the circulation - 1", r["cl_pressure"]/r["cl_circulation"]-1, .02 if top else None)
+                add(f"{case}, {n} cells: drag coefficient from the pressure", r["cd_pressure"])
+                add(f"{case}, {n} cells: flow around the edge left after the Kutta condition", r["edge_left"])
+            last, before = (found[f"{case} {n}"]["runs"][0]["cl_circulation"] for n in (128, 64))
+            add(f"{case}: change of lift from 64 to 128 cells", last/before-1, .005)
+            for column in ("limit of two grids", "96x96"):
+                lift, off = compare(found[f"{case} 128"]["runs"][0], wing, column)
+                add(f"{case}, 128 cells: lift / the reference's {column} - 1", lift)
+                add(f"{case}, 128 cells: load inboard of 90% - the reference's {column}, over the peak, largest", largest(off[inboard]))
         add(f"{wing}, 128 cells: volume / exact - 1", found[f"{wing} 128"]["solid"]/volume(angles.get("twist", 0))-1, .005)
 
     def lift_of(name):
         return found[name]["runs"][0]["cl_circulation"]
     for name in CASES:
-        if ", " in name and not name.startswith("dipoles"):
+        if ", " in name and not name.startswith("dipoles") and "short pieces" not in name:
             pieces = "pieces" in name
             add(f"{name}: change of lift at 64 cells", lift_of(name)/lift_of(name.split(", ")[0]+" 64")-1, None if pieces else .002)
             if pieces:
@@ -186,10 +192,10 @@ def write_scores(found):
     with (HERE/"sweep-results.csv").open("w", newline="", encoding="utf-8") as stream:
         out = csv.writer(stream, lineterminator="\n")
         out.writerow(["quantity", "value", "limit", "result"])
-        for name, value, limit in score(found):
-            result = "" if limit is None else "met" if abs(value) <= limit else "not met"
+        for name, value, limit, doubt in score(found):
+            result = "" if limit is None else "met" if abs(value)+doubt <= limit else "not met" if abs(value)-doubt > limit else "not decided"
             out.writerow([name, f"{value:.6g}", "" if limit is None else f"{limit:g}", result])
-            print(f"{result:8s} {value:+.3e}  {name}")
+            print(f"{result:11s} {value:+.3e}  {name}")
 
 
 def main():
@@ -197,6 +203,7 @@ def main():
     parser.add_argument("exe", type=Path)
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--reference", action="store_true")
+    parser.add_argument("--missing", action="store_true", help="run only the cases that sweep-results.json does not have")
     args = parser.parse_args()
     if args.reference:
         write_reference()
@@ -207,8 +214,10 @@ def main():
         got = room.run(processes, lambda: solve(exe, processes, settings))
         print(f"{name}: {got['solve_seconds']:.0f} s", flush=True)
         return name, got
+    stored = json.loads((HERE/"sweep-results.json").read_text(encoding="utf-8")) if args.missing else {}
     with ThreadPoolExecutor(len(CASES)) as pool:
-        found = dict(pool.map(job, CASES))
+        found = stored | dict(pool.map(job, [name for name in CASES if name not in stored]))
+    found = {name: found[name] for name in CASES}
     (HERE/"sweep-results.json").write_text(json.dumps(found, separators=(",", ":"))+"\n", encoding="utf-8", newline="\n")
     write_scores(found)
 

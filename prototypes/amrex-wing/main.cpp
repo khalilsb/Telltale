@@ -192,6 +192,7 @@ struct Settings {
     int chordwise = 16;             // pieces of the sheet along the chord
     int spanwise = 0;               // pieces along the half span at the sines of even angles; 0: graded towards the tip
     double last = 1, ratio = 1.6, most = .5; // graded: the last piece in cells, the growth inwards, the longest in chords
+    double first = 0;               // the piece at the root in chords, growing outwards; 0: not graded there
     int any_last = 0;               // 1 allows a last piece below half a cell, which the rows of cells no longer determine
     double offset = .3;            // of the leading edge from a grid plane, in largest cells
     int pad = 6;                    // cells around the wing on every level
@@ -217,7 +218,7 @@ int main(int argc, char* argv[]) {
         pp.query("sweep", s.sweep); pp.query("twist", s.twist); pp.query("dihedral", s.dihedral); pp.query("turn", s.turn);
         pp.query("passes", s.passes); pp.query("extra", s.extra); pp.query("dipoles", s.dipoles); pp.query("verbose", s.verbose); pp.query("bottom", s.bottom);
         pp.query("aspect", s.aspect); pp.query("section", s.section); pp.query("chordwise", s.chordwise);
-        pp.query("spanwise", s.spanwise); pp.query("last", s.last); pp.query("any_last", s.any_last); pp.query("ratio", s.ratio); pp.query("most", s.most); pp.query("offset", s.offset);
+        pp.query("spanwise", s.spanwise); pp.query("last", s.last); pp.query("any_last", s.any_last); pp.query("ratio", s.ratio); pp.query("most", s.most); pp.query("first", s.first); pp.query("offset", s.offset);
         pp.query("pad", s.pad); pp.queryarr("alpha", s.alpha); pp.query("tol", s.tol); pp.query("threads", s.threads);
         pp.query("max_grid", s.max_grid); pp.query("out", s.out);
         if (s.verbose) std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -351,7 +352,7 @@ int main(int argc, char* argv[]) {
         if (nose > .7) amrex::Abort("the sections are turned too far for a flat sheet; divide the angle with turn");
         sheet.set_chord(nose, 1., s.chordwise, 1000.);
         if (s.section) sheet.set_section(1e4); else
-            sheet.set_span(s.spanwise ? Sheet::sine_knots(tip, s.spanwise) : Sheet::graded_knots(tip, s.last*geom[levels-1].CellSize(0), s.ratio, s.most));
+            sheet.set_span(s.spanwise ? Sheet::sine_knots(tip, s.spanwise) : Sheet::graded_knots(tip, s.last*geom[levels-1].CellSize(0), s.ratio, s.most, s.first));
         const int shapes = s.dipoles ? 0 : sheet.count(), solves = s.dipoles ? 1 : 2+shapes;
         std::vector<std::vector<double>> known(levels);      // known velocity at the walls: 3*solves per piece
         const double before_sheet = amrex::second();
