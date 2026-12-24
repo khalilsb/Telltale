@@ -57,10 +57,12 @@ private:
 // at its own speed, and a straight wake from the trailing edge carries sources in equal
 // intervals. It leaves along the bisector of the two walls, or at `wake_angle` degrees to the x axis. Everything is linear in
 // the speeds, so one factorization at construction serves every solve.
+// `edge_feels_wake`: whether the wake's sources count in the condition of no flow just inside the edge. They must (theory
+// chapter 12). Only checks leave them out, as XFOIL does.
 class DisplacedSection {
 public:
     DisplacedSection(std::vector<Point> points, double wake_length, int wake_intervals,
-                     std::optional<double> wake_angle = std::nullopt);
+                     std::optional<double> wake_angle = std::nullopt, bool edge_feels_wake = true);
     struct Flow {
         std::vector<double> wall;  // speed at each node, as SectionFlow::speed
         std::vector<double> wake;  // speed along the wake in the middle of each interval

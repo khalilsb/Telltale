@@ -251,7 +251,7 @@ tolerances pass on holdouts.
   thickness and layers the lift slope is 2.5% to 4.1% above the measured smooth one on the four wings that can be run, against a
   limit of 2%, and it should lie below it. So the full model is too high on a second set of wings, by 2.5% at the least. The
   sections of those wings, compared with NACA Report 824 in two dimensions, are 4.4% to 5.4% too steep. That is about
-  what the wings' excess over the smooth wings calls for, within the accuracy of the tests, 2.5% (issue #105: why the section is too steep). None of this tests the semispan
+  what the wings' excess over the smooth wings calls for, within the accuracy of the tests, 2.5% (issue #105: why the section is too steep. XFOIL has the same excess, once its equation at a sharp edge is out of the way). None of this tests the semispan
   wing's tunnel walls, so that wing's excess is still unexplained. Two of the four wings could be run only after issue #100 gave the coupled section a second,
   gentler start. The other three, with roots of 22.1% and 24%, still cannot: 40% to 52% of their area couples at −2°, because the
   layer at the trailing edge nears separation there, which the attached layers and their march cannot pass (issue #102).
