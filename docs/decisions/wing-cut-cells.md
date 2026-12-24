@@ -321,33 +321,33 @@ Two questions were asked, with limits committed before any code that reads a mes
 | Mesh against formula | Lift | Load inboard of 90%, largest | Lift from the pressure | Limits | Met |
 |---|---:|---:|---:|---:|---|
 | Straight, 64 cells per chord | −0.003% | −0.003% | −0.02% | 0.1%, 0.1%, 0.5% | yes |
-| Swept, twisted, with dihedral, 64 cells | −0.002% | −0.003% | +0.01% | 0.1%, 0.1%, 0.5% | yes |
-| The same, 128 cells | −0.001% | −0.004% | 0.00% | 0.1%, 0.1%, 0.5% | yes |
-| The same from an irregular mesh, 64 cells | 0.000% | −0.005% | +0.06% | 0.2%, 0.2% | yes |
-| The same from 48 panels along each side of the chord instead of 96 | −0.014% | −0.016% | −0.02% | | |
-| The same from 24 panels | −0.059% | −0.067% | −0.14% | | |
+| Swept, twisted, with dihedral, 64 cells | −0.006% | −0.006% | 0.00% | 0.1%, 0.1%, 0.5% | yes |
+| The same, 128 cells | −0.004% | −0.005% | −0.01% | 0.1%, 0.1%, 0.5% | yes |
+| The same from an irregular mesh, 64 cells | −0.007% | −0.007% | +0.06% | 0.2%, 0.2% | yes |
+| The same from 48 panels along each side of the chord instead of 96 | −0.020% | −0.018% | −0.03% | | |
+| The same from 24 panels | −0.071% | −0.079% | −0.16% | | |
 
-The error falls by about four each time the panels are halved, as it must for flat triangles on a curved surface.
+The difference falls three to four times when the panels are halved. Flat triangles on a curved surface give four, until what else differs, such as where the sheet starts, is as large.
 
 **Does it work on a wing that the program has no formula for?** This one is like the wing of a regional turboprop, without its camber and its kink: aspect ratio 11, tip chord half the root chord, 18% thick at the root and 13% at
 the tip, 3° of sweep, 3° of washout and 3° of dihedral. It is compared with the panel method at 4°:
 
 | Turboprop-like wing against the reference | 32 cells per chord | 64 | 128 | Limit at 128 | Met |
 |---|---:|---:|---:|---:|---|
-| Lift | −0.42% | −0.10% | −0.01% | 0.5% | yes |
-| Load inboard of 90%, largest (at the root) | −0.51% | −0.26% | −0.18% | 1% | yes |
-| Load at 95% and 98%, largest | −1.60% | −0.40% | −0.09% | | |
+| Lift | −0.39% | −0.08% | +0.01% | 0.5% | yes |
+| Load inboard of 90%, largest (at the root) | −0.50% | −0.25% | −0.17% | 1% | yes |
+| Load at 95% and 98%, largest | −1.58% | −0.39% | −0.08% | | |
 | Lift from the pressure against the circulation | −0.41% | −0.08% | −0.57% | 2% | yes |
 | Drag coefficient from the pressure | −0.0402 | −0.0107 | 0.0027 | | |
 
-**This is a first run: no setting was changed after it.** Taper and a thickness that changes along the span were new to the method. The reference is the panel method with nine grids and the rule of step 2. It predicts a tenth grid within 0.006% in lift, and its uncertainty is
-0.05% in lift and 0.04% in load. The lift at 128 cells is closer than that, so the −0.01% only says that the error is too small to be seen.
+**No setting was changed after the first run.** A review then found mistakes in the reading of meshes, none of which touched these wings, and one correction moves the start of the sheet a little, so all twelve runs were made again. The first ones are in the [limits file](../../verification/wing/cut-cell-wing-mesh-limits.md#the-first-run): at 128 cells no value differs by more than 0.014%. Taper and a thickness that changes along the span were new to the method. The reference is the panel method with nine grids and the rule of step 2. It predicts a tenth grid within 0.006% in lift, and its uncertainty is
+0.05% in lift and 0.04% in load. The lift at 128 cells is closer than that, so the 0.01% only says that the error is too small to be seen.
 
 **One limit was missed.** The largest mass imbalance of a cell is $1.3\times10^{-8}$ against $10^{-8}$, in one of the twelve runs, the one with the mesh of 48 panels. The cause is where the solver stops and not the mesh: with a tolerance ten times smaller the same case has $1.1\times10^{-9}$, and its lift changes by 1 part in a million. All other runs are below $2.4\times10^{-9}$.
 
-**What the mesh costs.** Building the cut cells from 15,550 triangles took 22 to 24 s at 128 cells per chord against 6 s with formulas, and the whole run 3 to 4 minutes on 8 processes beside other work, with 8.6 GB.
+**What the mesh costs.** Building the cut cells from 15,550 triangles took 22 to 31 s at 128 cells per chord against 6 to 7 s with formulas, and the whole run 3 to 7 minutes on 8 processes beside other work, with 8.6 GB.
 
-The distance and the side of a point were checked against every triangle in turn and against the solid angle of the whole surface, at 1500 points on four wings: no wrong side, and distances equal to rounding. With formulas the program prints the same numbers
+The distance and the side of a point were checked against every triangle in turn and against the solid angle of the whole surface, at 1500 points on each of the six meshes: no wrong side, and distances equal to rounding. With formulas the program prints the same numbers
 as that of step 2, digit for digit.
 
 **Faults.** Each fault that [issue #82](https://github.com/khalilsb/Telltale/issues/82) lists was made in a good mesh, and the check found and named it: a hole, an overlap, a flipped normal, a tiny panel, a stretched panel and a missing trailing edge. It reports

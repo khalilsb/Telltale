@@ -67,17 +67,17 @@ Settings are not tuned after the comparison. If one has to change, the first res
 
 ## Result
 
-24 December 2026, first run. The table comes from `prototypes/amrex-wing/surface.py`, which also writes every row to `mesh-results.csv`.
+24 December 2026, all runs made again after the review. [The first run](#the-first-run) had the same verdicts. The table comes from `prototypes/amrex-wing/surface.py`, which also writes every row to `mesh-results.csv`.
 
 | Check | Result | Limit | Met |
 |---|---:|---:|---|
-| Mesh against formula: lift (straight 64, all three 64 and 128) | −0.003%, −0.002%, −0.001% | 0.1% each | yes |
-| The same: load inboard of 90%, largest | −0.003%, −0.003%, −0.004% | 0.1% each | yes |
-| The same: lift from the pressure | −0.02%, +0.01%, 0.00% | 0.5% each | yes |
-| Irregular mesh against formula: lift, load inboard of 90% | 0.000%, −0.005% | 0.2% each | yes |
-| Turboprop-like wing against the reference, 128 cells: lift | −0.01% | 0.5% | yes |
-| The same: load inboard of 90%, largest | −0.18% | 1% | yes |
-| The same: change of lift from 64 to 128 cells | +0.10% | 0.5% | yes |
+| Mesh against formula: lift (straight 64, all three 64 and 128) | −0.003%, −0.006%, −0.004% | 0.1% each | yes |
+| The same: load inboard of 90%, largest | −0.003%, −0.006%, −0.005% | 0.1% each | yes |
+| The same: lift from the pressure | −0.02%, 0.00%, −0.01% | 0.5% each | yes |
+| Irregular mesh against formula: lift, load inboard of 90% | −0.007%, −0.007% | 0.2% each | yes |
+| Turboprop-like wing against the reference, 128 cells: lift | +0.01% | 0.5% | yes |
+| The same: load inboard of 90%, largest | −0.17% | 1% | yes |
+| The same: change of lift from 64 to 128 cells | +0.09% | 0.5% | yes |
 | The same: lift from the pressure against the circulation | −0.57% | 2% | yes |
 | Volume on the finest grid against the mesh, largest of all wings | −0.10% | 0.5% | yes |
 | Largest mass imbalance of a cell | 1.3e-8 | 1e-8 | **no** |
@@ -89,9 +89,23 @@ Settings are not tuned after the comparison. If one has to change, the first res
 
 What the table does not say:
 
-- **The missed limit** belongs to the all-three wing from 48 panels at 64 cells, a case that is only reported. The cause is where the solver stops and not the mesh: with a tolerance ten times smaller the same case has $1.1\times10^{-9}$, and its lift changes by 1 part in a million. The stored run is the first one.
+- **The missed limit** belongs to the all-three wing from 48 panels at 64 cells, a case that is only reported. The cause is where the solver stops and not the mesh: with a tolerance ten times smaller the same case has $1.1\times10^{-9}$, and its lift changes by 1 part in a million. The stored runs have the tolerance they were first made with.
 - **The check of the reference was split.** `tapered_wing` lets thickness over chord vary linearly, and `lofted_wing` joins the sections by straight lines, so with taper and varying thickness together they are two different wings. Each was compared alone. This was decided before the first comparison.
 - **The lift is compared over the nominal area.** The program divides by the area of the mesh's plan, which is 0.04% smaller on the wing with all three. This was found at 32 cells per chord, before the scored runs.
 - **Seen before the scored runs:** the straight wing and the wing with all three at 32 cells per chord, from formulas and from meshes. They were within 0.006%. The turboprop-like wing had not been run at all.
 - **The irregular mesh was made again** before its scored run: the first had more points than the regular one, and the second a sliver at the trailing edge, which the check found.
 - **The finest grids are not quite the same.** With a mesh the box around the wing is tighter, 0.99 against 1.06 million cells in all at 64 cells per chord. The cells themselves lie at the same places.
+
+### The first run
+
+It was made before the review, at commit fde634d with the same settings. The review found seven mistakes in the reading of meshes. None of them touched these six meshes, but two corrections change what the program is given: the fit of the corner
+angle (slopes by up to 0.0005), and a slack of $10^{-4}$ chords in where the sheet starts (up to 0.003 chords). So all twelve cases were run again. No verdict changed.
+
+| Check | First run | Stored run |
+|---|---:|---:|
+| Mesh against formula: lift (straight 64, all three 64 and 128) | −0.003%, −0.002%, −0.001% | −0.003%, −0.006%, −0.004% |
+| The same: load inboard of 90%, largest | −0.003%, −0.003%, −0.004% | −0.003%, −0.006%, −0.005% |
+| Irregular mesh against formula: lift, load inboard of 90% | 0.000%, −0.005% | −0.007%, −0.007% |
+| Turboprop-like wing, 32, 64 and 128 cells: lift | −0.42%, −0.10%, −0.01% | −0.39%, −0.08%, +0.01% |
+| The same: load inboard of 90%, largest | −0.51%, −0.26%, −0.18% | −0.50%, −0.25%, −0.17% |
+| Largest mass imbalance of a cell | 1.3e-8 | 1.3e-8 |

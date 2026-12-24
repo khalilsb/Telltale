@@ -278,7 +278,7 @@ span has not been tried. So a trial comes before any production code
    [done](decisions/wing-cut-cells.md#step-2-sweep-twist-and-dihedral) for an edge that is straight from root to tip, dihedral included. The grid is slanted along the edge. At 128 cells per chord the lift of three such wings
    is within 0.13%, 0.12%, 0.15% of the panel method and the load inboard of 90% within 0.11%, 0.13%, 0.35% of its peak, after a first run missed one limit and the sheet was changed near the root. A bent or curved edge is still to come.
 3. A wing read from a surface mesh ([#82](https://github.com/khalilsb/Telltale/issues/82)). *Status:* [done](decisions/wing-cut-cells.md#step-3-a-wing-from-a-surface-mesh) for STL files and a straight
-   trailing edge. A mesh gives the lift of the same wing from formulas within 0.003%. A turboprop-like wing without camber and kink, for which there is no formula, is within 0.01% of the panel method in lift and 0.18% in load inboard of 90%, at the first run.
+   trailing edge. A mesh gives the lift of the same wing from formulas within 0.007%. A turboprop-like wing without camber and kink, for which there is no formula, is within 0.01% of the panel method in lift and 0.17% in load inboard of 90%, with no setting changed.
    One limit was missed, the mass balance of one cell in one of twelve runs. CGNS files wait for a real export.
 
 If step 2 works, cut cells carry the wing, and the lattice stays as a quick check. If it does not, the fallback is a 3D
