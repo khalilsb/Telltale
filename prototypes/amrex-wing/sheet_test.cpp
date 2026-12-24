@@ -12,7 +12,7 @@ int main() {
     s.set_span(Sheet::sine_knots(3., 12));
     std::vector<double> u(3*s.count()), a(u), b(u);
     double worst_sum = 0, worst_flow = 0, worst_section = 0;
-    const double points[][3] = {{.5,.4,.06}, {.97,1.2,.02}, {.3,2.95,-.05}, {1.3,2.99,.04}, {-.2,3.3,.1}, {.6,.01,3.}};
+    const double points[][3] = {{.5,.4,.06}, {.97,1.2,.02}, {.3,2.95,-.05}, {1.3,2.99,.04}, {-.2,3.3,.1}, {.6,.01,3.}, {.6,.03,.07}, {.9,.02,-.05}};
     for (const bool slanted : {false, true}) for (const auto& at : points) {
         s.lean = slanted ? .4 : 0; s.rise = slanted ? .1 : 0;
         const double p[3] = {at[0]+s.lean*at[1], at[1], at[2]+s.rise*at[1]};

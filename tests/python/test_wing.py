@@ -103,6 +103,19 @@ def test_swept_twisted_thick_panels():
         thick_panel.lofted_wing(4, .12, 4., 8, 4, sweep=70)
 
 
+def test_thick_panels_with_dihedral():
+    # In the middle of a long wing only the stream square to its plane lifts, U sin(4) cos(30), on a section thinner by cos(30).
+    y, _, flat = thick_panel.lofted_wing(200, .12, 4., 12, 12)
+    climbing = thick_panel.lofted_wing(200, .12, 4., 12, 12, dihedral=30.)[2]
+    thinner = thick_panel.lofted_wing(200, .12*math.cos(math.radians(30)), 4., 12, 12)[2]
+    k = np.argmin(np.abs(y-45))
+    assert climbing[k]/thinner[k] == pytest.approx(math.cos(math.radians(30)), rel=.02) and climbing[k] < flat[k]
+    # `root` narrows the strips at both ends and keeps the span.
+    y, edge, load = thick_panel.lofted_wing(6, .12, 4., 8, 8, root=True)
+    assert edge[0] == 0 and edge[-1] == pytest.approx(3) and np.allclose(np.diff(edge), np.diff(edge)[::-1]) and np.diff(edge)[0] < np.diff(edge)[4]
+    assert thick_panel.lift_coefficient(edge, load) == pytest.approx(thick_panel.lift_coefficient(*thick_panel.lofted_wing(6, .12, 4., 8, 8)[1:]), rel=.01)
+
+
 def test_thick_panels_refuse_an_open_body():
     corners = np.array([[[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]], float)
     centre, normal = thick_panel.panels(corners)

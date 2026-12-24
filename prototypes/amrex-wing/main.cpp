@@ -184,7 +184,7 @@ struct Settings {
     double thickness = .12, aspect = 6;
     double sweep = 0, twist = 0, dihedral = 0; // degrees: of the quarter-chord line; of the tip against the root, nose up; of the quarter-chord line
     double turn = 0;                // degrees by which the wing is turned nose up in the grid; the stream turns with it
-    int passes = 12, extra = 0;     // most passes of the cross terms, and passes more than needed
+    int passes = 30, extra = 0;     // most passes of the cross terms, 1 leaves them out; and passes more than needed
     int verbose = 0;                // of AMReX's solver
     double bottom = 1e-4;           // relative tolerance on its coarsest grid
     int dipoles = 0;                // 1: the known flow of dipoles in the wing instead, as a check
@@ -232,6 +232,7 @@ int main(int argc, char* argv[]) {
         // Nested grids of blocks of 8 cells. Each level but the first covers the wing and `pad` of its own cells around it.
         const int across = s.section ? 16 : s.half;         // a slab does not change along y
         const double h0 = s.base, width = across*h0;
+        if (!s.section && width < tip+4) amrex::Abort("the tip is less than 4 chords from the end of the box; raise half");
         const std::array<Real,3> lo{(s.offset-s.half)*h0, 0., -s.half*h0};
         const std::array<Real,3> hi{lo[0]+2*s.half*h0, width, s.half*h0};
         Vector<Geometry> geom(levels);
@@ -650,6 +651,7 @@ int main(int argc, char* argv[]) {
                 change /= size;
                 if ((change < 1e-6 && aim <= s.tol && spare-- <= 0) || pass >= s.passes) { worst_change = std::max(worst_change, change); break; }
             }
+            if (rise != 0 && s.passes > 1 && worst_change >= 1e-6) amrex::Abort("the cross terms have not settled; allow more passes");
             iterations.push_back(cycles); repeats.push_back(pass);
             worst_residual = std::max(worst_residual, double(mlmg.getFinalResidual())/largest);
             if (rise != 0) cross_flux(); else fill();

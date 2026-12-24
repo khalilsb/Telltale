@@ -48,8 +48,8 @@ mpiexec -n 8 build/amrex/wing-mpi/Release/amrex-wing.exe cells=64 threads=1 alph
 | `aspect`, `thickness` | Aspect ratio, and thickness over chord | 6, 0.12 |
 | `sweep`, `dihedral` | Of the quarter-chord line, in degrees | 0, 0 |
 | `twist` | Tip section against the root section, nose up, in degrees | 0 |
-| `turn` | Turns the wing nose up in the grid, and the stream with it | 0 |
-| `passes`, `extra` | Most passes of the cross terms, and passes more than needed | 12, 0 |
+| `turn` | Turns the wing and the stream nose up in the grid. The wake stays in the grid, so it turns against the wing | 0 |
+| `passes`, `extra` | Most passes of the cross terms, and passes more than needed. 1 pass leaves the terms out. Otherwise the program stops if they have not settled | 30, 0 |
 | `dipoles` | 1 solves the known flow of dipoles in the wing, as a check | 0 |
 | `verbose` | 1 or 2 shows AMReX's solver at work | 0 |
 | `section` | 1 lets the wing span the box, for the flow of a section | 0 |

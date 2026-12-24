@@ -105,23 +105,35 @@ def score(found):
 
     def add(name, value, limit=None):
         rows.append((name, value, limit))
-    add("reference, straight wing: largest change against the earlier function", reference["straight", "largest change against rectangular_wing"][2], .001)
-    for sweep in (0, 20):
-        add(f"reference, aspect ratio {LONG:g} swept by {sweep}: load / endless wing - 1",
-            reference[f"aspect ratio {LONG:g} swept by {sweep}", "load / endless wing - 1"][2], .01 if sweep else None)
+    add("reference, straight wing: largest change against the earlier function", reference["straight", "largest change against rectangular_wing"]["limit"], .001)
+    for sweep, dihedral in ((0, 0), (20, 0), (0, 15)):
+        r = reference[f"aspect ratio {LONG:g}, sweep {sweep}, dihedral {dihedral}", "load / endless wing - 1"]
+        add(f"reference, aspect ratio {LONG:g}, sweep {sweep}, dihedral {dihedral}: load / endless wing - 1", r["limit"], .01 if sweep else None)
+        add(f"reference, aspect ratio {LONG:g}, sweep {sweep}, dihedral {dihedral}: the same on its finest grid", r["96x24"])
+
+    def compare(r, wing, column="limit"):
+        """Error of the lift, and of the load at the stations over its peak."""
+        load = np.array([reference[wing, f"{s:g}"][column] for s in STATIONS])
+        return r["cl_circulation"]/reference[wing, "lift"][column]-1, (at_stations(r["y"], r["circulation"], ASPECT/2)-load)/load.max()
+    straight = json.loads((HERE/"results.json").read_text(encoding="utf-8"))["wing 128"]["runs"][0]
+    lift, off = compare(straight, "straight")
+    add("straight wing of step 1, 128 cells: lift / this reference - 1", lift)
+    add("straight wing of step 1, 128 cells: load inboard of 90% - this reference, over the peak, largest", largest(off[inboard]))
     for wing, angles in WINGS.items():
-        middle, fine, lift = reference[wing, "lift"]
-        loads = np.array([reference[wing, f"{s:g}"] for s in STATIONS])
-        load = loads[:, 2]
-        peak = load.max()
-        add(f"{wing}, reference: lift, middle grid / fine grid - 1", middle/fine-1, .005)
-        add(f"{wing}, reference: load inboard of 90%, middle - fine grid, over the peak, largest", largest((loads[:, 0]-loads[:, 1])[inboard])/peak, .005)
-        add(f"{wing}, reference: lift, fine grid / limit - 1", fine/lift-1)
-        add(f"{wing}, reference: load inboard of 90%, fine grid - limit, over the peak, largest", largest((loads[:, 1]-load)[inboard])/peak)
+        lifts = reference[wing, "lift"]
+        loads = {k: np.array([reference[wing, f"{s:g}"][k] for s in STATIONS]) for k in lifts}
+        peak = loads["limit"].max()
+        add(f"{wing}, reference: lift, predicted for the grid 48 x 96 / found - 1", lifts["48x96 predicted"]/lifts["48x96"]-1, .002)
+        add(f"{wing}, reference: load inboard of 90%, predicted - found, over the peak, largest", largest((loads["48x96 predicted"]-loads["48x96"])[inboard])/peak, .003)
+        add(f"{wing}, reference: lift, limit of two grids / of three - 1", lifts["limit of two grids"]/lifts["limit"]-1)
+        add(f"{wing}, reference: load inboard of 90%, limit of two grids - of three, over the peak, largest", largest((loads["limit of two grids"]-loads["limit"])[inboard])/peak)
+        for name, (middle, fine) in (("along the chord", ("48x24", "96x24")), ("along the span", ("12x96", "12x192"))):
+            add(f"{wing}, reference: lift, middle / fine grid {name} - 1", lifts[middle]/lifts[fine]-1, .005)
+            add(f"{wing}, reference: load inboard of 90%, middle - fine grid {name}, over the peak, largest", largest((loads[middle]-loads[fine])[inboard])/peak, .005)
         for n in CELLS:
             r, top = found[f"{wing} {n}"]["runs"][0], n == CELLS[-1]
-            off = (at_stations(r["y"], r["circulation"], ASPECT/2)-load)/peak
-            add(f"{wing}, {n} cells: lift / reference - 1", r["cl_circulation"]/lift-1, .005 if top else None)
+            lift, off = compare(r, wing)
+            add(f"{wing}, {n} cells: lift / reference - 1", lift, .005 if top else None)
             add(f"{wing}, {n} cells: load inboard of 90% - reference, over the peak, largest", largest(off[inboard]), .01 if top else None)
             add(f"{wing}, {n} cells: load at the root - reference, over the peak", off[0])
             add(f"{wing}, {n} cells: load from 10% to 90% - reference, over the peak, largest", largest(off[inboard][1:]))
@@ -131,6 +143,10 @@ def score(found):
             add(f"{wing}, {n} cells: flow around the edge left after the Kutta condition", r["edge_left"])
         last, before = (found[f"{wing} {n}"]["runs"][0]["cl_circulation"] for n in (128, 64))
         add(f"{wing}: change of lift from 64 to 128 cells", last/before-1, .005)
+        for column in ("limit of two grids", "48x96"):
+            lift, off = compare(found[f"{wing} 128"]["runs"][0], wing, column)
+            add(f"{wing}, 128 cells: lift / the reference's {column} - 1", lift)
+            add(f"{wing}, 128 cells: load inboard of 90% - the reference's {column}, over the peak, largest", largest(off[inboard]))
         add(f"{wing}, 128 cells: volume / exact - 1", found[f"{wing} 128"]["solid"]/volume(angles.get("twist", 0))-1, .005)
 
     def lift_of(name):
@@ -140,8 +156,7 @@ def score(found):
             pieces = "pieces" in name
             add(f"{name}: change of lift at 64 cells", lift_of(name)/lift_of(name.split(", ")[0]+" 64")-1, None if pieces else .002)
             if pieces:
-                r, load = found[name]["runs"][0], np.array([reference[name.split(", ")[0], f"{s:g}"][2] for s in STATIONS])
-                off = (at_stations(r["y"], r["circulation"], ASPECT/2)-load)/load.max()
+                off = compare(found[name]["runs"][0], name.split(", ")[0])[1]
                 add(f"{name}, 64 cells: load at the root - reference, over the peak", off[0])
                 add(f"{name}, 64 cells: load inboard of 90% - reference, over the peak, largest", largest(off[inboard]))
     step1 = json.loads((HERE/"results.json").read_text(encoding="utf-8"))["wing 64"]["runs"][0]["cl_circulation"]
@@ -153,6 +168,10 @@ def score(found):
     add("dipoles, 64 cells: error of the potential, slanted grid without cross terms", bare)
     add("dipoles, 64 cells: error on the slanted grid / on the straight one", slanted/straight, 1.5)
     wings = [f for f in found.values() if f["runs"]]
+    for name in ("straight", "all three"):
+        add(f"dipoles, 64 cells: speed left on the wall, {name}, exactly 0", found[f"dipoles, {name}"]["wall_error"])
+    add("dipoles, 64 cells: largest mass imbalance of a cell", max(found[f"dipoles, {n}"]["imbalance"] for n in ("straight", "all three")))
+    add("largest change of the potential in the last pass, all wings", max(f["change"] for f in wings), 1e-6)
     add("largest mass imbalance of a cell, all wings", max(f["imbalance"] for f in wings), 1e-8)
     add("largest residual of a solve over its largest source, all wings", max(f["residual"] for f in wings))
     add("most passes of the cross terms", max(f["passes"] for f in wings))
