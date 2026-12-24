@@ -56,7 +56,7 @@ CASES = {
 }
 
 
-def solve(exe, processes, settings, out=None, timeout=1500):
+def solve(exe, processes, settings, out=None, timeout=3600):
     words = [f"{k}={v}" for k, v in settings.items() if k != "alpha"]
     words += ["alpha="+str(settings.get("alpha", (ALPHA,))[0]), *map(str, settings.get("alpha", (ALPHA,))[1:])]
     if out:
