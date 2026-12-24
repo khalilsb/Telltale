@@ -1,0 +1,193 @@
+"""Run the wings with sweep, twist and dihedral, score them against the limits, and store the results.
+
+python sweep.py EXE [--jobs 12] [--reference]
+
+EXE is the MPI build of README.md. `--reference` also solves the 3D panel method again (about half an hour, 6 GB) and writes
+sweep-reference.csv. The limits are in verification/wing/cut-cell-wing-sweep-limits.md. Not part of `aero verify`.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import csv
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+from measure import AREA, HERE, Processors, solve
+from aeroflow.panel import Panels
+from aeroflow.thick_panel import lift_coefficient, lofted_wing, rectangular_wing
+from thickness import ALPHA, ASPECT, GRIDS, STATIONS, THICKNESS, at_stations, points
+
+WINGS = {"swept": dict(sweep=20.), "twisted": dict(twist=-4.), "all three": dict(sweep=20., twist=-4., dihedral=5.)}
+CELLS = (32, 64, 128)
+LONG = 200.                                                  # aspect ratio of the wing that stands for an endless one
+# name: processes, settings
+CASES = {f"{wing} {n}": (p, dict(cells=n, **angles)) for n, p in ((128, 8), (64, 4), (32, 2)) for wing, angles in WINGS.items()}
+CASES |= {
+    "twisted, grid turned by 2 degrees": (4, dict(cells=64, turn=2, **WINGS["twisted"])),
+    "all three, grid turned by 2 degrees": (4, dict(cells=64, turn=2, **WINGS["all three"])),
+    "swept, leading edge elsewhere in its cell": (4, dict(cells=64, offset=.2, **WINGS["swept"])),
+    "all three, leading edge elsewhere in its cell": (4, dict(cells=64, offset=.2, **WINGS["all three"])),
+    "all three, two more passes": (4, dict(cells=64, extra=2, **WINGS["all three"])),
+    **{f"{wing}, sheet pieces of a quarter chord at most": (4, dict(cells=64, most=.25, **angles)) for wing, angles in WINGS.items()},   # added after the first run
+    "dihedral 64": (4, dict(cells=64, dihedral=5)),
+    "straight 64": (4, dict(cells=64)),
+    "dipoles, straight": (2, dict(cells=64, dipoles=1)),
+    "dipoles, all three": (2, dict(cells=64, dipoles=1, **WINGS["all three"])),
+    "dipoles, all three, no cross terms": (2, dict(cells=64, dipoles=1, passes=1, **WINGS["all three"])),
+}
+
+
+def limit_of(a, b, c):
+    """The limit of three grids, each twice as fine as the one before, with an error of a h + b h^2."""
+    return (8*c-6*b+a)/3
+
+
+def endless(sweep):
+    """Circulation / (U chord) of an endless wing: only the stream across its edge counts."""
+    s, a = math.radians(sweep), math.radians(ALPHA)
+    across = math.hypot(math.cos(a)*math.cos(s), math.sin(a))
+    angle = math.degrees(math.atan2(math.sin(a), math.cos(a)*math.cos(s)))
+    return Panels(points(THICKNESS/math.cos(s), half=400)).solve(angle)[1]*across*math.cos(s)
+
+
+def write_reference():
+    rows = []
+    for wing, angles in WINGS.items():
+        found = []
+        for c, s in GRIDS:
+            y, edge, g = lofted_wing(ASPECT, THICKNESS, ALPHA, c, s, wake_angle=0., **angles)
+            found.append(np.r_[lift_coefficient(edge, g), at_stations(y, g, ASPECT/2)])
+            print(f"{wing}, {c} x {s}: lift {found[-1][0]:.6f}", flush=True)
+        rows += [[wing, name, *values, limit_of(*values)] for name, *values in zip(["lift", *(f"{s:g}" for s in STATIONS)], *found)]
+    for sweep in (0., 20.):
+        found = []
+        for c in (10, 20, 40):
+            y, _, g = lofted_wing(LONG, THICKNESS, ALPHA, c, 24, sweep=sweep)
+            found.append(g[np.argmin(abs(y-.45*LONG/2))]/endless(sweep)-1)
+        rows.append([f"aspect ratio {LONG:g} swept by {sweep:g}", "load / endless wing - 1", *found, limit_of(*found)])
+    old, new = rectangular_wing(ASPECT, THICKNESS, ALPHA, 20, 10)[2], lofted_wing(ASPECT, THICKNESS, ALPHA, 20, 10)[2]
+    rows.append(["straight", "largest change against rectangular_wing", "", "", "", np.abs(new/old-1).max()])
+    write_table(rows)
+
+
+def write_table(rows):
+    with (HERE/"sweep-reference.csv").open("w", newline="", encoding="utf-8") as stream:
+        out = csv.writer(stream, lineterminator="\n")
+        out.writerow(["wing", "quantity", "coarse", "middle", "fine", "limit"])
+        out.writerows([*row[:2], *(v if v == "" else f"{v:.8g}" for v in row[2:])] for row in rows)
+
+
+def read_reference():
+    """(middle grid, fine grid, limit) of every quantity."""
+    with (HERE/"sweep-reference.csv").open(encoding="utf-8") as stream:
+        return {(r["wing"], r["quantity"]): tuple(float(r[k] or "nan") for k in ("middle", "fine", "limit")) for r in csv.DictReader(stream)}
+
+
+def volume(twist):
+    """Of the half wing: the section's area times the square of its chord, which is a hair below 1 between root and tip."""
+    f = (np.arange(1000)+.5)/1000
+    return AREA*ASPECT/2*float(np.mean(1-2*f*(1-f)*(1-math.cos(math.radians(twist)))))
+
+
+def largest(values):
+    return values[np.abs(values).argmax()]
+
+
+def score(found):
+    """Rows of (quantity, value, limit or None)."""
+    reference, rows, at = read_reference(), [], np.array(STATIONS)
+    inboard = at <= .9
+
+    def add(name, value, limit=None):
+        rows.append((name, value, limit))
+    add("reference, straight wing: largest change against the earlier function", reference["straight", "largest change against rectangular_wing"][2], .001)
+    for sweep in (0, 20):
+        add(f"reference, aspect ratio {LONG:g} swept by {sweep}: load / endless wing - 1",
+            reference[f"aspect ratio {LONG:g} swept by {sweep}", "load / endless wing - 1"][2], .01 if sweep else None)
+    for wing, angles in WINGS.items():
+        middle, fine, lift = reference[wing, "lift"]
+        loads = np.array([reference[wing, f"{s:g}"] for s in STATIONS])
+        load = loads[:, 2]
+        peak = load.max()
+        add(f"{wing}, reference: lift, middle grid / fine grid - 1", middle/fine-1, .005)
+        add(f"{wing}, reference: load inboard of 90%, middle - fine grid, over the peak, largest", largest((loads[:, 0]-loads[:, 1])[inboard])/peak, .005)
+        add(f"{wing}, reference: lift, fine grid / limit - 1", fine/lift-1)
+        add(f"{wing}, reference: load inboard of 90%, fine grid - limit, over the peak, largest", largest((loads[:, 1]-load)[inboard])/peak)
+        for n in CELLS:
+            r, top = found[f"{wing} {n}"]["runs"][0], n == CELLS[-1]
+            off = (at_stations(r["y"], r["circulation"], ASPECT/2)-load)/peak
+            add(f"{wing}, {n} cells: lift / reference - 1", r["cl_circulation"]/lift-1, .005 if top else None)
+            add(f"{wing}, {n} cells: load inboard of 90% - reference, over the peak, largest", largest(off[inboard]), .01 if top else None)
+            add(f"{wing}, {n} cells: load at the root - reference, over the peak", off[0])
+            add(f"{wing}, {n} cells: load from 10% to 90% - reference, over the peak, largest", largest(off[inboard][1:]))
+            add(f"{wing}, {n} cells: load at 95% and 98% - reference, over the peak, largest", largest(off[~inboard]))
+            add(f"{wing}, {n} cells: lift from the pressure / from the circulation - 1", r["cl_pressure"]/r["cl_circulation"]-1, .02 if top else None)
+            add(f"{wing}, {n} cells: drag coefficient from the pressure", r["cd_pressure"])
+            add(f"{wing}, {n} cells: flow around the edge left after the Kutta condition", r["edge_left"])
+        last, before = (found[f"{wing} {n}"]["runs"][0]["cl_circulation"] for n in (128, 64))
+        add(f"{wing}: change of lift from 64 to 128 cells", last/before-1, .005)
+        add(f"{wing}, 128 cells: volume / exact - 1", found[f"{wing} 128"]["solid"]/volume(angles.get("twist", 0))-1, .005)
+
+    def lift_of(name):
+        return found[name]["runs"][0]["cl_circulation"]
+    for name in CASES:
+        if ", " in name and not name.startswith("dipoles"):
+            pieces = "pieces" in name
+            add(f"{name}: change of lift at 64 cells", lift_of(name)/lift_of(name.split(", ")[0]+" 64")-1, None if pieces else .002)
+            if pieces:
+                r, load = found[name]["runs"][0], np.array([reference[name.split(", ")[0], f"{s:g}"][2] for s in STATIONS])
+                off = (at_stations(r["y"], r["circulation"], ASPECT/2)-load)/load.max()
+                add(f"{name}, 64 cells: load at the root - reference, over the peak", off[0])
+                add(f"{name}, 64 cells: load inboard of 90% - reference, over the peak, largest", largest(off[inboard]))
+    step1 = json.loads((HERE/"results.json").read_text(encoding="utf-8"))["wing 64"]["runs"][0]["cl_circulation"]
+    add("straight wing, 64 cells: change of lift since step 1", lift_of("straight 64")/step1-1, .0005)
+    add("dihedral of 5 degrees, 64 cells: lift from the pressure / from the circulation - 1", found["dihedral 64"]["runs"][0]["cl_pressure"]/lift_of("dihedral 64")-1)
+    straight, slanted, bare = (found[f"dipoles, {n}"]["dipole_error"] for n in ("straight", "all three", "all three, no cross terms"))
+    add("dipoles, 64 cells: error of the potential, straight grid", straight)
+    add("dipoles, 64 cells: error of the potential, slanted grid", slanted)
+    add("dipoles, 64 cells: error of the potential, slanted grid without cross terms", bare)
+    add("dipoles, 64 cells: error on the slanted grid / on the straight one", slanted/straight, 1.5)
+    wings = [f for f in found.values() if f["runs"]]
+    add("largest mass imbalance of a cell, all wings", max(f["imbalance"] for f in wings), 1e-8)
+    add("largest residual of a solve over its largest source, all wings", max(f["residual"] for f in wings))
+    add("most passes of the cross terms", max(f["passes"] for f in wings))
+    add("pieces of wall fitted by a plane, all wings", sum(f["plane_fits"] for f in wings))
+    add("pieces of wall without a fit of the speed, all wings", sum(f["failed_fits"] for f in wings))
+    return rows
+
+
+def write_scores(found):
+    with (HERE/"sweep-results.csv").open("w", newline="", encoding="utf-8") as stream:
+        out = csv.writer(stream, lineterminator="\n")
+        out.writerow(["quantity", "value", "limit", "result"])
+        for name, value, limit in score(found):
+            result = "" if limit is None else "met" if abs(value) <= limit else "not met"
+            out.writerow([name, f"{value:.6g}", "" if limit is None else f"{limit:g}", result])
+            print(f"{result:8s} {value:+.3e}  {name}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("exe", type=Path)
+    parser.add_argument("--jobs", type=int, default=12)
+    parser.add_argument("--reference", action="store_true")
+    args = parser.parse_args()
+    if args.reference:
+        write_reference()
+    exe, room = args.exe.resolve(), Processors(args.jobs)
+
+    def job(name):
+        processes, settings = CASES[name]
+        got = room.run(processes, lambda: solve(exe, processes, settings))
+        print(f"{name}: {got['solve_seconds']:.0f} s", flush=True)
+        return name, got
+    with ThreadPoolExecutor(len(CASES)) as pool:
+        found = dict(pool.map(job, CASES))
+    (HERE/"sweep-results.json").write_text(json.dumps(found, separators=(",", ":"))+"\n", encoding="utf-8", newline="\n")
+    write_scores(found)
+
+
+if __name__ == "__main__":
+    main()
