@@ -116,10 +116,12 @@ struct Wing {
 // AMReX asks for the sign at every grid point of the box, billions of them on a fine grid. Far from the wing the answer is known.
 struct Shop : EB2::GeometryShop<Wing> {
     Wing wing;
-    explicit Shop(const Wing& w) : EB2::GeometryShop<Wing>(w), wing(w) {}
+    double largest;                                         // cell that still sees the wing; larger ones only speed up the solver
+    Shop(const Wing& w, double base) : EB2::GeometryShop<Wing>(w), wing(w), largest(1.01*base) {}
     int getBoxType(const Box& nodes, const Geometry& geom, RunOn where, const Box& bounding) const noexcept {
         const auto lo = geom.ProbLoArray();
         const auto h = geom.CellSizeArray();
+        if (h[0] > largest) return allregular;
         double a[3], b[3], from[3], to[3];
         for (int d = 0; d < 3; ++d) { a[d] = lo[d]+(nodes.smallEnd(d)-1)*h[d]; b[d] = lo[d]+(nodes.bigEnd(d)+1)*h[d]; }
         if (a[1] < 0) { b[1] = std::max(b[1], -a[1]); a[1] = 0; }
@@ -183,6 +185,8 @@ struct Settings {
     double sweep = 0, twist = 0, dihedral = 0; // degrees: of the quarter-chord line; of the tip against the root, nose up; of the quarter-chord line
     double turn = 0;                // degrees by which the wing is turned nose up in the grid; the stream turns with it
     int passes = 12, extra = 0;     // most passes of the cross terms, and passes more than needed
+    int verbose = 0;                // of AMReX's solver
+    double bottom = 1e-4;           // relative tolerance on its coarsest grid
     int dipoles = 0;                // 1: the known flow of dipoles in the wing instead, as a check
     int section = 0;                // 1: the wing spans the box, for the flow of a section
     int chordwise = 16;             // pieces of the sheet along the chord
@@ -192,7 +196,7 @@ struct Settings {
     double offset = .3;            // of the leading edge from a grid plane, in largest cells
     int pad = 6;                    // cells around the wing on every level
     std::vector<double> alpha{4.};
-    double tol = 1e-9;
+    double tol = 1e-10;
     int threads = 4, max_grid = 32;
     std::string out;                // prefix of the files with the wall
 };
@@ -211,11 +215,12 @@ int main(int argc, char* argv[]) {
         ParmParse pp;
         pp.query("cells", s.cells); pp.query("base", s.base); pp.query("half", s.half); pp.query("thickness", s.thickness);
         pp.query("sweep", s.sweep); pp.query("twist", s.twist); pp.query("dihedral", s.dihedral); pp.query("turn", s.turn);
-        pp.query("passes", s.passes); pp.query("extra", s.extra); pp.query("dipoles", s.dipoles);
+        pp.query("passes", s.passes); pp.query("extra", s.extra); pp.query("dipoles", s.dipoles); pp.query("verbose", s.verbose); pp.query("bottom", s.bottom);
         pp.query("aspect", s.aspect); pp.query("section", s.section); pp.query("chordwise", s.chordwise);
         pp.query("spanwise", s.spanwise); pp.query("last", s.last); pp.query("any_last", s.any_last); pp.query("ratio", s.ratio); pp.query("most", s.most); pp.query("offset", s.offset);
         pp.query("pad", s.pad); pp.queryarr("alpha", s.alpha); pp.query("tol", s.tol); pp.query("threads", s.threads);
         pp.query("max_grid", s.max_grid); pp.query("out", s.out);
+        if (s.verbose) std::setvbuf(stdout, nullptr, _IONBF, 0);
         const int levels = 1+int(std::lround(std::log2(s.cells*s.base)));
         if (std::abs(s.base*s.cells-std::pow(2., levels-1)) > 1e-9 || levels < 2) amrex::Abort("cells*base must be a power of two");
         if (s.last < .5 && !s.any_last) amrex::Abort("last must be at least 0.5: shorter pieces at the tip give a wrong load there");
@@ -296,10 +301,13 @@ int main(int argc, char* argv[]) {
         }
         grids[0].define(geom[0].Domain()); grids[0].maxSize(s.max_grid);
         for (int l = 0; l < levels; ++l) maps[l].define(grids[l]);
-        EB2::Build(Shop(wing), geom.back(), levels-1, levels-1+30, 4, false);
+        // Two levels more than the grids need, for the multigrid solver. Only required levels are built from the shape. Others are
+        // derived from finer cells, which fails on a thin wing, and the solver would iterate on the whole base grid instead.
+        EB2::Build(Shop(wing, s.base), geom.back(), levels+1, levels+1, 1, false);
         Vector<std::unique_ptr<EBFArrayBoxFactory>> factory(levels);
         for (int l = 0; l < levels; ++l) factory[l] = makeEBFabFactory(geom[l], grids[l], maps[l], {2,2,2}, EBSupport::full);
         const double geometry_seconds = amrex::second()-start;
+        if (s.verbose) amrex::Print() << "geometry " << geometry_seconds << " s\n";
 
         // Every piece of wall, with its place and its area vector from the open parts of the faces.
         std::vector<std::vector<Wall>> walls(levels);
@@ -597,7 +605,8 @@ int main(int argc, char* argv[]) {
             }
             ParallelDescriptor::ReduceRealMax(largest);
             MLMG mlmg(op);
-            mlmg.setMaxIter(100); mlmg.setVerbose(0);
+            mlmg.setMaxIter(100); mlmg.setVerbose(s.verbose); mlmg.setBottomTolerance(s.bottom);
+            if (s.verbose > 1) { mlmg.setBottomVerbose(2); amrex::Print() << "multigrid levels " << op.NMGLevels(0) << "\n"; }
             int pass = 0, cycles = 0, spare = s.extra;
             Vector<MultiFab> source(levels), before(levels);
             if (rise != 0) for (int l = 0; l < levels; ++l) {
@@ -609,7 +618,9 @@ int main(int argc, char* argv[]) {
                 if (rise == 0) mlmg.solve(amrex::GetVecOfPtrs(phi), amrex::GetVecOfConstPtrs(rhs), s.tol, 0.);
                 else {
                     for (int l = 0; l < levels; ++l) { MultiFab::Copy(source[l], rhs[l], 0, 0, 1, 0); MultiFab::Copy(before[l], phi[l], 0, 0, 1, 0); }
+                    const double t0 = amrex::second();
                     if (pass) { cross_flux(); add_cross(source); }
+                    if (s.verbose) amrex::Print() << "cross terms " << amrex::second()-t0 << " s\n";
                     mlmg.solve(amrex::GetVecOfPtrs(phi), amrex::GetVecOfConstPtrs(source), 0., aim*largest);
                 }
                 ++pass; cycles += mlmg.getNumIters();
@@ -777,6 +788,8 @@ int main(int argc, char* argv[]) {
         print("]}\n");
     } catch (const std::exception& e) {
         std::printf("{\"error\": \"%s\"}\n", e.what());
+        std::fflush(stdout);
+        if (ParallelDescriptor::NProcs() > 1) ParallelDescriptor::Abort(1, false);   // the others would wait for this one
         status = 1;
     }
     amrex::Finalize();
