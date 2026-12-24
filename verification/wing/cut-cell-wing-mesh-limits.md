@@ -1,0 +1,66 @@
+# Limits for a wing on cut cells read from a surface mesh
+
+Step 3 of [issue #40](https://github.com/khalilsb/Telltale/issues/40), after the [swept and twisted wings](cut-cell-wing-sweep-limits.md), and the
+first part of [issue #82](https://github.com/khalilsb/Telltale/issues/82). Written on 24 December 2026, before any code that reads a mesh. **Not reviewed by the owner.**
+
+**Seen before these limits were written:** all of steps 1 and 2. Nothing with a mesh, and nothing about the turboprop-like wing below: neither the trial nor
+the reference had been run on it.
+
+## The wings
+
+The chord of the root is 1, the sections are symmetric four-digit ones, and straight lines join the root section to the tip section. The incidence is 4° at the root.
+
+| Wing | Aspect ratio | Taper | Thickness, root and tip | Sweep of the quarter chord | Tip against root | Dihedral |
+|---|---:|---:|---:|---:|---:|---:|
+| Straight | 6 | 1 | 12%, 12% | 0° | 0° | 0° |
+| All three, from step 2 | 6 | 1 | 12%, 12% | 20° | −4° | 5° |
+| Turboprop-like | 11 | 0.5 | 18%, 13% | 3° | −3° | 3° |
+
+The program has no formulas for the last one, so only a mesh can bring it in. It has no camber and no kink, which a real one has.
+
+## The method under test
+
+The wing comes in as a file of triangles and nothing else. From them come the trailing edge (the sharp edge), the sections, the chord, the angle of the
+corner, and the inside and outside of the wing. The grid, the sheet, the Kutta condition and the solver are those of step 2, with the second setting of the sheet
+(`first=0.0625`). No setting is tuned.
+
+**The meshes** are made by Telltale, written to a file and read back. The regular one has 96 cosine-spaced panels along each side of the chord, cut into triangles. The irregular
+one has the same number of points or fewer on the same surface, placed at random, apart from the points on the sharp edges.
+
+## Limits
+
+| Check | Limit |
+|---|---|
+| **The same wing by formula and by mesh, same grid.** Straight at 64 cells per chord, all three at 64 and 128: change of lift | 0.1% each |
+| The same: change of the load anywhere inboard of 90%, over its peak | 0.1% each |
+| The same: change of the lift from the pressure | 0.5% each |
+| All three, irregular mesh against formula, 64 cells: change of lift, and of the load inboard of 90% over its peak | 0.2% each |
+| **Turboprop-like wing against the 3D panel method**, 128 cells: lift from the circulation | 0.5% |
+| The same: section load inboard of 90% of the semispan, largest difference over the peak | 1% |
+| The same: change of lift from 64 to 128 cells | 0.5% |
+| The same: lift from the pressure against the lift from the circulation | 2% |
+| Volume on the finest grid against that of the mesh, each wing | 0.5% |
+| Largest mass imbalance of a cell outside the finer grids | $10^{-8}$ |
+| Sections cut from the regular mesh against the formula: largest distance, over the chord | 0.05% |
+| Each fault of issue #82 (hole, overlap, flipped normal, tiny panel, stretched panel, missing trailing edge) made in a good mesh | found, and named |
+| The good meshes above | no fault reported |
+
+**The reference** is `aeroflow.thick_panel.lofted_wing`, extended to taper and to a thickness that changes along the span, on the nine grids and with the rule of step 2: 24, 48 and 96 panels
+by 24, 48 and 96 strips, the limit both ways, and the grid 48 × 192 as a check.
+
+| Check of the reference | Limit |
+|---|---|
+| A tapered wing without twist or dihedral, thickness varying, against `tapered_wing`: lift from three grids each | 0.2% |
+| Grid 48 × 192 predicted against found: lift, load inboard of 90% over the peak | 0.2%, 0.3% |
+
+A limit counts as met or missed only if it stays so when the reference moves by its uncertainty, as in step 2.
+
+Reported without a limit: coarser meshes (24 and 48 panels), the load outboard of 90%, the drag from the pressure, time and memory.
+
+## What the result decides
+
+- All limits met: the wing trial of #40 is complete for wings with a straight trailing edge. What to do next (production code, a bent edge, camber) is the owner's choice.
+- Formula and mesh differ by more than their limits: the reading of the mesh is wrong or too coarse. Find the cause before anything else.
+- Only the turboprop-like wing misses: the mesh works and the method does not carry over to taper or thickness. Say so and find which.
+
+Settings are not tuned after the comparison. If one has to change, the first result stays here.
