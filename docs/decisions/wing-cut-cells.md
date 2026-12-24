@@ -302,11 +302,11 @@ flowchart LR
   the surface, its sign is that of $-(\mathbf p-\mathbf q)\cdot\mathbf N$. On a side or a corner of the triangles $\mathbf N$ is the mean of the normals that meet there, weighted by their angles, which gives the right
   side even at a sharp edge (Baerentzen and Aanaes, *IEEE Transactions on Visualization and Computer Graphics* 11, 2005). More than a hundredth of a chord away from the wing only the sign is given, because AMReX asks at millions of points there.
 - **The slant.** The mesh is moved so that the root's trailing edge is at $x=1$, $z=0$, scaled to a root chord of 1, and its height is replaced by $Z=z-s\,y$. Flat triangles stay flat, so nothing is lost. The trailing edge must be
-  straight within $10^{-4}$ chords, and its points are then put on the line exactly.
-- **The corner.** The slope of each side at the tail is the limit of $h/d$ for $d\to0$, with $h$ the height over the chord line at the distance $d$ ahead of the edge. It is a straight-line fit of $h/d$ over the last 5% of the chord. The last triangle alone would
-  depend on how the mesh is cut.
+  straight within $10^{-4}$ chords, and each section is then moved so that its tail lies on the line exactly.
+- **The corner.** The slope of each side at the tail is the limit of $h/d$ for $d\to0$, with $h$ the height over the chord line at the distance $d$ ahead of the edge. A parabola through the edge is fitted to the heights over the last 5% of the chord. The last triangle alone would
+  depend on how the mesh is cut, and on the digits of the file.
 - **The sheet.** In every section it must stay within 0.7 of the half thickness $t$ from the middle, and end no nearer to the nose than where $t$ is twice the distance from the nose. For a parabolic nose that is its focus, where the sheet of the formula wing
-  starts. The shortest such length along the span is used everywhere, because $C(x)$ is the same at all $y$. A tapered wing therefore has a shorter sheet.
+  starts. Less than $10^{-4}$ chords of excess is let pass, because next to the edge a section is no thicker than that. The shortest such length along the span is used everywhere, because $C(x)$ is the same at all $y$. A tapered wing therefore has a shorter sheet.
 
 The grid, the sheet, the Kutta condition and the solver are those of step 2, with its second setting.
 
@@ -370,7 +370,7 @@ All numbers are in [the results table](../../prototypes/amrex-wing/mesh-results.
 The trial is complete for wings with a straight trailing edge. By the rule in the limits file the owner chooses what comes next. What stands between this and the wing of a real turboprop:
 
 1. **A kink in the trailing edge,** where the slant of the grid changes along the span.
-2. **Camber.** The flat sheet has to stay inside a curved section, or curve with it.
+2. **Camber.** The flat sheet fits into a section 12% thick with up to 3% of camber, but no such wing was run or compared. Beyond that the sheet would have to curve too.
 3. **The speed on the wall,** the weak part of the method, and with it the drag from the pressure and any boundary layer.
 4. **A mesh from the owner's own tools,** to choose a format with names and marked edges ([#82](https://github.com/khalilsb/Telltale/issues/82)).
 5. **Production code:** the trial builds outside the programs and CI.

@@ -25,8 +25,8 @@ flowchart LR
     B --> C{"Faults?"}
     C -- yes --> D["Named, with a<br/>place for each"]
     C -- no --> E["Sharp edge =<br/>trailing edge"]
-    E --> F{"Straight from<br/>root to tip?"}
-    F -- no --> G["Refused: the grid<br/>cannot follow it"]
+    E --> F{"Straight edge, one body,<br/>room for the sheet?"}
+    F -- no --> G["Refused,<br/>with the reason"]
     F -- yes --> H["Sections, chord,<br/>corner angle"]
     H --> I["File for the<br/>solver"]
 ```
@@ -35,6 +35,7 @@ flowchart LR
 - **The right half,** open or closed at $y=0$, or the whole wing with edges along $y=0$.
 - **Normals outwards,** which means that the corners of a triangle run counter-clockwise seen from outside.
 - **A sharp trailing edge,** with less than 60° inside the wing, all the way from the root to the tip. A thin blunt edge has to be closed first.
+- **At least five digits after the point** for a chord of 1. Points closer than $2\times10^{-7}$ of the size of the mesh become one.
 - **Triangles.** Text files may hold several named solids. Their names are kept and appear in the list of faults. Binary files have no names.
 
 ## Faults
@@ -55,6 +56,14 @@ wing: hole, 3 found, the first at (0.5073, 0.9333, 0.05255)
 ```
 
 With any fault the command returns 1 and writes nothing.
+
+## Good meshes that the solver cannot use
+
+The command says `not for the cut-cell program`, gives the reason, and also returns 1 when
+
+- the trailing edge is off the straight line from root to tip by more than $10^{-4}$ root chords. Below that, each section is moved with its edge;
+- the mesh is more than one closed body, or the two halves of a whole wing are not mirror images;
+- a flat sheet from the trailing edge along $x$ does not reach at least 0.3 root chords into every section. At 12% thickness that rules out an angle of 5° between a section and the $x$ axis, a tip chord of 0.3, and camber of 4%.
 
 ## How fine the mesh must be
 
@@ -81,4 +90,5 @@ curve = surface_mesh.section(half, y=1.0)        # (x, z), from the tail along t
 
 - CGNS files and quadrilaterals. The format for meshes with names and marked edges will be chosen after looking at a real export ([issue #82](https://github.com/khalilsb/Telltale/issues/82)).
 - Trailing edges with a kink or a curve. The check for faults accepts them, the solver does not.
+- Camber. A wing with 3% of camber and 12% of thickness is accepted, but no result with camber has been checked.
 - Bodies other than a wing: a fuselage has no sharp edge from the root to the tip. In Python, `check(mesh, wing=False)` leaves that fault out.
