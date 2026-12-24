@@ -83,6 +83,7 @@ three numbers were chosen once, from the shape of the load at a tip, and not cha
 
 "1.5 times the pieces along the span" is a growth of 1.35 and a longest piece of a third of a chord, with the last piece unchanged. With the last
 piece half as long, a check added afterwards, the lift at 64 cells rises by 0.29%. That is more than 0.2%, and the choice of the last piece
-is the largest numerical uncertainty left.
+is the largest numerical uncertainty left. So it was varied at 128 cells too: with a last piece of two cells, one cell and half a cell the lift is
+0.23%, 0.12% and 0.01% low, and all three meet the limits.
 
 The table comes from `prototypes/amrex-wing/measure.py`. By the first rule, step 2 is next.

@@ -32,6 +32,8 @@ CASES = {
     "wing 128": (8, dict(cells=128, alpha=(4, 0))),
     "first 128": (8, dict(cells=128, alpha=(4,), spanwise=12)),
     "section 128": (6, dict(cells=128, section=1)),
+    "128, last piece half as long": (8, dict(cells=128, last=.5)),
+    "128, last piece twice as long": (8, dict(cells=128, last=2)),
     "wing 64": (5, dict(cells=64, alpha=(4, 0))),
     "first 64": (5, dict(cells=64, spanwise=12)),
     "section 64": (5, dict(cells=64, section=1)),
@@ -164,6 +166,10 @@ def score(found):
     for name in CASES:
         if name.startswith("64, "):
             add(f"{name}: change of lift", found[name]["runs"][0]["cl_circulation"]/base-1, None if "half as long" in name else .002)
+    for name in ("128, last piece twice as long", "128, last piece half as long"):
+        total, local = errors(name)
+        add(f"{name}: lift / reference - 1", total)
+        add(f"{name}: section load / reference - 1 inboard of 90%, largest", local[inboard][np.abs(local[inboard]).argmax()])
     along = read_reference("along the stream")[0]
     add("reference: lift with its wake in the plane of the wing / along the stream - 1", lift/along-1)
     return rows
@@ -192,8 +198,12 @@ def main():
         found = dict(pool.map(job, CASES))
         surface_map(prefix, args.out/"surface-pressure.csv")
     (args.out/"results.json").write_text(json.dumps(found, separators=(",", ":"))+"\n", encoding="utf-8", newline="\n")
+    write_scores(found, args.out)
+
+
+def write_scores(found, folder):
     rows = score(found)
-    with (args.out/"results.csv").open("w", newline="", encoding="utf-8") as stream:
+    with (folder/"results.csv").open("w", newline="", encoding="utf-8") as stream:
         out = csv.writer(stream, lineterminator="\n")
         out.writerow(["quantity", "value", "limit", "result"])
         for name, value, limit in rows:

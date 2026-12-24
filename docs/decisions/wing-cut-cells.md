@@ -75,7 +75,7 @@ Cells of half a chord fill a box that reaches 16 chords. Each finer level halves
 
 ## Step 1: a straight wing
 
-A NACA 0012 wing of aspect ratio 6 with square tips at 4°, against the [3D panel method](../theory/12-wing-strips.md#thickness)
+A NACA 0012 wing of aspect ratio 6 with square tips at 4°, against the [3D panel method](../theory/12-wing-strips.md#thickness-in-the-lift)
 of `aeroflow.thick_panel` with its wake in the plane of the wing. The limits were committed before the first finite wing was run, and are
 **not reviewed by the owner** ([limits](../../verification/wing/cut-cell-wing-limits.md)).
 
@@ -106,14 +106,20 @@ At 64 cells per chord, the lift changes by these amounts with the numerical choi
 | Leading edge at another place in its cell | +0.04% |
 | Last piece at the tip half a cell long | +0.29% |
 
-The last row has no limit of its own. It is as large as the error on that grid, so **the tip is where the remaining error comes from**, and
-the good agreement at 128 cells depends in part on the length chosen for the last piece.
+The last row has no limit of its own. It is as large as the error on that grid, so **the tip is where most of the remaining error comes from**.
+At 128 cells the length of the last piece matters less, and the limits are met with all three:
+
+| Last piece at 128 cells per chord | Lift | Load inboard of 90%, largest |
+|---|---:|---:|
+| Two cells | −0.23% | −0.5% |
+| One cell, as in the results above | −0.12% | −0.2% |
+| Half a cell | −0.01% | 0.0% |
 
 **Pressure.** The lift from the pressure on the cut cells is 0.5% below that from the circulation at 128 cells (limit 2%). The drag from the pressure is
 less good: 0.0051, where the circulation gives an induced drag of 0.0054. At 0°, where it should be 0, it is −0.0014.
-The sections of [chapter 5](../theory/05-leading-edge.md) had the same trouble at the nose, and its remedy has not been carried over.
+In two dimensions such an error came from the nose ([chapter 5](../theory/05-leading-edge.md)). Whether it does here was not looked at.
 
-**Cost.** The grids have 2.5 million cells at 128 cells per chord. The 16 solves took 4 to 8 minutes on 8 processes of a laptop
+**Cost.** The grids have 2.5 million cells at 128 cells per chord. The 15 solves took 4 to 8 minutes on 8 processes of a laptop
 that was doing other work, and 5.7 GB. Most of that is one solve for each spanwise shape.
 
 All numbers are in [the results table](../../prototypes/amrex-wing/results.csv).

@@ -43,4 +43,8 @@ graded pieces: change of lift from 64 to 128 cells,0.00173807,0.005,met
 "64, 1.5 times the pieces along the span: change of lift",0.000418807,0.002,met
 "64, last piece half as long: change of lift",0.00285407,,
 "64, leading edge elsewhere in its cell: change of lift",0.000449819,0.002,met
+"128, last piece twice as long: lift / reference - 1",-0.00232356,,
+"128, last piece twice as long: section load / reference - 1 inboard of 90%, largest",-0.00541742,,
+"128, last piece half as long: lift / reference - 1",-0.000100971,,
+"128, last piece half as long: section load / reference - 1 inboard of 90%, largest",-0.000448103,,
 reference: lift with its wake in the plane of the wing / along the stream - 1,-0.000393821,,
