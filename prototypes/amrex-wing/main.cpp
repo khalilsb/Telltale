@@ -1,4 +1,4 @@
-// Issue #40, steps 1 and 2: potential flow around a wing on nested grids of cut cells.
+// Issue #40: potential flow around a wing on nested grids of cut cells. The wing comes from formulas or from a surface mesh.
 //
 // The velocity is U + u_sheet + grad r. The sheet (sheet.hpp) lies inside the wing and along the wake, and carries
 // the whole jump in potential, so r is continuous and AMReX can solve it on grids of different size. Without flow
@@ -20,6 +20,7 @@
 //
 // The root chord is 1, the root's trailing edge at x = 1, z = 0, and the half wing at y > 0 has the plane of
 // symmetry y = 0 on the box.
+#include "mesh.hpp"
 #include "sheet.hpp"
 #include <AMReX.H>
 #include <AMReX_EB2.H>
@@ -34,6 +35,7 @@
 #include <map>
 #include <cstdio>
 #include <exception>
+#include <memory>
 #include <string>
 #ifdef _WIN32
 #define NOMINMAX
@@ -63,7 +65,9 @@ struct Wing {
     double thickness, tip;                                  // the tip is cut off along the stream
     double root[2]{1, 0}, end[2]{1, 0};                     // chord vectors (x, z) of the root and tip sections, nose to tail
     double lean = 0, rise = 0;                              // of the trailing edge, per unit of span
+    std::shared_ptr<const WingMesh> mesh;                   // if there is one, the shape comes from it and not from the formulas
 
+    explicit Wing(std::shared_ptr<const WingMesh> m) : thickness(0), tip(m->tip), lean(m->lean), rise(m->rise), mesh(std::move(m)) {}
     Wing(double t, double b, double sweep, double twist, double dihedral, double turn) : thickness(t), tip(b) {
         const double degree = 3.14159265358979323846/180, a = turn*degree, c = (turn+twist)*degree;
         root[0] = std::cos(a); root[1] = -std::sin(a); end[0] = std::cos(c); end[1] = -std::sin(c);
@@ -73,10 +77,17 @@ struct Wing {
         rise = z*std::cos(a)-x*std::sin(a)+.75*(end[1]-root[1])/tip;
     }
     void chord(double y, double* e) const {
+        if (mesh) { e[0] = mesh->at(y, 1); e[1] = mesh->at(y, 2); return; }
         const double f = std::min(1., std::abs(y)/tip);
         for (int d = 0; d < 2; ++d) e[d] = root[d]+f*(end[d]-root[d]);
     }
     double edge(double y) const { return 1+lean*std::abs(y); }
+    // Slopes of the upper and the lower side at the tail, against the chord line.
+    std::array<double,2> tail_slopes(double y) const {
+        if (mesh) return {mesh->at(y, 3), mesh->at(y, 4)};
+        const double slope = -5*thickness*(.14845-.126-.7032+.8529-.4144);
+        return {slope, slope};
+    }
     // Along the chord from the nose, and across it, both over the chord.
     void local(double x, double y, double Z, double& along, double& across) const {
         double e[2];
@@ -92,6 +103,7 @@ struct Wing {
     }
     // Positive in the wing. Only the sign and the zero between two grid points matter.
     Real operator()(const RealArray& p) const {
+        if (mesh) return mesh->sample({p[0], std::abs(p[1]), p[2]});
         double a, b;
         local(p[0], p[1], p[2], a, b);
         const double z = std::abs(b), in = a < 0 ? a-z : a > 1 ? 1-a-z : half_thickness(a, thickness)-z;
@@ -99,6 +111,7 @@ struct Wing {
     }
     // Box around the part of the wing between two places along the span. False if there is none.
     bool around(double y0, double y1, double* lo, double* hi) const {
+        if (mesh) return mesh->around(y0, y1, lo, hi);
         if (y0 > tip || y1 < 0) return false;
         lo[0] = lo[2] = 1e30; hi[0] = hi[2] = -1e30; lo[1] = std::max(y0, 0.); hi[1] = std::min(y1, tip);
         for (double y : {lo[1], hi[1]}) {
@@ -200,6 +213,7 @@ struct Settings {
     double tol = 1e-10;
     int threads = 4, max_grid = 32;
     std::string out;                // prefix of the files with the wall
+    std::string mesh;               // file of a wing prepared from a surface mesh, instead of the shape settings above
 };
 
 struct Wall { int box; IntVect cell; double at[3], area[3]; };  // in space, not in the slanted grid; area: out of the fluid, over h^2
@@ -220,14 +234,19 @@ int main(int argc, char* argv[]) {
         pp.query("aspect", s.aspect); pp.query("section", s.section); pp.query("chordwise", s.chordwise);
         pp.query("spanwise", s.spanwise); pp.query("last", s.last); pp.query("any_last", s.any_last); pp.query("ratio", s.ratio); pp.query("most", s.most); pp.query("first", s.first); pp.query("offset", s.offset);
         pp.query("pad", s.pad); pp.queryarr("alpha", s.alpha); pp.query("tol", s.tol); pp.query("threads", s.threads);
-        pp.query("max_grid", s.max_grid); pp.query("out", s.out);
+        pp.query("max_grid", s.max_grid); pp.query("out", s.out); pp.query("mesh", s.mesh);
         if (s.verbose) std::setvbuf(stdout, nullptr, _IONBF, 0);
         const int levels = 1+int(std::lround(std::log2(s.cells*s.base)));
         if (std::abs(s.base*s.cells-std::pow(2., levels-1)) > 1e-9 || levels < 2) amrex::Abort("cells*base must be a power of two");
         if (s.last < .5 && !s.any_last) amrex::Abort("last must be at least 0.5: shorter pieces at the tip give a wrong load there");
         if (s.section && (s.sweep != 0 || s.twist != 0 || s.dihedral != 0)) amrex::Abort("a section has no sweep, twist or dihedral");
-        const double tip = s.section ? 1e30 : s.aspect/2, start = amrex::second();
-        const Wing wing(s.thickness, tip, s.sweep, s.twist, s.dihedral, s.turn);
+        if (!s.mesh.empty()) for (const char* name : {"aspect", "thickness", "sweep", "twist", "dihedral", "turn", "section"})
+            if (pp.contains(name)) amrex::Abort(std::string("a wing from a mesh has its own shape; leave out ")+name);
+        const double start = amrex::second();
+        const Wing wing = s.mesh.empty() ? Wing(s.thickness, s.section ? 1e30 : s.aspect/2, s.sweep, s.twist, s.dihedral, s.turn)
+                                         : Wing(std::make_shared<const WingMesh>(s.mesh));
+        const double tip = wing.tip, plan = wing.mesh ? wing.mesh->area : tip;     // area of the half wing's plan
+        if (wing.mesh) { s.aspect = 2*tip*tip/plan; s.thickness = 0; }
         const double rise = wing.rise;
 
         // Nested grids of blocks of 8 cells. Each level but the first covers the wing and `pad` of its own cells around it.
@@ -346,10 +365,10 @@ int main(int argc, char* argv[]) {
         // further back where a turned section would come too close to that plane.
         Sheet sheet;
         sheet.lean = wing.lean; sheet.rise = rise;
-        double nose = 1.1019*s.thickness*s.thickness/2;
+        double nose = wing.mesh ? wing.mesh->sheet : 1.1019*s.thickness*s.thickness/2;
         const double steepest = std::max(std::abs(wing.root[1]/wing.root[0]), std::abs(wing.end[1]/wing.end[0]));
-        for (double a = .999; a > nose; a -= .001) if ((1-a)*steepest > .7*half_thickness(a, s.thickness)) { nose = a; break; }
-        if (nose > .7) amrex::Abort("the sections are turned too far for a flat sheet; divide the angle with turn");
+        if (!wing.mesh) for (double a = .999; a > nose; a -= .001) if ((1-a)*steepest > .7*half_thickness(a, s.thickness)) { nose = a; break; }
+        if (nose > .7) amrex::Abort("the sheet does not fit into the wing: the sections are turned too far, or the tip chord is too short");
         sheet.set_chord(nose, 1., s.chordwise, 1000.);
         if (s.section) sheet.set_section(1e4); else
             sheet.set_span(s.spanwise ? Sheet::sine_knots(tip, s.spanwise) : Sheet::graded_knots(tip, s.last*geom[levels-1].CellSize(0), s.ratio, s.most, s.first));
@@ -408,7 +427,6 @@ int main(int argc, char* argv[]) {
         // The part s^(k-1) of the speed across the wake, beside s^(3k-1) and s^(5k-1), the next flows in the open corner that are odd
         // about its bisector. Cells near the edge count most, as in the 2D fit. The corner is seen along the edge. A turned section
         // has its bisector at an angle to the wake, and the speed across the bisector is fitted: the stream leaves along it.
-        const double slope = -5*s.thickness*(.14845-.126-.7032+.8529-.4144);
         struct Row { int start; std::array<double,reach> kutta; double direction[3]; };  // weights that give the strength from the speeds along `direction`
         std::vector<Row> edge(rows);
         for (int j = 0; j < rows; ++j) {
@@ -423,8 +441,9 @@ int main(int argc, char* argv[]) {
             };
             double e[2], upper[3], lower[3], wake[3];
             wing.chord((j+.5)*h, e);
-            unit_across(-e[0]-slope*e[1], -e[1]+slope*e[0], upper);      // up the two sides from the edge
-            unit_across(-e[0]+slope*e[1], -e[1]-slope*e[0], lower);
+            const auto slope = wing.tail_slopes((j+.5)*h);
+            unit_across(-e[0]-slope[0]*e[1], -e[1]+slope[0]*e[0], upper);      // up the two sides from the edge
+            unit_across(-e[0]+slope[1]*e[1], -e[1]-slope[1]*e[0], lower);
             unit_across(1, 0, wake);
             double cosine = 0, u = 0, v = 0;
             for (int d = 0; d < 3; ++d) { cosine += upper[d]*lower[d]; u -= (upper[d]+lower[d])*wake[d]; v -= (upper[d]+lower[d])*across_wake[d]; }
@@ -755,6 +774,7 @@ int main(int argc, char* argv[]) {
                     (long long)grids[top].numPts(), pieces, failed, weak);
         print("\"sweep\": %g, \"twist\": %g, \"dihedral\": %g, \"turn\": %g, \"lean\": %.8g, \"rise\": %.8g, \"sheet_from\": %.4g, \"passes\": %d, \"change\": %.3e, \"dipole_error\": %.4e, \"wall_error\": %.4e, ",
                     s.sweep, s.twist, s.dihedral, s.turn, wing.lean, rise, nose, *std::max_element(repeats.begin(), repeats.end()), worst_change, dipole_error, wall_error);
+        print("\"triangles\": %zu, \"mesh_volume\": %.8g, \"area\": %.8g, ", wing.mesh ? wing.mesh->own : 0, wing.mesh ? wing.mesh->volume : 0., plan);
         print("\"solid\": %.8g, \"solid_from\": %.6g, \"solid_to\": %.6g, \"solid_tip\": %.6g, \"imbalance\": %.3e, \"residual\": %.3e, "
                     "\"geometry_seconds\": %.2f, \"sheet_seconds\": %.2f, \"solve_seconds\": %.2f, \"solves\": %d, \"memory_mb\": %.0f, \"iterations\": [",
                     solid, first, last, farthest, imbalance, worst_residual, geometry_seconds, sheet_seconds, solve_seconds, solves, memory);
@@ -795,10 +815,10 @@ int main(int argc, char* argv[]) {
                 area += std::hypot(walls[top][p].area[0], walls[top][p].area[1], walls[top][p].area[2])*h*h;
             }
             ParallelDescriptor::ReduceRealSum(force, 3); ParallelDescriptor::ReduceRealSum(area);
-            const double reference = s.section ? width : tip;
+            const double reference = s.section ? width : plan;
             const double lift = (force[2]*U[0]-force[0]*U[1])/reference, drag = (force[0]*U[0]+force[2]*U[1])/reference;
             print("%s{\"alpha\": %g, \"cl_circulation\": %.8f, \"cl_pressure\": %.8f, \"cd_pressure\": %.8f, \"edge_left\": %.3e, \"wetted\": %.6f, \"y\": [",
-                        a ? ", " : "", s.alpha[a], s.section ? 2*gamma(0) : 2*total/tip, lift, drag, std::sqrt(left/std::max(whole, 1e-300)), area);
+                        a ? ", " : "", s.alpha[a], s.section ? 2*gamma(0) : 2*total/plan, lift, drag, std::sqrt(left/std::max(whole, 1e-300)), area);
             const int stations = s.section ? 1 : 60;
             for (int j = 0; j < stations; ++j) print("%s%.6f", j ? ", " : "", s.section ? 0. : tip*(j+.5)/stations);
             print("], \"circulation\": [");

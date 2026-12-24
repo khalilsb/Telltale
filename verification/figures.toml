@@ -675,6 +675,14 @@ makes = ["wing-cut-cells-sweep.png"]
 tables = { "wing-cut-cells-sweep.csv" = "prototypes/amrex-wing/sweep-results.csv" }
 
 [[figure]]
+name = "wing-cut-cells-mesh"
+topic = "decision"
+script = "../prototypes/amrex-wing/plot_surface.py"
+args = ["--csv", "{figures}/tables/wing-cut-cells-mesh.csv", "--plot", "{figures}/wing-cut-cells-mesh.png"]
+makes = ["wing-cut-cells-mesh.png"]
+tables = { "wing-cut-cells-mesh.csv" = "prototypes/amrex-wing/mesh-results.csv" }
+
+[[figure]]
 name = "verify-timing"
 topic = "guide"
 script = "timing.py"

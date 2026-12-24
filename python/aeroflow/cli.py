@@ -1,9 +1,9 @@
-"""Command line: `aero airfoil`, `aero figures`, `aero verify`, `aero compare`, `aero report` and `aero docs`."""
+"""Command line: `aero airfoil`, `aero mesh`, `aero figures`, `aero verify`, `aero compare`, `aero report` and `aero docs`."""
 import argparse
 import json
 from pathlib import Path
 
-from . import coordinates, docs, figures, report, verify
+from . import coordinates, docs, figures, report, surface_mesh, verify
 from .plotting import ROOT, revision
 
 
@@ -38,7 +38,17 @@ def main():
     foil.add_argument("--tail-panel", type=float,
                       help="shortest panel near the trailing edge, over the side's length; coupled runs need about 0.004")
     foil.add_argument("--close", action="store_true", help="close an open trailing edge")
+    mesh = commands.add_parser("mesh", help="look for faults in the surface mesh of a wing (STL)")
+    mesh.add_argument("source", type=Path, help="STL file, binary or text")
+    mesh.add_argument("--out", type=Path, help="write the wing for prototypes/amrex-wing to this file")
     args = parser.parse_args()
+    if args.command == "mesh":
+        try:
+            lines, good = surface_mesh.describe(args.source, args.out)
+        except (surface_mesh.MeshError, OSError) as error:
+            raise SystemExit(f"aero mesh: {error}") from None
+        print("\n".join(lines))
+        raise SystemExit(not good)
     if args.command == "airfoil":
         try:
             lines = coordinates.write(args.source, args.out, close=args.close, alpha=args.alpha,

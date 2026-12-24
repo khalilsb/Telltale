@@ -1,6 +1,6 @@
 # Trial of a wing on cut cells
 
-The program behind [a wing on cut cells](../../docs/decisions/wing-cut-cells.md), steps 1 and 2 of
+The program behind [a wing on cut cells](../../docs/decisions/wing-cut-cells.md), all three steps of
 [issue #40](https://github.com/khalilsb/Telltale/issues/40). It is not part of Telltale. The main build, CI and `aero verify`
 never build it.
 
@@ -8,11 +8,16 @@ never build it.
 |---|---|
 | `sheet.hpp` | Velocity of the smooth vortex sheet, in closed form |
 | `sheet_test.cpp` | Its checks: direct integration, no divergence or curl, and the 2D series |
+| `mesh.hpp` | A wing from triangles: distance and side of a point, and the box around a slice |
+| `mesh_test.cpp` | Its checks on a prepared wing: every triangle in turn, and the solid angle |
 | `main.cpp` | Solves one wing at any number of incidences and prints one JSON line |
 | `measure.py` | Runs every case, scores it against the [limits](../../verification/wing/cut-cell-wing-limits.md) and stores the results |
 | `sweep.py` | The same for the wings with sweep, twist and dihedral, and their [limits](../../verification/wing/cut-cell-wing-sweep-limits.md) |
 | `plot_sweep.py` | Draws their figure. `aero figures wing-cut-cells-sweep` runs it |
 | `sweep-reference.csv`, `sweep-results.json`, `sweep-results.csv` | Their reference, raw output and scores |
+| `surface.py` | Makes the meshes, writes and reads them as STL, runs the wings from them, and scores them against their [limits](../../verification/wing/cut-cell-wing-mesh-limits.md) |
+| `plot_surface.py` | Draws their figure. `aero figures wing-cut-cells-mesh` runs it |
+| `mesh-reference.csv`, `mesh-results.json`, `mesh-results.csv` | Their reference, raw output and scores |
 | `plot.py` | Draws the figure from the stored results. `aero figures wing-cut-cells` runs it |
 | `reference.csv` | The 3D panel method on three grids, with its wake in the plane of the wing and along the stream |
 | `results.json`, `results.csv`, `surface-pressure.csv` | Raw output, scores, and the pressure on the upper side |
@@ -30,6 +35,7 @@ cmake --build build/amrex/wing-mpi --config Release
 build/amrex/wing-mpi/Release/sheet-test.exe
 python prototypes/amrex-wing/measure.py build/amrex/wing-mpi/Release/amrex-wing.exe
 python prototypes/amrex-wing/sweep.py build/amrex/wing-mpi/Release/amrex-wing.exe
+python prototypes/amrex-wing/surface.py build/amrex/wing-mpi/Release/amrex-wing.exe
 ```
 
 The program also builds against the serial AMReX and gives the same numbers. The stored results of `measure.py` come from the program of step 1.
@@ -41,10 +47,21 @@ The present one repeats the lift of its straight wing at 64 cells per chord to 1
 mpiexec -n 8 build/amrex/wing-mpi/Release/amrex-wing.exe cells=64 threads=1 alpha=4 0
 ```
 
+A wing from a surface mesh has to be [prepared](../../docs/guide/surface-mesh.md) first:
+
+```powershell
+aero mesh my-wing.stl --out wing.txt
+build/amrex/wing-mpi/Release/mesh-test.exe wing.txt
+mpiexec -n 8 build/amrex/wing-mpi/Release/amrex-wing.exe cells=64 threads=1 first=0.0625 mesh=wing.txt
+```
+
+The lift coefficient then stands for the area of the mesh's plan, and lengths for a root chord of 1.
+
 | Setting | Meaning | Default |
 |---|---|---|
 | `cells` | Finest cells per chord. Times `base` it must be a power of two | 32 |
 | `alpha` | Incidences in degrees. More of them cost no more solves | 4 |
+| `mesh` | File of a prepared wing. It replaces the settings from `aspect` to `turn`, and `section` | none |
 | `aspect`, `thickness` | Aspect ratio, and thickness over chord | 6, 0.12 |
 | `sweep`, `dihedral` | Of the quarter-chord line, in degrees | 0, 0 |
 | `twist` | Tip section against the root section, nose up, in degrees | 0 |

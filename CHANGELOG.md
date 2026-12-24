@@ -7,6 +7,9 @@ a minor version may change case files or results.
 
 ### Added
 
+- A wing from a surface mesh ([guide](docs/guide/surface-mesh.md), [decision page](docs/decisions/wing-cut-cells.md#step-3-a-wing-from-a-surface-mesh), #40, #82). `aero mesh` reads an STL file, reports holes, overlaps, flipped normals, tiny
+  and stretched panels and a missing trailing edge, and prepares the wing for the trial on cut cells. From its mesh a wing has the lift it has from formulas within 0.007%. A tapered, twisted turboprop-like wing without camber is within 0.01% of the 3D panel method in lift and
+  0.17% in load inboard of 90%, with no setting changed. One limit, on the mass balance of single cells, was missed in one of twelve runs. Only STL files and straight trailing edges so far. `lofted_wing` gets taper and a thickness that changes along the span. No results of the programs change.
 - The trial of a wing on cut cells, with sweep, twist and dihedral ([decision page](docs/decisions/wing-cut-cells.md#step-2-sweep-twist-and-dihedral), #40). The grid is slanted
   so that the straight trailing edge stays on one of its planes. The lift of three wings is within 0.2% of a 3D panel method at 128 cells per chord, and the load inboard of 90% within 0.4% of its peak. The first settings missed one limit,
   and the sheet was changed at the root after that.

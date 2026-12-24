@@ -245,7 +245,7 @@ if AMReX is rejected.
 - A wake that does not lie on a grid plane, or circulation that varies along the span
 - Flow through the wall, which the boundary-layer coupling needs
 - Compressible flow
-- Geometry from an STL file or a spline
+- Geometry from an STL file (since done, [with our own reader](wing-cut-cells.md#step-3-a-wing-from-a-surface-mesh)) or a spline
 - More than eight processes, Linux, or a GPU
 
 ## What came next
@@ -256,7 +256,7 @@ the airfoil carries the whole jump and is known exactly, so AMReX solves only a 
 [Chapter 3](../theory/03-lift.md#refined-region) derives it and compares lift with uniform grids.
 
 A wing needs the same idea in 3D: a known flow whose vortex sheet has the circulation of each
-span position. [The first trial of that](wing-cut-cells.md) works on a straight wing, and on wings with sweep, twist and dihedral. The fade remains the fallback.
+span position. [The first trial of that](wing-cut-cells.md) works on a straight wing, on wings with sweep, twist and dihedral, and on wings read from a surface mesh. The fade remains the fallback.
 
 To repeat this trial, see the
 [prototype's README](https://github.com/khalilsb/Telltale/blob/main/prototypes/amrex-sphere/README.md).

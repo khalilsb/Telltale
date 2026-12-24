@@ -72,6 +72,7 @@ guide/own-airfoil
 guide/coupled-runs
 guide/wing
 guide/aircraft
+guide/surface-mesh
 guide/case-file
 guide/results
 guide/troubleshooting
