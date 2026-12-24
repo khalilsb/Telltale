@@ -1,0 +1,76 @@
+quantity,value,limit,result
+"straight 64: lift, mesh / formula - 1",-2.98138e-05,0.001,met
+"straight 64: load inboard of 90%, mesh - formula, over the peak, largest",-3.1974e-05,0.001,met
+"straight 64: load at 95% and 98%, mesh - formula, over the peak, largest",-9.96124e-06,,
+"straight 64: lift from the pressure, mesh / formula - 1",-0.000219188,0.005,met
+"straight 64: volume, mesh / formula - 1",-0.000187892,,
+"all three 64: lift, mesh / formula - 1",-2.30915e-05,0.001,met
+"all three 64: load inboard of 90%, mesh - formula, over the peak, largest",-3.22405e-05,0.001,met
+"all three 64: load at 95% and 98%, mesh - formula, over the peak, largest",-2.81828e-05,,
+"all three 64: lift from the pressure, mesh / formula - 1",8.13739e-05,0.005,met
+"all three 64: volume, mesh / formula - 1",-0.000225745,,
+"all three 128: lift, mesh / formula - 1",-1.30609e-05,0.001,met
+"all three 128: load inboard of 90%, mesh - formula, over the peak, largest",-3.54147e-05,0.001,met
+"all three 128: load at 95% and 98%, mesh - formula, over the peak, largest",8.59354e-06,,
+"all three 128: lift from the pressure, mesh / formula - 1",-2.48005e-05,0.005,met
+"all three 128: volume, mesh / formula - 1",-0.000224981,,
+"all three 64, irregular: lift, mesh / formula - 1",-6.36672e-07,0.002,met
+"all three 64, irregular: load inboard of 90%, mesh - formula, over the peak, largest",-4.59877e-05,0.002,met
+"all three 64, irregular: load at 95% and 98%, mesh - formula, over the peak, largest",-5.35088e-05,,
+"all three 64, irregular: lift from the pressure, mesh / formula - 1",0.000629413,,
+"all three 64, irregular: volume, mesh / formula - 1",-0.00019109,,
+"all three 64, 48 panels: lift, mesh / formula - 1",-0.000135232,,
+"all three 64, 48 panels: load inboard of 90%, mesh - formula, over the peak, largest",-0.00015737,,
+"all three 64, 48 panels: load at 95% and 98%, mesh - formula, over the peak, largest",-6.08726e-05,,
+"all three 64, 48 panels: lift from the pressure, mesh / formula - 1",-0.000222427,,
+"all three 64, 48 panels: volume, mesh / formula - 1",-0.000807721,,
+"all three 64, 24 panels: lift, mesh / formula - 1",-0.000585988,,
+"all three 64, 24 panels: load inboard of 90%, mesh - formula, over the peak, largest",-0.000665339,,
+"all three 64, 24 panels: load at 95% and 98%, mesh - formula, over the peak, largest",-0.000153411,,
+"all three 64, 24 panels: lift from the pressure, mesh / formula - 1",-0.00143791,,
+"all three 64, 24 panels: volume, mesh / formula - 1",-0.00304286,,
+"reference, taper 0.5, thickness 12%: lift / tapered_wing - 1",-4.49033e-11,0.002,met
+"reference, no taper, thickness 18% to 13%: lift / tapered_wing - 1",9.00546e-12,0.002,met
+"turboprop, reference: lift, predicted for the grid 48 x 192 / found - 1",-5.91412e-05,0.002,met
+"turboprop, reference: load inboard of 90%, predicted - found, over the peak, largest",-4.64839e-05,0.003,met
+"turboprop, reference: its uncertainty, lift",0.000454257,,
+"turboprop, reference: its uncertainty, load inboard of 90%, over the peak",0.0004199,,
+turboprop 32 cells: lift / reference - 1,-0.00422062,,
+"turboprop 32 cells: load inboard of 90% - reference, over the peak, largest",-0.00513936,,
+"turboprop 32 cells: load at the root - reference, over the peak",-0.00513936,,
+"turboprop 32 cells: load at 95% and 98% - reference, over the peak, largest",-0.0159739,,
+turboprop 32 cells: lift from the pressure / from the circulation - 1,-0.00410036,,
+turboprop 32 cells: drag coefficient from the pressure,-0.0401909,,
+turboprop 32 cells: flow around the edge left after the Kutta condition,0.00185,,
+turboprop 64 cells: lift / reference - 1,-0.00103616,,
+"turboprop 64 cells: load inboard of 90% - reference, over the peak, largest",-0.00262808,,
+"turboprop 64 cells: load at the root - reference, over the peak",-0.00262808,,
+"turboprop 64 cells: load at 95% and 98% - reference, over the peak, largest",-0.00397686,,
+turboprop 64 cells: lift from the pressure / from the circulation - 1,-0.000787054,,
+turboprop 64 cells: drag coefficient from the pressure,-0.0106903,,
+turboprop 64 cells: flow around the edge left after the Kutta condition,0.001465,,
+turboprop 128 cells: lift / reference - 1,-8.70701e-05,0.005,met
+"turboprop 128 cells: load inboard of 90% - reference, over the peak, largest",-0.00179211,0.01,met
+"turboprop 128 cells: load at the root - reference, over the peak",-0.00179211,,
+"turboprop 128 cells: load at 95% and 98% - reference, over the peak, largest",-0.000854942,,
+turboprop 128 cells: lift from the pressure / from the circulation - 1,-0.00567014,0.02,met
+turboprop 128 cells: drag coefficient from the pressure,0.00268595,,
+turboprop 128 cells: flow around the edge left after the Kutta condition,0.001318,,
+turboprop: change of lift from 64 to 128 cells,0.00095007,0.005,met
+turboprop 128 cells: lift / the reference's finest grid - 1,0.00110241,,
+turboprop 128: volume on the grid / of the mesh - 1,-0.000263093,0.005,met
+all three 128: volume on the grid / of the mesh - 1,-0.00022147,0.005,met
+straight 64: volume on the grid / of the mesh - 1,-0.00100427,0.005,met
+"all three 64, irregular: volume on the grid / of the mesh - 1",-0.000891648,0.005,met
+"all three 64, 48 panels: volume on the grid / of the mesh - 1",-0.000891136,0.005,met
+"all three 64, 24 panels: volume on the grid / of the mesh - 1",-0.000894523,0.005,met
+"straight: sections cut from the mesh against the formula, largest distance over the chord",6.71044e-05,0.0005,met
+"all three: sections cut from the mesh against the formula, largest distance over the chord",6.83294e-05,0.0005,met
+"turboprop: sections cut from the mesh against the formula, largest distance over the chord",6.86977e-05,0.0005,met
+"all three, irregular: sections cut from the mesh against the formula, largest distance over the chord",0.000118464,,
+"all three, 48 panels: sections cut from the mesh against the formula, largest distance over the chord",0.000269276,,
+"all three, 24 panels: sections cut from the mesh against the formula, largest distance over the chord",0.00103475,,
+"largest mass imbalance of a cell, all wings",1.294e-08,1e-08,not met
+"largest change of the potential in the last pass, all wings",2.535e-07,1e-06,met
+"pieces of wall fitted by a plane, all wings",111,,
+"pieces of wall without a fit of the speed, all wings",0,,

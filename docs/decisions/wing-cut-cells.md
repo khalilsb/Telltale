@@ -1,7 +1,7 @@
 # A wing on cut cells
 
-**Status: steps 1 and 2 of 3 done on 24 December 2026** ([issue #40](https://github.com/khalilsb/Telltale/issues/40)).
-The method works on a straight wing, and on a wing with sweep, twist and dihedral whose trailing edge is a straight line. A wing from a surface mesh is step 3 and is still open.
+**Status: all three steps done on 24 December 2026** ([issue #40](https://github.com/khalilsb/Telltale/issues/40)).
+The method works on a straight wing, and on a wing with sweep, twist and dihedral whose trailing edge is a straight line, from formulas or from a surface mesh. A bent trailing edge and camber are still open. It is a trial, and not part of the programs.
 
 The [plan](../implementation_plan.md#the-wing-on-cut-cells) is to solve the potential flow around an aircraft on a grid that cuts the
 surface out of its cells, so that a surface mesh is all it needs. A lifting wing makes that hard in one place: the potential
@@ -280,16 +280,97 @@ with them and about 210 s without, with the same lift to 1 part in 100,000.
 
 All numbers are in [the results table](../../prototypes/amrex-wing/sweep-results.csv).
 
+## Step 3: a wing from a surface mesh
+
+The program no longer needs formulas for the wing. It reads triangles, and everything else follows from them ([how to prepare a mesh](../guide/surface-mesh.md)).
+
+```mermaid
+flowchart LR
+    A["STL file"] --> B["Check for<br/>faults"]
+    B --> C["Sharp edge:<br/>slant of the grid"]
+    B --> D["Sections: chord,<br/>corner angle"]
+    C --> E["Kutta condition"]
+    D --> E
+    D --> F["Where the sheet<br/>fits inside"]
+    B --> G["Distance to<br/>the triangles"]
+    G --> H["Cut cells"]
+```
+
+### From triangles to the flow
+
+- **Inside or outside.** AMReX asks for a number at each grid point that is positive in the wing and changes sign on its surface. This is the distance to the nearest triangle. With $\mathbf q$ the nearest place on
+  the surface, its sign is that of $-(\mathbf p-\mathbf q)\cdot\mathbf N$. On a side or a corner of the triangles $\mathbf N$ is the mean of the normals that meet there, weighted by their angles, which gives the right
+  side even at a sharp edge (Baerentzen and Aanaes, *IEEE Transactions on Visualization and Computer Graphics* 11, 2005). More than a hundredth of a chord away from the wing only the sign is given, because AMReX asks at millions of points there.
+- **The slant.** The mesh is moved so that the root's trailing edge is at $x=1$, $z=0$, scaled to a root chord of 1, and its height is replaced by $Z=z-s\,y$. Flat triangles stay flat, so nothing is lost. The trailing edge must be
+  straight within $10^{-4}$ chords, and its points are then put on the line exactly.
+- **The corner.** The slope of each side at the tail is the limit of $h/d$ for $d\to0$, with $h$ the height over the chord line at the distance $d$ ahead of the edge. It is a straight-line fit of $h/d$ over the last 5% of the chord. The last triangle alone would
+  depend on how the mesh is cut.
+- **The sheet.** In every section it must stay within 0.7 of the half thickness $t$ from the middle, and end no nearer to the nose than where $t$ is twice the distance from the nose. For a parabolic nose that is its focus, where the sheet of the formula wing
+  starts. The shortest such length along the span is used everywhere, because $C(x)$ is the same at all $y$. A tapered wing therefore has a shorter sheet.
+
+The grid, the sheet, the Kutta condition and the solver are those of step 2, with its second setting.
+
+### Result of step 3
+
+Two questions were asked, with limits committed before any code that reads a mesh. They are **not reviewed by the owner** ([limits](../../verification/wing/cut-cell-wing-mesh-limits.md)). Every mesh was written to a binary STL file and read back.
+
+![A wing as triangles, load along the span, and the effect of the mesh](../figures/wing-cut-cells-mesh.png)
+
+**Does the mesh give the same wing as the formula?** Both were run with the same settings:
+
+| Mesh against formula | Lift | Load inboard of 90%, largest | Lift from the pressure | Limits | Met |
+|---|---:|---:|---:|---:|---|
+| Straight, 64 cells per chord | −0.003% | −0.003% | −0.02% | 0.1%, 0.1%, 0.5% | yes |
+| Swept, twisted, with dihedral, 64 cells | −0.002% | −0.003% | +0.01% | 0.1%, 0.1%, 0.5% | yes |
+| The same, 128 cells | −0.001% | −0.004% | 0.00% | 0.1%, 0.1%, 0.5% | yes |
+| The same from an irregular mesh, 64 cells | 0.000% | −0.005% | +0.06% | 0.2%, 0.2% | yes |
+| The same from 48 panels along each side of the chord instead of 96 | −0.014% | −0.016% | −0.02% | | |
+| The same from 24 panels | −0.059% | −0.067% | −0.14% | | |
+
+The error falls by about four each time the panels are halved, as it must for flat triangles on a curved surface.
+
+**Does it work on a wing that the program has no formula for?** This one is like the wing of a regional turboprop, without its camber and its kink: aspect ratio 11, tip chord half the root chord, 18% thick at the root and 13% at
+the tip, 3° of sweep, 3° of washout and 3° of dihedral. It is compared with the panel method at 4°:
+
+| Turboprop-like wing against the reference | 32 cells per chord | 64 | 128 | Limit at 128 | Met |
+|---|---:|---:|---:|---:|---|
+| Lift | −0.42% | −0.10% | −0.01% | 0.5% | yes |
+| Load inboard of 90%, largest (at the root) | −0.51% | −0.26% | −0.18% | 1% | yes |
+| Load at 95% and 98%, largest | −1.60% | −0.40% | −0.09% | | |
+| Lift from the pressure against the circulation | −0.41% | −0.08% | −0.57% | 2% | yes |
+| Drag coefficient from the pressure | −0.0402 | −0.0107 | 0.0027 | | |
+
+**This is a first run: no setting was changed after it.** Taper and a thickness that changes along the span were new to the method. The reference is the panel method with nine grids and the rule of step 2. It predicts a tenth grid within 0.006% in lift, and its uncertainty is
+0.05% in lift and 0.04% in load. The lift at 128 cells is closer than that, so the −0.01% only says that the error is too small to be seen.
+
+**One limit was missed.** The largest mass imbalance of a cell is $1.3\times10^{-8}$ against $10^{-8}$, in one of the twelve runs, the one with the mesh of 48 panels. The cause is where the solver stops and not the mesh: with a tolerance ten times smaller the same case has $1.1\times10^{-9}$, and its lift changes by 1 part in a million. All other runs are below $2.4\times10^{-9}$.
+
+**What the mesh costs.** Building the cut cells from 15,550 triangles took 22 to 24 s at 128 cells per chord against 6 s with formulas, and the whole run 3 to 4 minutes on 8 processes beside other work, with 8.6 GB.
+
+The distance and the side of a point were checked against every triangle in turn and against the solid angle of the whole surface, at 1500 points on four wings: no wrong side, and distances equal to rounding. With formulas the program prints the same numbers
+as that of step 2, digit for digit.
+
+**Faults.** Each fault that [issue #82](https://github.com/khalilsb/Telltale/issues/82) lists was made in a good mesh, and the check found and named it: a hole, an overlap, a flipped normal, a tiny panel, a stretched panel and a missing trailing edge. It reports
+none in the six meshes above. The drag from the pressure still cannot be used.
+
+All numbers are in [the results table](../../prototypes/amrex-wing/mesh-results.csv).
+
 ## What this does not show
 
 - **A bent trailing edge.** A wing with a kink, like the outer panel of a regional turboprop, needs a slant that changes along the span. One with a curved edge needs one that follows it. Neither was tried.
-- Camber, taper, flaps, or sections turned by more than 4° from the plane of the wake. At 8°, half the angle of this section's tail, the plane would leave the wing.
-- A wing from a surface mesh, which is step 3, or a body beside the wing.
+- Camber, flaps, or sections turned by more than 4° from the plane of the wake. At 8°, half the angle of this section's tail, the plane would leave the wing.
+- A mesh from another program. All of these were made by Telltale, though written to a file and read back. A body beside the wing was not tried either.
 - Any measurement. The reference is another solution of the same equations.
 - A wake along the stream. Here it lies in the plane of the edge and the root chord. In the panel method that changes the lift of the straight wing by 0.04% at 4°.
 - Compressible flow around a body ([#9](https://github.com/khalilsb/Telltale/issues/9)), and boundary layers on the wing.
-- Other incidences, aspect ratios or thicknesses. The lift of the straight wing at 0° is 0, but the symmetry of the grid makes sure of that.
+- Other incidences than 4°. The lift of the straight wing at 0° is 0, but the symmetry of the grid makes sure of that.
 
 ## What comes next
 
-By the rule in the limits file, step 3: a wing read from a surface mesh ([#82](https://github.com/khalilsb/Telltale/issues/82)).
+The trial is complete for wings with a straight trailing edge. By the rule in the limits file the owner chooses what comes next. What stands between this and the wing of a real turboprop:
+
+1. **A kink in the trailing edge,** where the slant of the grid changes along the span.
+2. **Camber.** The flat sheet has to stay inside a curved section, or curve with it.
+3. **The speed on the wall,** the weak part of the method, and with it the drag from the pressure and any boundary layer.
+4. **A mesh from the owner's own tools,** to choose a format with names and marked edges ([#82](https://github.com/khalilsb/Telltale/issues/82)).
+5. **Production code:** the trial builds outside the programs and CI.

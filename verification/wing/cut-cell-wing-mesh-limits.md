@@ -64,3 +64,34 @@ Reported without a limit: coarser meshes (24 and 48 panels), the load outboard o
 - Only the turboprop-like wing misses: the mesh works and the method does not carry over to taper or thickness. Say so and find which.
 
 Settings are not tuned after the comparison. If one has to change, the first result stays here.
+
+## Result
+
+24 December 2026, first run. The table comes from `prototypes/amrex-wing/surface.py`, which also writes every row to `mesh-results.csv`.
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| Mesh against formula: lift (straight 64, all three 64 and 128) | −0.003%, −0.002%, −0.001% | 0.1% each | yes |
+| The same: load inboard of 90%, largest | −0.003%, −0.003%, −0.004% | 0.1% each | yes |
+| The same: lift from the pressure | −0.02%, +0.01%, 0.00% | 0.5% each | yes |
+| Irregular mesh against formula: lift, load inboard of 90% | 0.000%, −0.005% | 0.2% each | yes |
+| Turboprop-like wing against the reference, 128 cells: lift | −0.01% | 0.5% | yes |
+| The same: load inboard of 90%, largest | −0.18% | 1% | yes |
+| The same: change of lift from 64 to 128 cells | +0.10% | 0.5% | yes |
+| The same: lift from the pressure against the circulation | −0.57% | 2% | yes |
+| Volume on the finest grid against the mesh, largest of all wings | −0.10% | 0.5% | yes |
+| Largest mass imbalance of a cell | 1.3e-8 | 1e-8 | **no** |
+| Sections cut from the regular meshes against the formula, largest distance | 0.007% | 0.05% | yes |
+| Each fault made in a good mesh | all found | found, and named | yes |
+| The good meshes | no fault | no fault | yes |
+| Reference: tapered (0.5), and with a thinner tip (18% to 13%), against `tapered_wing` | under 1e-8% | 0.2% | yes |
+| Reference: grid 48 × 192 predicted, lift and load | −0.006%, −0.005% | 0.2%, 0.3% | yes |
+
+What the table does not say:
+
+- **The missed limit** belongs to the all-three wing from 48 panels at 64 cells, a case that is only reported. The cause is where the solver stops and not the mesh: with a tolerance ten times smaller the same case has $1.1\times10^{-9}$, and its lift changes by 1 part in a million. The stored run is the first one.
+- **The check of the reference was split.** `tapered_wing` lets thickness over chord vary linearly, and `lofted_wing` joins the sections by straight lines, so with taper and varying thickness together they are two different wings. Each was compared alone. This was decided before the first comparison.
+- **The lift is compared over the nominal area.** The program divides by the area of the mesh's plan, which is 0.04% smaller on the wing with all three. This was found at 32 cells per chord, before the scored runs.
+- **Seen before the scored runs:** the straight wing and the wing with all three at 32 cells per chord, from formulas and from meshes. They were within 0.006%. The turboprop-like wing had not been run at all.
+- **The irregular mesh was made again** before its scored run: the first had more points than the regular one, and the second a sliver at the trailing edge, which the check found.
+- **The finest grids are not quite the same.** With a mesh the box around the wing is tighter, 0.99 against 1.06 million cells in all at 64 cells per chord. The cells themselves lie at the same places.

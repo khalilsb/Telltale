@@ -64,6 +64,8 @@ def draw(path):
     change.text(96, .107, "limit at 96", color=INK, fontsize=8, ha="right")
     change.set(title="Mesh against formula, swept and twisted wing", xlabel="Panels along each side of the chord", ylabel="Size of the difference (%)")
     change.set_xticks(PANELS, [str(n) for n in PANELS])
+    change.set_ylim(.0015, .15)
+    change.set_yticks([.003, .01, .03, .1], ["0.003", "0.01", "0.03", "0.1"])
     change.minorticks_off()
     change.legend(loc="lower left", frameon=False)
     for axis in (load, change):
