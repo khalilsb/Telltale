@@ -1,0 +1,29 @@
+quantity,value,limit,result
+"known flow, 128 cells: error of the velocity 2 cells or more from the wall, over the exact one",0.0113905,0.05,met
+"known flow, 128 cells: the largest single error 2 cells or more from the wall, over the largest exact velocity there",0.0218397,,
+"known flow, 128 cells: error of the velocity .1 chords or more from the wall, over the exact one",0.0105994,0.01,not met
+"known flow, 128 cells: the largest single error .1 chords or more from the wall, over the largest exact velocity there",0.0174639,,
+"known flow, 128 cells: error closer than 2 cells",0.0263768,,
+"known flow, 64 cells: error of the velocity 2 cells or more from the wall, over the exact one",0.0317525,,
+"known flow, 64 cells: the largest single error 2 cells or more from the wall, over the largest exact velocity there",0.0627907,,
+"known flow, 64 cells: error of the velocity .1 chords or more from the wall, over the exact one",0.0146608,,
+"known flow, 64 cells: the largest single error .1 chords or more from the wall, over the largest exact velocity there",0.0253278,,
+"known flow, 64 cells: error closer than 2 cells",0.0972485,,
+"known flow, error 2 cells or more from the wall, 128 cells over 64",0.358728,1,met
+"known flow, error .1 chords or more from the wall, 128 cells over 64",0.722974,1,met
+"wing, 128 cells: circulation around the loop at 0.25 of the semispan - sheet's, over the root's",-2.95789e-05,0.005,met
+"wing, 128 cells: circulation around the loop at 0.5 of the semispan - sheet's, over the root's",-1.32093e-05,0.005,met
+"wing, 128 cells: circulation around the loop at 0.75 of the semispan - sheet's, over the root's",-3.17932e-05,0.005,met
+"wing, 128 cells: circulation around the loop at 0.9 of the semispan - sheet's, over the root's",2.01549e-05,0.005,met
+"wing, 128 cells: streamlines that end inside the wing or at its wall",0,0,met
+"wing, 128 cells: streamlines",170,,
+"wing, 128 cells: streamlines led along the wall for some steps",2,,
+"wing, 64 cells: circulation around the loop at 0.25 of the semispan - sheet's, over the root's",-2.91862e-05,,
+"wing, 64 cells: circulation around the loop at 0.5 of the semispan - sheet's, over the root's",-1.11819e-05,,
+"wing, 64 cells: circulation around the loop at 0.75 of the semispan - sheet's, over the root's",-3.12389e-05,,
+"wing, 64 cells: circulation around the loop at 0.9 of the semispan - sheet's, over the root's",-0.000132567,,
+"wing, 64 cells: streamlines that end inside the wing or at its wall",0,,
+"wing, 64 cells: streamlines",170,,
+"wing, 64 cells: streamlines led along the wall for some steps",12,,
+"wing: change of the velocity from 64 to 128 cells, 2 of the larger cells or more from the wall",0.00034501,0.01,met
+wing: the largest single change there,0.0263476,,
