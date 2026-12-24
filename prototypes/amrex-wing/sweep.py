@@ -45,45 +45,47 @@ def limit_of(a, b, c):
     return (8*c-6*b+a)/3
 
 
-def endless(sweep):
-    """Circulation / (U chord) of an endless wing: only the stream across its edge counts."""
-    s, a = math.radians(sweep), math.radians(ALPHA)
-    across = math.hypot(math.cos(a)*math.cos(s), math.sin(a))
-    angle = math.degrees(math.atan2(math.sin(a), math.cos(a)*math.cos(s)))
-    return Panels(points(THICKNESS/math.cos(s), half=400)).solve(angle)[1]*across*math.cos(s)
+def endless(sweep, dihedral):
+    """Circulation / (U chord) of an endless wing: only the stream across its edge counts. One of the two angles is 0."""
+    s, d, a = (math.radians(v) for v in (sweep, dihedral, ALPHA))
+    along, up = math.cos(a)*math.cos(s), math.sin(a)*math.cos(d)
+    section = Panels(points(THICKNESS*math.cos(d)/math.cos(s), half=400))
+    return section.solve(math.degrees(math.atan2(up, along)))[1]*math.hypot(along, up)*math.cos(s)
 
 
 def write_reference():
+    """Two series of grids, one finer along the chord and one along the span, and one grid between them as a check."""
     rows = []
-    for wing, angles in WINGS.items():
+    for wing, angles in {**WINGS, "straight": {}}.items():
+        def values(c, s):
+            y, edge, g = lofted_wing(ASPECT, THICKNESS, ALPHA, c, s, wake_angle=0., root=True, **angles)
+            print(f"{wing}, {c} x {s}: lift {lift_coefficient(edge, g):.6f}", flush=True)
+            return np.r_[lift_coefficient(edge, g), at_stations(y, g, ASPECT/2)]
+        chord, span = [values(c, 24) for c in (12, 24, 48, 96)], [values(12, s) for s in (48, 96, 192)]
+        base = chord[0]
+        limit = base+(limit_of(*chord[1:])-base)+(limit_of(*span)-base)
+        shorter = base+(2*chord[3]-chord[2]-base)+(2*span[2]-span[1]-base)          # the two finest grids of each series, error a h
+        predicted = chord[2]+span[1]-base
+        columns = [*chord, *span, limit, shorter, predicted, values(48, 96)]
+        rows += [[wing, name, *line] for name, line in zip(["lift", *(f"{s:g}" for s in STATIONS)], np.array(columns).T)]
+    for sweep, dihedral in ((0., 0.), (20., 0.), (0., 15.)):
         found = []
-        for c, s in GRIDS:
-            y, edge, g = lofted_wing(ASPECT, THICKNESS, ALPHA, c, s, wake_angle=0., **angles)
-            found.append(np.r_[lift_coefficient(edge, g), at_stations(y, g, ASPECT/2)])
-            print(f"{wing}, {c} x {s}: lift {found[-1][0]:.6f}", flush=True)
-        rows += [[wing, name, *values, limit_of(*values)] for name, *values in zip(["lift", *(f"{s:g}" for s in STATIONS)], *found)]
-    for sweep in (0., 20.):
-        found = []
-        for c in (10, 20, 40):
-            y, _, g = lofted_wing(LONG, THICKNESS, ALPHA, c, 24, sweep=sweep)
-            found.append(g[np.argmin(abs(y-.45*LONG/2))]/endless(sweep)-1)
-        rows.append([f"aspect ratio {LONG:g} swept by {sweep:g}", "load / endless wing - 1", *found, limit_of(*found)])
+        for c in (12, 24, 48, 96):
+            y, _, g = lofted_wing(LONG, THICKNESS, ALPHA, c, 24, sweep=sweep, dihedral=dihedral, wake_angle=0.)
+            found.append(g[np.argmin(abs(y-.45*LONG/2))]/endless(sweep, dihedral)-1)
+        rows.append([f"aspect ratio {LONG:g}, sweep {sweep:g}, dihedral {dihedral:g}", "load / endless wing - 1", *found, "", "", "", limit_of(*found[1:]), "", "", ""])
     old, new = rectangular_wing(ASPECT, THICKNESS, ALPHA, 20, 10)[2], lofted_wing(ASPECT, THICKNESS, ALPHA, 20, 10)[2]
-    rows.append(["straight", "largest change against rectangular_wing", "", "", "", np.abs(new/old-1).max()])
-    write_table(rows)
-
-
-def write_table(rows):
+    rows.append(["straight", "largest change against rectangular_wing", *[""]*7, np.abs(new/old-1).max(), "", "", ""])
     with (HERE/"sweep-reference.csv").open("w", newline="", encoding="utf-8") as stream:
         out = csv.writer(stream, lineterminator="\n")
-        out.writerow(["wing", "quantity", "coarse", "middle", "fine", "limit"])
-        out.writerows([*row[:2], *(v if v == "" else f"{v:.8g}" for v in row[2:])] for row in rows)
+        out.writerow(["wing", "quantity", "12x24", "24x24", "48x24", "96x24", "12x48", "12x96", "12x192", "limit", "limit of two grids", "48x96 predicted", "48x96"])
+        out.writerows([*row[:2], *(v if isinstance(v, str) else f"{v:.8g}" for v in row[2:])] for row in rows)
 
 
 def read_reference():
-    """(middle grid, fine grid, limit) of every quantity."""
+    """Every quantity's row."""
     with (HERE/"sweep-reference.csv").open(encoding="utf-8") as stream:
-        return {(r["wing"], r["quantity"]): tuple(float(r[k] or "nan") for k in ("middle", "fine", "limit")) for r in csv.DictReader(stream)}
+        return {(r["wing"], r["quantity"]): {k: float(v) for k, v in r.items() if k not in ("wing", "quantity") and v} for r in csv.DictReader(stream)}
 
 
 def volume(twist):

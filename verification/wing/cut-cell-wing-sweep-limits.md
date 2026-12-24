@@ -78,6 +78,26 @@ Two rules above did not work as written. Both were changed on 23 December 2026, 
   cells were left out, and the ratio came out at 6. A wing turned by half a degree without any slant gave the same. It now compares all open cells of
   the finest grid: 0.63% on the straight grid and 0.55% on the slanted one, so the ratio is 0.86.
 
+## The reference made again, after the review
+
+Written on 23 December 2026 after all runs of the trial, and before the new reference was computed for any of the three wings in full. The limits above do not change.
+The review found a flaw in the reference, so every comparison is made again, whatever comes out.
+
+- **The flaw.** The panel method had an error that grows with dihedral: in the middle of a very long wing with 30° its load was 30% too high. With 5° it was 0.7% of the load.
+  The part of the stream along the climbing strips was lost. `lofted_wing` now carries it, and the same wing is right to about 1% more than without dihedral.
+- **The grids.** At 12 panels along the chord the lift was then followed from 24 to 192 strips. It converges only as the width of the strips, and the three grids used so far, finer in both
+  directions at once, mixed that with the error along the chord. Seen in this study: lift 0.3038, 0.17585 and 0.17831 with 12 × 192 panels, which is not yet a value to compare with.
+
+**The new rule.** The strips narrow towards the tip and the root. The value is taken from two separate series, both with the error $ah+bh^2$ of above:
+
+$$
+L=L_{12\times24}+\bigl(L_{\infty\times24}-L_{12\times24}\bigr)+\bigl(L_{12\times\infty}-L_{12\times24}\bigr),
+$$
+
+with 24, 48 and 96 panels along each side of the chord at 24 strips, and 48, 96 and 192 strips at 12 panels. The same sum without the limits predicts the grid 48 × 96, which is
+solved as a check: it must agree within 0.2% in lift and within 0.3% of the peak in load inboard of 90%. How far it is off is the reference's stated uncertainty, or
+the change of the limit when the coarsest grid of each series is left out, if that is larger.
+
 ## Result
 
 23 December 2026. Three values are the swept wing, the twisted one and the one with all three. No setting of the method was changed after a comparison. The table comes from `prototypes/amrex-wing/sweep.py`.

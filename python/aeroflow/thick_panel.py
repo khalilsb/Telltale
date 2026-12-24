@@ -251,19 +251,26 @@ def lofted_section(y, semispan, sweep=0., twist=0., dihedral=0.):
     return quarter-.25*chord, chord, np.stack([-chord[..., 1], chord[..., 0]], axis=-1)
 
 
-def lofted_wing(aspect, thickness, alpha, chordwise, spanwise, *, sweep=0., twist=0., dihedral=0., tip=8, wake=1000., wake_angle=None):
+def lofted_wing(aspect, thickness, alpha, chordwise, spanwise, *, sweep=0., twist=0., dihedral=0., tip=8, wake=1000., wake_angle=None,
+                root=False):
     """A wing of `lofted_section`, with the same symmetric section everywhere and tips cut off along the stream.
 
     As `tapered_wing`, but every panel is cut into two triangles. The wake leaves the edge along the stream, or `wake_angle` degrees
     above the root's chord line. The centres of the two tail panels of a strip no longer share x, so the potential of the
-    stream between them is added to the jump."""
+    stream between them is added to the jump.
+
+    With dihedral, U_z z would vary along a strip, and a panel's one value would lose that. So the unknown is psi = phi + F, with F the part of
+    the stream square to the plane of each half: F = U_z cos(d) (z cos(d) - |y| sin(d)) for the dihedral d, constant along the span.
+    Its slope turns at y = 0, inside the wing, and Green's identity then has one more known term: sources over the root section.
+
+    The strips narrow towards the tip, and with `root` also towards the root, where sweep, twist and dihedral fold the wing."""
     if chordwise < 2 or spanwise < 1 or tip < 1 or not thickness > 0 or not aspect > 0 or max(map(abs, (sweep, twist, dihedral))) >= 60:
         raise ValueError("needs two panels along the chord, one strip, one tip panel, a thickness above 0 and angles below 60 degrees")
     semispan = aspect/2
     along = .5*(1+np.cos(np.pi*np.arange(chordwise+1)/chordwise))  # tail to nose
     along[0], along[-1] = 1., 0.
-    half = np.linspace(0, math.pi/2, spanwise+1)
-    edge, middle = semispan*np.sin(half), semispan*np.sin(.5*(half[1:]+half[:-1]))
+    half = np.linspace(0, math.pi if root else math.pi/2, spanwise+1)
+    edge, middle = ((semispan*.5*(1-np.cos(f)) if root else semispan*np.sin(f)) for f in (half, .5*(half[1:]+half[:-1])))
     height = naca(along, thickness)
     height[0] = 0.
     lead, chord, up = lofted_section(edge, semispan, sweep, twist, dihedral)
@@ -294,10 +301,16 @@ def lofted_wing(aspect, thickness, alpha, chordwise, spanwise, *, sweep=0., twis
     centre -= 1e-7*size[:, None]*normal
     a = math.radians(alpha)
     stream = np.array([math.cos(a), 0., math.sin(a)])
-    blown = stream*[1., 0., 0.]                                   # the rest of the stream goes into the unknown
+    d = math.radians(dihedral)
+    moved = stream[2]*math.cos(d)*np.array([0., -math.sin(d), math.cos(d)])      # the slope of F at y > 0
+    blown = stream-moved
     matrix, right = twisted_influence(centre, corners, blown, True)
     np.negative(matrix, out=matrix)
-    right -= 4*math.pi*centre[:, 2]*stream[2]
+    right -= 4*math.pi*centre@moved
+    if dihedral:
+        cut = np.stack([lower[0, :-1], lower[0, 1:], upper[0, 1:], upper[0, :-1]], axis=1)
+        across = np.tile([0., 1., 0.], (len(cut), 1))
+        right -= 2*moved[1]*inverse_distance(centre, cut, across, solid_angle(centre, cut)).sum(axis=1)
     a = a if wake_angle is None else math.radians(wake_angle)
     ends, away = upper[:, 0], wake*np.array([math.cos(a), 0., math.sin(a)])
     tail = np.stack([ends[:-1], ends[:-1]+away, ends[1:]+away, ends[1:]], axis=1)
