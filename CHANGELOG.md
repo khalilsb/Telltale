@@ -8,7 +8,8 @@ a minor version may change case files or results.
 ### Added
 
 - The trial of a wing on cut cells, with sweep, twist and dihedral ([decision page](docs/decisions/wing-cut-cells.md#step-2-sweep-twist-and-dihedral), #40). The grid is slanted
-  so that the straight trailing edge stays on one of its planes. The lift of three wings is within 0.2% of a 3D panel method at 128 cells per chord, and the load inboard of 90% within 0.8% of its peak.
+  so that the straight trailing edge stays on one of its planes. The lift of three wings is within 0.2% of a 3D panel method at 128 cells per chord, and the load inboard of 90% within 0.4% of its peak. The first settings missed one limit,
+  and the sheet was changed at the root after that.
   Bent and curved edges, surface meshes and the drag from the pressure are not covered yet. `aeroflow.thick_panel` gets `lofted_wing` for such wings. No results of the programs change.
 - A trial of a wing on cut cells, outside the programs ([decision page](docs/decisions/wing-cut-cells.md), #40). A smooth vortex sheet with
   a circulation that varies along the span carries the jump of the wake, and AMReX solves the rest. On a straight NACA 0012 wing

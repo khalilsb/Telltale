@@ -141,30 +141,41 @@ because this setting does the same with fewer solves. The first result stays in 
 
 ## Result
 
-23 December 2026. Three values are the swept wing, the twisted one and the one with all three. No setting of the method was changed after a comparison. The table comes from `prototypes/amrex-wing/sweep.py`.
+24 December 2026. Three values are the swept wing, the twisted one and the one with all three. The table comes from `prototypes/amrex-wing/sweep.py`, which also writes every row to `sweep-results.csv`.
+
+| Check | First setting | Second setting | Limit | Met, first and second |
+|---|---:|---:|---:|---|
+| Lift, 128 cells | −0.13%, −0.12%, −0.16% | −0.13%, −0.12%, −0.15% | 0.5% | yes, yes |
+| Load inboard of 90%, 128 cells, largest | +0.61%, −0.62%, −1.21% | −0.11%, −0.13%, −0.35% | 1% | **no**, yes |
+| Change of lift from 64 to 128 cells | +0.16%, +0.01%, +0.18% | +0.16%, +0.01%, +0.18% | 0.5% | yes, yes |
+| Lift from the pressure against the circulation, 128 cells | −0.11%, −0.54%, +0.10% | −0.11%, −0.54%, +0.10% | 2% | yes, yes |
 
 | Check | Result | Limit | Met |
 |---|---:|---:|---|
 | Reference: straight wing against the earlier function | 1e-06% | 0.1% | yes |
-| Reference: middle of a wing of aspect ratio 200 swept by 20° | −0.28% | 1% | yes |
-| Reference: two finest grids, lift | −0.20%, −0.01%, +0.07% | 0.5% | yes |
-| Reference: two finest grids, load inboard of 90%, largest | −0.31%, −0.25%, −0.28% | 0.5% | yes |
-| Lift, 128 cells | −0.10%, −0.09%, −0.18% | 0.5% | yes |
-| Load inboard of 90%, 128 cells, largest | +0.68%, −0.60%, −0.78% | 1% | yes |
-| Change of lift from 64 to 128 cells | +0.16%, +0.01%, +0.18% | 0.5% | yes |
-| Lift from the pressure against the circulation, 128 cells | −0.11%, −0.54%, +0.10% | 2% | yes |
+| Reference: middle of a wing of aspect ratio 200 swept by 20° | −0.61% | 1% | yes |
+| Reference: two finest grids along the chord, lift | −0.16%, +0.07%, +0.32% | 0.5% | yes |
+| Reference: two finest grids along the span, lift | −0.14%, −0.03%, −0.30% | 0.5% | yes |
+| Reference: two finest grids along the chord, load inboard of 90%, largest | −0.21%, +0.14%, +0.30% | 0.5% | yes |
+| Reference: two finest grids along the span, load inboard of 90%, largest | −0.27%, −0.04%, −0.24% | 0.5% | yes |
+| Reference: grid 48 × 192 predicted, lift | −0.01%, 0.00%, −0.04% | 0.2% | yes |
+| Reference: grid 48 × 192 predicted, load inboard of 90%, largest | −0.02%, 0.00%, −0.03% | 0.3% | yes |
 | Volume, 128 cells | −0.022%, −0.019%, −0.022% | 0.5% | yes |
 | Dipoles, error on the slanted grid over that on the straight one | 0.86 | 1.5 | yes |
 | Straight wing of step 1 with the new program | −0.0012% | 0.05% | yes |
-| Largest mass imbalance of a cell | 8e-09 | 1e-8 | yes |
+| Largest mass imbalance of a cell, without the dipole runs | 8e-09 | 1e-8 | yes |
 | Grid turned by 2° (twisted, all three), leading edge elsewhere (swept, all three), two more passes | −0.06%, +0.06%, 0.00%, 0.00%, 0.00% | 0.2% each | yes |
 | The slanted sheet against direct integration | 0.001% | 0.1% | yes |
 
-By the first rule, step 3 is next. What the table does not say:
+By the first rule, step 3 is next. What the tables do not say:
 
+- **One setting of the method was changed after a comparison,** the length of the sheet's pieces at the root. The limits are met with the second setting only.
+- **The rule for the reference was changed three times,** twice of them after comparisons, and the panel method was corrected once. Against the first reference the first setting had met every limit: lift −0.10%, −0.09%, −0.18% and load +0.68%, −0.60%, −0.78%.
+  With the rule of step 1 for three panel grids it would have missed the load there, by −2.64%.
 - **The reference check on tapered wings was not made.** The extended function has no taper, so only the straight wing could be compared with the earlier one.
-- **The largest load differences are at the root,** where sweep and twist put a kink. With pieces of the sheet of at most a quarter chord, tried afterwards at 64 cells, those differences fall by half or more and the lift changes by less than 0.01%.
-- **The rule for the limit of the three panel grids was changed** after the runs at 32 cells, see above. Against the finest panel grid itself the lift at 128 cells is +0.09%, −0.16%, −0.31% off, which also meets the limit.
+- **The two more passes show only that the passes had converged.** The solver had nothing left to do in them.
+- **The dipole runs** leave a mass imbalance of up to 1e-7 in a cell, because their flow is much faster than that around a wing. What is left of the speed on the wall, which should be 0, is 13.5% on the straight grid and 18.0% on the slanted one.
 - **The reading of the wall speed was corrected** between the runs at 64 and at 128 cells. On the wing with all three a few very small pieces of wall had a fit that was nearly undetermined, and the lift from the pressure was 3.1% off at 64 cells
   because of them. A plane is fitted there now. The circulation, the lift from it and the other two wings did not change.
 - **The solver's stopping rule and its coarse grids** were changed before the runs at 64 and 128 cells, for speed. The lifts at 32 cells stayed the same to 1 part in 100,000.
+- **The turned grid** turns the wing against the wake too, because the wake stays in the grid.

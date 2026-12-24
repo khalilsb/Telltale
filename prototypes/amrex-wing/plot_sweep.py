@@ -38,7 +38,7 @@ def draw(path):
     grid.legend(loc="upper left", frameon=False)
 
     for name, label, color, marker in WINGS:
-        r = found[f"{name} 128"]["runs"][0]
+        r = found[f"{name}, short pieces at the root 128"]["runs"][0]        # the second setting; the lifts of the first are the same
         load.plot(np.array(r["y"])/HALF, 2*np.array(r["circulation"]), color=color, label=label)
         at = [(float(q["quantity"]), float(q["limit"])) for q in reference if q["wing"] == name and q["quantity"] != "lift"]
         load.plot(*zip(*at), marker, ms=6, mfc="white", mec=color, mew=1.5, ls="none")

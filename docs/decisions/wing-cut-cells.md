@@ -1,6 +1,6 @@
 # A wing on cut cells
 
-**Status: steps 1 and 2 of 3 done on 23 December 2026** ([issue #40](https://github.com/khalilsb/Telltale/issues/40)).
+**Status: steps 1 and 2 of 3 done on 24 December 2026** ([issue #40](https://github.com/khalilsb/Telltale/issues/40)).
 The method works on a straight wing, and on a wing with sweep, twist and dihedral whose trailing edge is a straight line. A wing from a surface mesh is step 3 and is still open.
 
 The [plan](../implementation_plan.md#the-wing-on-cut-cells) is to solve the potential flow around an aircraft on a grid that cuts the
@@ -196,31 +196,51 @@ the edge climbs by 40 of the finest cells. The limits were committed before the 
 
 ![The slanted grid, load along the span, and error against cells per chord](../figures/wing-cut-cells-sweep.png)
 
+The sheet was set as on the straight wing first:
+
 | Against the reference | 32 cells per chord | 64 | 128 | Limit at 128 | Met |
 |---|---:|---:|---:|---:|---|
-| Swept: lift | −0.61% | −0.26% | −0.10% | 0.5% | yes |
-| Twisted: lift | −0.32% | −0.10% | −0.09% | 0.5% | yes |
-| All three: lift | −0.79% | −0.36% | −0.18% | 0.5% | yes |
-| Swept: load inboard of 90%, largest | +0.64% | +0.77% | +0.68% | 1% | yes |
-| Twisted: load inboard of 90%, largest | −0.80% | −0.73% | −0.60% | 1% | yes |
-| All three: load inboard of 90%, largest | −1.19% | −0.96% | −0.78% | 1% | yes |
-| Swept: the same without the root | −0.64% | −0.34% | −0.30% | | |
-| Twisted: the same without the root | −0.25% | −0.15% | +0.15% | | |
-| All three: the same without the root | −0.58% | −0.39% | −0.23% | | |
+| Swept: lift | −0.64% | −0.29% | −0.13% | 0.5% | yes |
+| Twisted: lift | −0.35% | −0.12% | −0.12% | 0.5% | yes |
+| All three: lift | −0.76% | −0.34% | −0.16% | 0.5% | yes |
+| Swept: load inboard of 90%, largest | −0.65% | +0.71% | +0.61% | 1% | yes |
+| Twisted: load inboard of 90%, largest | −0.83% | −0.76% | −0.62% | 1% | yes |
+| All three: load inboard of 90%, largest | −1.62% | −1.39% | −1.21% | 1% | **no** |
+| Swept: the same without the root | −0.65% | −0.44% | −0.40% | | |
+| Twisted: the same without the root | −0.27% | +0.19% | +0.19% | | |
+| All three: the same without the root | −0.55% | −0.36% | −0.22% | | |
 | Swept: lift from the pressure against the circulation | −0.83% | +1.23% | −0.11% | 2% | yes |
 | Twisted: lift from the pressure against the circulation | −2.12% | +0.07% | −0.54% | 2% | yes |
 | All three: lift from the pressure against the circulation | −1.16% | +0.94% | +0.10% | 2% | yes |
 
-**The largest known risk is settled for a straight edge: twist, sweep and dihedral cost no accuracy.** All the limits are met with the first settings, which are those of the straight wing.
+**One limit was missed:** the load at the root of the wing with all three. It hardly fell on the finer grid, so the grid was not the cause.
 
-**The largest differences are at the root.** Sweep and twist put a kink there, and the sheet's pieces are half a chord long at the root, as on the straight wing. Shorter pieces were tried
-afterwards. They take away half of the difference or more, and change the lift by less than 0.01%:
+**The cause was the sheet at the root.** The spline that carries the load along the span is its own mirror image, so it has no slope at $y=0$. On a straight wing that is right, but sweep and twist bend the load there. With pieces
+half a chord long the spline rounds that bend off. At 64 cells per chord the load at the root of the wing with all three depends on their length like this, while the lift stays the same to 0.005%:
 
-| Load at the root, 64 cells per chord | Pieces up to half a chord, as used | Up to a quarter |
-|---|---:|---:|
-| Swept | +0.77% | +0.27% |
-| Twisted | −0.73% | −0.30% |
-| All three | −0.96% | −0.45% |
+| Longest piece of the sheet, in chords | 1/2, as used | 1/4 | 1/8 | 1/16 |
+|---|---:|---:|---:|---:|
+| Load at the root | −1.39% | −0.88% | −0.58% | −0.38% |
+
+Only the root needs short pieces. In the second setting the first piece is 1/16 chord long, and the next ones grow by the factor 1.6 up to half a chord, as they do at the tip. That takes three more solves. It was written into the limits file before its runs at 128 cells:
+
+| Second setting, against the reference | 64 cells per chord | 128 | Limit at 128 | Met |
+|---|---:|---:|---:|---|
+| Swept: lift | −0.29% | −0.13% | 0.5% | yes |
+| Twisted: lift | −0.12% | −0.12% | 0.5% | yes |
+| All three: lift | −0.33% | −0.15% | 0.5% | yes |
+| Swept: load inboard of 90%, largest | −0.29% | −0.11% | 1% | yes |
+| Twisted: load inboard of 90%, largest | −0.16% | −0.13% | 1% | yes |
+| All three: load inboard of 90%, largest | −0.41% | −0.35% | 1% | yes |
+| Swept: lift from the pressure against the circulation | +1.22% | −0.11% | 2% | yes |
+| Twisted: lift from the pressure against the circulation | +0.07% | −0.54% | 2% | yes |
+| All three: lift from the pressure against the circulation | +0.94% | +0.10% | 2% | yes |
+
+**With this one setting all the limits are met, so sweep, twist and dihedral work for a straight trailing edge.** The straight wing of step 1 is 0.17% off in lift and
+0.15% in load by the same reference. The swept and the twisted wing are as good as that. The wing with all three is as good in lift, but its load at the root is
+0.35% off. The figure shows the loads of the second setting. Its lifts are those of the first, which has three grids.
+
+The other checks were made with the first setting:
 
 | Change, at 64 cells per chord | Lift | Limit |
 |---|---:|---:|
@@ -237,19 +257,22 @@ The last row only shows that the passes had converged: the extra ones found noth
 The speed on the wall is much less exact than the potential. It should be 0 there, and what is left is 13.5% of the dipoles' own speed on the straight grid and 18.0% on the slanted one.
 The dipoles sit about four cells under the surface, so their flow changes over a few cells there. That is harder than the flow around a wing, but it shows that the speed on the wall, and with it the pressure, is the weak part of the method, with or without the slant.
 
-**The reference** is the 3D panel method extended to such wings, with its wake where the trial has it. In the middle of a very long wing swept by 20° its load is 0.3% below the theory of the endless swept wing.
-It is another solution of the same equations, and no better than this:
+**The reference** is the 3D panel method extended to such wings (`aeroflow.thick_panel.lofted_wing`), with its wake where the trial has it. It is another solution of the same equations, and it took three attempts.
+A review found that its first version lost the part of the stream along the climbing strips, an error that grows with dihedral: 0.7% of the load at 5°, and 30% at 30°. The first version had
+hidden the missed limit above: against it the root was only 0.78% off. The second attempt refined the chord and the span separately and failed its own check. The third solves all nine grids of 24, 48 and 96 panels by 24, 48 and 96 strips, and takes the limit both ways.
+From three of the grids it predicts a tenth one, with 192 strips:
 
-| Reference | Lift: finest grid against the limit of three | Load inboard of 90%: the same, largest |
-|---|---:|---:|
-| Swept | −0.19% | −0.35% |
-| Twisted | +0.06% | −0.22% |
-| All three | +0.13% | −0.36% |
+| Reference | Lift: predicted against found, 48 × 192 | Uncertainty, lift | Uncertainty, load inboard of 90% | Trial at 128 cells against the finest grid 96 × 96, lift |
+|---|---:|---:|---:|---:|
+| Swept | 0.01% | 0.04% | 0.07% | +0.12% |
+| Twisted | 0.00% | 0.09% | 0.06% | −0.23% |
+| All three | 0.04% | 0.10% | 0.08% | −0.26% |
 
-So lift within about 0.2% of it is as close as this comparison can show. Against the finest panel grid itself, without any limit taken, the lift of the three wings is +0.09%, −0.16%, −0.31% off.
+In the middle of a very long wing its load is 0.61% below that of an endless one with 20° of sweep, 0.64% with 15° of dihedral and
+0.66% without either. So the angles add no error of their own there. No limit is met or missed because of the reference's uncertainty.
 
-**The drag from the pressure still cannot be used.** At 128 cells per chord it is 0.0038, 0.0009, 0.0010, in the order above. A few pieces of wall at a swept nose are so small that their neighbours do not determine the speed by a quadratic fit.
-A plane is fitted there, on 75 pieces in all the runs together. This was changed after the runs at 64 cells: before it, the lift from the pressure of the wing with all three was 3.1% off there.
+**The drag from the pressure still cannot be used.** At 128 cells per chord the coefficient is 0.0038, 0.0009, 0.0010, in the order above. A few pieces of wall at a swept nose are so small that their neighbours do not determine the speed by a quadratic fit.
+A plane is fitted there, on 98 pieces in all the runs together. This was changed after the runs at 64 cells: before it, the lift from the pressure of the wing with all three was 3.1% off there.
 
 **Cost.** At most 3.4 million cells and 8.5 GB at 128 cells per chord. One wing took 3 to 4 minutes alone on 8 processes, and about 8 minutes beside other work. Step 1 had wasted most of its
 time: AMReX could not make its grids coarser around a thin wing, and iterated on the whole far field instead. It now gets two coarser grids without the wing in them. The twisted wing at 32 cells per chord took 19 s
