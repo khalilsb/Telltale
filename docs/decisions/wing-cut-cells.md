@@ -400,9 +400,9 @@ Drawing the pressure on the whole wing showed something that the lift had hidden
 
 | Part of the chord | Largest difference |
 |---|---:|
-| 10% to 95% | 0.02 |
-| 5% to 10% | 0.13 |
-| 2% to 5% | 0.25 |
+| 10% to 95% | 0.03 |
+| 5% to 10% | 0.2 |
+| 2% to 5% | 0.3 |
 | 1% to 2% | 0.5 |
 | First 1% | 1.5 |
 

@@ -113,8 +113,8 @@ def solve(source, folder, *, cells=64, alpha=4., processes=8, solver=SOLVER, tim
     if not solver.exists():
         raise FlowError(f"no solver at {solver}; build it as prototypes/amrex-wing/README.md says, or name it with --solver")
     wing = prepare(read_stl(source))
-    if wing.tip > WIDEST:
-        raise FlowError(f"the semispan is {wing.tip:.4g} root chords, and the solver has room for {WIDEST}")
+    if wing.tip >= WIDEST-1e-6:
+        raise FlowError(f"the semispan is {wing.tip:.4g} root chords, and the solver has room for less than {WIDEST}")
     folder = Path(folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     for old in (*folder.glob("flow-wall-*.csv"), *folder.glob("flow-lines-*.csv"), *folder.glob("flow-points.csv"), *folder.glob("flow.json"), *folder.glob("view.html")):
@@ -126,7 +126,7 @@ def solve(source, folder, *, cells=64, alpha=4., processes=8, solver=SOLVER, tim
     np.savetxt(folder/"starts.txt", line_starts(wing).reshape(-1, 3), fmt="%.9g")
     settings = dict(cells=cells, alpha=alpha, first=.0625, threads=1, mesh="wing.txt", points="points.txt", lines="starts.txt", until=max(5., round(behind(wing)+1, 6)), out="flow")
     try:
-        done = subprocess.run([*launcher(processes), str(solver), *(f"{k}={v}" for k, v in settings.items())], cwd=folder, capture_output=True, text=True, timeout=timeout)
+        done = subprocess.run([*launcher(processes), str(solver), *(f"{k}={v}" for k, v in settings.items())], cwd=folder, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         raise FlowError(f"the solver did not finish within {timeout/60:g} minutes") from None
     run = answer(done)

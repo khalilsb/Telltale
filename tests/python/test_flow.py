@@ -134,6 +134,26 @@ def test_the_page_holds_the_results_and_needs_no_network(made):
     assert np.allclose(data["load"], np.column_stack([np.array([.5, 1.5, 2.5])/3, [.24, .2, .12]]), atol=1e-4)
 
 
+def test_the_page_keeps_the_upper_and_the_lower_side_apart(made):
+    _, folder, _ = made
+    for path in folder.glob("flow-wall-*.csv"):
+        rows = np.loadtxt(path, delimiter=",", skiprows=1)
+        rows[:, 6:] = 0
+        rows[:, 6] = np.where(rows[:, 5] < 0, 1.4, .6)           # the area points into the wing, so this is fast above
+        np.savetxt(path, rows, delimiter=",", header="x,y,z,area_x,area_y,area_z,u,v,w", comments="")
+    data = flow.results(folder)
+    shape = flow.in_space(flow.read_wing(folder/"wing.txt"))
+    corners, up = shape.corners, np.zeros(len(shape.points))
+    for k in range(3):
+        np.add.at(up, shape.faces[:, k], np.cross(corners[:, 1]-corners[:, 0], corners[:, 2]-corners[:, 0])[:, 2])
+    x, y = shape.points[:, 0]-np.tan(np.radians(20))*shape.points[:, 1], shape.points[:, 1]
+    inner = (x > .2) & (x < .8) & (y > .2) & (y < 2.8)
+    value = numbers(data["mesh"]["value"], "<i2")/8000
+    assert inner.sum() > 50 and np.allclose(value[inner], np.where(up[inner] > 0, 1-1.4**2, 1-.6**2), atol=.01)
+    for cut in data["cuts"]:
+        assert all(v < 0 for x, v in cut["upper"] if .2 < x < .9) and all(v > 0 for x, v in cut["lower"] if .2 < x < .9)
+
+
 def test_the_page_can_be_written_again_and_old_files_go(made, monkeypatch, capsys):
     source, folder, _ = made
     (folder/"view.html").unlink()

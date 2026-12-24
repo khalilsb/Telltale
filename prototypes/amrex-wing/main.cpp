@@ -937,6 +937,7 @@ int main(int argc, char* argv[]) {
                 for (int n = 0; n < shapes; ++n) m[j][n] = q[2+n];
             }
             const auto c = least_squares(m, b);
+            for (const double v : c) if (!std::isfinite(v)) amrex::Abort("the circulation has no solution; the wing may be too short for this grid");
             mix[0] = U[0]; mix[1] = U[1];
             std::copy(c.begin(), c.end(), mix.begin()+2);
             double left = 0, whole = 0;                       // what the shapes cannot take away of the flow around the edge
