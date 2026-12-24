@@ -238,22 +238,25 @@ def tapered_wing(aspect, taper, thickness, alpha, chordwise, spanwise, *, tip=8,
     return middle, edge, found[upper]-found[lower]+gap
 
 
-def lofted_section(y, semispan, sweep=0., twist=0., dihedral=0.):
+def lofted_section(y, semispan, sweep=0., twist=0., dihedral=0., taper=1., thinning=1.):
     """Leading edge (x, z), chord vector and thickness vector at y >= 0 of a wing of root chord 1.
 
     The quarter-chord line is swept back by `sweep` degrees and rises by `dihedral` degrees. The tip section is turned nose up by
     `twist` degrees about its quarter chord, and straight lines join it to the root section. A section in between is then
-    the same section, turned less and shorter by a hair: the cosine of a part of the twist."""
+    the same section, turned less and shorter by a hair: the cosine of a part of the twist. The tip chord is `taper`, and the tip's
+    thickness / chord is `thinning` times the root's: the thickness vector carries both, over the root's thickness."""
     y = np.asarray(y, float)[..., None]
     turned, part = math.radians(twist), y/semispan
-    chord = (1-part)*[1., 0.]+part*[math.cos(turned), -math.sin(turned)]
+    end = taper*np.array([math.cos(turned), -math.sin(turned)])
+    chord = (1-part)*[1., 0.]+part*end
+    up = (1-part)*[0., 1.]+part*thinning*np.array([-end[1], end[0]])
     quarter = np.array([.25, 0.])+y*[math.tan(math.radians(sweep)), math.tan(math.radians(dihedral))]
-    return quarter-.25*chord, chord, np.stack([-chord[..., 1], chord[..., 0]], axis=-1)
+    return quarter-.25*chord, chord, up
 
 
-def lofted_wing(aspect, thickness, alpha, chordwise, spanwise, *, sweep=0., twist=0., dihedral=0., tip=8, wake=1000., wake_angle=None,
-                root=False):
-    """A wing of `lofted_section`, with the same symmetric section everywhere and tips cut off along the stream.
+def lofted_wing(aspect, thickness, alpha, chordwise, spanwise, *, sweep=0., twist=0., dihedral=0., taper=1., thinning=1., tip=8, wake=1000.,
+                wake_angle=None, root=False):
+    """A wing of `lofted_section`, with symmetric sections, `thickness` at the root, and tips cut off along the stream.
 
     As `tapered_wing`, but every panel is cut into two triangles. The wake leaves the edge along the stream, or `wake_angle` degrees
     above the root's chord line. The centres of the two tail panels of a strip no longer share x, so the potential of the
@@ -264,16 +267,16 @@ def lofted_wing(aspect, thickness, alpha, chordwise, spanwise, *, sweep=0., twis
     Its slope turns at y = 0, inside the wing, and Green's identity then has one more known term: sources over the root section.
 
     The strips narrow towards the tip, and with `root` also towards the root, where sweep, twist and dihedral fold the wing."""
-    if chordwise < 2 or spanwise < 1 or tip < 1 or not thickness > 0 or not aspect > 0 or max(map(abs, (sweep, twist, dihedral))) >= 60:
-        raise ValueError("needs two panels along the chord, one strip, one tip panel, a thickness above 0 and angles below 60 degrees")
-    semispan = aspect/2
+    if chordwise < 2 or spanwise < 1 or tip < 1 or not thickness > 0 or not aspect > 0 or max(map(abs, (sweep, twist, dihedral))) >= 60 or not 0 < taper <= 1 or not thinning > 0:
+        raise ValueError("needs two panels along the chord, one strip, one tip panel, thicknesses above 0, a taper from 0 to 1 and angles below 60 degrees")
+    semispan = aspect*(1+taper)/4
     along = .5*(1+np.cos(np.pi*np.arange(chordwise+1)/chordwise))  # tail to nose
     along[0], along[-1] = 1., 0.
     half = np.linspace(0, math.pi if root else math.pi/2, spanwise+1)
     edge, middle = ((semispan*.5*(1-np.cos(f)) if root else semispan*np.sin(f)) for f in (half, .5*(half[1:]+half[:-1])))
     height = naca(along, thickness)
     height[0] = 0.
-    lead, chord, up = lofted_section(edge, semispan, sweep, twist, dihedral)
+    lead, chord, up = lofted_section(edge, semispan, sweep, twist, dihedral, taper, thinning)
 
     def side(sign):                                               # points (strip edge, along the chord, xyz)
         xz = lead[:, None]+along[None, :, None]*chord[:, None]+sign*height[None, :, None]*up[:, None]
