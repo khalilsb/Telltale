@@ -238,6 +238,92 @@ def tapered_wing(aspect, taper, thickness, alpha, chordwise, spanwise, *, tip=8,
     return middle, edge, found[upper]-found[lower]+gap
 
 
+def lofted_section(y, semispan, sweep=0., twist=0., dihedral=0.):
+    """Leading edge (x, z), chord vector and thickness vector at y >= 0 of a wing of root chord 1.
+
+    The quarter-chord line is swept back by `sweep` degrees and rises by `dihedral` degrees. The tip section is turned nose up by
+    `twist` degrees about its quarter chord, and straight lines join it to the root section. A section in between is then
+    the same section, turned less and shorter by a hair: the cosine of a part of the twist."""
+    y = np.asarray(y, float)[..., None]
+    turned, part = math.radians(twist), y/semispan
+    chord = (1-part)*[1., 0.]+part*[math.cos(turned), -math.sin(turned)]
+    quarter = np.array([.25, 0.])+y*[math.tan(math.radians(sweep)), math.tan(math.radians(dihedral))]
+    return quarter-.25*chord, chord, np.stack([-chord[..., 1], chord[..., 0]], axis=-1)
+
+
+def lofted_wing(aspect, thickness, alpha, chordwise, spanwise, *, sweep=0., twist=0., dihedral=0., tip=8, wake=1000., wake_angle=None,
+                root=False):
+    """A wing of `lofted_section`, with the same symmetric section everywhere and tips cut off along the stream.
+
+    As `tapered_wing`, but every panel is cut into two triangles. The wake leaves the edge along the stream, or `wake_angle` degrees
+    above the root's chord line. The centres of the two tail panels of a strip no longer share x, so the potential of the
+    stream between them is added to the jump.
+
+    With dihedral, U_z z would vary along a strip, and a panel's one value would lose that. So the unknown is psi = phi + F, with F the part of
+    the stream square to the plane of each half: F = U_z cos(d) (z cos(d) - |y| sin(d)) for the dihedral d, constant along the span.
+    Its slope turns at y = 0, inside the wing, and Green's identity then has one more known term: sources over the root section.
+
+    The strips narrow towards the tip, and with `root` also towards the root, where sweep, twist and dihedral fold the wing."""
+    if chordwise < 2 or spanwise < 1 or tip < 1 or not thickness > 0 or not aspect > 0 or max(map(abs, (sweep, twist, dihedral))) >= 60:
+        raise ValueError("needs two panels along the chord, one strip, one tip panel, a thickness above 0 and angles below 60 degrees")
+    semispan = aspect/2
+    along = .5*(1+np.cos(np.pi*np.arange(chordwise+1)/chordwise))  # tail to nose
+    along[0], along[-1] = 1., 0.
+    half = np.linspace(0, math.pi if root else math.pi/2, spanwise+1)
+    edge, middle = ((semispan*.5*(1-np.cos(f)) if root else semispan*np.sin(f)) for f in (half, .5*(half[1:]+half[:-1])))
+    height = naca(along, thickness)
+    height[0] = 0.
+    lead, chord, up = lofted_section(edge, semispan, sweep, twist, dihedral)
+
+    def side(sign):                                               # points (strip edge, along the chord, xyz)
+        xz = lead[:, None]+along[None, :, None]*chord[:, None]+sign*height[None, :, None]*up[:, None]
+        return np.stack([xz[..., 0], np.broadcast_to(edge[:, None], xz.shape[:2]), xz[..., 1]], axis=-1)
+    upper, lower = side(1), side(-1)
+
+    def panels_of(p):                                             # inner tail, outer tail, outer nose, inner nose
+        return np.stack([p[:-1, :-1], p[1:, :-1], p[1:, 1:], p[:-1, 1:]], axis=2)
+    top, bottom = panels_of(upper), panels_of(lower)
+    part = ((middle-edge[:-1])/np.diff(edge))[:, None, None]
+
+    def centres(q):                                               # on the triangle of the strip's middle, half-way along the chord
+        a, b, c, d = (q[:, :, k] for k in range(4))
+        return np.where(part >= .5, a+part*(b-a)+.5*(c-b), a+.5*(d-a)+part*(c-d))
+    mean, thick = .5*(upper[-1]+lower[-1]), .5*(upper[-1]-lower[-1])
+    levels = -np.cos(np.pi*np.arange(tip+1)/tip)
+    face = mean[:, None]+levels[None, :, None]*thick[:, None]
+    end = np.stack([face[:-1, :-1], face[1:, :-1], face[1:, 1:], face[:-1, 1:]], axis=2).reshape(-1, 4, 3)
+    corners = np.concatenate([top.reshape(-1, 4, 3), bottom[:, :, [0, 3, 2, 1]].reshape(-1, 4, 3), end])
+    centre, normal = panels(corners)
+    sides = 2*chordwise*spanwise
+    centre[:sides] = np.concatenate([centres(top).reshape(-1, 3), centres(bottom).reshape(-1, 3)])
+    diagonals = corners[:, 2:]-corners[:, :2]
+    size = np.linalg.norm(np.cross(diagonals[:, 0], diagonals[:, 1]), axis=1)/np.linalg.norm(diagonals, axis=2).max(axis=1)
+    centre -= 1e-7*size[:, None]*normal
+    a = math.radians(alpha)
+    stream = np.array([math.cos(a), 0., math.sin(a)])
+    d = math.radians(dihedral)
+    moved = stream[2]*math.cos(d)*np.array([0., -math.sin(d), math.cos(d)])      # the slope of F at y > 0
+    blown = stream-moved
+    matrix, right = twisted_influence(centre, corners, blown, True)
+    np.negative(matrix, out=matrix)
+    right -= 4*math.pi*centre@moved
+    if dihedral:
+        cut = np.stack([lower[0, :-1], lower[0, 1:], upper[0, 1:], upper[0, :-1]], axis=1)
+        across = np.tile([0., 1., 0.], (len(cut), 1))
+        right -= 2*moved[1]*inverse_distance(centre, cut, across, solid_angle(centre, cut)).sum(axis=1)
+    a = a if wake_angle is None else math.radians(wake_angle)
+    ends, away = upper[:, 0], wake*np.array([math.cos(a), 0., math.sin(a)])
+    tail = np.stack([ends[:-1], ends[:-1]+away, ends[1:]+away, ends[1:]], axis=1)
+    behind = solid_angle(centre, tail)+solid_angle(centre*MIRROR, tail)
+    above = np.arange(spanwise)*chordwise
+    below = above+chordwise*spanwise
+    gap = (centre[above]-centre[below])@blown
+    matrix[:, above] -= behind
+    matrix[:, below] += behind
+    found = np.linalg.solve(matrix, right+behind@gap)
+    return middle, edge, found[above]-found[below]+gap
+
+
 def lift_coefficient(edge, circulation, taper=1.):
     """Far-field lift of strips of a wing of root chord 1; the wake lies along the stream, so the span is not foreshortened."""
     return 2*float(np.sum(circulation*np.diff(edge)))/(float(edge[-1]-edge[0])*(1+taper)/2)

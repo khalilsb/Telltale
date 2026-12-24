@@ -22,7 +22,8 @@ Four conditions come with it:
    in Telltale.
 4. The coarse geometry must be built from the shape, not derived from the fine cells.
 
-The third condition is the largest open risk for a wing with twist, sweep or dihedral.
+The third condition was the largest open risk for a wing with twist, sweep or dihedral. *Since solved for a straight trailing edge, by slanting the grid:
+see [the wing on cut cells](wing-cut-cells.md#step-2-sweep-twist-and-dihedral).*
 
 ```mermaid
 flowchart LR
@@ -255,7 +256,7 @@ the airfoil carries the whole jump and is known exactly, so AMReX solves only a 
 [Chapter 3](../theory/03-lift.md#refined-region) derives it and compares lift with uniform grids.
 
 A wing needs the same idea in 3D: a known flow whose vortex sheet has the circulation of each
-span position. [The first trial of that](wing-cut-cells.md) works on a straight wing. The fade remains the fallback.
+span position. [The first trial of that](wing-cut-cells.md) works on a straight wing, and on wings with sweep, twist and dihedral. The fade remains the fallback.
 
 To repeat this trial, see the
 [prototype's README](https://github.com/khalilsb/Telltale/blob/main/prototypes/amrex-sphere/README.md).

@@ -83,6 +83,39 @@ def test_tapered_thick_panels():
         thick_panel.tapered_wing(6, 0., (.18, .12), 4., 10, 5)
 
 
+def test_swept_twisted_thick_panels():
+    # Without angles it is the rectangular wing. The points lie 1e-7 panels inside the surface.
+    _, _, plain = thick_panel.rectangular_wing(4, .12, 3., 8, 4)
+    assert np.abs(thick_panel.lofted_wing(4, .12, 3., 8, 4)[2]/plain-1).max() < 1e-6
+    # Upside down it carries the opposite load.
+    angles = {"sweep": 20., "twist": -4., "dihedral": 5.}
+    y, edge, up = thick_panel.lofted_wing(4, .12, 4., 8, 4, **angles)
+    down = thick_panel.lofted_wing(4, .12, -4., 8, 4, sweep=20., twist=4., dihedral=-5.)[2]
+    assert np.abs(up+down).max() < 1e-9
+    # Sweep moves load outboard and washout moves it inboard; a turned section keeps its thickness and loses a hair of chord.
+    swept, twisted = (thick_panel.lofted_wing(4, .12, 3., 8, 4, **{k: angles[k]})[2] for k in ("sweep", "twist"))
+    assert swept[0]/plain[0] < swept[2]/plain[2] and twisted[0]/plain[0] > twisted[2]/plain[2]
+    lead, chord, across = thick_panel.lofted_section(np.array([0., 1., 2.]), 2., **angles)
+    assert np.allclose(np.linalg.norm(chord, axis=1), [1, math.cos(math.radians(2)), 1]) and np.allclose((chord*across).sum(axis=1), 0)
+    assert np.allclose(lead[2]+.25*chord[2], [.25+2*math.tan(math.radians(20)), 2*math.tan(math.radians(5))])
+    assert chord[2, 1] > 0                                        # nose down: the tail is the higher end
+    with pytest.raises(ValueError, match="60"):
+        thick_panel.lofted_wing(4, .12, 4., 8, 4, sweep=70)
+
+
+def test_thick_panels_with_dihedral():
+    # In the middle of a long wing only the stream square to its plane lifts, U sin(4) cos(30), on a section thinner by cos(30).
+    y, _, flat = thick_panel.lofted_wing(200, .12, 4., 12, 12)
+    climbing = thick_panel.lofted_wing(200, .12, 4., 12, 12, dihedral=30.)[2]
+    thinner = thick_panel.lofted_wing(200, .12*math.cos(math.radians(30)), 4., 12, 12)[2]
+    k = np.argmin(np.abs(y-45))
+    assert climbing[k]/thinner[k] == pytest.approx(math.cos(math.radians(30)), rel=.02) and climbing[k] < flat[k]
+    # `root` narrows the strips at both ends and keeps the span.
+    y, edge, load = thick_panel.lofted_wing(6, .12, 4., 8, 8, root=True)
+    assert edge[0] == 0 and edge[-1] == pytest.approx(3) and np.allclose(np.diff(edge), np.diff(edge)[::-1]) and np.diff(edge)[0] < np.diff(edge)[4]
+    assert thick_panel.lift_coefficient(edge, load) == pytest.approx(thick_panel.lift_coefficient(*thick_panel.lofted_wing(6, .12, 4., 8, 8)[1:]), rel=.01)
+
+
 def test_thick_panels_refuse_an_open_body():
     corners = np.array([[[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]], float)
     centre, normal = thick_panel.panels(corners)

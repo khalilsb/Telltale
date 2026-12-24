@@ -1,4 +1,5 @@
-// Checks of sheet.hpp: the closed forms against direct integration, no divergence and no curl off the sheet,
+// Checks of sheet.hpp: the closed forms against direct integration, no divergence and no curl off the sheet, for a flat
+// sheet and for one that leans back and rises,
 // and a very long span against the series of the two-dimensional solver (docs/theory/03-lift.md).
 #include "sheet.hpp"
 #include <complex>
@@ -11,8 +12,10 @@ int main() {
     s.set_span(Sheet::sine_knots(3., 12));
     std::vector<double> u(3*s.count()), a(u), b(u);
     double worst_sum = 0, worst_flow = 0, worst_section = 0;
-    const double points[][3] = {{.5,.4,.06}, {.97,1.2,.02}, {.3,2.95,-.05}, {1.3,2.99,.04}, {-.2,3.3,.1}, {.6,.01,3.}};
-    for (const auto& p : points) {
+    const double points[][3] = {{.5,.4,.06}, {.97,1.2,.02}, {.3,2.95,-.05}, {1.3,2.99,.04}, {-.2,3.3,.1}, {.6,.01,3.}, {.6,.03,.07}, {.9,.02,-.05}};
+    for (const bool slanted : {false, true}) for (const auto& at : points) {
+        s.lean = slanted ? .4 : 0; s.rise = slanted ? .1 : 0;
+        const double p[3] = {at[0]+s.lean*at[1], at[1], at[2]+s.rise*at[1]};
         s.velocity(p, u.data());
         double worst = 0, size = 0;
         for (int k : {0, 5, s.count()-1}) {
@@ -31,8 +34,10 @@ int main() {
                     for (int jj = 0; jj < m; ++jj) {
                         const double y = s.ys[j]+(jj+.5)*dy, G = Sheet::value(s.span[k][j], y-cy);
                         const double Gy = s.span[k][j][1]+2*s.span[k][j][2]*(y-cy);
-                        const double X = x-p[0], Y = y-p[1], R = std::sqrt(X*X+Y*Y+p[2]*p[2]), w = dx*dy/(4*pi*R*R*R);
-                        q[0] += p[2]*Cx*G*w; q[1] += p[2]*C*Gy*w; q[2] += (Cx*G*X+C*Gy*Y)*w;
+                        const double t = y < 0 ? -s.lean : s.lean, r = y < 0 ? -s.rise : s.rise;
+                        const double X = x+t*y-p[0], Y = y-p[1], Z = r*y-p[2], R = std::sqrt(X*X+Y*Y+Z*Z), w = dx*dy/(4*pi*R*R*R);
+                        // C G' (1, 0, 0) x R - C' G (t, 1, r) x R
+                        q[0] -= Cx*G*(Z-r*Y)*w; q[1] += (-C*Gy*Z-Cx*G*(r*X-t*Z))*w; q[2] += (C*Gy*Y-Cx*G*(t*Y-X))*w;
                     }
                 }
             }
