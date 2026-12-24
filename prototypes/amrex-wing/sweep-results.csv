@@ -1,0 +1,119 @@
+quantity,value,limit,result
+"reference, straight wing: largest change against the earlier function",1.30147e-08,0.001,met
+"reference, aspect ratio 200 swept by 0: load / endless wing - 1",-0.00316423,,
+"reference, aspect ratio 200 swept by 20: load / endless wing - 1",-0.00276537,0.01,met
+"swept, reference: lift, middle grid / fine grid - 1",-0.00197328,0.005,met
+"swept, reference: load inboard of 90%, middle - fine grid, over the peak, largest",-0.00311109,0.005,met
+"swept, reference: lift, fine grid / limit - 1",-0.00187014,,
+"swept, reference: load inboard of 90%, fine grid - limit, over the peak, largest",-0.00352629,,
+"swept, 32 cells: lift / reference - 1",-0.00609333,,
+"swept, 32 cells: load inboard of 90% - reference, over the peak, largest",0.00640022,,
+"swept, 32 cells: load at the root - reference, over the peak",0.00640022,,
+"swept, 32 cells: load from 10% to 90% - reference, over the peak, largest",-0.00638698,,
+"swept, 32 cells: load at 95% and 98% - reference, over the peak, largest",-0.0653059,,
+"swept, 32 cells: lift from the pressure / from the circulation - 1",-0.00826688,,
+"swept, 32 cells: drag coefficient from the pressure",-0.0133696,,
+"swept, 32 cells: flow around the edge left after the Kutta condition",0.006919,,
+"swept, 64 cells: lift / reference - 1",-0.00260618,,
+"swept, 64 cells: load inboard of 90% - reference, over the peak, largest",0.00773779,,
+"swept, 64 cells: load at the root - reference, over the peak",0.00773779,,
+"swept, 64 cells: load from 10% to 90% - reference, over the peak, largest",-0.00340201,,
+"swept, 64 cells: load at 95% and 98% - reference, over the peak, largest",-0.0170669,,
+"swept, 64 cells: lift from the pressure / from the circulation - 1",0.0122597,,
+"swept, 64 cells: drag coefficient from the pressure",-0.00672648,,
+"swept, 64 cells: flow around the edge left after the Kutta condition",0.007366,,
+"swept, 128 cells: lift / reference - 1",-0.0010118,0.005,met
+"swept, 128 cells: load inboard of 90% - reference, over the peak, largest",0.00679606,0.01,met
+"swept, 128 cells: load at the root - reference, over the peak",0.00679606,,
+"swept, 128 cells: load from 10% to 90% - reference, over the peak, largest",-0.00304852,,
+"swept, 128 cells: load at 95% and 98% - reference, over the peak, largest",-0.00425042,,
+"swept, 128 cells: lift from the pressure / from the circulation - 1",-0.00111344,0.02,met
+"swept, 128 cells: drag coefficient from the pressure",0.00375196,,
+"swept, 128 cells: flow around the edge left after the Kutta condition",0.006393,,
+swept: change of lift from 64 to 128 cells,0.00159855,0.005,met
+"swept, 128 cells: volume / exact - 1",-0.000220996,0.005,met
+"twisted, reference: lift, middle grid / fine grid - 1",-7.15788e-05,0.005,met
+"twisted, reference: load inboard of 90%, middle - fine grid, over the peak, largest",-0.00247064,0.005,met
+"twisted, reference: lift, fine grid / limit - 1",0.000641687,,
+"twisted, reference: load inboard of 90%, fine grid - limit, over the peak, largest",-0.00222361,,
+"twisted, 32 cells: lift / reference - 1",-0.00321933,,
+"twisted, 32 cells: load inboard of 90% - reference, over the peak, largest",-0.00797071,,
+"twisted, 32 cells: load at the root - reference, over the peak",-0.00797071,,
+"twisted, 32 cells: load from 10% to 90% - reference, over the peak, largest",-0.00249075,,
+"twisted, 32 cells: load at 95% and 98% - reference, over the peak, largest",-0.0165999,,
+"twisted, 32 cells: lift from the pressure / from the circulation - 1",-0.0211778,,
+"twisted, 32 cells: drag coefficient from the pressure",-0.0255188,,
+"twisted, 32 cells: flow around the edge left after the Kutta condition",0.006799,,
+"twisted, 64 cells: lift / reference - 1",-0.000992304,,
+"twisted, 64 cells: load inboard of 90% - reference, over the peak, largest",-0.00728692,,
+"twisted, 64 cells: load at the root - reference, over the peak",-0.00728692,,
+"twisted, 64 cells: load from 10% to 90% - reference, over the peak, largest",-0.00153312,,
+"twisted, 64 cells: load at 95% and 98% - reference, over the peak, largest",-0.00462905,,
+"twisted, 64 cells: lift from the pressure / from the circulation - 1",0.000708766,,
+"twisted, 64 cells: drag coefficient from the pressure",-0.00998603,,
+"twisted, 64 cells: flow around the edge left after the Kutta condition",0.008042,,
+"twisted, 128 cells: lift / reference - 1",-0.000914358,0.005,met
+"twisted, 128 cells: load inboard of 90% - reference, over the peak, largest",-0.00595374,0.01,met
+"twisted, 128 cells: load at the root - reference, over the peak",-0.00595374,,
+"twisted, 128 cells: load from 10% to 90% - reference, over the peak, largest",0.00148749,,
+"twisted, 128 cells: load at 95% and 98% - reference, over the peak, largest",-0.0012741,,
+"twisted, 128 cells: lift from the pressure / from the circulation - 1",-0.00535626,0.02,met
+"twisted, 128 cells: drag coefficient from the pressure",0.00094569,,
+"twisted, 128 cells: flow around the edge left after the Kutta condition",0.006617,,
+twisted: change of lift from 64 to 128 cells,7.80236e-05,0.005,met
+"twisted, 128 cells: volume / exact - 1",-0.000193159,0.005,met
+"all three, reference: lift, middle grid / fine grid - 1",0.000703603,0.005,met
+"all three, reference: load inboard of 90%, middle - fine grid, over the peak, largest",-0.00278715,0.005,met
+"all three, reference: lift, fine grid / limit - 1",0.00129826,,
+"all three, reference: load inboard of 90%, fine grid - limit, over the peak, largest",-0.0036023,,
+"all three, 32 cells: lift / reference - 1",-0.00788037,,
+"all three, 32 cells: load inboard of 90% - reference, over the peak, largest",-0.0119014,,
+"all three, 32 cells: load at the root - reference, over the peak",-0.0119014,,
+"all three, 32 cells: load from 10% to 90% - reference, over the peak, largest",-0.0058222,,
+"all three, 32 cells: load at 95% and 98% - reference, over the peak, largest",-0.0189518,,
+"all three, 32 cells: lift from the pressure / from the circulation - 1",-0.0115529,,
+"all three, 32 cells: drag coefficient from the pressure",-0.0285275,,
+"all three, 32 cells: flow around the edge left after the Kutta condition",0.008639,,
+"all three, 64 cells: lift / reference - 1",-0.00364827,,
+"all three, 64 cells: load inboard of 90% - reference, over the peak, largest",-0.0096341,,
+"all three, 64 cells: load at the root - reference, over the peak",-0.0096341,,
+"all three, 64 cells: load from 10% to 90% - reference, over the peak, largest",-0.00391024,,
+"all three, 64 cells: load at 95% and 98% - reference, over the peak, largest",-0.00443951,,
+"all three, 64 cells: lift from the pressure / from the circulation - 1",0.00936839,,
+"all three, 64 cells: drag coefficient from the pressure",-0.0100189,,
+"all three, 64 cells: flow around the edge left after the Kutta condition",0.01083,,
+"all three, 128 cells: lift / reference - 1",-0.00182621,0.005,met
+"all three, 128 cells: load inboard of 90% - reference, over the peak, largest",-0.00777892,0.01,met
+"all three, 128 cells: load at the root - reference, over the peak",-0.00777892,,
+"all three, 128 cells: load from 10% to 90% - reference, over the peak, largest",-0.00225819,,
+"all three, 128 cells: load at 95% and 98% - reference, over the peak, largest",-0.000440616,,
+"all three, 128 cells: lift from the pressure / from the circulation - 1",0.00101356,0.02,met
+"all three, 128 cells: drag coefficient from the pressure",0.00095335,,
+"all three, 128 cells: flow around the edge left after the Kutta condition",0.009624,,
+all three: change of lift from 64 to 128 cells,0.00182873,0.005,met
+"all three, 128 cells: volume / exact - 1",-0.000221413,0.005,met
+"twisted, grid turned by 2 degrees: change of lift at 64 cells",-0.000633229,0.002,met
+"all three, grid turned by 2 degrees: change of lift at 64 cells",0.000566983,0.002,met
+"swept, leading edge elsewhere in its cell: change of lift at 64 cells",2.73046e-05,0.002,met
+"all three, leading edge elsewhere in its cell: change of lift at 64 cells",-5.68559e-06,0.002,met
+"all three, two more passes: change of lift at 64 cells",0,0.002,met
+"swept, sheet pieces of a quarter chord at most: change of lift at 64 cells",-1.39435e-05,,
+"swept, sheet pieces of a quarter chord at most, 64 cells: load at the root - reference, over the peak",0.00271053,,
+"swept, sheet pieces of a quarter chord at most, 64 cells: load inboard of 90% - reference, over the peak, largest",-0.00272016,,
+"twisted, sheet pieces of a quarter chord at most: change of lift at 64 cells",1.07346e-06,,
+"twisted, sheet pieces of a quarter chord at most, 64 cells: load at the root - reference, over the peak",-0.0030275,,
+"twisted, sheet pieces of a quarter chord at most, 64 cells: load inboard of 90% - reference, over the peak, largest",-0.0030275,,
+"all three, sheet pieces of a quarter chord at most: change of lift at 64 cells",2.26298e-05,,
+"all three, sheet pieces of a quarter chord at most, 64 cells: load at the root - reference, over the peak",-0.00452287,,
+"all three, sheet pieces of a quarter chord at most, 64 cells: load inboard of 90% - reference, over the peak, largest",-0.00452287,,
+"straight wing, 64 cells: change of lift since step 1",-1.24617e-05,0.0005,met
+"dihedral of 5 degrees, 64 cells: lift from the pressure / from the circulation - 1",0.00277542,,
+"dipoles, 64 cells: error of the potential, straight grid",0.0063322,,
+"dipoles, 64 cells: error of the potential, slanted grid",0.0054508,,
+"dipoles, 64 cells: error of the potential, slanted grid without cross terms",0.040218,,
+"dipoles, 64 cells: error on the slanted grid / on the straight one",0.860807,1.5,met
+"largest mass imbalance of a cell, all wings",7.692e-09,1e-08,met
+"largest residual of a solve over its largest source, all wings",9.993e-11,,
+most passes of the cross terms,10,,
+"pieces of wall fitted by a plane, all wings",75,,
+"pieces of wall without a fit of the speed, all wings",0,,

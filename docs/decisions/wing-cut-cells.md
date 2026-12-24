@@ -1,7 +1,7 @@
 # A wing on cut cells
 
-**Status: step 1 of 3 done on 23 December 2026** ([issue #40](https://github.com/khalilsb/Telltale/issues/40)).
-The method works on a straight wing. An edge that leaves its grid plane, as with sweep or twist, is step 2 and is still open.
+**Status: steps 1 and 2 of 3 done on 23 December 2026** ([issue #40](https://github.com/khalilsb/Telltale/issues/40)).
+The method works on a straight wing, and on a wing with sweep, twist and dihedral whose trailing edge is a straight line. A wing from a surface mesh is step 3 and is still open.
 
 The [plan](../implementation_plan.md#the-wing-on-cut-cells) is to solve the potential flow around an aircraft on a grid that cuts the
 surface out of its cells, so that a surface mesh is all it needs. A lifting wing makes that hard in one place: the potential
@@ -143,15 +143,125 @@ of a laptop that was doing other work. They used 5.4 GB. Most of that is one sol
 
 All numbers are in [the results table](../../prototypes/amrex-wing/results.csv).
 
+## Step 2: sweep, twist and dihedral
+
+The sharp edge must lie on a grid plane, and with twist or dihedral it climbs along the span. Straight lines join the root section to the tip section,
+as on a real wing, so the edge is a straight line $x=1+t\,y$, $z=s\,y$ on each half.
+
+### The slanted grid
+
+The grid climbs with the edge. Its height is $Z=z-s\,y$, so the edge and the wake lie in the plane $Z=0$ on every level. The grid is
+sheared, not turned, so $y=0$ stays a grid plane and volumes do not change. In these coordinates
+
+$$
+\nabla^2r=\frac{\partial^2r}{\partial x^2}+\frac{\partial^2r}{\partial y^2}+(1+s^2)\frac{\partial^2r}{\partial Z^2}
+-2s\,\frac{\partial^2r}{\partial y\,\partial Z} .
+$$
+
+AMReX solves the first three terms. The last one is kept as a flux through the faces, $-s\,\partial r/\partial Z$ across $y$ and $-s\,\partial r/\partial y$ across $Z$,
+taken from the pass before, and the solve is repeated. Each pass gains about a factor $s$, which is 0.1 on the wing with all three angles. The flux at the wall stays the
+known one, because $\mathbf u\cdot\mathbf n$ in space is the flux through the wall in the slanted grid too. Mass balances as before.
+
+```mermaid
+flowchart LR
+    A["Root and tip<br/>section"] --> B["Line of the<br/>trailing edge"]
+    B --> C["Grid slanted<br/>along it"]
+    C --> D["Solve for r"]
+    D --> E["Cross terms<br/>from r"]
+    E -->|repeat, up to 10 passes| D
+    D --> F["Kutta condition<br/>across the edge"]
+```
+
+### The sheet and the edge
+
+Each half of the sheet lies in the plane of its edge and wake. A point of it is $a\,\mathbf e_a+b\,\mathbf e_b$ with $\mathbf e_a=(1,0,0)$ and $\mathbf e_b=(t,1,s)$,
+its jump is $C(a)\,\Gamma(b)$, and with $\mathbf R$ from the point in the flow to the sheet
+
+$$
+\mathbf u_s=\frac1{4\pi}\iint\frac{C\,\Gamma'\,\mathbf e_a\times\mathbf R-C'\,\Gamma\,\mathbf e_b\times\mathbf R}{R^3}\,da\,db .
+$$
+
+These are integrals of $X^mY^n/R^3$ with $R^2=X^2+2tXY+(1+t^2+s^2)Y^2+d^2$ over rectangles. They still have closed forms, which follow from each other by integration by parts.
+
+A turned section leaves the plane $Z=0$ ahead of the edge. The sheet then starts further back, where it is still well inside the wing: at 43% of the chord with 4° of twist.
+The Kutta condition is applied across the edge: distances are measured square to it, $\tau$ is the angle of the corner seen along it, and the fitted speed is the one square to the bisector
+of the corner, because the stream leaves along the bisector and not along the grid.
+
+### Result
+
+The straight wing's section, chord, aspect ratio and incidence, with 20° of sweep, with a tip turned nose down by 4°, and with both and 5° of dihedral. In the last case
+the edge climbs by 40 of the finest cells. The limits were committed before the program could solve such a wing, and are **not reviewed by the owner**
+([limits](../../verification/wing/cut-cell-wing-sweep-limits.md)). Loads are compared over the largest load of the wing, because the twisted tip carries little.
+
+![The slanted grid, load along the span, and error against cells per chord](../figures/wing-cut-cells-sweep.png)
+
+| Against the reference | 32 cells per chord | 64 | 128 | Limit at 128 | Met |
+|---|---:|---:|---:|---:|---|
+| Swept: lift | −0.61% | −0.26% | −0.10% | 0.5% | yes |
+| Twisted: lift | −0.32% | −0.10% | −0.09% | 0.5% | yes |
+| All three: lift | −0.79% | −0.36% | −0.18% | 0.5% | yes |
+| Swept: load inboard of 90%, largest | +0.64% | +0.77% | +0.68% | 1% | yes |
+| Twisted: load inboard of 90%, largest | −0.80% | −0.73% | −0.60% | 1% | yes |
+| All three: load inboard of 90%, largest | −1.19% | −0.96% | −0.78% | 1% | yes |
+| Swept: the same without the root | −0.64% | −0.34% | −0.30% | | |
+| Twisted: the same without the root | −0.25% | −0.15% | +0.15% | | |
+| All three: the same without the root | −0.58% | −0.39% | −0.23% | | |
+| Swept: lift from the pressure against the circulation | −0.83% | +1.23% | −0.11% | 2% | yes |
+| Twisted: lift from the pressure against the circulation | −2.12% | +0.07% | −0.54% | 2% | yes |
+| All three: lift from the pressure against the circulation | −1.16% | +0.94% | +0.10% | 2% | yes |
+
+**The largest known risk is settled for a straight edge: twist, sweep and dihedral cost no accuracy.** All the limits are met with the first settings, which are those of the straight wing.
+
+**The largest differences are at the root.** Sweep and twist put a kink there, and the sheet's pieces are half a chord long at the root, as on the straight wing. Shorter pieces were tried
+afterwards. They take away half of the difference or more, and change the lift by less than 0.01%:
+
+| Load at the root, 64 cells per chord | Pieces up to half a chord, as used | Up to a quarter |
+|---|---:|---:|
+| Swept | +0.77% | +0.27% |
+| Twisted | −0.73% | −0.30% |
+| All three | −0.96% | −0.45% |
+
+| Change, at 64 cells per chord | Lift | Limit |
+|---|---:|---:|
+| Twisted: grid turned by 2° about the span | −0.06% | 0.2% |
+| All three: grid turned by 2° | +0.06% | 0.2% |
+| Swept: leading edge at another place in its cell | 0.00% | 0.2% |
+| All three: leading edge at another place in its cell | 0.00% | 0.2% |
+| All three: two more passes of the cross terms | 0.00% | 0.2% |
+
+**The slanted grid by itself** was checked with dipoles inside the wing, whose flow is known exactly. At 64 cells per chord the potential around the wing is off by 0.63% on the straight grid,
+0.55% on the slanted one, and 4.02% on the slanted one without the cross terms.
+
+**The reference** is the 3D panel method extended to such wings, with its wake where the trial has it. In the middle of a very long wing swept by 20° its load is 0.3% below the theory of the endless swept wing.
+It is another solution of the same equations, and no better than this:
+
+| Reference | Lift: finest grid against the limit of three | Load inboard of 90%: the same, largest |
+|---|---:|---:|
+| Swept | −0.19% | −0.35% |
+| Twisted | +0.06% | −0.22% |
+| All three | +0.13% | −0.36% |
+
+So lift within about 0.2% of it is as close as this comparison can show. Against the finest panel grid itself, without any limit taken, the lift of the three wings is +0.09%, −0.16%, −0.31% off.
+
+**The drag from the pressure still cannot be used.** At 128 cells per chord it is 0.0038, 0.0009, 0.0010, in the order above. A few pieces of wall at a swept nose are so small that their neighbours do not determine the speed by a quadratic fit.
+A plane is fitted there. Without that, single pieces had pressure coefficients of −4,700.
+
+**Cost.** At most 3.4 million cells and 8.5 GB at 128 cells per chord. One wing took 3 to 4 minutes alone on 8 processes, and about 8 minutes beside other work. Step 1 had wasted most of its
+time: AMReX could not make its grids coarser around a thin wing, and iterated on the whole far field instead. It now gets two coarser grids without the wing in them. The twisted wing at 32 cells per chord took 19 s
+with them and 215 s without, with the same lift to 1 part in 100,000.
+
+All numbers are in [the results table](../../prototypes/amrex-wing/sweep-results.csv).
+
 ## What this does not show
 
-- **A trailing edge that leaves its grid plane,** from sweep, twist or dihedral. This is the largest known risk, and step 2.
+- **A bent trailing edge.** A wing with a kink, like the outer panel of a regional turboprop, needs a slant that changes along the span. One with a curved edge needs one that follows it. Neither was tried.
+- Camber, taper, flaps, or sections turned by more than 4° from the plane of the wake. At 8°, half the angle of this section's tail, the plane would leave the wing.
 - A wing from a surface mesh, which is step 3, or a body beside the wing.
 - Any measurement. The reference is another solution of the same equations.
-- A wake along the stream. Here it lies in the plane of the wing. In the panel method that changes the lift by 0.04% at 4°.
+- A wake along the stream. Here it lies in the plane of the edge and the root chord. In the panel method that changes the lift of the straight wing by 0.04% at 4°.
 - Compressible flow around a body ([#9](https://github.com/khalilsb/Telltale/issues/9)), and boundary layers on the wing.
-- Other incidences, aspect ratios or thicknesses. The lift at 0° is 0, but the symmetry of the grid makes sure of that.
+- Other incidences, aspect ratios or thicknesses. The lift of the straight wing at 0° is 0, but the symmetry of the grid makes sure of that.
 
 ## What comes next
 
-By the rule in the limits file, step 2: the same wing with twist, and with sweep.
+By the rule in the limits file, step 3: a wing read from a surface mesh ([#82](https://github.com/khalilsb/Telltale/issues/82)).

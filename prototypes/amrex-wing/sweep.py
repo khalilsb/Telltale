@@ -1,8 +1,9 @@
 """Run the wings with sweep, twist and dihedral, score them against the limits, and store the results.
 
-python sweep.py EXE [--jobs 12] [--reference]
+python sweep.py EXE [--jobs 8] [--reference]
 
-EXE is the MPI build of README.md. `--reference` also solves the 3D panel method again (about half an hour, 6 GB) and writes
+EXE is the MPI build of README.md. `--jobs` is the number of processes at once. With 8 the cases run one after another, which is the
+fastest on a laptop that does other work. `--reference` also solves the 3D panel method again (about half an hour, 6 GB) and writes
 sweep-reference.csv. The limits are in verification/wing/cut-cell-wing-sweep-limits.md. Not part of `aero verify`.
 """
 import argparse
@@ -23,19 +24,19 @@ WINGS = {"swept": dict(sweep=20.), "twisted": dict(twist=-4.), "all three": dict
 CELLS = (32, 64, 128)
 LONG = 200.                                                  # aspect ratio of the wing that stands for an endless one
 # name: processes, settings
-CASES = {f"{wing} {n}": (p, dict(cells=n, **angles)) for n, p in ((128, 8), (64, 4), (32, 2)) for wing, angles in WINGS.items()}
+CASES = {f"{wing} {n}": (p, dict(cells=n, **angles)) for n, p in ((128, 8), (64, 6), (32, 4)) for wing, angles in WINGS.items()}
 CASES |= {
-    "twisted, grid turned by 2 degrees": (4, dict(cells=64, turn=2, **WINGS["twisted"])),
-    "all three, grid turned by 2 degrees": (4, dict(cells=64, turn=2, **WINGS["all three"])),
-    "swept, leading edge elsewhere in its cell": (4, dict(cells=64, offset=.2, **WINGS["swept"])),
-    "all three, leading edge elsewhere in its cell": (4, dict(cells=64, offset=.2, **WINGS["all three"])),
-    "all three, two more passes": (4, dict(cells=64, extra=2, **WINGS["all three"])),
-    **{f"{wing}, sheet pieces of a quarter chord at most": (4, dict(cells=64, most=.25, **angles)) for wing, angles in WINGS.items()},   # added after the first run
-    "dihedral 64": (4, dict(cells=64, dihedral=5)),
-    "straight 64": (4, dict(cells=64)),
-    "dipoles, straight": (2, dict(cells=64, dipoles=1)),
-    "dipoles, all three": (2, dict(cells=64, dipoles=1, **WINGS["all three"])),
-    "dipoles, all three, no cross terms": (2, dict(cells=64, dipoles=1, passes=1, **WINGS["all three"])),
+    "twisted, grid turned by 2 degrees": (6, dict(cells=64, turn=2, **WINGS["twisted"])),
+    "all three, grid turned by 2 degrees": (6, dict(cells=64, turn=2, **WINGS["all three"])),
+    "swept, leading edge elsewhere in its cell": (6, dict(cells=64, offset=.2, **WINGS["swept"])),
+    "all three, leading edge elsewhere in its cell": (6, dict(cells=64, offset=.2, **WINGS["all three"])),
+    "all three, two more passes": (6, dict(cells=64, extra=2, **WINGS["all three"])),
+    **{f"{wing}, sheet pieces of a quarter chord at most": (6, dict(cells=64, most=.25, **angles)) for wing, angles in WINGS.items()},   # added after the first run
+    "dihedral 64": (6, dict(cells=64, dihedral=5)),
+    "straight 64": (6, dict(cells=64)),
+    "dipoles, straight": (4, dict(cells=64, dipoles=1)),
+    "dipoles, all three": (4, dict(cells=64, dipoles=1, **WINGS["all three"])),
+    "dipoles, all three, no cross terms": (4, dict(cells=64, dipoles=1, passes=1, **WINGS["all three"])),
 }
 
 
@@ -171,7 +172,7 @@ def write_scores(found):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("exe", type=Path)
-    parser.add_argument("--jobs", type=int, default=12)
+    parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--reference", action="store_true")
     args = parser.parse_args()
     if args.reference:

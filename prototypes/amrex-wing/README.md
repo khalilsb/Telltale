@@ -1,6 +1,6 @@
 # Trial of a wing on cut cells
 
-The program behind [a wing on cut cells](../../docs/decisions/wing-cut-cells.md), step 1 of
+The program behind [a wing on cut cells](../../docs/decisions/wing-cut-cells.md), steps 1 and 2 of
 [issue #40](https://github.com/khalilsb/Telltale/issues/40). It is not part of Telltale. The main build, CI and `aero verify`
 never build it.
 
@@ -10,6 +10,9 @@ never build it.
 | `sheet_test.cpp` | Its checks: direct integration, no divergence or curl, and the 2D series |
 | `main.cpp` | Solves one wing at any number of incidences and prints one JSON line |
 | `measure.py` | Runs every case, scores it against the [limits](../../verification/wing/cut-cell-wing-limits.md) and stores the results |
+| `sweep.py` | The same for the wings with sweep, twist and dihedral, and their [limits](../../verification/wing/cut-cell-wing-sweep-limits.md) |
+| `plot_sweep.py` | Draws their figure. `aero figures wing-cut-cells-sweep` runs it |
+| `sweep-reference.csv`, `sweep-results.json`, `sweep-results.csv` | Their reference, raw output and scores |
 | `plot.py` | Draws the figure from the stored results. `aero figures wing-cut-cells` runs it |
 | `reference.csv` | The 3D panel method on three grids, with its wake in the plane of the wing and along the stream |
 | `results.json`, `results.csv`, `surface-pressure.csv` | Raw output, scores, and the pressure on the upper side |
@@ -26,9 +29,11 @@ cmake -S prototypes/amrex-wing -B build/amrex/wing-mpi "-DCMAKE_PREFIX_PATH=$PWD
 cmake --build build/amrex/wing-mpi --config Release
 build/amrex/wing-mpi/Release/sheet-test.exe
 python prototypes/amrex-wing/measure.py build/amrex/wing-mpi/Release/amrex-wing.exe
+python prototypes/amrex-wing/sweep.py build/amrex/wing-mpi/Release/amrex-wing.exe
 ```
 
-The program also builds against the serial AMReX and gives the same numbers.
+The program also builds against the serial AMReX and gives the same numbers. The stored results of `measure.py` come from the program of step 1.
+The present one repeats the lift of its straight wing at 64 cells per chord to 1 part in 80,000.
 
 ## Run one case
 
@@ -41,6 +46,12 @@ mpiexec -n 8 build/amrex/wing-mpi/Release/amrex-wing.exe cells=64 threads=1 alph
 | `cells` | Finest cells per chord. Times `base` it must be a power of two | 32 |
 | `alpha` | Incidences in degrees. More of them cost no more solves | 4 |
 | `aspect`, `thickness` | Aspect ratio, and thickness over chord | 6, 0.12 |
+| `sweep`, `dihedral` | Of the quarter-chord line, in degrees | 0, 0 |
+| `twist` | Tip section against the root section, nose up, in degrees | 0 |
+| `turn` | Turns the wing nose up in the grid, and the stream with it | 0 |
+| `passes`, `extra` | Most passes of the cross terms, and passes more than needed | 12, 0 |
+| `dipoles` | 1 solves the known flow of dipoles in the wing, as a check | 0 |
+| `verbose` | 1 or 2 shows AMReX's solver at work | 0 |
 | `section` | 1 lets the wing span the box, for the flow of a section | 0 |
 | `base`, `half` | Largest cell in chords, and the reach of the box in such cells | 0.5, 32 |
 | `pad` | Cells around the wing on every level. Below 6 the program may stop, because the finest grid can end before the fit at the edge does | 6 |

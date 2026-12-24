@@ -688,6 +688,7 @@ square of the lift: the span efficiencies are 0.977 and 0.973.
 
 **The tapered wing** has a chord of 1 at the root and 0.5 at the tip. For it the 3D panel method was extended to tapered wings, whose panels are twisted
 when the thickness varies. Each is cut into two flat triangles there. The two finest of its three grids differ by 0.03% in lift.
+For the [wing on cut cells](../decisions/wing-cut-cells.md#step-2-sweep-twist-and-dihedral) it was also extended to sweep, twist and dihedral (`lofted_wing`), without taper.
 
 | Load of the strips against the 3D panel method | Root | 50% | 80% | 90% | 98% of the semispan | Lift |
 |---|---:|---:|---:|---:|---:|---:|
