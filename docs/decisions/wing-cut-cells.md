@@ -159,7 +159,8 @@ $$
 $$
 
 AMReX solves the first three terms. The last one is kept as a flux through the faces, $-s\,\partial r/\partial Z$ across $y$ and $-s\,\partial r/\partial y$ across $Z$,
-taken from the pass before, and the solve is repeated. Each pass gains about a factor $s$, which is 0.1 on the wing with all three angles. The flux at the wall stays the
+taken from the pass before, and the solve is repeated until the potential changes by less than $10^{-6}$. Each pass gains about a factor $s$, which is 0.1 on the wing with all three angles.
+A steeper edge needs more passes, about 17 for 30° of dihedral, and the program stops with an error if 30 are not enough. The flux at the wall stays the
 known one, because $\mathbf u\cdot\mathbf n$ in space is the flux through the wall in the slanted grid too. Mass balances as before.
 
 ```mermaid
@@ -229,8 +230,12 @@ afterwards. They take away half of the difference or more, and change the lift b
 | All three: leading edge at another place in its cell | 0.00% | 0.2% |
 | All three: two more passes of the cross terms | 0.00% | 0.2% |
 
+The last row only shows that the passes had converged: the extra ones found nothing left to do.
+
 **The slanted grid by itself** was checked with dipoles inside the wing, whose flow is known exactly. At 64 cells per chord the potential around the wing is off by 0.63% on the straight grid,
-0.55% on the slanted one, and 4.02% on the slanted one without the cross terms.
+0.55% on the slanted one, and 4.02% on the slanted one without the cross terms. The two grids hold different wings, the straight one and the one with all three.
+The speed on the wall is much less exact than the potential. It should be 0 there, and what is left is 13.5% of the dipoles' own speed on the straight grid and 18.0% on the slanted one.
+The dipoles sit about four cells under the surface, so their flow changes over a few cells there. That is harder than the flow around a wing, but it shows that the speed on the wall, and with it the pressure, is the weak part of the method, with or without the slant.
 
 **The reference** is the 3D panel method extended to such wings, with its wake where the trial has it. In the middle of a very long wing swept by 20° its load is 0.3% below the theory of the endless swept wing.
 It is another solution of the same equations, and no better than this:
@@ -244,11 +249,11 @@ It is another solution of the same equations, and no better than this:
 So lift within about 0.2% of it is as close as this comparison can show. Against the finest panel grid itself, without any limit taken, the lift of the three wings is +0.09%, −0.16%, −0.31% off.
 
 **The drag from the pressure still cannot be used.** At 128 cells per chord it is 0.0038, 0.0009, 0.0010, in the order above. A few pieces of wall at a swept nose are so small that their neighbours do not determine the speed by a quadratic fit.
-A plane is fitted there. Without that, single pieces had pressure coefficients of −4,700.
+A plane is fitted there, on 75 pieces in all the runs together. This was changed after the runs at 64 cells: before it, the lift from the pressure of the wing with all three was 3.1% off there.
 
 **Cost.** At most 3.4 million cells and 8.5 GB at 128 cells per chord. One wing took 3 to 4 minutes alone on 8 processes, and about 8 minutes beside other work. Step 1 had wasted most of its
 time: AMReX could not make its grids coarser around a thin wing, and iterated on the whole far field instead. It now gets two coarser grids without the wing in them. The twisted wing at 32 cells per chord took 19 s
-with them and 215 s without, with the same lift to 1 part in 100,000.
+with them and about 210 s without, with the same lift to 1 part in 100,000.
 
 All numbers are in [the results table](../../prototypes/amrex-wing/sweep-results.csv).
 
