@@ -13,6 +13,7 @@ from aeroflow.thick_panel import lofted_section, naca
 
 ROOT = Path(__file__).resolve().parents[2]
 ALL_THREE = {"sweep": 20., "twist": -4., "dihedral": 5.}
+TURBOPROP = {"sweep": 3., "twist": -3., "dihedral": 3., "taper": .5, "thinning": .13/.18}
 AREA = 1.2*(.2969*2/3-.126/2-.3516/3+.2843/4-.1036/5)             # of the NACA 0012 section
 
 
@@ -69,8 +70,22 @@ def test_bad_files_are_refused(tmp_path, data):
 
 def test_near_points_become_one():
     a = np.array([[0., 0, 0], [1, 0, 0], [0, 1, 0]])
-    shifts = np.random.default_rng(0).uniform(-1e-7, 1e-7, (50, 3, 3))
+    shifts = np.random.default_rng(0).uniform(-5e-8, 5e-8, (50, 3, 3))
     assert len(sm.merged(a+shifts, np.zeros(50, int), ("a",)).points) == 3
+    # Points a little further apart than the tolerance stay apart, wherever the cells of the search lie.
+    row = np.arange(200)[:, None]*[1e-6, 0, 0]+[.3, .3, 0]
+    corners = np.stack([row, np.tile([0., 0, 0], (200, 1)), np.tile([1., 1, 0], (200, 1))], axis=1)
+    assert len(sm.merged(corners, np.zeros(200, int), ("a",)).points) == 202
+
+
+def test_fine_meshes_keep_their_points(tmp_path):
+    # Next to the tail the two sides are 7e-6 of the span apart, or half of that in the whole wing.
+    mesh = sm.wing_mesh(11, .18, 160, 60, **TURBOPROP)
+    for other in (mesh, whole(mesh)[0]):
+        sm.write_stl(tmp_path/"fine.stl", other)
+        back = sm.read_stl(tmp_path/"fine.stl")
+        assert len(back.points) == len(other.points)
+        assert not set(kinds(back)) & {"hole", "overlap", "flipped normal", "missing trailing edge"}
 
 
 def test_volume_and_orientation():
@@ -201,10 +216,18 @@ def test_wings_the_program_cannot_follow():
     shifted = sm.SurfaceMesh(whole(mesh)[0].points+[0, .03, 0], *[getattr(whole(mesh)[0], k) for k in ("faces", "part", "names")])
     with pytest.raises(sm.MeshError, match="cross the plane of symmetry"):
         sm.prepare(shifted)
-    lopsided = whole(mesh)[0]
-    lopsided.points[lopsided.points[:, 1] < 0, 2] *= 1.1
-    with pytest.raises(sm.MeshError, match="mirror"):
-        sm.prepare(lopsided)
+    both = whole(mesh)[0]
+    x, y, z = both.points.T
+    for changed in ((x, y, np.where(y < 0, 1.1*z, z)), (x+.36*y, y, z), (x, y, z+.1*y), (x, y, z-.03*y*(x-.25)), (x, np.where(y < 0, 1.1*y, y), z)):
+        with pytest.raises(sm.MeshError, match="mirror"):       # thicker, oblique, banked, twisted in opposite ways, longer
+            sm.prepare(sm.SurfaceMesh(np.column_stack(changed), both.faces, both.part, both.names))
+    # A closed body inside the wing.
+    small = .1*(mesh.points*[1, 1, 1])+[.4, .5, 0]
+    inner = sm.SurfaceMesh(np.r_[mesh.points, small], np.r_[mesh.faces, mesh.faces+len(mesh.points), sm.tip_faces(11*np.arange(48))[:, ::-1]+len(mesh.points)],
+                           np.zeros(2*len(mesh.faces)+46, int), mesh.names)
+    assert sm.check(inner) == []
+    with pytest.raises(sm.MeshError, match="separate bodies"):
+        sm.prepare(inner)
     with pytest.raises(sm.MeshError, match="hole"):
         sm.prepare(with_faces(mesh, np.delete(mesh.faces, on_the_side(mesh), axis=0)))
 
@@ -226,8 +249,70 @@ def test_the_command(tmp_path):
     assert done.returncode == 1 and "not an STL file" in done.stderr
 
 
-def test_corner_angle_of_a_tail_from_few_points():
+def test_wings_without_room_for_the_sheet():
+    # The program stops when the sheet cannot reach 0.3 root chords into every section, so the file must not be written.
+    assert sm.prepare(turned(wing(), 4.)).sheet < .7
+    for mesh in (turned(wing(), 8.), wing(taper=.2), bowed(wing(), .04)):
+        assert sm.check(mesh) == []
+        with pytest.raises(sm.MeshError, match="no room"):
+            sm.prepare(mesh)
+
+
+def turned(mesh, angle):
+    """Nose up, about the y axis."""
+    c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    return sm.SurfaceMesh(mesh.points@np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]]), mesh.faces, mesh.part, mesh.names)
+
+
+def bowed(mesh, camber):
+    x = mesh.points[:, 0]
+    line = np.where(x < .4, camber/.16*(.8*x-x*x), camber/.36*(.2+.8*x-x*x))
+    return sm.SurfaceMesh(mesh.points+line[:, None]*[0, 0, 1], mesh.faces, mesh.part, mesh.names)
+
+
+@pytest.mark.parametrize("bow", [1e-5, 5e-5, 9e-5])
+def test_a_trailing_edge_a_little_off_the_line(bow):
+    # The sections go with the edge, so the corner and the room for the sheet stay the same.
+    mesh = sm.wing_mesh(4, .12, 96, 20)
+    plain = sm.prepare(mesh)
+    mesh.points[:, 2] += bow*np.sin(math.pi*mesh.points[:, 1]/2)
+    found = sm.prepare(mesh)
+    assert np.allclose(found.stations[:, 3:], plain.stations[:, 3:], atol=2e-4) and found.sheet == pytest.approx(plain.sheet, abs=1e-3)
+
+
+@pytest.mark.parametrize("digits", [4, 5])
+def test_rounded_coordinates(tmp_path, digits):
+    mesh = sm.wing_mesh(6, .12, 48, 20, **ALL_THREE)
+    plain = sm.prepare(mesh)
+    mesh.points = np.round(mesh.points, digits)
+    sm.write_stl(tmp_path/"rounded.stl", mesh, text=True)
+    found = sm.prepare(sm.read_stl(tmp_path/"rounded.stl"))
+    corner = [np.degrees(np.arctan(w.stations[:, 3:]).sum(axis=1)) for w in (found, plain)]
+    assert np.abs(corner[0]-corner[1]).max() < (.35 if digits == 4 else .05) and found.sheet == pytest.approx(plain.sheet, abs=.02)
+
+
+def test_a_partly_sharp_nose_is_not_the_trailing_edge():
+    # Evenly spaced panels make the thin nose near the tip sharper than 60 degrees, and sweep puts it behind most of the tail.
+    around, y = np.linspace(0, 1, 21), np.linspace(0, 3, 21)
+    angle = np.r_[np.arccos(2*(1-around)-1), 2*math.pi-np.arccos(2*around[1:-1]-1)]
+    ring = len(angle)
+    points = sm.surface_points(np.repeat(angle, 21), np.tile(y, ring), 3., .15, sweep=30., taper=.5, thinning=.4)
+    k, j = (v.ravel() for v in np.meshgrid(np.arange(ring), np.arange(20), indexing="ij"))
+    a, b, c, d = 21*k+j, 21*k+j+1, 21*((k+1)%ring)+j+1, 21*((k+1)%ring)+j
+    faces = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1), sm.tip_faces(21*np.arange(ring)+20)])
+    mesh = sm.SurfaceMesh(points, faces, np.zeros(len(faces), int))
+    assert sm.check(mesh) == []
+    edge = sm.trailing_edge(mesh)
+    assert len(edge) == 21 and np.allclose(edge[:, 1], y)
+
+
+def test_corner_angle_of_a_tail():
     side = np.array([[1., 0.], [.5, .06], [0., 0.]])
-    assert sm.tail_slope(side) == pytest.approx(.12)
+    assert sm.tail_slope(side, 1) == pytest.approx(.12)
     x = .5*(1+np.cos(np.linspace(0, math.pi, 97)))
-    assert sm.tail_slope(np.column_stack([x, naca(x, .12)])) == pytest.approx(.14535, rel=2e-3)
+    height = naca(x, .12)
+    assert sm.tail_slope(np.column_stack([x, -height]), -1) == pytest.approx(.14535, rel=3e-3)
+    # With 6% camber the lower side lies above the chord line at the tail: 0.2 up from the mean line, less than half of it down.
+    line = .06/.36*(.2+.8*x-x*x)
+    upper, lower = (sm.tail_slope(np.column_stack([x, line+s*height]), s) for s in (1, -1))
+    assert lower == pytest.approx(.14535-.2, abs=1e-3) and upper == pytest.approx(.14535+.2, abs=1e-3)

@@ -14,6 +14,7 @@ from .thick_panel import lofted_section, naca
 SHARP = 60.                                                       # degrees inside the wing: a trailing edge is sharper
 STRETCHED = 1000.                                                 # longest side over the height on it
 TINY = 1e-5                                                       # longest side over the size of the mesh
+DEEPEST = .7                                                      # where the sheet may start at the latest, as in prototypes/amrex-wing
 STATIONS = 65                                                     # sections of a prepared wing, root to tip
 
 
@@ -55,24 +56,38 @@ class Fault:
 
 # Files
 
-def merged(corners, part, names, tolerance=1e-6):
-    """A mesh from triangles that do not share their points: those closer than `tolerance` times its size become one."""
+def merged(corners, part, names, tolerance=2e-7):
+    """A mesh from triangles that do not share their points: those closer than `tolerance` times its size become one. The default is a little
+    more than the rounding of 32-bit numbers. Near a sharp tail the two sides of a fine mesh are only about ten times further apart."""
     points, index = np.unique(corners.reshape(-1, 3), axis=0, return_inverse=True)
     index = index.reshape(-1)
-    label = np.arange(len(points))
-    cell = 4*tolerance*max(float(np.linalg.norm(np.ptp(points, axis=0))), 1e-300)
+    near = tolerance*max(float(np.linalg.norm(np.ptp(points, axis=0))), 1e-300)
     # Two near points can fall into two cells in one of the four grids for each direction, so in at least one grid they share a cell.
-    grids = [np.unique(np.floor(points/cell+shift).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1) for shift in (0, .25, .5, .75)]
-    while True:
-        before = label
-        for grid in grids:
-            least = np.full(grid.max()+1, len(points))
-            np.minimum.at(least, grid, label)
-            label = least[grid]
-        if np.array_equal(label, before):
-            break
+    pairs = []
+    for shift in (0, .25, .5, .75):
+        cell = np.unique(np.floor(points/(4*near)+shift).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
+        order = np.argsort(cell, kind="stable")
+        for step in range(1, int(np.bincount(cell).max())):
+            a, b = order[:-step], order[step:]
+            same = cell[a] == cell[b]
+            a, b = a[same], b[same]
+            pairs.append(np.stack([a, b], 1)[np.linalg.norm(points[a]-points[b], axis=1) <= near])
+    label = lowest(np.concatenate(pairs) if pairs else np.zeros((0, 2), int), len(points))
     kept, label = np.unique(label, return_inverse=True)
     return SurfaceMesh(points[kept], label.reshape(-1)[index].reshape(-1, 3), np.asarray(part), tuple(names))
+
+
+def lowest(pairs, count):
+    """For each of `count` things the lowest one that it is joined to by pairs, directly or through others."""
+    label = np.arange(count)
+    while True:
+        before = label.copy()
+        least = np.minimum(label[pairs[:, 0]], label[pairs[:, 1]])
+        np.minimum.at(label, pairs[:, 0], least)
+        np.minimum.at(label, pairs[:, 1], least)
+        label = label[label]
+        if np.array_equal(label, before):
+            return label
 
 
 def read_stl(path):
@@ -204,13 +219,21 @@ def right_half(mesh):
     keep = y.max(axis=1) > 0
     if not keep.any():
         raise MeshError("no wing at y > 0")
-    half = SurfaceMesh(points, mesh.faces[keep], mesh.part[keep], mesh.names)
-    other = y.min(axis=1) < 0
-    if other.any():
-        left = SurfaceMesh(points, mesh.faces[other], mesh.part[other], mesh.names).volume()
-        if abs(left/half.volume()-1) > 1e-3:
-            raise MeshError("the two halves of the wing are not mirror images")
-    return half
+    return SurfaceMesh(points, mesh.faces[keep], mesh.part[keep], mesh.names)
+
+
+def must_mirror(mesh, half):
+    """A whole wing needs two halves alike: the sections of the left one lie on those of the right one."""
+    if mesh.points[:, 1].min() > -1e-6*mesh.size:
+        return
+    left = right_half(SurfaceMesh(mesh.points*[1, -1, 1], mesh.faces[:, ::-1], mesh.part, mesh.names))
+    tip = half.points[:, 1].max()
+    if abs(left.points[:, 1].max()/tip-1) > 1e-3:
+        raise MeshError("the two halves of the wing are not mirror images: one is longer")
+    for y in np.array([.013, .27, .51, .77, .97])*tip:
+        a, b = section(half, y), section(left, y)
+        if max(apart(a, b).max(), apart(b, a).max()) > 2e-3*np.ptp(a[:, 0]):
+            raise MeshError(f"the two halves of the wing are not mirror images: their sections at y = {y:.4g} differ")
 
 
 # Faults
@@ -224,7 +247,7 @@ def flipped(mesh, table):
         neighbours[a].append((b, same))
         neighbours[b].append((a, same))
     turned = np.zeros(len(mesh.faces), int)                       # 1 as the first of its body, -1 the other way
-    a, b, c = np.moveaxis(mesh.corners, 1, 0)
+    a, b, c = np.moveaxis(mesh.corners-mesh.points.mean(axis=0)*[1, 0, 1], 1, 0)      # with a hole the volume depends on the origin
     pyramid = np.einsum("ij,ij->i", a, np.cross(b, c))
     for seed in range(len(turned)):
         if turned[seed]:
@@ -377,8 +400,9 @@ def trailing_edge(half):
         chains.append(half.points[chain])
     if not chains:
         raise MeshError("the sharp edges form a ring")
-    edge = max(chains, key=lambda c: c[:, 0].mean())              # a nose can be sharp too
     tip, near = half.points[:, 1].max(), 1e-5*half.size
+    # A nose can be sharp too, all along or in part: the edge from root to tip counts, and of two the one further back.
+    edge = max(chains, key=lambda c: (c[0, 1] <= near and c[-1, 1] >= tip-near, c[:, 0].mean()))
     if edge[0, 1] > near or edge[-1, 1] < tip-near:
         raise MeshError(f"the sharp edge runs from y = {edge[0, 1]:.4g} to {edge[-1, 1]:.4g}, and the wing from 0 to {tip:.4g}")
     return edge
@@ -416,6 +440,13 @@ def section(half, y, tail=None, table=None):
     return curve
 
 
+def apart(points, curve):
+    """Distance of each point from a closed curve of straight pieces."""
+    d = np.roll(curve, -1, axis=0)-curve
+    t = np.clip(((points[:, None]-curve)*d).sum(2)/np.maximum((d*d).sum(1), 1e-300), 0, 1)
+    return np.linalg.norm(points[:, None]-curve-t[:, :, None]*d, axis=2).min(axis=1)
+
+
 @dataclass
 class Wing:
     """What the cut-cell program needs to know, with a root chord of 1 and the root's trailing edge at x = 1, z = 0."""
@@ -440,16 +471,17 @@ def two_sides(curve):
     return e, local[:nose+1], np.r_[local[:1], local[:nose-1:-1]]
 
 
-def tail_slope(side):
-    """|dz/dx| of one side at the tail: a parabola through the edge and the points within 5% of the chord, or a line if there are fewer than three."""
-    ahead, height = 1-side[1:, 0], np.abs(side[1:, 1])
+def tail_slope(side, sign):
+    """Slope of one side at the tail, away from the chord line, with `sign` 1 for the upper side and -1 for the lower: a parabola through the edge
+    and the points within 5% of the chord, or a line if there are fewer than three. On a cambered section one of the two can be below 0."""
+    ahead, height = 1-side[1:, 0], sign*side[1:, 1]
     near = np.flatnonzero((ahead > 1e-9) & (ahead < .05))
     if len(near) < 3:
         first = np.flatnonzero(ahead > 1e-9)[0]
-        return height[first]/ahead[first]
-    d, h = ahead[near], height[near]
-    # The error of a facet's height grows with the distance, so each point counts by its slope h / d.
-    return float(np.polynomial.polynomial.polyfit(d, h/d, 1)[0])
+        return float(height[first]/ahead[first])
+    # All heights count alike. The points next to the edge are the least certain in slope, by rounding in the file.
+    d = ahead[near]
+    return float(np.linalg.lstsq(np.column_stack([d, d*d]), height[near], rcond=None)[0][0])
 
 
 def prepare(mesh, straight=1e-4, faults=None):
@@ -459,6 +491,11 @@ def prepare(mesh, straight=1e-4, faults=None):
     if faults:
         raise MeshError("; ".join(map(str, faults)))
     half = right_half(mesh)
+    links = np.concatenate([half.faces[:, :2], half.faces[:, 1:]])
+    count = len(np.unique(lowest(links, len(half.points))[half.faces]))
+    if count > 1:
+        raise MeshError(f"{count} separate bodies; the wing must be one closed surface")
+    must_mirror(mesh, half)
     edge = trailing_edge(half)
     tip = float(half.points[:, 1].max())
     root = section(half, 1e-9*tip, edge[0, [0, 2]])
@@ -471,16 +508,23 @@ def prepare(mesh, straight=1e-4, faults=None):
     off = np.hypot(edge[:, 0]-line[:, 0], edge[:, 2]-line[:, 1])
     if off.max() > straight:
         raise MeshError(f"the trailing edge is not straight: {off.max():.2g} root chords off the line from root to tip at y = {edge[off.argmax(), 1]/scale:.4g}")
+    # What the edge is off the line, the whole section is moved by. Moving the edge alone would leave it outside its own section.
+    points[:, 0] -= np.interp(points[:, 1], edge[:, 1], edge[:, 0]-line[:, 0])
+    points[:, 2] -= np.interp(points[:, 1], edge[:, 1], edge[:, 2]-line[:, 1])
+    on_line = np.column_stack([line[:, 0], edge[:, 1], line[:, 1]])
+    on = [int(np.linalg.norm(points-p, axis=1).argmin()) for p in on_line]
     points[:, 2] -= rise*points[:, 1]
-    on = np.isin(np.arange(len(points)), [int(np.linalg.norm(points-[p[0], p[1], p[2]-rise*p[1]], axis=1).argmin()) for p in edge])
     points[on, 0], points[on, 2] = 1+lean*points[on, 1], 0.       # exactly on the line
     shape = SurfaceMesh(points, half.faces, half.part, half.names)
     ys = np.linspace(1e-9, 1-1e-6, STATIONS)*tip
     rows, reach, table = [], np.inf, edges(shape)
     for y in ys:
         e, upper, lower = two_sides(section(shape, y, (1+lean*y, 0.), table))
-        rows.append([y, *e, tail_slope(upper), tail_slope(lower)])
+        rows.append([y, *e, tail_slope(upper, 1), tail_slope(lower, -1)])
         reach = min(reach, sheet_length(e, upper, lower))
+    if 1-reach > DEEPEST:
+        raise MeshError(f"no room for the vortex sheet: from the trailing edge it fits only {reach:.2g} root chords into the wing, and {1-DEEPEST:g} are needed. "
+                        "The sections are cambered or turned too far from the x axis, or the tip chord is too short")
     rows = np.array(rows)
     chord = np.hypot(rows[:, 1], rows[:, 2])
     rows[0, 0], rows[-1, 0] = 0., tip
@@ -514,13 +558,14 @@ def describe(source, out=None):
 
 def sheet_length(e, upper, lower):
     """How far ahead of the tail, along x, a flat sheet stays well inside a section: within 0.7 of its half thickness from its middle, and
-    no nearer to the nose than its focus, where the half thickness is twice the distance from the nose."""
+    no nearer to the nose than its focus, where the half thickness is twice the distance from the nose. A ten-thousandth of a chord is let
+    pass, because next to the edge the section is no thicker than the rounding of some files."""
     q = e@e
     d = np.arange(1, 5000)/5000*e[0]
     along, across = 1-d*e[0]/q, d*e[1]/q
     top, bottom = (np.interp(along, side[::-1, 0], side[::-1, 1]) for side in (upper, lower))
     half = .5*(top-bottom)
-    out = (np.abs(across-.5*(top+bottom)) > .7*half) | (half > 2*along)
+    out = (np.abs(across-.5*(top+bottom)) > .7*half+1e-4) | (half > 2*along)
     return float(d[max(out.argmax()-1, 0)] if out.any() else d[-1])
 
 

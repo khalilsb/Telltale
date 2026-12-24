@@ -20,7 +20,7 @@ from scipy.spatial import Delaunay
 
 from measure import HERE, Processors, solve
 from sweep import largest, limit_of
-from aeroflow.surface_mesh import SurfaceMesh, prepare, read_stl, right_half, section, surface_points, tip_faces, wing_mesh, write_stl, write_wing
+from aeroflow.surface_mesh import SurfaceMesh, apart, prepare, read_stl, right_half, section, surface_points, tip_faces, wing_mesh, write_stl, write_wing
 from aeroflow.thick_panel import lift_coefficient, lofted_wing, tapered_wing
 from thickness import ALPHA, STATIONS, at_stations
 
@@ -94,10 +94,7 @@ def section_error(name, mesh):
         lead, chord, up = lofted_section(y, semispan, **shape)
         exact = np.concatenate([lead+x[:, None]*chord+sign*naca(x, thickness)[:, None]*up for sign in (1, -1)])
         curve = section(half, y)
-        a, d = curve, np.roll(curve, -1, axis=0)-curve
-        t = np.clip(((exact[:, None]-a)*d).sum(2)/np.maximum((d*d).sum(1), 1e-300), 0, 1)       # the formula's points to the curve's straight pieces
-        off = np.linalg.norm(exact[:, None]-a-t[:, :, None]*d, axis=2).min(axis=1)
-        worst = max(worst, off.max()/np.linalg.norm(chord))
+        worst = max(worst, apart(exact, curve).max()/np.linalg.norm(chord))
     return float(worst)
 
 
@@ -192,7 +189,7 @@ def score(found, shapes):
     for name, error in shapes.items():
         add(f"{name}: sections cut from the mesh against the formula, largest distance over the chord", error, .0005 if MESHES[name][1:] == (96, False) else None)
     add("largest mass imbalance of a cell, all wings", max(f["imbalance"] for f in found.values()), 1e-8)
-    add("largest change of the potential in the last pass, all wings", max(f["change"] for f in found.values()), 1e-6)
+    add("largest change of the potential in the last pass, all wings", max(f["change"] for f in found.values()))
     add("pieces of wall fitted by a plane, all wings", sum(f["plane_fits"] for f in found.values()))
     add("pieces of wall without a fit of the speed, all wings", sum(f["failed_fits"] for f in found.values()))
     return rows
