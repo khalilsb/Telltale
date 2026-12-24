@@ -580,6 +580,14 @@ makes = ["wing-section-slope.png"]
 tables = { "wing-section-slope.csv" = "verification/wing/wing-section-slope.csv" }
 
 [[figure]]
+name = "wing-section-xfoil"
+topic = "wing"
+script = "wing/section_xfoil.py"
+args = ["{verify}", "--csv", "{figures}/tables/wing-section-xfoil.csv", "--plot", "{figures}/wing-section-xfoil.png"]
+makes = ["wing-section-xfoil.png"]
+tables = { "wing-section-xfoil.csv" = "verification/wing/wing-section-xfoil.csv" }
+
+[[figure]]
 name = "wing-mach"
 topic = "wing"
 script = "wing/mach.py"

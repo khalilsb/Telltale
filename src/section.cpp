@@ -269,7 +269,7 @@ SectionSides SectionFlow::sides(double alpha, double x_end) const {
 }
 
 DisplacedSection::DisplacedSection(std::vector<Point> points, double wake_length, int wake_intervals,
-                                   std::optional<double> wake_angle)
+                                   std::optional<double> wake_angle, bool edge_feels_wake)
     : nodes_(std::move(points)), intervals_(std::max(wake_intervals, 0)), wake_length_(wake_length) {
     if (!(wake_length > 0 && std::isfinite(wake_length)) || wake_intervals < 1)
         throw std::invalid_argument("the wake needs a positive length and at least one interval");
@@ -305,7 +305,8 @@ DisplacedSection::DisplacedSection(std::vector<Point> points, double wake_length
     };
     for (std::size_t k = 0; k < n; ++k)
         at(n+1, 2+k) = -speed(probe, z[k], (z[k+1]-z[k])/length_[k], length_[k], bisector);
-    for (std::size_t j = 0; j < m; ++j) at(n+1, 2+n+j) = -speed(probe, interval(j), along, step, bisector);
+    if (edge_feels_wake)
+        for (std::size_t j = 0; j < m; ++j) at(n+1, 2+n+j) = -speed(probe, interval(j), along, step, bisector);
     detail::solve_dense(system.matrix, b, columns, "singular section panel matrix");
     b.resize((n+1)*columns);
     wall_ = std::move(b);
