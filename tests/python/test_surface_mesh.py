@@ -1,5 +1,9 @@
 """Surface meshes: files, faults made on purpose, the trailing edge, sections, and what the cut-cell program is given."""
 import math
+import os
+from pathlib import Path
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -7,6 +11,7 @@ import pytest
 from aeroflow import surface_mesh as sm
 from aeroflow.thick_panel import lofted_section, naca
 
+ROOT = Path(__file__).resolve().parents[2]
 ALL_THREE = {"sweep": 20., "twist": -4., "dihedral": 5.}
 AREA = 1.2*(.2969*2/3-.126/2-.3516/3+.2843/4-.1036/5)             # of the NACA 0012 section
 
@@ -202,6 +207,23 @@ def test_wings_the_program_cannot_follow():
         sm.prepare(lopsided)
     with pytest.raises(sm.MeshError, match="hole"):
         sm.prepare(with_faces(mesh, np.delete(mesh.faces, on_the_side(mesh), axis=0)))
+
+
+def test_the_command(tmp_path):
+    def run(mesh, *more):
+        sm.write_stl(tmp_path/"wing.stl", mesh)
+        done = subprocess.run([sys.executable, "-m", "aeroflow.cli", "mesh", str(tmp_path/"wing.stl"), *more], capture_output=True, text=True, encoding="utf-8",
+                              env={**os.environ, "PYTHONPATH": str(ROOT/"python"), "PYTHONIOENCODING": "utf-8"})
+        return done.returncode, done.stdout+done.stderr
+    mesh = wing(**ALL_THREE)
+    code, text = run(mesh, "--out", str(tmp_path/"wing.txt"))
+    assert code == 0 and "no faults" in text and "aspect ratio 4" in text and (tmp_path/"wing.txt").stat().st_size > 1000
+    code, text = run(with_faces(mesh, np.delete(mesh.faces, on_the_side(mesh), axis=0)))
+    assert code == 1 and "hole, 3 found" in text
+    (tmp_path/"wing.stl").write_bytes(b"nothing")
+    done = subprocess.run([sys.executable, "-m", "aeroflow.cli", "mesh", str(tmp_path/"wing.stl")], capture_output=True, text=True,
+                          env={**os.environ, "PYTHONPATH": str(ROOT/"python")})
+    assert done.returncode == 1 and "not an STL file" in done.stderr
 
 
 def test_corner_angle_of_a_tail_from_few_points():

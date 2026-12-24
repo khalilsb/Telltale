@@ -13,6 +13,7 @@ import json
 import math
 from pathlib import Path
 import tempfile
+import threading
 
 import numpy as np
 from scipy.spatial import Delaunay
@@ -219,7 +220,10 @@ def main():
     store = HERE/"mesh-results.json"
     stored = json.loads(store.read_text(encoding="utf-8")) if args.missing else {"runs": {}, "sections": {}}
     exe, room, found, shapes = args.exe.resolve(), Processors(args.jobs), stored["runs"], stored["sections"]
-    todo = [name for name in CASES if name not in found]
+    todo, one = [name for name in CASES if name not in found], threading.Lock()
+
+    def save():
+        store.write_text(json.dumps({"runs": found, "sections": shapes}, separators=(",", ":"))+"\n", encoding="utf-8", newline="\n")
     with tempfile.TemporaryDirectory(prefix="wing") as folder:
         files, tips = {}, {}
         for name in {CASES[case][1] for case in todo if CASES[case][1]}:
@@ -235,12 +239,14 @@ def main():
             got = room.run(processes, lambda: solve(exe, processes, settings))
             got["runs"][0]["tip"] = tips.get(mesh, 3.)
             print(f"{name}: {got['geometry_seconds']:.0f} s for the shape, {got['solve_seconds']:.0f} s for the solves", flush=True)
-            return name, got
+            with one:                                        # so that a stopped run can go on with --missing
+                found[name] = got
+                save()
         with ThreadPoolExecutor(len(CASES)) as pool:
-            found |= dict(pool.map(job, todo))
+            list(pool.map(job, todo))
     found = {name: found[name] for name in CASES}
     shapes = {name: shapes[name] for name in MESHES}
-    store.write_text(json.dumps({"runs": found, "sections": shapes}, separators=(",", ":"))+"\n", encoding="utf-8", newline="\n")
+    save()
     write_scores(found, shapes)
 
 

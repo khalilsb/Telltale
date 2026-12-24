@@ -452,10 +452,10 @@ def tail_slope(side):
     return float(np.polynomial.polynomial.polyfit(d, h/d, 1)[0])
 
 
-def prepare(mesh, straight=1e-4):
+def prepare(mesh, straight=1e-4, faults=None):
     """The wing of a mesh, for the cut-cell program. Raises MeshError with the reason when there is a fault, or when the trailing edge is off a
-    straight line by more than `straight` root chords, which the program cannot follow."""
-    faults = check(mesh)
+    straight line by more than `straight` root chords, which the program cannot follow. `faults` saves a second `check`."""
+    faults = check(mesh) if faults is None else faults
     if faults:
         raise MeshError("; ".join(map(str, faults)))
     half = right_half(mesh)
@@ -486,6 +486,30 @@ def prepare(mesh, straight=1e-4):
     rows[0, 0], rows[-1, 0] = 0., tip
     area = float(np.sum(.5*(chord[1:]+chord[:-1])*np.diff(rows[:, 0])))
     return Wing(shape, tip, float(lean), float(rise), area, 1-reach, rows)
+
+
+def describe(source, out=None):
+    """What `aero mesh` prints about an STL file, and whether the cut-cell program can use the wing. With `out` it is written for it."""
+    mesh = read_stl(source)
+    low, high = mesh.points.min(axis=0), mesh.points.max(axis=0)
+    lines = [f"{len(mesh.faces)} triangles, {len(mesh.points)} points, parts: {', '.join(mesh.names)}",
+             "from ("+", ".join(f"{v:.5g}" for v in low)+") to ("+", ".join(f"{v:.5g}" for v in high)+")"]
+    faults = check(mesh)
+    if faults:
+        return [*lines, *map(str, faults)], False
+    lines.append("no faults")
+    try:
+        wing = prepare(mesh, faults=faults)
+    except MeshError as error:
+        return [*lines, f"not for the cut-cell program: {error}"], False
+    root, tip = (float(np.hypot(*wing.stations[k, 1:3])) for k in (0, -1))
+    lines += [f"semispan {wing.tip:.5g}, tip chord {tip:.5g}, aspect ratio {2*wing.tip**2/wing.area:.4g}, with a root chord of {root:.3g}",
+              f"trailing edge: {math.degrees(math.atan(wing.lean)):.3g} degrees back, {math.degrees(math.atan(wing.rise)):.3g} degrees up, "
+              f"corner {math.degrees(np.arctan(wing.stations[0, 3:]).sum()):.4g} degrees at the root and {math.degrees(np.arctan(wing.stations[-1, 3:]).sum()):.4g} at the tip"]
+    if out:
+        write_wing(out, wing)
+        lines.append(f"Wing in {out}")
+    return lines, True
 
 
 def sheet_length(e, upper, lower):

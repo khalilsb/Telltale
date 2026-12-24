@@ -688,7 +688,8 @@ square of the lift: the span efficiencies are 0.977 and 0.973.
 
 **The tapered wing** has a chord of 1 at the root and 0.5 at the tip. For it the 3D panel method was extended to tapered wings, whose panels are twisted
 when the thickness varies. Each is cut into two flat triangles there. The two finest of its three grids differ by 0.03% in lift.
-For the [wing on cut cells](../decisions/wing-cut-cells.md#step-2-sweep-twist-and-dihedral) it was also extended to sweep, twist and dihedral (`lofted_wing`), without taper. With dihedral the stream has a part along the climbing strips, which a panel's single value of the potential loses. The unknown is
+For the [wing on cut cells](../decisions/wing-cut-cells.md#step-2-sweep-twist-and-dihedral) it was also extended to sweep, twist and dihedral (`lofted_wing`), and for [its wing from a surface mesh](../decisions/wing-cut-cells.md#step-3-a-wing-from-a-surface-mesh) to
+taper and a thickness that changes along the span, where straight lines join the root section to the tip section. Without sweep, twist and dihedral it gives the lift of `tapered_wing` to 10 digits, once with a taper of 0.5 and once with a thinner tip. With dihedral the stream has a part along the climbing strips, which a panel's single value of the potential loses. The unknown is
 therefore $\psi=\phi+F$, where $F=U_z\cos\delta\,(z\cos\delta-|y|\sin\delta)$ is the part of the stream square to the plane of each half and $\delta$ the dihedral. $F$ does not change along the span. Its slope turns at $y=0$,
 and Green's identity then has known sources over the root section. In the middle of a very long wing with 15° of dihedral the load is 0.6% below that of an endless wing, the same as without.
 
