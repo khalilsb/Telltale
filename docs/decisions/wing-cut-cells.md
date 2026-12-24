@@ -216,7 +216,7 @@ The sheet was set as on the straight wing first:
 **One limit was missed:** the load at the root of the wing with all three. It hardly fell on the finer grid, so the grid was not the cause.
 
 **The cause was the sheet at the root.** The spline that carries the load along the span is its own mirror image, so it has no slope at $y=0$. On a straight wing that is right, but sweep and twist bend the load there. With pieces
-half a chord long the spline rounds that bend off. At 64 cells per chord the load at the root of the wing with all three depends on their length like this, while the lift stays the same to 0.005%:
+half a chord long the spline rounds that bend off. At 64 cells per chord the load at the root of the wing with all three depends on their length like this, while the lift stays the same to 0.01%:
 
 | Longest piece of the sheet, in chords | 1/2, as used | 1/4 | 1/8 | 1/16 |
 |---|---:|---:|---:|---:|
@@ -240,7 +240,7 @@ Only the root needs short pieces. In the second setting the first piece is 1/16 
 0.15% in load by the same reference. The swept and the twisted wing are as good as that. The wing with all three is as good in lift, but its load at the root is
 0.35% off. The figure shows the loads of the second setting. Its lifts are those of the first, which has three grids.
 
-The other checks were made with the first setting:
+Small changes that should not matter, made with the second setting and compared with its own runs. The first setting gives the same to 0.003%:
 
 | Change, at 64 cells per chord | Lift | Limit |
 |---|---:|---:|
@@ -272,7 +272,7 @@ In the middle of a very long wing its load is 0.61% below that of an endless one
 0.66% without either. So the angles add no error of their own there. No limit is met or missed because of the reference's uncertainty.
 
 **The drag from the pressure still cannot be used.** At 128 cells per chord the coefficient is 0.0038, 0.0009, 0.0010, in the order above. A few pieces of wall at a swept nose are so small that their neighbours do not determine the speed by a quadratic fit.
-A plane is fitted there, on 98 pieces in all the runs together. This was changed after the runs at 64 cells: before it, the lift from the pressure of the wing with all three was 3.1% off there.
+A plane is fitted there, on 151 pieces in all the runs together. This was changed after the runs at 64 cells: before it, the lift from the pressure of the wing with all three was 3.1% off there.
 
 **Cost.** At most 3.4 million cells and 8.5 GB at 128 cells per chord. One wing took 3 to 4 minutes alone on 8 processes, and about 8 minutes beside other work. Step 1 had wasted most of its
 time: AMReX could not make its grids coarser around a thin wing, and iterated on the whole far field instead. It now gets two coarser grids without the wing in them. The twisted wing at 32 cells per chord took 19 s

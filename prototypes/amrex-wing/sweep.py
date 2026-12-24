@@ -33,6 +33,12 @@ CASES |= {
     "all three, two more passes": (6, dict(cells=64, extra=2, **WINGS["all three"])),
     **{f"{wing}, sheet pieces of a quarter chord at most": (6, dict(cells=64, most=.25, **angles)) for wing, angles in WINGS.items()},   # added after the first run
     **{f"{wing}, short pieces at the root {n}": (p, dict(cells=n, first=.0625, **angles)) for n, p in ((128, 8), (64, 6)) for wing, angles in WINGS.items()},   # the second setting
+    **{f"{wing}, short pieces at the root, {name}": (6, dict(cells=64, first=.0625, **extra, **WINGS[wing])) for wing, name, extra in (
+        ("twisted", "grid turned by 2 degrees", dict(turn=2)), ("all three", "grid turned by 2 degrees", dict(turn=2)),
+        ("swept", "leading edge elsewhere in its cell", dict(offset=.2)), ("all three", "leading edge elsewhere in its cell", dict(offset=.2)),
+        ("all three", "two more passes", dict(extra=2)))},
+    **{f"all three, sheet pieces of 1/{n} chord at most": (6, dict(cells=64, most=1/n, **WINGS["all three"])) for n in (8, 16)},
+    "dihedral of 30 degrees 32": (4, dict(cells=32, dihedral=30)),
     "dihedral 64": (6, dict(cells=64, dihedral=5)),
     "straight 64": (6, dict(cells=64)),
     "dipoles, straight": (4, dict(cells=64, dipoles=1)),
@@ -160,9 +166,9 @@ def score(found):
     def lift_of(name):
         return found[name]["runs"][0]["cl_circulation"]
     for name in CASES:
-        if ", " in name and not name.startswith("dipoles") and "short pieces" not in name:
-            pieces = "pieces" in name
-            add(f"{name}: change of lift at 64 cells", lift_of(name)/lift_of(name.split(", ")[0]+" 64")-1, None if pieces else .002)
+        if ", " in name and not name.startswith("dipoles") and not name[-3:].strip().isdigit():
+            pieces = "sheet pieces" in name
+            add(f"{name}: change of lift at 64 cells", lift_of(name)/lift_of(name.rsplit(", ", 1)[0]+" 64")-1, None if pieces else .002)
             if pieces:
                 off = compare(found[name]["runs"][0], name.split(", ")[0])[1]
                 add(f"{name}, 64 cells: load at the root - reference, over the peak", off[0])
@@ -182,7 +188,8 @@ def score(found):
     add("largest change of the potential in the last pass, all wings", max(f["change"] for f in wings), 1e-6)
     add("largest mass imbalance of a cell, all wings", max(f["imbalance"] for f in wings), 1e-8)
     add("largest residual of a solve over its largest source, all wings", max(f["residual"] for f in wings))
-    add("most passes of the cross terms", max(f["passes"] for f in wings))
+    add("most passes of the cross terms, dihedral up to 5 degrees", max(f["passes"] for n, f in found.items() if f["runs"] and "30" not in n))
+    add("dihedral of 30 degrees, 32 cells: passes of the cross terms", found["dihedral of 30 degrees 32"]["passes"])
     add("pieces of wall fitted by a plane, all wings", sum(f["plane_fits"] for f in wings))
     add("pieces of wall without a fit of the speed, all wings", sum(f["failed_fits"] for f in wings))
     return rows

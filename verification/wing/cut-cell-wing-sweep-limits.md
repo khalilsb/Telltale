@@ -131,7 +131,7 @@ For each number of panels the limit of the three strip counts is taken, and then
 **The wing with all three misses the limit of the load:** −1.21% at the root at 128 cells, against 1%, and −1.39% at 64. The other limits are met. The error does not halve, so by the rule above the cause had to be found.
 
 **The cause** is the sheet at the root and not the edge. The spline that carries the load along the span is its own mirror image, so it has no slope at the root, but sweep and twist bend the load there. With pieces of 1/2, 1/4, 1/8 and 1/16 chord
-the root is −1.39%, −0.88%, −0.58%, −0.38% off at 64 cells, and the lift stays the same to 0.005%.
+the root is −1.39%, −0.88%, −0.58%, −0.38% off at 64 cells, and the lift stays the same to 0.01%.
 
 ### Second setting of the sheet
 
@@ -149,6 +149,9 @@ because this setting does the same with fewer solves. The first result stays in 
 | Load inboard of 90%, 128 cells, largest | +0.61%, −0.62%, −1.21% | −0.11%, −0.13%, −0.35% | 1% | **no**, yes |
 | Change of lift from 64 to 128 cells | +0.16%, +0.01%, +0.18% | +0.16%, +0.01%, +0.18% | 0.5% | yes, yes |
 | Lift from the pressure against the circulation, 128 cells | −0.11%, −0.54%, +0.10% | −0.11%, −0.54%, +0.10% | 2% | yes, yes |
+| Grid turned by 2°, 64 cells (twisted, all three) | −0.06%, +0.06% | −0.06%, +0.06% | 0.2% each | yes, yes |
+| Leading edge elsewhere in its cell, 64 cells (swept, all three) | 0.00%, 0.00% | 0.00%, 0.00% | 0.2% each | yes, yes |
+| Two more passes, 64 cells (all three) | 0.00% | 0.00% | 0.2% | yes, yes |
 
 | Check | Result | Limit | Met |
 |---|---:|---:|---|
@@ -164,7 +167,6 @@ because this setting does the same with fewer solves. The first result stays in 
 | Dipoles, error on the slanted grid over that on the straight one | 0.86 | 1.5 | yes |
 | Straight wing of step 1 with the new program | −0.0012% | 0.05% | yes |
 | Largest mass imbalance of a cell, without the dipole runs | 8e-09 | 1e-8 | yes |
-| Grid turned by 2° (twisted, all three), leading edge elsewhere (swept, all three), two more passes | −0.06%, +0.06%, 0.00%, 0.00%, 0.00% | 0.2% each | yes |
 | The slanted sheet against direct integration | 0.001% | 0.1% | yes |
 
 By the first rule, step 3 is next. What the tables do not say:

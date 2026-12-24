@@ -205,6 +205,17 @@ all three: change of lift from 64 to 128 cells,0.00182873,0.005,met
 "all three, sheet pieces of a quarter chord at most: change of lift at 64 cells",2.26298e-05,,
 "all three, sheet pieces of a quarter chord at most, 64 cells: load at the root - reference, over the peak",-0.00881441,,
 "all three, sheet pieces of a quarter chord at most, 64 cells: load inboard of 90% - reference, over the peak, largest",-0.00881441,,
+"twisted, short pieces at the root, grid turned by 2 degrees: change of lift at 64 cells",-0.00063594,0.002,met
+"all three, short pieces at the root, grid turned by 2 degrees: change of lift at 64 cells",0.000578436,0.002,met
+"swept, short pieces at the root, leading edge elsewhere in its cell: change of lift at 64 cells",1.6435e-05,0.002,met
+"all three, short pieces at the root, leading edge elsewhere in its cell: change of lift at 64 cells",1.63241e-05,0.002,met
+"all three, short pieces at the root, two more passes: change of lift at 64 cells",0,0.002,met
+"all three, sheet pieces of 1/8 chord at most: change of lift at 64 cells",4.0925e-05,,
+"all three, sheet pieces of 1/8 chord at most, 64 cells: load at the root - reference, over the peak",-0.00579412,,
+"all three, sheet pieces of 1/8 chord at most, 64 cells: load inboard of 90% - reference, over the peak, largest",-0.00579412,,
+"all three, sheet pieces of 1/16 chord at most: change of lift at 64 cells",5.33095e-05,,
+"all three, sheet pieces of 1/16 chord at most, 64 cells: load at the root - reference, over the peak",-0.00384926,,
+"all three, sheet pieces of 1/16 chord at most, 64 cells: load inboard of 90% - reference, over the peak, largest",-0.00384926,,
 "straight wing, 64 cells: change of lift since step 1",-1.24617e-05,0.0005,met
 "dihedral of 5 degrees, 64 cells: lift from the pressure / from the circulation - 1",0.00277542,,
 "dipoles, 64 cells: error of the potential, straight grid",0.0063322,,
@@ -214,9 +225,10 @@ all three: change of lift from 64 to 128 cells,0.00182873,0.005,met
 "dipoles, 64 cells: speed left on the wall, straight, exactly 0",0.13509,,
 "dipoles, 64 cells: speed left on the wall, all three, exactly 0",0.17973,,
 "dipoles, 64 cells: largest mass imbalance of a cell",9.719e-08,,
-"largest change of the potential in the last pass, all wings",1.155e-07,1e-06,met
-"largest mass imbalance of a cell, all wings",7.692e-09,1e-08,met
+"largest change of the potential in the last pass, all wings",9.98e-07,1e-06,met
+"largest mass imbalance of a cell, all wings",7.728e-09,1e-08,met
 "largest residual of a solve over its largest source, all wings",9.993e-11,,
-most passes of the cross terms,10,,
-"pieces of wall fitted by a plane, all wings",98,,
+"most passes of the cross terms, dihedral up to 5 degrees",10,,
+"dihedral of 30 degrees, 32 cells: passes of the cross terms",17,,
+"pieces of wall fitted by a plane, all wings",151,,
 "pieces of wall without a fit of the speed, all wings",0,,
