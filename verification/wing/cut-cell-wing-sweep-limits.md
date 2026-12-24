@@ -65,3 +65,15 @@ Reported without a limit: the load outboard of 90%, the drag from the pressure, 
   surface mesh (#83) is the way for the wing.
 
 Settings are not tuned after the comparison. If one has to change, the first result stays here.
+
+## Changed before the runs on 64 and 128 cells
+
+Two rules above did not work as written. Both were changed on 23 December 2026, after the three wings had been run at 32 cells per chord (lift 0.4% to
+0.6% below the finest panel grid) and before any run on them at 64 or 128 cells.
+
+- **The limit of the three panel grids.** The formula of step 1 takes the error to fall by the same factor each time. On the wing with all three
+  the lift goes 0.17858, 0.17865, 0.17852, and the formula has no meaning. Now the error is taken as $ah+bh^2$ with $h$ the panel size, which always
+  has a limit: $(8c-6b+a)/3$ for the values $a$, $b$, $c$ from coarse to fine. The distance from the finest grid is reported as the reference's uncertainty.
+- **The dipole check** first compared only cut cells with their centre in the flow. On the straight wing the wall above the dipoles lies such that the worst
+  cells were left out, and the ratio came out at 6. A wing turned by half a degree without any slant gave the same. It now compares all open cells of
+  the finest grid: 0.63% on the straight grid and 0.55% on the slanted one, so the ratio is 0.86.
