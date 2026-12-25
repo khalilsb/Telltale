@@ -29,7 +29,7 @@ never build it.
 | `plot_fit.py` | Draws its figure. `aero figures wing-nose-fit` runs it |
 | `fit-results.csv`, `fit-profile.csv` | Its scores, and the speed at the nose of the section |
 | `drag.py` | Drag of wings with one angle at a time, and of the section at eight places in the grid, for the [search](../../verification/wing/drag-cause-limits.md) for the error of the drag |
-| `drag-results.csv`, `drag-results-outside.csv` | Its scores, with the program as it is and with `inside=0` |
+| `drag-results.csv`, `drag-results-outside.csv` | Its scores, with the program as it is and with `inside=0` (`drag.py --outside`) |
 | `drag_parts.py`, `swept_nose.py`, `nose_cells.py` | Split the error of the section, repeat the fit on the exact flow of an endless swept wing, and compare rules for the cells of the fit, from stored output |
 | `plot.py` | Draws the figure from the stored results. `aero figures wing-cut-cells` runs it |
 | `reference.csv` | The 3D panel method on three grids, with its wake in the plane of the wing and along the stream |

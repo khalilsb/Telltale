@@ -86,7 +86,7 @@ By the rules the error of the swept wing is along its span, and not at its ends.
 | Reading of the speed | −2.2 | +0.9 |
 | Solution: the values of $r$ in the cells | **+3.5** | **+3.3** |
 
-So the solution has the same error with and without sweep, nearly all of it on the first 3% of the chord. Without sweep the error of the reading has the other sign and hides most of it. With sweep it does not. For the swept wing the last row is what is left over, not a measurement.
+At 128 cells the solution seems to have the same error with and without sweep, nearly all of it on the first 3% of the chord. Without sweep the error of the reading has the other sign and hides most of it. With sweep it does not. For the swept wing the last row is what is left over, not a measurement. At 64 cells the same sum leaves 13.5 with sweep and 2.8 on the straight wing, where the section has 5.2. So the two do not agree on the coarser grid.
 
 ## Fourth test, written before its runs
 
@@ -102,6 +102,15 @@ The slab of the section is narrower in these runs (`slab=8`, and for 256 cells `
 
 From 64 to 128 cells the mean of the solution part falls from 5.2 to 3.5, a factor of 1.5. At 256 cells it is 2.3, again a factor of 1.5. **By the rule of test E it is not a plain error of the cell size.** The factor of 4 of the swept wing was that of a remainder, not of a measurement.
 
+| Section at 2.6°, mean of eight places, $10^{-4}$ | 64 cells | 128 | 256 |
+|---|---:|---:|---:|
+| Flat pieces | −8.7 | −0.4 | 0.2 |
+| Reading of the speed | −16.8 | −2.2 | −1.1 |
+| Solution | 5.2 | 3.5 | 2.3 |
+| The program | −20.5 | 0.7 | 1.2 |
+
+The error of the program itself does not fall from 128 to 256 cells, because at 128 the parts cancel more.
+
 Two ideas were tried on the section, without limits (mean of the solution part at 128 cells, $10^{-4}$):
 
 | Idea | Result |
@@ -109,7 +118,7 @@ Two ideas were tried on the section, without limits (mean of the solution part a
 | The sheet has no load at the nose, so $r$ has to carry that part of the flow. Sheet with the load of a flat plate, in a trial copy | 5.3 to −0.3 at 64 cells, but 3.5 to 3.2 at 128, and 4.2 with the flow through each piece taken as a mean over it. **Not the cause**, dropped |
 | The fit uses cut cells whose centre lies inside the wing | Without them the solution part falls from 3.5 to 0.9, and the reading part from −2.5 to +0.5 |
 
-Most of the error (2.7 of 3.5) comes from the stream along the chord, so from the thickness and not from the lift. At a centre inside the wing there is no flow. The value of $r$ there stands for the open part of the cell, and near a round nose, less than two cells from the singularity, that is not the flow continued to the centre.
+At 128 cells most of the error (2.7 of 3.5) comes from the stream along the chord, so from the thickness and not from the lift. At 64 cells it does not (−0.1 of 5.3). The script for this split, and the one for the seven weights below, are not kept. At a centre inside the wing there is no flow. The value of $r$ there stands for the open part of the cell, and near a round nose, less than two cells from the singularity, that is not the flow continued to the centre.
 
 Seven weights near the wall were compared on the section at 64 and 128 cells. The plain rule, no cell with its centre inside the wing, is as good as the smoother ones at 128 cells and has no number to choose. At 64 cells its mean is better than before (−1.9 against −12.5 on the first 10% of the chord), and its spread over the places in the grid is worse (31 against 7).
 
@@ -142,9 +151,11 @@ These limits are not reviewed by the owner.
 | Lift and circulation: section, straight, all three, turboprop, 64 and 128 cells | | | same digits | yes |
 | `inside=1`: section and all three, at 64 cells | | | same digits | yes |
 
-The change of the drag is nearly even along the span, $+2.4\times10^{-4}$ on the turboprop-like wing and $-3.1\times10^{-4}$ on the wing with all three. So it is not from the tip or the root.
+The change of the drag is $+2.4\times10^{-4}$ on the turboprop-like wing and $-3.1\times10^{-4}$ on the wing with all three. It is spread along the span and not only at the tip. The outer eighth of the wing with all three has 29% of it, and the outer quarter of the turboprop-like wing almost none.
 
-**The rule was chosen at one angle, 2.6°, and that was the mistake.** At 4° the same section gets worse in the runs of `drag.py`: the mean error goes from 0.0 to 2.7, and the largest minus the smallest from 3.3 to 6.3 ($10^{-4}$). The stored output holds each stream on its own, so other angles need no new runs. `nose_cells.py` gives the mean error over the eight places, and in brackets the largest minus the smallest, at 128 cells:
+**The section at 2.6°, where the rule was chosen, did not predict the wings.** There the rule moves the mean error by only +0.4. The turboprop-like wing has nearly the same lift, and its drag moves by +2.4. With sweep alone it moves by −3.8. Why is not known.
+
+Choosing at one angle was a mistake as well. At 4° the same section gets worse in the runs of `drag.py`: the mean error goes from 0.0 to 2.7, and the largest minus the smallest from 3.3 to 6.3 ($10^{-4}$). The stored output holds each stream on its own, so other angles need no new runs. `nose_cells.py` gives the mean error over the eight places, and in brackets the largest minus the smallest, at 128 cells:
 
 | Cells of the fit at the nose | 0° | 2.6° | 4° | 6° |
 |---|---:|---:|---:|---:|
@@ -157,6 +168,6 @@ Putting the value of a cut cell at the middle of its open part, instead of its c
 
 **So leaving out the cells inside the wing is not a fix, and they are not the whole cause.** They bring part of the error of the solution, but they also hold the fit at the wall. Without them the error of the section grows with the lift. On the wing with all three the shift happens to go the right way.
 
-What is known: the error comes from the nose, along the span and not from the tip, and from sweep more than from twist or dihedral. The solution has an error there that the reading hides on unswept wings and not on swept ones. It falls by only 1.5 when the cells are halved. **What makes this error of the solution is not known.** One place of the nose in the grid against another changes the drag of the section by up to $3\times10^{-4}$, which is 17% of the induced drag of the wing with all three.
+What is known: the error comes from the nose, along the span and not from the tip, and from sweep more than from twist or dihedral. On the section the solution has an error there, which the reading hides at 128 cells. It falls by only 1.5 when the cells are halved. That the swept wing has the same error, without the reading to hide it, fits at 128 cells but was not measured. **What makes this error of the solution is not known.** The place of the nose in the grid changes the drag of the section by 3 to $7\times10^{-4}$, depending on the angle. The $3.9\times10^{-4}$ at 2.6° is 21% of the induced drag of the wing with all three.
 
 The program keeps the old rule. `inside=0` selects the one tried here, whose scores are in `drag-results-outside.csv`.

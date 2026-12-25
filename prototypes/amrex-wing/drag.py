@@ -1,8 +1,9 @@
 """Look for the cause of the error in the drag from the pressure: one angle of the wing at a time, and the section at eight places in the grid.
 
-python drag.py EXE [--jobs 18] [--out FOLDER] [--missing]
+python drag.py EXE [--jobs 18] [--out FOLDER] [--missing] [--outside]
 
-EXE is the MPI build of README.md. `--missing` runs only what FOLDER does not have. The limits are in verification/wing/drag-cause-limits.md.
+EXE is the MPI build of README.md. `--missing` runs only what FOLDER does not have. `--outside` is the rule that was not kept
+(`inside=0`), and needs a FOLDER of its own. The limits are in verification/wing/drag-cause-limits.md.
 Not part of `aero verify`.
 """
 import argparse
@@ -39,11 +40,15 @@ def main():
     parser.add_argument("--jobs", type=int, default=18, help="processes at once")
     parser.add_argument("--out", type=Path, default=ROOT/"build/drag")
     parser.add_argument("--missing", action="store_true")
+    parser.add_argument("--outside", action="store_true", help="leave the cells inside the wing out of the fit at the nose; writes drag-results-outside.csv")
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     jobs = {(name, n): (8, dict(cells=n, first=.0625, **({name: angle} if angle else {}))) for n in reversed(CELLS) for name, angle in ANGLES.items()}
     jobs |= {(f"section {k}", n): (6, dict(cells=n, section=1, slab=8, offset=.3+k/(PLACES*LARGEST*n))) for n in reversed(CELLS) for k in range(PLACES)}
+    if args.outside:
+        for _, settings in jobs.values():
+            settings["inside"] = 0
     pool = Processors(args.jobs)
 
     def run(key):
@@ -80,7 +85,7 @@ def main():
         add(f"section, {n} cells, all places: mean error of the force along the chord", both[:, 0].mean())
         add(f"section, {n} cells, all places: largest minus smallest error of the force along the chord", np.ptp(both[:, 0]))
         add(f"section, {n} cells, all places: mean error of the force across the chord", both[:, 1].mean())
-    with (HERE/"drag-results.csv").open("w", newline="", encoding="utf-8") as stream:
+    with (HERE/("drag-results-outside.csv" if args.outside else "drag-results.csv")).open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(("quantity", "value"))
         writer.writerows(table)
