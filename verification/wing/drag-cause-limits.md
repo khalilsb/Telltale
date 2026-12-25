@@ -37,3 +37,32 @@ $E$ is the error of the force along the chord at 128 cells.
 | Does the nose explain the error of the swept wing? | Yes, if in addition the mean of $E$ over the eight places is $+2\times10^{-4}$ or more. If the mean is nearer to 0, the place only explains the straight wing's number, and the swept wing's error needs another cause |
 
 If no rule is met, the cause stays open, and the text says so.
+
+## Result of the first two tests
+
+Error of the force along the chord at 128 cells, times $10^{-4}$, from `prototypes/amrex-wing/drag.py` ([table](../../prototypes/amrex-wing/drag-results.csv)): straight −1.0, dihedral −1.4, twist +1.2, sweep **+3.9**. Section at eight places: −1.9 to +1.4, mean 0.0.
+
+By the rules, sweep is the cause by itself, twist brings a part, dihedral does not, and the place of the nose in its cell matters less than was asked for (3.3 against 4) and has a mean of 0.
+
+That names an angle and not a reason. So the fits were tested on a flow that is known, the one around an endless swept wing, in the cells of the program's own fits (`swept_nose.py`, looked at without limits). Times $10^{-4}$, at 128 cells:
+
+| Part of the error | Straight | 20° of sweep |
+|---|---:|---:|
+| Exact speed, added up over the flat pieces | −1.9 | −0.3 |
+| Speed read by the fit from exact values in the cells | −1.7 | +0.9 |
+| Left | +2.5 | +3.3 |
+| The program | −1.0 | +3.9 |
+
+So the straight wing has nearly the same error left, and errors at its nose hide it.
+
+## Third test, written before its runs
+
+**C. Twice the span:** aspect ratio 12 instead of 6, straight and with 20° of sweep, 128 cells, all else the same. An error at the root and the tip has the same force on both wings, so its part in the coefficient halves. An error along the whole span keeps its coefficient. With $E_6$ and $E_{12}$ the errors of the force along the chord,
+the part of the ends at aspect ratio 6 is $2(E_6-E_{12})$ and the part along the span is $2E_{12}-E_6$.
+
+| Question, for the swept wing | Rule |
+|---|---|
+| Is the error at the ends? | Yes, if their part is $2.6\times10^{-4}$ or more, two thirds of the 3.9 |
+| Is it along the span? | Yes, if that part is $2.6\times10^{-4}$ or more |
+
+**D. The section at the lift of the wing,** at 2.6° and eight places, 128 cells. Its mean error is the one that a long straight wing has along its span, whatever the place. No limit.
