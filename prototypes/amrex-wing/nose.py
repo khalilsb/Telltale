@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT/"python"), str(HERE)]
 from aeroflow.flow import read_wing  # noqa: E402
-from aeroflow.surface_mesh import prepare, wing_mesh, write_wing  # noqa: E402
+from aeroflow.surface_mesh import prepare, read_stl, wing_mesh, write_stl, write_wing  # noqa: E402
 from measure import solve  # noqa: E402
 
 FRONT = .1                                                      # part of the chord that is scored
@@ -328,16 +328,16 @@ def main():
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    wing = prepare(wing_mesh(11., .18, 96, 80, **SHAPE)) if not (out/"wing.txt").exists() else read_wing(out/"wing.txt")
     if not args.saved:
-        write_wing(out/"wing.txt", wing)
+        write_stl(out/"wing.stl", wing_mesh(11., .18, 96, 40, **SHAPE))      # the turboprop-like wing of surface.py, by way of a file as there
+        write_wing(out/"wing.txt", prepare(read_stl(out/"wing.stl")))
         for old in out.glob("*-nose-*.bin"):
             old.unlink()
         for cells in CELLS:
             for t in SECTIONS:
                 solve(args.exe.resolve(), args.processes, dict(section=1, thickness=t, cells=cells, nose=.12), out/f"section-{100*t:.0f}-{cells}")
             solve(args.exe.resolve(), args.processes, dict(mesh=(out/"wing.txt").as_posix(), first=.0625, cells=cells, nose=.12), out/f"wing-{cells}")
-    table = []
+    wing, table = read_wing(out/"wing.txt"), []
 
     def add(name, value, limit=None):
         met = "" if limit is None else "met" if (limit[0] <= value <= limit[1] if isinstance(limit, tuple) else value <= limit) else "not met"

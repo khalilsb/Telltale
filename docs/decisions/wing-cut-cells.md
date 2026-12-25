@@ -415,7 +415,7 @@ All scores of the flow are in [the results table](../../prototypes/amrex-wing/fl
 
 **The solution is right. The speed is read out of it in a wrong way,** for two reasons, and the first matters most:
 
-1. **A singularity just inside the nose.** The speed comes from a quadratic polynomial through the cells within two cells of the wall. The flow around a nose of radius $R$ behaves like $\sqrt{z-z_f}$ around a point $z_f$ that lies $R/2$ inside it. On this wing that is 0.3 cells
+1. **A singularity just inside the nose.** The speed comes from a quadratic polynomial through the cells within two cells of the wall. The flow around a nose of radius $R$ behaves like $\sqrt{\zeta-\zeta_f}$ around a point $\zeta_f$ that lies $R/2$ inside it. On this wing that is 0.3 cells
    at the tip with 64 cells per chord and 2.3 cells at the root with 128. No polynomial can follow such a flow across several cells. The 2D solver had the same problem ([chapter 5](../theory/05-leading-edge.md)).
 2. **Flat pieces of wall.** In each cell the wall is one flat piece. Its middle lies up to $h^2/8R$ inside the round nose, for cells of size $h$, and there the continued flow is faster than on the wall by about
 
@@ -439,13 +439,13 @@ $$
 In each pair the first number is for the stream along the chord and the second for the stream across it, both without circulation. Every flow around the nose is a sum of the two.
 
 - **Exact values in the cells change nothing** (0.95 to 1.00 of the error). So a finer or better solution would not help by itself.
-- **The coordinates.** With the square root of the distance from $z_f$, the round wall becomes straight and the flow smooth:
+- **The coordinates.** With the square root of the distance from $\zeta_f$, the round wall becomes straight and the flow smooth:
 
 $$
-\omega=\sqrt{-\frac{z-z_f}{e\,h}},\qquad r\approx\text{quadratic in }\ \mathrm{Re}\,\omega,\ \mathrm{Im}\,\omega,\ y ,
+\omega=\sqrt{-\frac{\zeta-\zeta_f}{e\,h}},\qquad r\approx\text{quadratic in }\ \mathrm{Re}\,\omega,\ \mathrm{Im}\,\omega,\ y ,
 $$
 
-   with $z=x+iz$ in the plane of the section and $e$ the direction into the wing. Same cells, same weights.
+   with $\zeta=x+iz$ in the plane of the section and $e$ the direction into the wing. Same cells, same weights.
 - **The place alone does not help.** With the program's polynomial at the real wall the error is 5% to 19%, 3% for the finest case, about as before.
 
 **On the turboprop-like wing** the change of the pressure coefficient from 64 to 128 cells, over the first 10% of the chord and inboard of 90% of the semispan, falls from 0.23 to 0.055 (root mean square) with square-root coordinates. The second reason was not tested there.
