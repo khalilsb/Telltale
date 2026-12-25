@@ -23,6 +23,7 @@ from thickness import ALPHA, points
 
 FRONT = .1                                                      # part of the chord where the speed is scored
 CELLS = (64, 128)
+BANDS = ((0, .01), (.01, .02), (.02, .05), (.05, .1), (.1, .5))     # of the chord, for the change between the grids
 FITS = {"old": 0, "new": 1}
 MESHES = {"all three": (6., .12, dict(sweep=20., twist=-4., dihedral=5.)), "turboprop": (11., .18, SHAPE)}
 # name: settings; the meshes and the short first pieces of the sheet as in surface.py
@@ -62,23 +63,23 @@ def section_speed(prefix):
 
 
 def wing_pressure(prefix, wing, cells):
-    """Row along the span, place, span position and pressure coefficient of the pieces near the nose. The place is the root of the part of the chord, below 0 on the lower side."""
+    """Row along the span, place, span position and pressure coefficient of the pieces on the front of the wing. The place is the root of the part of the chord, below 0 on the lower side."""
     data = wall(prefix)
     y = data[:, 1]
     chord = np.interp(y, wing.stations[:, 0], wing.stations[:, 1])+1j*np.interp(y, wing.stations[:, 0], wing.stations[:, 2])
     local = (data[:, 0]-1-wing.lean*y+1j*(data[:, 2]-wing.rise*y))/chord+1
-    keep = (y < .92*wing.tip) & (y > 3/cells) & (local.real < 1.5*FRONT)      # the rows at the root use mirrored cells
+    keep = (y < .92*wing.tip) & (y > 3/cells) & (local.real < .6)      # the rows at the root use mirrored cells
     place = np.sign(local.imag)*np.sqrt(np.maximum(local.real, 0))
     return np.floor(y*cells).astype(int)[keep], place[keep], y[keep], 1-(data[keep, 6:9]**2).sum(axis=1)
 
 
 def change(coarse, fine, tip):
-    """Root mean square and largest change of the pressure coefficient to twice as many cells, on the first part of the chord."""
+    """Part of the chord and change of the pressure coefficient to twice as many cells, one row a piece of the coarse grid, inboard of 90% of the semispan."""
     rows, place, y, cp = coarse
     rows_fine, there, _, cp_fine = fine
     out = np.full(len(place), np.nan)
     for row in np.unique(rows):
-        here = np.flatnonzero((rows == row) & (place**2 < FRONT) & (y < .9*tip))
+        here = np.flatnonzero((rows == row) & (place**2 < BANDS[-1][1]) & (y < .9*tip))
         both = []
         for r in (2*row, 2*row+1):                              # the two finer rows beside the middle of the coarse one
             k = np.flatnonzero(rows_fine == r)
@@ -87,7 +88,8 @@ def change(coarse, fine, tip):
                 both.append(np.interp(place[here], there[k], cp_fine[k]))
         if both:
             out[here] = cp[here]-np.mean(both, axis=0)
-    return math.sqrt(np.nanmean(out**2)), np.nanmax(np.abs(out))
+    known = np.isfinite(out)
+    return place[known]**2, out[known]
 
 
 def main():
@@ -181,9 +183,16 @@ def main():
         profile += [(cells, *(f"{v:.5g}" for v in row)) for row in zip(x, z, exact, speeds["old"], speeds["new"])]
     wing, size = read_wing(wings["turboprop"]), {}
     for which in FITS:
-        size[which], most = change(*(wing_pressure(out/f"turboprop-{cells}-{which}", wing, cells) for cells in CELLS), wing.tip)
+        part, off = change(*(wing_pressure(out/f"turboprop-{cells}-{which}", wing, cells) for cells in CELLS), wing.tip)
+        front = off[part < FRONT]
+        size[which], most = math.sqrt((front**2).mean()), np.abs(front).max()
         add(f"turboprop, {which} fit: change of the pressure coefficient from 64 to 128 cells, first 10%, root mean square", size[which])
         add(f"turboprop, {which} fit: change of the pressure coefficient from 64 to 128 cells, first 10%, largest", most)
+        for low, high in BANDS:
+            band = off[(part >= low) & (part < high)]
+            here = f"turboprop, {which} fit: change from 64 to 128 cells, {100*low:g}% to {100*high:g}% of the chord"
+            add(f"{here}, root mean square", math.sqrt((band**2).mean()))
+            add(f"{here}, largest", np.abs(band).max())
     add("turboprop: change from 64 to 128 cells, new fit over old", size["new"]/size["old"], .33)
     for name, head, rows in (("fit-results.csv", ("quantity", "value", "limit", "result"), table),
                              ("fit-profile.csv", ("cells", "x", "z", "exact", "old", "new"), profile)):

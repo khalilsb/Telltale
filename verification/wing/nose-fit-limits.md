@@ -49,3 +49,24 @@ The second had one piece of wall as its reason, right at the nose at 84.5% of th
 There the cells do not determine a quadratic, and the fit is a plane instead. As it was tried outside the program, that is a plane in the square-root coordinates. The program took the old fit there, on 14 pieces at the nose with 64 cells.
 
 The change: the program now takes the plane in the square-root coordinates, as in the test before. Limits, cases and everything else stay. For the first check no reason is known, and nothing was changed for it.
+
+## Result
+
+All cases with the new fit were run again after the change, and so were the section and the straight wing at 64 cells with the old one, to compare them with the program before. All numbers are in [the results table](../../prototypes/amrex-wing/fit-results.csv), made by `prototypes/amrex-wing/fit.py`.
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| Section, 128 cells: drag coefficient | −0.00025 | 0.0005 | yes |
+| Straight wing at 0°, 128 cells: drag coefficient | 0.00005 | 0.0005 | yes |
+| 128 cells: drag over the induced drag − 1: straight wing at 4° | −4.6% | 10% | yes |
+| Sweep, twist and dihedral | **+22.9%** | 10% | **no** |
+| Turboprop-like wing | +8.1% | 10% | yes |
+| 128 cells: lift from the pressure over that from the circulation − 1, each case | −0.75% to −0.03% | 1% | yes |
+| 64 cells: error of the drag, new fit over old: section, straight 0° and 4°, all three, turboprop-like | 0.27, 0.18, 0.22, 0.02, 0.003 | 0.33 | yes |
+| Section at 4°: error of the speed, new fit over old, 64 and 128 cells | 0.17, 0.23 | 0.33 | yes |
+| Turboprop-like wing: change from 64 to 128 cells, new fit over old | 0.233 | 0.33 | yes |
+| Lift and load from the circulation, digits changed | 0 | 0 | yes |
+| Old fit against the program before: section and straight wing at 64 cells, and by hand the section, the straight wing, all three and the turboprop-like wing at 32 cells | same digits | same digits | yes |
+| Pieces of wall without a fit | 0 | 0 | yes |
+
+The drag of the wing with sweep, twist and dihedral is 0.0004 too high. That hardly changes from 64 to 128 cells (0.0003 and 0.0004), and its cause was not found.

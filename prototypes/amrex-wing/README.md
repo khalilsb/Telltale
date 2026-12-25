@@ -25,6 +25,9 @@ never build it.
 | `nose.py` | Finds why the pressure at the nose is wrong: repeats the fits of the wall speed with one thing changed at a time, against its [limits](../../verification/wing/nose-pressure-limits.md) |
 | `plot_nose.py` | Draws its figure. `aero figures wing-nose-pressure` runs it |
 | `nose-results.csv`, `nose-profile.csv` | Its scores, and the speed on the wall of the sections |
+| `fit.py` | Scores the pressure and the drag with the old and the new fit at the nose, against its [limits](../../verification/wing/nose-fit-limits.md) |
+| `plot_fit.py` | Draws its figure. `aero figures wing-nose-fit` runs it |
+| `fit-results.csv`, `fit-profile.csv` | Its scores, and the speed at the nose of the section |
 | `plot.py` | Draws the figure from the stored results. `aero figures wing-cut-cells` runs it |
 | `reference.csv` | The 3D panel method on three grids, with its wake in the plane of the wing and along the stream |
 | `results.json`, `results.csv`, `surface-pressure.csv` | Raw output, scores, and the pressure on the upper side |
@@ -45,9 +48,10 @@ python prototypes/amrex-wing/sweep.py build/amrex/wing-mpi/Release/amrex-wing.ex
 python prototypes/amrex-wing/surface.py build/amrex/wing-mpi/Release/amrex-wing.exe
 python prototypes/amrex-wing/flow.py build/amrex/wing-mpi/Release/amrex-wing.exe
 python prototypes/amrex-wing/nose.py build/amrex/wing-mpi/Release/amrex-wing.exe
+python prototypes/amrex-wing/fit.py build/amrex/wing-mpi/Release/amrex-wing.exe
 ```
 
-The program also builds against the serial AMReX and gives the same numbers. The stored results of `measure.py` come from the program of step 1.
+The program also builds against the serial AMReX and gives the same numbers. The stored results of `measure.py` come from the program of step 1. The pressures, and the lift and drag from them, that `measure.py`, `sweep.py`, `surface.py` and `flow.py` stored were made before the new fit at the nose. `fit=0` gives them. A wing prepared by an older version of `aeroflow` has to be prepared again.
 The present one repeats the lift of its straight wing at 64 cells per chord to 1 part in 80,000.
 
 ## Run one case

@@ -136,7 +136,7 @@ pressure cannot be used yet:**
 | At 4° | −0.0099 | −0.0055 | 0.0051 | 0.0054, the induced drag from the circulation |
 
 At 128 cells the value at 4° looks close, but part of that is cancellation: from 0° to 4° the drag rises by 0.0064, 18% more than the induced drag.
-In two dimensions such an error came from the nose ([chapter 5](../theory/05-leading-edge.md)). It was looked into [later](#why-the-pressure-at-the-nose-is-wrong).
+In two dimensions such an error came from the nose ([chapter 5](../theory/05-leading-edge.md)). It was looked into [later](#why-the-pressure-at-the-nose-is-wrong), and [most of it is gone](#a-better-fit-at-the-nose).
 
 **Cost.** The grids have 2.5 million cells at 128 cells per chord. The 15 solves took 6 minutes in the stored run, and 4 to 8 in others, on 8 processes
 of a laptop that was doing other work. They used 5.4 GB. Most of that is one solve for each spanwise shape.
@@ -271,7 +271,7 @@ From three of the grids it predicts a tenth one, with 192 strips:
 In the middle of a very long wing its load is 0.61% below that of an endless one with 20° of sweep, 0.64% with 15° of dihedral and
 0.66% without either. So the angles add no error of their own there. No limit is met or missed because of the reference's uncertainty.
 
-**The drag from the pressure still cannot be used.** At 128 cells per chord the coefficient is 0.0038, 0.0009, 0.0010, in the order above. A few pieces of wall at a swept nose are so small that their neighbours do not determine the speed by a quadratic fit.
+**The drag from the pressure could not be used** before [the better fit](#a-better-fit-at-the-nose). At 128 cells per chord the coefficient is 0.0038, 0.0009, 0.0010, in the order above. A few pieces of wall at a swept nose are so small that their neighbours do not determine the speed by a quadratic fit.
 A plane is fitted there, on 151 pieces in all the runs together. This was changed after the runs at 64 cells: before it, the lift from the pressure of the wing with all three was 3.1% off there.
 
 **Cost.** At most 3.4 million cells and 8.5 GB at 128 cells per chord. One wing took 3 to 4 minutes alone on 8 processes, and about 8 minutes beside other work. Step 1 had wasted most of its
@@ -351,7 +351,7 @@ The distance and the side of a point were checked against every triangle in turn
 as that of step 2, digit for digit.
 
 **Faults.** Each fault that [issue #82](https://github.com/khalilsb/Telltale/issues/82) lists was made in a good mesh, and the check found and named it: a hole, an overlap, a flipped normal, a tiny panel, a stretched panel and a missing trailing edge. It reports
-none in the six meshes above. The drag from the pressure still cannot be used.
+none in the six meshes above.
 
 All numbers are in [the results table](../../prototypes/amrex-wing/mesh-results.csv).
 
@@ -396,6 +396,8 @@ With and without the new output the program prints the same results, digit for d
 
 ### The pressure at the nose
 
+This is how the trouble was found, with the fit that the program had then. [The new fit](#a-better-fit-at-the-nose) removes most of it.
+
 Drawing the pressure on the whole wing showed something that the lift had hidden. Inboard of 90% of the span the pressure coefficient at 64 and 128 cells differs by
 
 | Part of the chord | Largest difference |
@@ -409,7 +411,7 @@ Drawing the pressure on the whole wing showed something that the lift had hidden
 These were read at 30 places along the span. Over every row of cells the largest change is 4.0, at 85% of the semispan.
 
 The speed on the wall comes from a fit to the cells around each piece of wall, and the fit leaves out cells on the other side of the chord line. The thin tail needs that. At the nose it takes away some of the cells, so it was the first suspect. Lifting the rule did not help. With it
-only on the rear half of the chord, at 64 cells, the differences at the nose stay as large, and the lift from the pressure moves from 0.1% to 2.2% below that from the circulation. The drag from the pressure, which cannot be used either, depends on the same speeds.
+only on the rear half of the chord, at 64 cells, the differences at the nose stay as large, and the lift from the pressure moves from 0.1% to 2.2% below that from the circulation. The drag from the pressure depends on the same speeds.
 
 All scores of the flow are in [the results table](../../prototypes/amrex-wing/flow-results.csv).
 
@@ -429,11 +431,11 @@ $$
 
 ![The nose in cells, the speed on the wall, and its error against the distance of the singularity](../figures/wing-nose-pressure.png)
 
-**How this was tested.** The program now writes out what its fits are made from (`nose=`), and `nose.py` repeats them. It does so for NACA 0012 and 0018 sections, for which the flow is known exactly, with one thing changed at a time. The error is that of the speed on the first 10% of the chord:
+**How this was tested.** The program writes out what its fits are made from (`nose=`), and `nose.py` repeats them for the old fit (`fit=0`). It does so for NACA 0012 and 0018 sections, for which the flow is known exactly, with one thing changed at a time. The error is that of the speed on the first 10% of the chord:
 
 | What the fit uses | NACA 0012, 64 cells | 128 cells | NACA 0018, 64 cells | 128 cells |
 |---|---:|---:|---:|---:|
-| As in the program | 14.0%, 14.8% | 7.2%, 5.2% | 11.3%, 5.3% | 3.2%, 3.1% |
+| As in the program then | 14.0%, 14.8% | 7.2%, 5.2% | 11.3%, 5.3% | 3.2%, 3.1% |
 | The exact flow in the cells | 13.8%, 14.2% | 6.9%, 5.0% | 11.2%, 5.3% | 3.0%, 3.1% |
 | Square-root coordinates | 3.2%, 7.0% | 1.0%, 2.8% | 0.9%, 2.4% | 0.2%, 0.6% |
 | Square-root coordinates, at the real wall | 1.3%, 1.4% | 1.6%, 1.2% | 1.0%, 0.8% | 0.4%, 0.4% |
@@ -455,10 +457,69 @@ $$
 The limits were committed before the runs and are **not reviewed by the owner** ([limits](../../verification/wing/nose-pressure-limits.md)). The first suspect missed several of its own: across the chord, the singularity explains only part of the error. The second reason was added after that, with its limits
 written before its test. Together they leave 9% to 23% of the error, within the limit of 33% in all eight cases. One of eight checks with exact values was missed, 0.22 against 0.2. A mistake in the first exact values is described in the limits file.
 
-**The program was not changed.** A new fit would change pressures, and the lift and drag from them, that were scored before. Outside the limits, as a hint of what it could bring: with square-root coordinates over the first 10% of the chord, the drag coefficient from the pressure at 64 cells moves from −0.0107 to 0.0002, and stays at
-0.0026 at 128 cells. The induced drag should be about 0.0027 for this lift, by $C_L^2/\pi A$.
-
 All numbers are in [the results table](../../prototypes/amrex-wing/nose-results.csv).
+
+### A better fit at the nose
+
+The program now reads the speed at the nose in the way that the test above found:
+
+- **Square-root coordinates.** $r$ is a quadratic in $\mathrm{Re}\,\omega$, $\mathrm{Im}\,\omega$ and $y$ instead of $x$, $y$ and $z$. The focus $\zeta_f$ comes from the formula of the wing, or from its mesh: near the nose of each section the points are fitted by a rounded
+  tip, $x=x_0+w^2/2R+c\,|w|^3$, with $w$ across the axis of the nose, and $\zeta_f$ lies $R/2$ behind the tip on that axis. The focus moves along the span with the wing, and the slopes of the coordinates include that.
+- **The real wall.** The speed, and the condition that no air crosses the wall, are taken where the normal of the flat piece meets the real wall.
+- **Only at the nose.** With $u_\mathrm{old}$ from the quadratic in space and $s$ the part of the chord,
+
+$$
+u=S\,u_\mathrm{new}+(1-S)\,u_\mathrm{old},\qquad S=1-q^2(3-2q),\qquad q=\min\left(1,\max\left(0,\frac{s-0.3}{0.2}\right)\right) ,
+$$
+
+  so the new fit is used alone over the first 30% of the chord and not at all behind 50%. The flat face of the tip keeps the old one. The cells and their weights are the same.
+
+Only the reading of the speed changes. The flow, the lift and the load from the circulation stay the same, digit for digit, and `fit=0` gives the old pressures. The stored pressures of the three steps above, and of the flow around the wing, were made with the old fit.
+
+![The speed at the nose, the error of the drag from the pressure, and the change between two grids, with the old and the new fit](../figures/wing-nose-fit.png)
+
+**The drag tells how good the pressure is,** because its right value is known without another program. Parts of the pressure that are ten times as large have to cancel in it. A section has no drag. A wing has the induced drag of its circulation, here from its sine series.
+
+| Drag coefficient from the pressure | Right value | 64 cells, old fit | New fit | 128 cells, old fit | New fit |
+|---|---:|---:|---:|---:|---:|
+| Section NACA 0012, 4° | 0 | −0.0065 | −0.0017 | 0.0008 | −0.0002 |
+| Straight wing, 0° | 0 | −0.0155 | −0.0028 | −0.0014 | 0.0001 |
+| Straight wing, 4° | 0.0054 | −0.0056 | 0.0030 | 0.0050 | 0.0052 |
+| Sweep, twist and dihedral, 4° | 0.0018 | −0.0099 | 0.0021 | 0.0010 | 0.0023 |
+| Turboprop-like wing, 4° | 0.0029 | −0.0107 | 0.0028 | 0.0027 | 0.0031 |
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| 128 cells: drag of the section, and of the straight wing at 0° | −0.0002, 0.0001 | 0.0005 | yes |
+| 128 cells: drag over the induced drag, straight wing at 4° | −4.6% | 10% | yes |
+| The same, turboprop-like wing | +8.1% | 10% | yes |
+| The same, sweep, twist and dihedral | **+23%** | 10% | **no** |
+| 64 cells: error of the drag, new fit over old, all five | 0.003 to 0.27 | 0.33 | yes |
+| 128 cells: lift from the pressure against the circulation, largest | −0.75% | 1% | yes |
+| Section at 4°: error of the speed on the first 10% of the chord, 64 and 128 cells | 1.3%, 1.6% | | |
+| The same, new fit over old | 0.17, 0.23 | 0.33 | yes |
+| Turboprop-like wing: change of the pressure coefficient from 64 to 128 cells on the first 10% of the chord, new fit over old | 0.23 | 0.33 | yes |
+
+The limits were committed before the program had the fit, and are **not reviewed by the owner** ([limits](../../verification/wing/nose-fit-limits.md)). At the first run the last check was missed, with 0.36, because of a mistake in the program on 14 pieces of wall. The limits file has the first numbers.
+
+**What is still wrong**
+
+- **The drag is good to about 0.0004 at 128 cells, not better.** For the wing with sweep, twist and dihedral that is 23% of its small induced drag. The error hardly changes from 64 to 128 cells, so the size of the cells at the nose does not explain it. Its cause is not known. Adding up the wake far behind the wing gives the same
+  induced drag as the sine series within 0.3%, so the reference is not the reason. The induced drag from the circulation stays the better number.
+- **At 128 cells the old fit was already close on two wings** (straight and turboprop-like, at 4°), at least partly by cancellation. On the turboprop-like wing the new fit is no closer to the induced drag: 0.0002 above it instead of 0.0002 below.
+- **At 64 cells the noses are still coarse.** The nose of the 12% thick section has a radius of one cell, and the pressure is added up over flat pieces of that size. At 32 cells even the exact speed on these pieces would give the section a drag of −0.0059, and there the new fit makes the drag of the section worse, −0.012 instead of −0.007,
+  though its speeds are closer.
+- **The first 1% of the chord** still changes by up to 0.7 in the pressure coefficient from 64 to 128 cells, 0.11 in root mean square. Further back it changes less:
+
+| Part of the chord, turboprop-like wing | Largest change, old fit | New fit |
+|---|---:|---:|
+| First 1% | 4.0 | 0.68 |
+| 1% to 2% | 0.49 | 0.26 |
+| 2% to 5% | 0.28 | 0.08 |
+| 5% to 10% | 0.19 | 0.05 |
+| 10% to 50% | 0.03 | 0.01 |
+
+All numbers are in [the results table](../../prototypes/amrex-wing/fit-results.csv), but for those at 32 cells and the wake far behind the wing, which were looked at by hand.
 
 ## What this does not show
 
@@ -476,6 +537,6 @@ The trial is complete for wings with a straight trailing edge. By the rule in th
 
 1. **A kink in the trailing edge,** where the slant of the grid changes along the span.
 2. **Camber.** The flat sheet fits into some cambered sections, for example 12% thick with 3% of camber at 40% of the chord and no incidence, but no such wing was run or compared. Others need a sheet that curves too.
-3. **The speed on the wall,** the weak part of the method, above all at the nose, where [the cause is known](#why-the-pressure-at-the-nose-is-wrong) and a better fit is not built in yet, and with it the drag from the pressure and any boundary layer.
+3. **The speed on the wall at the trailing edge and the tip,** and the last 0.0004 of the drag. At the nose [it is better now](#a-better-fit-at-the-nose). A boundary layer on the wing needs it.
 4. **A mesh from the owner's own tools,** to choose a format with names and marked edges ([#82](https://github.com/khalilsb/Telltale/issues/82)).
 5. **Production code:** the trial builds outside the programs and CI.

@@ -109,3 +109,5 @@ All numbers are in [the results table](../../prototypes/amrex-wing/nose-results.
 **By the rule above the singularity alone does not count as the cause,** because limits were missed. The two suspects together leave 9% to 23% of the error, within their limit. One of the eight cases with exact values stays above its limit, 0.22 against 0.2. What is left was not looked into.
 
 The second suspect was not tested on the turboprop-like wing.
+
+The owner chose to build the better fit in. Its checks are in [another file](nose-fit-limits.md).
