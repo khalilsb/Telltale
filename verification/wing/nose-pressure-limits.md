@@ -36,3 +36,23 @@ weighted by their area, over the root mean square of the exact speed there. It i
 The cause counts as found if all of them are met. If one is missed, it stays in the table as missed, and the text says what it leaves open.
 
 This looks for a cause. It does not change the program's fit. A change would alter results that were scored before, so the owner decides on it.
+
+## A mistake in the test, found at the first score
+
+The first two sections (64 cells) gave B over A from 1.1 to 2.3 and D over B from 0.39 to 0.97: the exact values seemed to be worse than the program's. The mistake was in the exact values. In 14% and 20% of the cells in the fits the
+centre lies inside the wing. The program's $r$ there continues the flow outside through the wall. The panel method gave the flow inside its polygon, which is another one. In the cells with their centre outside, the program and the panel
+method agreed (root mean square over one cell 0.003 to 0.056 of the speed of the stream).
+
+The exact $r$ at a centre inside the wing is now that of the outer flow continued through the wall. The wall is a streamline, so the potential at a point inside is the potential at its mirror image in the wall. With the upper side written as
+$Z(\sigma)=\sigma^2+i\,T(\sigma)$, a polynomial in $\sigma=\sqrt x$, the mirror image of $Z(\sigma)$ is $Z(\bar\sigma)$. The limits, the fits, the cells and the program's values stay as they were.
+
+First numbers, not used: stream along $x$ and along $z$.
+
+| Case at 64 cells | A | B | C | D |
+|---|---:|---:|---:|---:|
+| NACA 0012, along $x$ | 0.140 | 0.155 | 0.032 | 0.060 |
+| NACA 0012, along $z$ | 0.148 | 0.243 | 0.070 | 0.105 |
+| NACA 0018, along $x$ | 0.113 | 0.191 | 0.009 | 0.121 |
+| NACA 0018, along $z$ | 0.053 | 0.121 | 0.024 | 0.117 |
+
+A and C do not use the exact values in the cells, so they stay valid. C over A for the stream along $z$ is 0.47 and 0.45 there, above the limit of 0.33.
