@@ -15,7 +15,7 @@ semispan 4.125, tip chord 0.5, aspect ratio 11, with a root chord of 1
 trailing edge: -2.21 degrees back, 3.27 degrees up, corner 24.59 degrees at the root and 17.89 at the tip
 ```
 
-The solver for such wings is still [a trial](https://github.com/khalilsb/Telltale/blob/main/prototypes/amrex-wing/README.md) outside the installed programs. `--out wing.txt` writes the file that it reads.
+The solver for such wings is still [a trial](https://github.com/khalilsb/Telltale/blob/main/prototypes/amrex-wing/README.md) outside the installed programs. Once it is built, [`aero flow`](flow.md) runs it on the STL file and shows the result in 3D. `--out wing.txt` writes the file that it reads.
 
 ## What the file must hold
 

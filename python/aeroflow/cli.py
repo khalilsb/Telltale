@@ -1,9 +1,9 @@
-"""Command line: `aero airfoil`, `aero mesh`, `aero figures`, `aero verify`, `aero compare`, `aero report` and `aero docs`."""
+"""Command line: `aero airfoil`, `aero mesh`, `aero flow`, `aero figures`, `aero verify`, `aero compare`, `aero report` and `aero docs`."""
 import argparse
 import json
 from pathlib import Path
 
-from . import coordinates, docs, figures, report, surface_mesh, verify
+from . import coordinates, docs, figures, flow, report, surface_mesh, verify
 from .plotting import ROOT, revision
 
 
@@ -41,7 +41,21 @@ def main():
     mesh = commands.add_parser("mesh", help="look for faults in the surface mesh of a wing (STL)")
     mesh.add_argument("source", type=Path, help="STL file, binary or text")
     mesh.add_argument("--out", type=Path, help="write the wing for prototypes/amrex-wing to this file")
+    air = commands.add_parser("flow", help="solve the flow around the surface mesh of a wing (STL) and write a page that shows it in 3D")
+    air.add_argument("source", type=Path, nargs="?", help="STL file; without it the page is written again from the results in --out")
+    air.add_argument("--out", type=Path, required=True, help="folder for the results and the page, view.html")
+    air.add_argument("--cells", type=int, default=64, choices=(16, 32, 64, 128), help="grid cells per root chord at the wing (default 64)")
+    air.add_argument("--alpha", type=float, default=4., help="incidence in degrees (default 4)")
+    air.add_argument("--processes", type=int, default=8, help="processes of the solver (default 8)")
+    air.add_argument("--solver", type=Path, default=flow.SOLVER, help="the program built from prototypes/amrex-wing")
     args = parser.parse_args()
+    if args.command == "flow":
+        try:
+            lines = flow.run(args.source, args.out, cells=args.cells, alpha=args.alpha, processes=args.processes, solver=args.solver)
+        except (flow.FlowError, surface_mesh.MeshError, OSError) as error:
+            raise SystemExit(f"aero flow: {error}") from None
+        print("\n".join(lines))
+        return
     if args.command == "mesh":
         try:
             lines, good = surface_mesh.describe(args.source, args.out)

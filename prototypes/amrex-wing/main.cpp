@@ -20,6 +20,7 @@
 //
 // The root chord is 1, the root's trailing edge at x = 1, z = 0, and the half wing at y > 0 has the plane of
 // symmetry y = 0 on the box.
+#include "field.hpp"
 #include "mesh.hpp"
 #include "sheet.hpp"
 #include <AMReX.H>
@@ -29,12 +30,14 @@
 #include <AMReX_MLEBABecLap.H>
 #include <AMReX_MLMG.H>
 #include <AMReX_ParallelDescriptor.H>
+#include <AMReX_ParallelReduce.H>
 #include <AMReX_ParmParse.H>
 #include <AMReX_FillPatchUtil.H>
 #include <AMReX_PhysBCFunct.H>
 #include <map>
 #include <cstdio>
 #include <exception>
+#include <fstream>
 #include <memory>
 #include <string>
 #ifdef _WIN32
@@ -101,6 +104,13 @@ struct Wing {
         local(x, y, Z, a, b);
         return (a < 1 ? b : Z) > 0;
     }
+    // For the flow around it: 1 and -1 above and below the rear half of the chord line, 0 where open flow joins the two sides.
+    int side(double x, double y, double Z) const {
+        double a, b;
+        local(x, y, Z, a, b);
+        return a < .5 || a >= 1 || std::abs(y) >= tip ? 0 : b > 0 ? 1 : -1;
+    }
+    double depth(double x, double y, double Z) const { return (*this)(RealArray{x, y, Z}); }
     // Positive in the wing. Only the sign and the zero between two grid points matter.
     Real operator()(const RealArray& p) const {
         if (mesh) return mesh->sample({p[0], std::abs(p[1]), p[2]});
@@ -213,6 +223,8 @@ struct Settings {
     double tol = 1e-10;
     int threads = 4, max_grid = 32;
     std::string out;                // prefix of the files with the wall
+    std::string points, lines;      // files with places, three numbers each: where to give the velocity, and where streamlines start
+    double until = 3;               // the streamlines end at this x
     std::string mesh;               // file of a wing prepared from a surface mesh, instead of the shape settings above
 };
 
@@ -235,6 +247,7 @@ int main(int argc, char* argv[]) {
         pp.query("spanwise", s.spanwise); pp.query("last", s.last); pp.query("any_last", s.any_last); pp.query("ratio", s.ratio); pp.query("most", s.most); pp.query("first", s.first); pp.query("offset", s.offset);
         pp.query("pad", s.pad); pp.queryarr("alpha", s.alpha); pp.query("tol", s.tol); pp.query("threads", s.threads);
         pp.query("max_grid", s.max_grid); pp.query("out", s.out); pp.query("mesh", s.mesh);
+        pp.query("points", s.points); pp.query("lines", s.lines); pp.query("until", s.until);
         if (s.verbose) std::setvbuf(stdout, nullptr, _IONBF, 0);
         const int levels = 1+int(std::lround(std::log2(s.cells*s.base)));
         if (std::abs(s.base*s.cells-std::pow(2., levels-1)) > 1e-9 || levels < 2) amrex::Abort("cells*base must be a power of two");
@@ -242,6 +255,17 @@ int main(int argc, char* argv[]) {
         if (s.section && (s.sweep != 0 || s.twist != 0 || s.dihedral != 0)) amrex::Abort("a section has no sweep, twist or dihedral");
         if (!s.mesh.empty()) for (const char* name : {"aspect", "thickness", "sweep", "twist", "dihedral", "turn", "section"})
             if (pp.contains(name)) amrex::Abort(std::string("a wing from a mesh has its own shape; leave out ")+name);
+        const auto places = [&](const std::string& path) {
+            std::vector<std::array<double,3>> out;
+            if (path.empty()) return out;
+            if (s.out.empty()) amrex::Abort("points and lines need `out`, the prefix of the files to write");
+            std::ifstream in(path);
+            for (std::array<double,3> p; in >> p[0] >> p[1] >> p[2];) out.push_back(p);
+            if (out.empty() || !in.eof()) amrex::Abort("no places, or something other than numbers, in "+path);
+            return out;
+        };
+        const auto wanted_points = places(s.points), wanted_lines = places(s.lines);
+        const bool wants_field = !wanted_points.empty() || !wanted_lines.empty();
         const double start = amrex::second();
         const Wing wing = s.mesh.empty() ? Wing(s.thickness, s.section ? 1e30 : s.aspect/2, s.sweep, s.twist, s.dihedral, s.turn)
                                          : Wing(std::make_shared<const WingMesh>(s.mesh));
@@ -626,6 +650,7 @@ int main(int argc, char* argv[]) {
         std::vector<int> iterations, repeats;
         double worst_residual = 0, worst_change = 0, imbalance = 0, dipole_error = 0;
         const double before_solves = amrex::second();
+        std::vector<std::vector<double>> kept(wants_field ? levels : 0);     // r of every solve in the cells of this process, for the flow at the end
         for (int n = 0; n < solves; ++n) {
             double largest = 0;
             for (int l = 0; l < levels; ++l) {
@@ -730,6 +755,10 @@ int main(int argc, char* argv[]) {
                         for (int d = 0; d < 3; ++d) strength[std::size_t(j)*solves+n] += row.kutta[i]*row.direction[d]*(slopes[d]+u[d]);
                     }
             }
+            for (std::size_t l = 0; l < kept.size(); ++l) for (MFIter mfi(phi[l]); mfi.isValid(); ++mfi) {
+                const auto p = phi[l].const_array(mfi);
+                LoopOnCpu(mfi.validbox(), [&](int i, int j, int k) { kept[l].push_back(p(i,j,k)); });
+            }
             for (std::size_t q = 0; q < fits.size(); ++q) {
                 if (!fits[q].good) continue;
                 const auto& w = walls[top][q];
@@ -766,7 +795,124 @@ int main(int argc, char* argv[]) {
         ParallelDescriptor::ReduceLongSum(pieces); ParallelDescriptor::ReduceLongSum(failed); ParallelDescriptor::ReduceLongSum(weak); ParallelDescriptor::ReduceRealSum(memory);
         const bool speaks = ParallelDescriptor::IOProcessor();
         const auto print = [&](const char* format, auto... values) { if (speaks) std::printf(format, values...); };
-        if (s.dipoles) s.alpha.clear();
+        // The flow away from the wall, for solve n taken mix[n] times: files with the velocity at the points and along the streamlines.
+        const auto write_field = [&](const std::vector<double>& mix, std::array<double,3> stream) {
+            Field<Wing> field(wing, {lo[0], lo[1], lo[2]}, rise, levels);
+            field.stream = stream;
+            for (int l = 0; l < levels; ++l) {
+                std::size_t at = 0;
+                const std::size_t count = kept[l].size()/solves;
+                for (MFIter mfi(phi[l]); mfi.isValid(); ++mfi) {
+                    const auto p = phi[l].array(mfi);
+                    LoopOnCpu(mfi.validbox(), [&](int i, int j, int k) {
+                        double sum = 0;
+                        for (int n = 0; n < solves; ++n) sum += mix[n]*kept[l][n*count+at];
+                        p(i,j,k) = sum; ++at;
+                    });
+                }
+            }
+            fill();
+            for (int l = 0; l < levels; ++l) {
+                auto& level = field.levels[l];
+                const double H = level.h = geom[l].CellSize(0);
+                for (int b = 0; b < int(grids[l].size()); ++b)
+                    LoopOnCpu(amrex::coarsen(grids[l][b], 8), [&](int i, int j, int k) { level.add(i, j, k); });
+                level.slope.assign(level.place.size()*4*8*8*8, 0.f);
+                std::map<std::array<int,3>, std::size_t> wall_of;   // the piece of wall of a cut cell
+                for (std::size_t q = 0; q < walls[l].size(); ++q) { const auto& c = walls[l][q].cell; wall_of[{c[0], c[1], c[2]}] = q; }
+                for (MFIter mfi(phi[l]); mfi.isValid(); ++mfi) {
+                    const auto p = phi[l].const_array(mfi);
+                    const auto fl = factory[l]->getMultiEBCellFlagFab()[mfi].const_array();
+                    LoopOnCpu(mfi.validbox(), [&](int i, int j, int k) {
+                        const auto flag = fl(i,j,k);
+                        if (flag.isCovered()) return;
+                        double g[3]{};
+                        const bool joined = flag.isRegular() && flag.isConnected(1,0,0) && flag.isConnected(-1,0,0) && flag.isConnected(0,1,0)
+                                            && (j == 0 ? !fl(i,j+2,k).isCovered() : flag.isConnected(0,-1,0)) && flag.isConnected(0,0,1) && flag.isConnected(0,0,-1);
+                        if (joined) {
+                            g[0] = (p(i+1,j,k)-p(i-1,j,k))/(2*H);
+                            g[2] = (p(i,j,k+1)-p(i,j,k-1))/(2*H);
+                            g[1] = (j == 0 ? -3*p(i,j,k)+4*p(i,j+1,k)-p(i,j+2,k) : p(i,j+1,k)-p(i,j-1,k))/(2*H)-rise*g[2];   // in space
+                        } else {
+                            // Beside the wall: a quadratic through the open cells around, with the known slope across this cell's piece of wall.
+                            constexpr int N = 10;
+                            std::array<std::array<double,N>,N> m{}, inverse;
+                            std::array<double,N> right{};
+                            const double y0 = (j+.5)*H;
+                            const int here = wing.side(lo[0]+(i+.5)*H, y0, lo[2]+(k+.5)*H);
+                            const auto add = [&](const std::array<double,N>& b, double value, double weight) {
+                                for (int a = 0; a < N; ++a) { right[a] += weight*b[a]*value; for (int e = 0; e < N; ++e) m[a][e] += weight*b[a]*b[e]; }
+                            };
+                            for (int c = -2; c <= 2; ++c) for (int b = -2; b <= 2; ++b) for (int a = -2; a <= 2; ++a) {
+                                const int row = j+b < 0 ? -1-j-b : j+b;
+                                const double y = (j+b+.5)*H;
+                                if (!fl.contains(i+a,row,k+c) || fl(i+a,row,k+c).isCovered() || apart(here, wing.side(lo[0]+(i+a+.5)*H, y, lo[2]+(k+c+.5)*H))) continue;
+                                const double d[3] = {double(a), double(b), c+rise*(std::abs(y)-y0)/H};
+                                add({1, d[0], d[1], d[2], d[0]*d[0], d[1]*d[1], d[2]*d[2], d[0]*d[1], d[0]*d[2], d[1]*d[2]}, p(i+a,row,k+c), 1/(1+d[0]*d[0]+d[1]*d[1]+d[2]*d[2]));
+                            }
+                            if (const auto found = wall_of.find({i,j,k}); found != wall_of.end()) {
+                                const auto& w = walls[l][found->second];
+                                const double size = std::sqrt(w.area[0]*w.area[0]+w.area[1]*w.area[1]+w.area[2]*w.area[2]);
+                                const double z0 = lo[2]+(k+.5)*H+rise*y0, d[3] = {(w.at[0]-lo[0])/H-i-.5, (w.at[1]-y0)/H, (w.at[2]-z0)/H};
+                                double n[3], wanted = 0;
+                                for (int a = 0; a < 3; ++a) n[a] = w.area[a]/size;
+                                for (int q = 0; q < solves; ++q) for (int a = 0; a < 3; ++a) wanted -= mix[q]*known[l][(found->second*solves+q)*3+a]*n[a];
+                                add({0, n[0], n[1], n[2], 2*d[0]*n[0], 2*d[1]*n[1], 2*d[2]*n[2], d[0]*n[1]+d[1]*n[0], d[0]*n[2]+d[2]*n[0], d[1]*n[2]+d[2]*n[1]}, wanted*H, 10);
+                            }
+                            for (int terms : {N, 4}) {       // a plane where a quadratic is not determined
+                                if (terms == 4) for (int a = 4; a < N; ++a) for (int e = 0; e < N; ++e) m[a][e] = m[e][a] = a == e;
+                                if (!invert<N>(m, inverse)) { if (terms == 4) return; continue; }
+                                if (terms == N && std::max({inverse[1][1], inverse[2][2], inverse[3][3]}) > 1) continue;
+                                for (int a = 0; a < 3; ++a) { g[a] = 0; for (int e = 0; e < terms; ++e) g[a] += inverse[1+a][e]*right[e]/H; }
+                                break;
+                            }
+                        }
+                        float* out = level.at(i, j, k);
+                        for (int d = 0; d < 3; ++d) out[d] = float(g[d]);
+                        out[3] = 1;
+                    });
+                }
+                ParallelAllReduce::Sum(level.slope.data(), int(level.slope.size()), ParallelContext::CommunicatorSub());
+            }
+            if (!s.dipoles) {                                 // the wing's own circulation as the only shape along the span
+                field.sheet = sheet;
+                std::vector<Sheet::Quadratic> own(sheet.span[0].size(), Sheet::Quadratic{});
+                for (int b = 0; b < shapes; ++b) for (std::size_t j = 0; j < own.size(); ++j) for (int d = 0; d < 3; ++d) own[j][d] += mix[2+b]*sheet.span[b][j][d];
+                field.sheet.span = {own};
+            }
+            const int mine = ParallelDescriptor::MyProc(), all = ParallelDescriptor::NProcs();
+            if (!wanted_points.empty()) {
+                // u, v, w and the size of the cells used, -1 inside the wing. With the dipoles also their exact velocity, which the slope of r must be.
+                const int width = s.dipoles ? 7 : 4;
+                std::vector<double> found(wanted_points.size()*width);
+                for (std::size_t i = mine; i < wanted_points.size(); i += all) {
+                    const double* p = wanted_points[i].data();
+                    double* row = &found[i*width];
+                    if (field.inside(p)) row[3] = -1; else row[3] = field.velocity(p, row);
+                    if (s.dipoles) dipoles(p, row+4);
+                }
+                ParallelDescriptor::ReduceRealSum(found.data(), int(found.size()), ParallelDescriptor::IOProcessorNumber());
+                if (ParallelDescriptor::IOProcessor()) if (std::FILE* f = std::fopen((s.out+"-points.csv").c_str(), "wb")) {
+                    std::fprintf(f, s.dipoles ? "x,y,z,u,v,w,cell,exact_u,exact_v,exact_w\n" : "x,y,z,u,v,w,cell\n");
+                    for (std::size_t i = 0; i < wanted_points.size(); ++i) {
+                        std::fprintf(f, "%.7g,%.7g,%.7g", wanted_points[i][0], wanted_points[i][1], wanted_points[i][2]);
+                        for (int c = 0; c < width; ++c) std::fprintf(f, ",%.7g", found[i*width+c]);
+                        std::fprintf(f, "\n");
+                    }
+                    std::fclose(f);
+                }
+            }
+            if (!wanted_lines.empty()) if (std::FILE* f = std::fopen((s.out+"-lines-"+std::to_string(mine)+".csv").c_str(), "wb")) {
+                std::fprintf(f, "line,end,led,x,y,z,u,v,w\n");
+                for (std::size_t i = mine; i < wanted_lines.size(); i += all) {
+                    int end = 0, led = 0;
+                    for (const auto& r : field.follow(wanted_lines[i], s.until, .05, end, led))
+                        std::fprintf(f, "%zu,%d,%d,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g\n", i, end, led, r[0], r[1], r[2], r[3], r[4], r[5]);
+                }
+                std::fclose(f);
+            }
+        };
+        if (s.dipoles) { if (wants_field) write_field({1.}, {0., 0., 0.}); s.alpha.clear(); }
 
         print("{\"cells_per_chord\": %d, \"processes\": %d, \"levels\": %d, \"section\": %d, \"aspect\": %g, \"thickness\": %g, \"box\": %g, \"offset\": %g, "
                     "\"chordwise\": %d, \"spanwise\": %d, \"cells\": %lld, \"finest_cells\": %lld, \"wall_pieces\": %lld, \"failed_fits\": %lld, \"plane_fits\": %lld, ",
@@ -791,6 +937,7 @@ int main(int argc, char* argv[]) {
                 for (int n = 0; n < shapes; ++n) m[j][n] = q[2+n];
             }
             const auto c = least_squares(m, b);
+            for (const double v : c) if (!std::isfinite(v)) amrex::Abort("the circulation has no solution; the wing may be too short for this grid");
             mix[0] = U[0]; mix[1] = U[1];
             std::copy(c.begin(), c.end(), mix.begin()+2);
             double left = 0, whole = 0;                       // what the shapes cannot take away of the flow around the edge
@@ -825,6 +972,7 @@ int main(int argc, char* argv[]) {
             for (int j = 0; j < stations; ++j) print("%s%.8f", j ? ", " : "", gamma(s.section ? 0. : tip*(j+.5)/stations));
             print("]}");
             if (s.out.empty() || a) continue;
+            if (wants_field) write_field(mix, {U[0], 0., U[1]});
             if (std::FILE* f = std::fopen((s.out+"-wall-"+std::to_string(ParallelDescriptor::MyProc())+".csv").c_str(), "wb")) {
                 std::fprintf(f, "x,y,z,area_x,area_y,area_z,u,v,w\n");
                 for (std::size_t p = 0; p < walls[top].size(); ++p) if (fits[p].good) std::fprintf(f, "%.5f,%.5f,%.5f,%.4e,%.4e,%.4e,%.5f,%.5f,%.5f\n",

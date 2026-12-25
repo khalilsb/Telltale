@@ -25,6 +25,9 @@ package-dir = {"" = "python"}
 [tool.setuptools.packages.find]
 where = ["python"]
 
+[tool.setuptools.package-data]
+aeroflow = ["viewer.html"]
+
 [tool.pytest.ini_options]
 addopts = "-ra"
 testpaths = ["tests/python"]

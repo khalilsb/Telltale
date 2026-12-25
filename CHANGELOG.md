@@ -7,6 +7,9 @@ a minor version may change case files or results.
 
 ### Added
 
+- The flow around a wing in 3D ([guide](docs/guide/flow.md), [decision page](docs/decisions/wing-cut-cells.md#the-flow-around-the-wing), #40, #82). `aero flow` takes an STL file, runs the trial solver, and writes one page that opens in a browser without a network:
+  pressure on the wing, its mesh, the cut cells, slices of the flow, streamlines and the air behind the wing. The solver has to be built first. The trial's program gives the velocity at any point. Its error on a known flow is 1.1% at 128 cells per chord. One of the limits was missed:
+  1.06% against 1% at a tenth of a chord from the wall. The pressure on the first 10% of the chord is not reliable. No results of the programs change.
 - A wing from a surface mesh ([guide](docs/guide/surface-mesh.md), [decision page](docs/decisions/wing-cut-cells.md#step-3-a-wing-from-a-surface-mesh), #40, #82). `aero mesh` reads an STL file, reports holes, overlaps, flipped normals, tiny
   and stretched panels and a missing trailing edge, and prepares the wing for the trial on cut cells. From its mesh a wing has the lift it has from formulas within 0.007%. A tapered, twisted turboprop-like wing without camber is within 0.01% of the 3D panel method in lift and
   0.17% in load inboard of 90%, with no setting changed. One limit, on the mass balance of single cells, was missed in one of twelve runs. Only STL files and straight trailing edges so far. `lofted_wing` gets taper and a thickness that changes along the span. No results of the programs change.
