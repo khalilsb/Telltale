@@ -70,3 +70,20 @@ All cases with the new fit were run again after the change, and so were the sect
 | Pieces of wall without a fit | 0 | 0 | yes |
 
 The drag of the wing with sweep, twist and dihedral is 0.0004 too high. That hardly changes from 64 to 128 cells (0.0003 and 0.0004), and its cause was not found.
+
+## Cambered wings, written before the change and before any run with these limits
+
+A review found a second mistake. The square root jumps across a line that starts at the focus. The program let it run along the axis of the nose. On a cambered section that line leaves the wing again, for NACA 43013 at 23% of the chord and for NACA 23012 at 34%, and behind that place neighbouring cells of one fit lie on
+both sides of the jump. The review saw changes of the pressure coefficient of up to 0.06 there, at 32 cells per chord. Every case above has symmetric sections, where the line stays inside the wing, so none of them could show it.
+
+The change: the direction of the line has no other effect on the coordinates. It now runs from the focus to the other side of the wing, down for a piece of wall on the upper side and up for one on the lower side, where no cell of the fit lies. The program no longer needs the axis of the nose, and the prepared wing no longer has it.
+
+The check: behind the nose the old fit is good, so the two fits have to agree there. On the symmetric wings above, from 15% to 50% of the chord and inboard of 98% of the semispan, they differ by at most 0.010 in the pressure coefficient at 64 cells.
+
+| Check at 64 cells per chord, 4° | Limit |
+|---|---:|
+| Straight wings of aspect ratio 6 from meshes, with NACA 3412, 23012 and 43013 sections: largest difference of the pressure coefficient between the new and the old fit, 15% to 50% of the chord, inboard of 98% of the semispan | 0.02 |
+| The same with the program before the change, on NACA 43013: it has to show the mistake | above 0.02 |
+| All checks above, run again | as above |
+
+What was known: the review ran NACA 43013, 23012, 3412 and 2412 at 32 cells, also with the line along the chord, where the fits agreed to about 0.015. No cambered wing was run at 64 cells.
