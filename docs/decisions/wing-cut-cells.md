@@ -465,7 +465,7 @@ The program now reads the speed at the nose in the way that the test above found
 
 - **Square-root coordinates.** $r$ is a quadratic in $\mathrm{Re}\,\omega$, $\mathrm{Im}\,\omega$ and $y$ instead of $x$, $y$ and $z$. The focus $\zeta_f$ comes from the formula of the wing, or from its mesh: near the nose of each section the points are fitted by a rounded
   tip, $x=x_0+w^2/2R+c\,|w|^3$, with $w$ across the axis of the nose, and $\zeta_f$ lies $R/2$ behind the tip on that axis. The focus moves along the span with the wing, and the slopes of the coordinates include that.
-  The square root jumps across a line that starts at the focus. For a piece of wall above the chord line it runs down from there, and else up, where the fit takes no cells.
+  The square root jumps across a line that starts at the focus. For a piece of wall above the chord line it runs down from there, and else up, away from the cells of the fit.
 - **The real wall.** The speed, and the condition that no air crosses the wall, are taken where the normal of the flat piece meets the real wall.
 - **Only at the nose.** With $u_\mathrm{old}$ from the quadratic in space and $s$ the part of the chord,
 
@@ -503,6 +503,18 @@ Only the reading of the speed changes. The flow, the lift and the load from the 
 
 The limits were committed before the program had the fit, and are **not reviewed by the owner** ([limits](../../verification/wing/nose-fit-limits.md)). At the first run the last check was missed, with 0.36, because of a mistake in the program on 14 pieces of wall. The limits file has the first numbers.
 
+**Cambered sections.** A review found a second mistake that these cases cannot show: the jump of the square root ran along the axis of the nose, which leaves a cambered section again. Behind the nose the two fits have to agree, so this is now checked on straight wings of aspect ratio 6 at 64 cells. Largest difference
+of the pressure coefficient from 15% to 50% of the chord, inboard of 98% of the semispan, limit 0.02:
+
+| Section | Difference | Drag from the pressure, old fit | New fit | Induced drag |
+|---|---:|---:|---:|---:|
+| NACA 3412 | 0.004 | 0.0068 | 0.0164 | 0.0184 |
+| NACA 23012 | 0.005 | −0.0031 | 0.0089 | 0.0091 |
+| NACA 43013 | 0.009 | 0.0050 | 0.0148 | 0.0139 |
+| NACA 43013, before the correction | 0.036 | | | |
+
+The lift and the pressure of these wings were not compared with another method.
+
 **What is still wrong**
 
 - **The drag is good to about 0.0004 at 128 cells, not better.** For the wing with sweep, twist and dihedral that is 23% of its small induced drag. The error hardly changes from 64 to 128 cells, so the size of the cells at the nose does not explain it. Its cause is not known. Adding up the wake far behind the wing gives the same
@@ -526,7 +538,7 @@ All numbers are in [the results table](../../prototypes/amrex-wing/fit-results.c
 ## What this does not show
 
 - **A bent trailing edge.** A wing with a kink, like the outer panel of a regional turboprop, needs a slant that changes along the span. One with a curved edge needs one that follows it. Neither was tried.
-- Camber, flaps, or sections turned by more than 4° from the plane of the wake. At 8°, half the angle of this section's tail, the plane would leave the wing.
+- The lift of cambered wings, of which only [the pressure behind the nose](#a-better-fit-at-the-nose) was compared between the two fits. Flaps, or sections turned by more than 4° from the plane of the wake. At 8°, half the angle of this section's tail, the plane would leave the wing.
 - A mesh from another program. All of these were made by Telltale, though written to a file and read back. A body beside the wing was not tried either.
 - Any measurement. The reference is another solution of the same equations.
 - A wake along the stream. Here it lies in the plane of the edge and the root chord. In the panel method that changes the lift of the straight wing by 0.04% at 4°.
@@ -538,7 +550,7 @@ All numbers are in [the results table](../../prototypes/amrex-wing/fit-results.c
 The trial is complete for wings with a straight trailing edge. By the rule in the limits file the owner chooses what comes next. What stands between this and the wing of a real turboprop:
 
 1. **A kink in the trailing edge,** where the slant of the grid changes along the span.
-2. **Camber.** The flat sheet fits into some cambered sections, for example 12% thick with 3% of camber at 40% of the chord and no incidence, but no such wing was run or compared. Others need a sheet that curves too.
+2. **Camber.** The flat sheet fits into some cambered sections, for example 12% thick with 3% of camber at 40% of the chord and no incidence, but no such wing was compared with another method. Others need a sheet that curves too.
 3. **The speed on the wall at the trailing edge and the tip,** and the last 0.0004 of the drag. At the nose [it is better now](#a-better-fit-at-the-nose). A boundary layer on the wing needs it.
 4. **A mesh from the owner's own tools,** to choose a format with names and marked edges ([#82](https://github.com/khalilsb/Telltale/issues/82)).
 5. **Production code:** the trial builds outside the programs and CI.

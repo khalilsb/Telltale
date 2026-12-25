@@ -88,4 +88,12 @@ The check: behind the nose the old fit is good, so the two fits have to agree th
 | The same with the program before the change, on NACA 43013: it has to show the mistake | above 0.02 |
 | All checks above, run again | as above |
 
+*Corrected after the limits were committed:* the 0.010 above was read only inboard of 92% of the semispan. Out to 98% it is 0.0115, on the turboprop-like wing. The limit stays. The check leaves out the first three rows of cells at the root, like the change between the grids.
+
 What was known: the review ran NACA 43013, 23012, 3412 and 2412 at 32 cells, also with the line along the chord, where the fits agreed to about 0.015. No cambered wing was run at 64 cells.
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| New fit against the old, NACA 3412, 23012, 43013 | 0.004, 0.005, 0.009 | 0.02 | yes |
+| The program before the change, NACA 43013 | 0.036 | above 0.02 | yes |
+| All checks above, run again | the drag of the wing with sweep, twist and dihedral stays the only one missed, and no number of the table above changes | | |

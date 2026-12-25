@@ -176,8 +176,8 @@ double edge_weight(double cells) {
 
 // Coordinates across a round nose in which its wall is straight and the flow smooth: the square root of the distance from the focus, measured from `at` and
 // scaled so that a step of one cell along the wall there is 1. With the place along y they take the place of x, y, z in the fits near the nose.
-// The root jumps across a line that starts at the focus. For a piece of wall above the chord line it runs down from there, and else up, so that no cell of
-// the fit lies behind it. Its direction has no other effect.
+// The root jumps across a line that starts at the focus. For a piece of wall above the chord line it runs down from there, and else up, away from the
+// cells of the fit. Its direction has no other effect.
 struct Rooted {
     const Wing& wing;
     double h, at[3];

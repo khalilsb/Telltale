@@ -168,9 +168,10 @@ def main():
 
     table = []
 
-    def add(name, value, limit=None):
-        """A limit is met if the size of the value is not above it."""
-        table.append((name, f"{value:.6g}", "" if limit is None else limit, "" if limit is None else "met" if abs(value) <= limit else "not met"))
+    def add(name, value, limit=None, above=False):
+        """A limit is met if the size of the value is not above it, or with `above` if it is."""
+        word = "" if limit is None else "met" if (abs(value) > limit) == above else "not met"
+        table.append((name, f"{value:.6g}", "" if limit is None else f"above {limit}" if above else limit, word))
         print(*table[-1], sep=" | ")
     for case in CASES:
         for k, angle in enumerate(CASES[case].get("alpha", (ALPHA,))):
@@ -235,8 +236,8 @@ def main():
             if (name, 64, which) in found:
                 _, place, y, cp = wing_pressure(out/f"{name.replace(' ', '-')}-64-{which}", wing, 64)
                 off = np.abs(cp-old[3])[(place**2 >= AGREE[0]) & (place**2 < AGREE[1]) & (y < .98*wing.tip)].max()
-                word = "new fit" if which == "new" else "new fit before the change (has to be above 0.02)"
-                add(f"{name}, 4 degrees, 64 cells: largest difference of the pressure coefficient from the old fit, 15% to 50% of the chord, {word}", off, .02 if which == "new" else None)
+                word = "new fit" if which == "new" else "new fit before the change"
+                add(f"{name}, 4 degrees, 64 cells: largest difference of the pressure coefficient from the old fit, 15% to 50% of the chord, {word}", off, .02, above=which == "jump")
         for which in FITS:
             run_ = found[name, 64, which]["runs"][0]
             add(f"{name}, 4 degrees, 64 cells, {which} fit: drag coefficient from the pressure", run_["cd_pressure"])
