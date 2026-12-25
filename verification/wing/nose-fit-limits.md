@@ -1,0 +1,37 @@
+# Limits for a better fit of the wall speed at the nose
+
+Written on 24 December 2026, before the program had the new fit. **Not reviewed by the owner.**
+
+[The cause](nose-pressure-limits.md) of the wrong pressure at the nose of the [wing on cut cells](../../docs/decisions/wing-cut-cells.md#why-the-pressure-at-the-nose-is-wrong) is the way in which the speed is read out of the solution. The program gets another fit there:
+
+- square-root coordinates around the focus of the nose, instead of $x$ and $z$;
+- the speed and the condition at the wall are taken where the real wall is, along the normal of the flat piece, and not in the middle of that piece;
+- used fully over the first 30% of the chord, and mixed smoothly with the old fit up to 50%. Cells, weights and the old fit stay as they are.
+
+## What was used to choose it
+
+Only the sections NACA 0012 and 0018 without circulation, at 32, 64 and 128 cells per chord, outside the program. The 30% and 50% were chosen there: the new fit was as good as the old one or better up to about half of the chord. No wing has been solved with it. For the turboprop-like wing the square-root
+coordinates alone were tried on stored output, as the cause was looked for: change from 64 to 128 cells 0.055 instead of 0.23, drag from the pressure 0.0002 at 64 cells and 0.0026 at 128.
+
+## Checks
+
+Potential flow gives the drag without any other program. A section has none, a straight wing at 0° has none, and a lifting wing has the induced drag of its circulation. The induced drag comes from the sine series of the circulation along the span, as in `measure.py`, without regard to dihedral.
+
+Cases: the section NACA 0012 at 4°, the straight wing at 4° and 0°, the wing with sweep, twist and dihedral at 4°, and the turboprop-like wing at 4°, each with the settings of the [three](cut-cell-wing-limits.md) [steps](cut-cell-wing-sweep-limits.md) [before](cut-cell-wing-mesh-limits.md), at 64 and 128 cells. The last two come from surface meshes.
+
+| Check at 128 cells per chord | Before | Limit |
+|---|---:|---:|
+| Section: drag coefficient from the pressure, exactly 0 | not stored | 0.0005 |
+| Straight wing at 0°: drag coefficient from the pressure, exactly 0 | −0.0014 | 0.0005 |
+| Straight wing at 4°: drag from the pressure over the induced drag − 1 | −7% | 10% |
+| Sweep, twist and dihedral: the same | far off | 10% |
+| Turboprop-like wing: the same | about 0% | 10% |
+| Lift from the pressure over that from the circulation − 1, each case | up to 0.6% | 1% |
+| Drag at 64 cells against its exact or induced value, each case: error over that of the old fit | | 0.33 |
+| Section at 4°: speed on the first 10% of the chord against the 2D panel method, error over that of the old fit, 64 and 128 cells | | 0.33 |
+| Turboprop-like wing: change of the pressure coefficient from 64 to 128 cells, first 10% of the chord, inboard of 90% of the semispan, over that of the old fit | | 0.33 |
+| Lift and load from the circulation, new fit against old | | same digits |
+| The program with the old fit chosen, against the program before | | same digits |
+| Pieces of wall without a fit, all cases | 0 | 0 |
+
+If a limit is missed, it stays in the table as missed. A change after the first run is written down here with its reason, and the first numbers are kept.
