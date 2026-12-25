@@ -86,19 +86,17 @@ struct Wing {
         for (int d = 0; d < 2; ++d) e[d] = root[d]+f*(end[d]-root[d]);
     }
     double edge(double y) const { return 1+lean*std::abs(y); }
-    // Focus of the round nose in space, (x, z), where the flow around it has its singularity, and the direction from there into the wing.
-    void nose(double y, double* focus, double* into) const {
+    // Focus of the round nose in space, (x, z), where the flow around it has its singularity.
+    void nose(double y, double* focus) const {
         double e[2];
         chord(y, e);
         focus[0] = edge(y); focus[1] = rise*std::abs(y);
         if (mesh) {
             focus[0] += mesh->at(y, 5); focus[1] += mesh->at(y, 6);
-            const double a = mesh->at(y, 7);
-            into[0] = std::cos(a); into[1] = std::sin(a);
             return;
         }
-        const double size = std::hypot(e[0], e[1]), half_radius = .5*1.1019*thickness*thickness;     // over the chord
-        for (int d = 0; d < 2; ++d) { into[d] = e[d]/size; focus[d] -= (1-half_radius)*e[d]; }
+        const double half_radius = .5*1.1019*thickness*thickness;     // over the chord
+        for (int d = 0; d < 2; ++d) focus[d] -= (1-half_radius)*e[d];
     }
     // Slopes of the upper and the lower side at the tail, against the chord line.
     std::array<double,2> tail_slopes(double y) const {
@@ -178,21 +176,27 @@ double edge_weight(double cells) {
 
 // Coordinates across a round nose in which its wall is straight and the flow smooth: the square root of the distance from the focus, measured from `at` and
 // scaled so that a step of one cell along the wall there is 1. With the place along y they take the place of x, y, z in the fits near the nose.
+// The root jumps across a line that starts at the focus. For a piece of wall above the chord line it runs down from there, and else up, so that no cell of
+// the fit lies behind it. Its direction has no other effect.
 struct Rooted {
     const Wing& wing;
     double h, at[3];
+    std::complex<double> aside;                             // from the direction of the chord to that of the jump
     std::complex<double> root, turn;                        // the square root at `at`, and its slope along the wall per cell
     double slopes[3][3];                                    // of the three coordinates over x, y, z in cells, at `at`
 
-    std::complex<double> of(double x, double y, double z) const {
-        double focus[2], into[2];
-        wing.nose(y, focus, into);
-        return std::sqrt(-std::complex<double>(x-focus[0], z-focus[1])/(std::complex<double>(into[0], into[1])*h));
+    std::complex<double> jump(double y) const {
+        double e[2];
+        wing.chord(y, e);
+        return aside*std::complex<double>(e[0], e[1])/std::hypot(e[0], e[1]);
     }
-    Rooted(const Wing& w, double cell, const double* p, const double* normal) : wing(w), h(cell), at{p[0], p[1], p[2]} {
-        double focus[2], into[2];
-        wing.nose(at[1], focus, into);
-        const std::complex<double> e(into[0], into[1]), i(0, 1);
+    std::complex<double> of(double x, double y, double z) const {
+        double focus[2];
+        wing.nose(y, focus);
+        return std::sqrt(-std::complex<double>(x-focus[0], z-focus[1])/(jump(y)*h));
+    }
+    Rooted(const Wing& w, double cell, const double* p, const double* normal, bool over) : wing(w), h(cell), at{p[0], p[1], p[2]}, aside(0, over ? -1 : 1) {
+        const std::complex<double> e = jump(at[1]), i(0, 1);
         root = of(at[0], at[1], at[2]);
         std::complex<double> tangent = i*std::complex<double>(normal[0], normal[2]);
         tangent /= std::abs(tangent);
@@ -626,7 +630,7 @@ int main(int argc, char* argv[]) {
                 if (!inside(out) && inside(in)) {
                     for (int step = 0; step < 40; ++step) { const double mid = .5*(out+in); (inside(mid) ? in : out) = mid; }
                     const double at[3] = {w.at[0]+out*normal[0], w.at[1]+out*normal[1], w.at[2]+out*normal[2]};
-                    const Rooted rooted(wing, h, at, normal);
+                    const Rooted rooted(wing, h, at, normal, over);
                     std::vector<double> row;
                     double slope[3];
                     bool flat;
@@ -1019,9 +1023,9 @@ int main(int argc, char* argv[]) {
         };
         if (s.dipoles) { if (wants_field) write_field({1.}, {0., 0., 0.}); s.alpha.clear(); }
 
-        print("{\"cells_per_chord\": %d, \"processes\": %d, \"levels\": %d, \"section\": %d, \"aspect\": %g, \"thickness\": %g, \"box\": %g, \"offset\": %g, "
+        print("{\"cells_per_chord\": %d, \"processes\": %d, \"levels\": %d, \"section\": %d, \"aspect\": %g, \"thickness\": %g, \"box\": %g, \"fit\": %d, \"offset\": %g, "
                     "\"chordwise\": %d, \"spanwise\": %d, \"cells\": %lld, \"finest_cells\": %lld, \"wall_pieces\": %lld, \"failed_fits\": %lld, \"plane_fits\": %lld, ",
-                    s.cells, ParallelDescriptor::NProcs(), levels, s.section, s.aspect, s.thickness, s.half*h0, s.offset, s.chordwise, (int(sheet.ys.size())-1)/2, cells,
+                    s.cells, ParallelDescriptor::NProcs(), levels, s.section, s.aspect, s.thickness, s.half*h0, s.fit, s.offset, s.chordwise, (int(sheet.ys.size())-1)/2, cells,
                     (long long)grids[top].numPts(), pieces, failed, weak);
         print("\"sweep\": %g, \"twist\": %g, \"dihedral\": %g, \"turn\": %g, \"lean\": %.8g, \"rise\": %.8g, \"sheet_from\": %.4g, \"passes\": %d, \"change\": %.3e, \"dipole_error\": %.4e, \"wall_error\": %.4e, ",
                     s.sweep, s.twist, s.dihedral, s.turn, wing.lean, rise, nose, *std::max_element(repeats.begin(), repeats.end()), worst_change, dipole_error, wall_error);

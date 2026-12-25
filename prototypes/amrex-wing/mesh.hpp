@@ -14,7 +14,7 @@
 struct WingMesh {
     using Point = std::array<double,3>;
     double tip = 0, lean = 0, rise = 0, area = 0, sheet = 0;
-    std::vector<std::array<double,8>> stations;             // y, chord vector x and z, slopes of the upper and the lower side, focus x and z from the tail, angle of the nose's axis
+    std::vector<std::array<double,7>> stations;             // y, chord vector x and z, slopes of the upper and the lower side, focus of the nose x and z from the tail
     std::vector<Point> points;                              // of both halves: the file has the right one
     std::vector<std::array<int,3>> faces;
     std::size_t own = 0;                                    // faces of the right half come first

@@ -154,6 +154,21 @@ def test_the_page_keeps_the_upper_and_the_lower_side_apart(made):
         assert all(v < 0 for x, v in cut["upper"] if .2 < x < .9) and all(v > 0 for x, v in cut["lower"] if .2 < x < .9)
 
 
+def test_the_page_knows_which_fit_made_the_pressure(made):
+    _, folder, _ = made
+    report, wing = json.loads((folder/"flow.json").read_text(encoding="utf-8")), flow.read_wing(folder/"wing.txt")
+    assert flow.results(folder)["run"]["fit"] == 0               # a report that does not name it is from before the new fit
+    (folder/"flow.json").write_text(json.dumps(report|dict(fit=1)), encoding="utf-8")
+    assert flow.results(folder)["run"]["fit"] == 1
+    # The first version of the prepared wing had no focus of the nose.
+    lines = (folder/"wing.txt").read_text(encoding="utf-8").replace("telltale-wing 2", "telltale-wing 1").splitlines()
+    count = len(wing.stations)
+    start = next(k for k, line in enumerate(lines) if line.split() == [str(count)])+1
+    lines[start:start+count] = [" ".join(line.split()[:5]) for line in lines[start:start+count]]
+    (folder/"wing.txt").write_text("\n".join(lines), encoding="utf-8")
+    assert np.array_equal(flow.read_wing(folder/"wing.txt").stations, wing.stations[:, :5])
+
+
 def test_the_page_can_be_written_again_and_old_files_go(made, monkeypatch, capsys):
     source, folder, _ = made
     (folder/"view.html").unlink()

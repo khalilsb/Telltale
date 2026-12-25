@@ -28,6 +28,30 @@ FITS = {"old": 0, "new": 1}
 MESHES = {"all three": (6., .12, dict(sweep=20., twist=-4., dihedral=5.)), "turboprop": (11., .18, SHAPE)}
 # name: settings; the meshes and the short first pieces of the sheet as in surface.py
 CASES = {"section": dict(section=1), "straight": dict(alpha=(4, 0)), "all three": dict(first=.0625), "turboprop": dict(first=.0625)}
+CAMBERED = {"NACA 3412": .12, "NACA 23012": .12, "NACA 43013": .13}     # and the thickness
+AGREE = (.15, .5)                                               # part of the chord where the two fits have to agree
+
+
+def mean_line(name, x):
+    """Height and slope of the mean line of a four-digit or a 230 or 430 section."""
+    digits = name.split()[1]
+    if len(digits) == 4:
+        m, p = int(digits[0])/100, int(digits[1])/10
+        front = x < p
+        return np.where(front, m/p**2*(2*p*x-x*x), m/(1-p)**2*(1-2*p+2*p*x-x*x)), np.where(front, 2*m/p**2*(p-x), 2*m/(1-p)**2*(p-x))
+    k, m = 15.957*int(digits[0])/2, .2025
+    front = x < m
+    return np.where(front, k/6*(x**3-3*m*x*x+m*m*(3-m)*x), k*m**3/6*(1-x)), np.where(front, k/6*(3*x*x-6*m*x+m*m*(3-m)), -k*m**3/6)
+
+
+def cambered_mesh(name):
+    """A straight wing of aspect ratio 6: the symmetric one with its points moved onto the section around the mean line."""
+    mesh = wing_mesh(6., CAMBERED[name], 96, 40)
+    x, half = mesh.points[:, 0].copy(), mesh.points[:, 2].copy()
+    height, slope = mean_line(name, x)
+    turn = np.arctan(slope)
+    mesh.points[:, 0], mesh.points[:, 2] = x-half*np.sin(turn), height+half*np.cos(turn)
+    return mesh
 
 
 def induced_drag(run, tip, area):
@@ -68,7 +92,7 @@ def wing_pressure(prefix, wing, cells):
     y = data[:, 1]
     chord = np.interp(y, wing.stations[:, 0], wing.stations[:, 1])+1j*np.interp(y, wing.stations[:, 0], wing.stations[:, 2])
     local = (data[:, 0]-1-wing.lean*y+1j*(data[:, 2]-wing.rise*y))/chord+1
-    keep = (y < .92*wing.tip) & (y > 3/cells) & (local.real < .6)      # the rows at the root use mirrored cells
+    keep = (y < .99*wing.tip) & (y > 3/cells) & (local.real < .6)      # the rows at the root use mirrored cells
     place = np.sign(local.imag)*np.sqrt(np.maximum(local.real, 0))
     return np.floor(y*cells).astype(int)[keep], place[keep], y[keep], 1-(data[keep, 6:9]**2).sum(axis=1)
 
@@ -96,6 +120,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("exe", type=Path)
     parser.add_argument("--before", type=Path)
+    parser.add_argument("--jump", type=Path, help="the program whose square root jumps inside cambered wings, with a prepared NACA 43013 wing of its own in FOLDER/jump.txt")
     parser.add_argument("--jobs", type=int, default=16, help="processes at once")
     parser.add_argument("--out", type=Path, default=ROOT/"build/fit")
     parser.add_argument("--missing", action="store_true")
@@ -109,10 +134,19 @@ def main():
             write_stl(path.with_suffix(".stl"), wing_mesh(aspect, thickness, 96, 40, **shape))
             write_wing(path, prepare(read_stl(path.with_suffix(".stl"))))
         wings[name] = path
+    for name in CAMBERED:
+        path = out/f"{name.replace(' ', '-')}.txt"
+        if not (args.missing and path.exists()):
+            write_stl(path.with_suffix(".stl"), cambered_mesh(name))
+            write_wing(path, prepare(read_stl(path.with_suffix(".stl"))))
+        wings[name] = path
     jobs = {(case, cells, which): (args.exe, dict(settings, cells=cells, fit=number)) for cells in reversed(CELLS)
             for case, settings in CASES.items() for which, number in FITS.items()}
     if args.before:                                             # the coarse grid is enough for the same digits
         jobs |= {(case, 64, "before"): (args.before, dict(CASES[case], cells=64)) for case in ("section", "straight")}
+    jobs |= {(name, 64, which): (args.exe, dict(cells=64, first=.0625, fit=number)) for name in CAMBERED for which, number in FITS.items()}
+    if args.jump:
+        jobs["NACA 43013", 64, "jump"] = (args.jump, dict(cells=64, first=.0625))
     pool = Processors(args.jobs)
 
     def run(key):
@@ -122,7 +156,7 @@ def main():
         if args.missing and stored.exists():
             return key, json.loads(stored.read_text(encoding="utf-8"))
         if key[0] in wings:
-            settings = dict(settings, mesh=wings[key[0]].as_posix())
+            settings = dict(settings, mesh=(wings[key[0]] if key[2] != "jump" else out/"jump.txt").as_posix())
         for old in prefix.parent.glob(prefix.name+"-wall-*.csv"):
             old.unlink()
         found = pool.run(8, lambda: solve(exe.resolve(), 8, settings, prefix))
@@ -194,6 +228,21 @@ def main():
             add(f"{here}, root mean square", math.sqrt((band**2).mean()))
             add(f"{here}, largest", np.abs(band).max())
     add("turboprop: change from 64 to 128 cells, new fit over old", size["new"]/size["old"], .33)
+    for name in CAMBERED:
+        wing = read_wing(wings[name])
+        old = wing_pressure(out/f"{name.replace(' ', '-')}-64-old", wing, 64)
+        for which in ("new", "jump"):
+            if (name, 64, which) in found:
+                _, place, y, cp = wing_pressure(out/f"{name.replace(' ', '-')}-64-{which}", wing, 64)
+                off = np.abs(cp-old[3])[(place**2 >= AGREE[0]) & (place**2 < AGREE[1]) & (y < .98*wing.tip)].max()
+                word = "new fit" if which == "new" else "new fit before the change (has to be above 0.02)"
+                add(f"{name}, 4 degrees, 64 cells: largest difference of the pressure coefficient from the old fit, 15% to 50% of the chord, {word}", off, .02 if which == "new" else None)
+        for which in FITS:
+            run_ = found[name, 64, which]["runs"][0]
+            add(f"{name}, 4 degrees, 64 cells, {which} fit: drag coefficient from the pressure", run_["cd_pressure"])
+            add(f"{name}, 4 degrees, 64 cells, {which} fit: lift from the pressure over that from the circulation - 1", run_["cl_pressure"]/run_["cl_circulation"]-1)
+        add(f"{name}, 4 degrees, 64 cells: induced drag coefficient from the circulation", induced_drag(run_, wing.tip, found[name, 64, "new"]["area"]))
+        add(f"{name}, 4 degrees, 64 cells: pieces of wall without a fit", found[name, 64, "new"]["failed_fits"], 0)
     for name, head, rows in (("fit-results.csv", ("quantity", "value", "limit", "result"), table),
                              ("fit-profile.csv", ("cells", "x", "z", "exact", "old", "new"), profile)):
         with (HERE/name).open("w", newline="", encoding="utf-8") as stream:

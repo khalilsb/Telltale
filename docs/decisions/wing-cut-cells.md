@@ -128,7 +128,7 @@ error in the lift changes sign twice below one cell, so neither the −0.01% nor
 At 128 cells per chord the limits are met from half a cell to two cells. A tip that needs no such choice is still to be found.
 
 **Pressure.** The lift from the pressure on the cut cells is 0.5% below that from the circulation at 128 cells (limit 2%). **The drag from the
-pressure cannot be used yet:**
+pressure could not be used** with the fit of that time:
 
 | Drag coefficient | 32 cells per chord | 64 | 128 | Expected |
 |---|---:|---:|---:|---:|
@@ -408,7 +408,7 @@ Drawing the pressure on the whole wing showed something that the lift had hidden
 | 1% to 2% | 0.5 |
 | First 1% | 1.5 |
 
-These were read at 30 places along the span. Over every row of cells the largest change is 4.0, at 85% of the semispan.
+These were read at 30 places along the span. Over every row of cells, but for the first three at the root, the largest change is 4.0, at 85% of the semispan.
 
 The speed on the wall comes from a fit to the cells around each piece of wall, and the fit leaves out cells on the other side of the chord line. The thin tail needs that. At the nose it takes away some of the cells, so it was the first suspect. Lifting the rule did not help. With it
 only on the rear half of the chord, at 64 cells, the differences at the nose stay as large, and the lift from the pressure moves from 0.1% to 2.2% below that from the circulation. The drag from the pressure depends on the same speeds.
@@ -465,6 +465,7 @@ The program now reads the speed at the nose in the way that the test above found
 
 - **Square-root coordinates.** $r$ is a quadratic in $\mathrm{Re}\,\omega$, $\mathrm{Im}\,\omega$ and $y$ instead of $x$, $y$ and $z$. The focus $\zeta_f$ comes from the formula of the wing, or from its mesh: near the nose of each section the points are fitted by a rounded
   tip, $x=x_0+w^2/2R+c\,|w|^3$, with $w$ across the axis of the nose, and $\zeta_f$ lies $R/2$ behind the tip on that axis. The focus moves along the span with the wing, and the slopes of the coordinates include that.
+  The square root jumps across a line that starts at the focus. For a piece of wall above the chord line it runs down from there, and else up, where the fit takes no cells.
 - **The real wall.** The speed, and the condition that no air crosses the wall, are taken where the normal of the flat piece meets the real wall.
 - **Only at the nose.** With $u_\mathrm{old}$ from the quadratic in space and $s$ the part of the chord,
 
@@ -474,7 +475,7 @@ $$
 
   so the new fit is used alone over the first 30% of the chord and not at all behind 50%. The flat face of the tip keeps the old one. The cells and their weights are the same.
 
-Only the reading of the speed changes. The flow, the lift and the load from the circulation stay the same, digit for digit, and `fit=0` gives the old pressures. The stored pressures of the three steps above, and of the flow around the wing, were made with the old fit.
+Only the reading of the speed changes. The flow, the lift and the load from the circulation stay the same, digit for digit, and `fit=0` gives the old pressures. The stored pressures of the three steps above, and of the flow around the wing, were made with the old fit. Those of step 1 come from a program that was older still, so its drag coefficients differ by up to 0.00001 from the old fit below.
 
 ![The speed at the nose, the error of the drag from the pressure, and the change between two grids, with the old and the new fit](../figures/wing-nose-fit.png)
 
@@ -507,6 +508,7 @@ The limits were committed before the program had the fit, and are **not reviewed
 - **The drag is good to about 0.0004 at 128 cells, not better.** For the wing with sweep, twist and dihedral that is 23% of its small induced drag. The error hardly changes from 64 to 128 cells, so the size of the cells at the nose does not explain it. Its cause is not known. Adding up the wake far behind the wing gives the same
   induced drag as the sine series within 0.3%, so the reference is not the reason. The induced drag from the circulation stays the better number.
 - **At 128 cells the old fit was already close on two wings** (straight and turboprop-like, at 4°), at least partly by cancellation. On the turboprop-like wing the new fit is no closer to the induced drag: 0.0002 above it instead of 0.0002 below.
+- **The speed on the section does not get closer with twice as many cells:** its error is 1.3% at 64 cells and 1.6% at 128. What is left was not looked into.
 - **At 64 cells the noses are still coarse.** The nose of the 12% thick section has a radius of one cell, and the pressure is added up over flat pieces of that size. At 32 cells even the exact speed on these pieces would give the section a drag of −0.0059, and there the new fit makes the drag of the section worse, −0.012 instead of −0.007,
   though its speeds are closer.
 - **The first 1% of the chord** still changes by up to 0.7 in the pressure coefficient from 64 to 128 cells, 0.11 in root mean square. Further back it changes less:

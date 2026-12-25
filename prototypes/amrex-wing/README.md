@@ -51,7 +51,7 @@ python prototypes/amrex-wing/nose.py build/amrex/wing-mpi/Release/amrex-wing.exe
 python prototypes/amrex-wing/fit.py build/amrex/wing-mpi/Release/amrex-wing.exe
 ```
 
-The program also builds against the serial AMReX and gives the same numbers. The stored results of `measure.py` come from the program of step 1. The pressures, and the lift and drag from them, that `measure.py`, `sweep.py`, `surface.py` and `flow.py` stored were made before the new fit at the nose. `fit=0` gives them. A wing prepared by an older version of `aeroflow` has to be prepared again.
+The program also builds against the serial AMReX and gives the same numbers. The stored results of `measure.py` come from the program of step 1. The pressures, and the lift and drag from them, that `measure.py`, `sweep.py`, `surface.py` and `flow.py` stored were made before the new fit at the nose. `fit=0` gives them, those of `measure.py` to about 0.00001. A wing prepared by an older version of `aeroflow` has to be prepared again.
 The present one repeats the lift of its straight wing at 64 cells per chord to 1 part in 80,000.
 
 ## Run one case

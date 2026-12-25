@@ -468,7 +468,7 @@ class Wing:
     rise: float
     area: float                                                   # of the half wing's plan
     sheet: float                                                  # x at the root where the vortex sheet can start
-    stations: np.ndarray                                          # y, chord vector (x, z) from nose to tail, slopes of the two sides at the tail, focus of the nose (x, z) from the tail, its axis as an angle
+    stations: np.ndarray                                          # y, chord vector (x, z) from nose to tail, slopes of the two sides at the tail, focus of the nose (x, z) from the tail
 
 
 def two_sides(curve):
@@ -497,7 +497,7 @@ def tail_slope(side, sign):
 
 
 def nose_focus(curve):
-    """Focus of the round nose of a section, as a vector from the tail, and the angle of the nose's axis, which points into the wing, to the x axis.
+    """Focus of the round nose of a section, as a vector from the tail.
 
     The points near the nose are fitted by x = x0 + w^2 / 2R + c |w|^3, with w across the axis from the vertex. The focus lies R / 2 behind the vertex. The
     axis is the one that fits best, if there are nine points or more, or else the chord line. The cubic is there because the thickness of common sections
@@ -538,9 +538,8 @@ def nose_focus(curve):
         turn = .5*(low+high)
     _, focus, radius = fit(turn)
     if focus is None or not .5*rough < radius < 2*rough:
-        turn, focus = 0., np.array([rough/2, 0.])
-    axis = math.cos(turn)*e+math.sin(turn)*up
-    return (focus[0]-1)*e+focus[1]*up, math.atan2(axis[1], axis[0])
+        focus = np.array([rough/2, 0.])
+    return (focus[0]-1)*e+focus[1]*up
 
 
 def prepare(mesh, straight=1e-4, faults=None):
@@ -580,8 +579,7 @@ def prepare(mesh, straight=1e-4, faults=None):
     for y in ys:
         curve = section(shape, y, (1+lean*y, 0.), table)
         e, upper, lower = two_sides(curve)
-        focus, axis = nose_focus(curve)
-        rows.append([y, *e, tail_slope(upper, 1), tail_slope(lower, -1), *focus, axis])
+        rows.append([y, *e, tail_slope(upper, 1), tail_slope(lower, -1), *nose_focus(curve)])
         reach = min(reach, sheet_length(e, upper, lower))
     if 1-reach > DEEPEST:
         raise MeshError(f"no room for the vortex sheet: from the trailing edge it fits only {reach:.2g} root chords into the wing, and {1-DEEPEST:g} are needed. "

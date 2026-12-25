@@ -185,9 +185,7 @@ def test_prepared_wing():
     slope = -.6*(.14845-.126-.7032+.8529-.4144)
     assert np.allclose(made.stations[:, 3:5], slope, rtol=5e-3)
     radius = 1.1019*.12**2                                        # of the nose
-    size = np.hypot(*made.stations[:, 1:3].T)
     assert np.abs(made.stations[:, 5:7]+(1-radius/2)*made.stations[:, 1:3]).max() < .05*radius
-    assert np.abs(made.stations[:, 7]-np.arctan2(made.stations[:, 2], made.stations[:, 1])).max() < 5e-3 and np.all(size > .9)
     assert np.allclose(made.stations[-1, 1:3], chord[1], atol=1e-6)
     assert made.area == pytest.approx(2, rel=1e-3) and .4 < made.sheet < .46
     # The edge lies on the grid's plane exactly.
@@ -207,7 +205,7 @@ def test_place_size_and_the_other_half_do_not_matter(tmp_path):
         assert found.mesh.volume() == pytest.approx(plain.mesh.volume(), rel=1e-6)
     sm.write_wing(tmp_path/"wing.txt", plain)
     words = (tmp_path/"wing.txt").read_text(encoding="utf-8").split()
-    assert words[:2] == ["telltale-wing", "2"] and float(words[2]) == plain.tip and len(words) == 2+5+1+65*8+1+3*n+1+3*len(plain.mesh.faces)
+    assert words[:2] == ["telltale-wing", "2"] and float(words[2]) == plain.tip and len(words) == 2+5+1+65*7+1+3*n+1+3*len(plain.mesh.faces)
 
 
 @pytest.mark.parametrize("panels, camber, thickness, tolerance", [
@@ -222,10 +220,9 @@ def test_the_focus_of_a_nose(panels, camber, thickness, tolerance):
     radius = 1.1019*thickness**2
     for size, angle in ((1, 0), (.5, .1)):                        # any size and incidence
         c, s = size*np.cos(angle), size*np.sin(angle)
-        focus, axis = sm.nose_focus(curve@[[c, s], [-s, c]])
+        focus = sm.nose_focus(curve@[[c, s], [-s, c]])
         true = radius/2*np.array([np.cos(turn[0]), np.sin(turn[0])])-curve[0]
         assert np.linalg.norm(focus-true@[[c, s], [-s, c]]) < tolerance*radius*size
-        assert abs(axis-angle-turn[0]) < (.03 if panels >= 48 else .25)
 
 
 def test_wings_the_program_cannot_follow():
