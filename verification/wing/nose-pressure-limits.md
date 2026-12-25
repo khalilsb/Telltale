@@ -56,3 +56,25 @@ First numbers, not used: stream along $x$ and along $z$.
 | NACA 0018, along $z$ | 0.053 | 0.121 | 0.024 | 0.117 |
 
 A and C do not use the exact values in the cells, so they stay valid. C over A for the stream along $z$ is 0.47 and 0.45 there, above the limit of 0.33.
+
+## A second suspect, written before it was tested
+
+With the corrected exact values the sections gave B over A from 0.95 to 1.00, so the solution is not the cause. D over B was 0.04 to 0.22 for the stream along $x$ and 0.19 to 0.58 along $z$, against the limit of 0.2: something besides the
+singularity is left. The wing had not been scored yet.
+
+In a cell the wall is one flat piece, and its middle lies inside the curved wall, by up to $h^2/8R$ for a cell of size $h$. The fit gives the speed at that place, on the continued flow, where it is higher than on the wall by about that distance over $R$. For the four
+sections $h^2/8R^2$ is 12%, 3%, 2% and 0.6%, and D for the stream along $z$ was 8.2%, 2.3%, 2.8% and 0.6%. That fits, but it was seen before this was written, so it is no test.
+
+The test: the piece's place and normal are replaced by those of the nearest point of the real wall, and nothing else is changed.
+
+| | $r$ from the program | $r$ exact |
+|---|---|---|
+| Square-root coordinates, at the real wall | E | F |
+| The program's fit, at the real wall | G | |
+
+| Check, in every one of the eight cases | Limit |
+|---|---:|
+| F over B | 0.2 at most |
+| E over A | 0.33 at most |
+
+G has no limit. It shows how much the place does by itself.
