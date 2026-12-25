@@ -7,6 +7,8 @@ a minor version may change case files or results.
 
 ### Added
 
+- A search for the error in the drag of the swept wing on cut cells ([record](verification/wing/drag-cause-limits.md), #40). It is at the nose, and unswept wings hide it by a second error of the other sign. Its cause is still not known. Leaving the cut cells whose centre lies inside the wing out of the
+  fit brings the wing with sweep, twist and dihedral from 23% to 6%, but the turboprop-like one from 8% to 16%, against a limit of 10%. So it was not kept, and no results change. The trial solver gets the settings `slab`, which halves the memory for a section, and `inside`.
 - A better pressure at the nose of a wing on cut cells ([decision page](docs/decisions/wing-cut-cells.md#a-better-fit-at-the-nose), #40). The error came from the way the wall speed is read out of the solution: a polynomial cannot follow the flow near a singularity just inside the nose
   ([cause](docs/decisions/wing-cut-cells.md#why-the-pressure-at-the-nose-is-wrong)), and the flat pieces of wall lie a little inside the round one. The trial solver now uses square-root coordinates at the real wall. The drag from the pressure at 128 cells per chord is within 0.0005 of the right value on
   five cases. One limit was missed: on the wing with sweep, twist and dihedral the error is 23% of the induced drag, against 10%. Lift and load do not change. The solver now needs wings prepared by this version. `aero flow` prepares them itself.
