@@ -94,4 +94,5 @@ The lift coefficient then stands for the area of the mesh's plan, and lengths fo
 | `points` | File of points, three numbers a line, in root chords. The velocity there goes to `<out>-points.csv` | none |
 | `lines` | File of points where streamlines start. They go to `<out>-lines-<process>.csv` | none |
 | `until` | Place along $x$ where streamlines end | 3 |
-| `nose` | Part of the chord over which the cells and values of the wall's fits are written to `<out>-nose-<process>.bin`, 0 for none | 0 |
+| `fit` | How the speed on the wall is read near the round nose: 1 follows the nose, 0 is the quadratic in space that is used elsewhere | 1 |
+| `nose` | Part of the chord over which the cells and values of the wall's fits are written to `<out>-nose-<process>.bin`, for the first incidence, 0 for none. Needs `out`. `nose.py` uses it with `fit=0` | 0 |

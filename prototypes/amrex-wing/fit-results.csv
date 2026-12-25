@@ -1,0 +1,110 @@
+quantity,value,limit,result
+"section, 4 degrees, 64 cells, old fit: drag coefficient from the pressure",-0.00650478,,
+"section, 4 degrees, 64 cells, old fit: lift from the pressure over that from the circulation - 1",0.00625697,,
+"section, 4 degrees, 64 cells, new fit: drag coefficient from the pressure",-0.00174804,,
+"section, 4 degrees, 64 cells, new fit: lift from the pressure over that from the circulation - 1",0.000382632,,
+"section, 4 degrees, 64 cells: digits of lift and load that the new fit changes",0,0,met
+"section, 4 degrees, 64 cells: error of the drag, new fit over old",0.268732,0.33,met
+"section, 4 degrees, 128 cells, old fit: drag coefficient from the pressure",0.00078251,,
+"section, 4 degrees, 128 cells, old fit: lift from the pressure over that from the circulation - 1",0.000321938,,
+"section, 4 degrees, 128 cells, new fit: drag coefficient from the pressure",-0.00024619,0.0005,met
+"section, 4 degrees, 128 cells, new fit: lift from the pressure over that from the circulation - 1",-0.00162659,0.01,met
+"section, 4 degrees, 128 cells: digits of lift and load that the new fit changes",0,0,met
+"section, 4 degrees, 128 cells: error of the drag, new fit over old",0.314616,,
+"straight, 4 degrees, 64 cells, old fit: drag coefficient from the pressure",-0.00555195,,
+"straight, 4 degrees, 64 cells, old fit: induced drag coefficient from the circulation",0.00544889,,
+"straight, 4 degrees, 64 cells, old fit: drag from the pressure over the induced drag - 1",-2.01891,,
+"straight, 4 degrees, 64 cells, old fit: lift from the pressure over that from the circulation - 1",0.00265768,,
+"straight, 4 degrees, 64 cells, new fit: drag coefficient from the pressure",0.00299617,,
+"straight, 4 degrees, 64 cells, new fit: induced drag coefficient from the circulation",0.00544889,,
+"straight, 4 degrees, 64 cells, new fit: drag from the pressure over the induced drag - 1",-0.450132,,
+"straight, 4 degrees, 64 cells, new fit: lift from the pressure over that from the circulation - 1",-0.00492003,,
+"straight, 4 degrees, 64 cells: digits of lift and load that the new fit changes",0,0,met
+"straight, 4 degrees, 64 cells: error of the drag, new fit over old",0.222957,0.33,met
+"straight, 4 degrees, 128 cells, old fit: drag coefficient from the pressure",0.00504916,,
+"straight, 4 degrees, 128 cells, old fit: induced drag coefficient from the circulation",0.0054489,,
+"straight, 4 degrees, 128 cells, old fit: drag from the pressure over the induced drag - 1",-0.0733624,,
+"straight, 4 degrees, 128 cells, old fit: lift from the pressure over that from the circulation - 1",-0.00519286,,
+"straight, 4 degrees, 128 cells, new fit: drag coefficient from the pressure",0.00519805,,
+"straight, 4 degrees, 128 cells, new fit: induced drag coefficient from the circulation",0.0054489,,
+"straight, 4 degrees, 128 cells, new fit: drag from the pressure over the induced drag - 1",-0.0460377,0.1,met
+"straight, 4 degrees, 128 cells, new fit: lift from the pressure over that from the circulation - 1",-0.00753924,0.01,met
+"straight, 4 degrees, 128 cells: digits of lift and load that the new fit changes",0,0,met
+"straight, 4 degrees, 128 cells: error of the drag, new fit over old",0.627537,,
+"straight, 0 degrees, 64 cells, old fit: drag coefficient from the pressure",-0.0155348,,
+"straight, 0 degrees, 64 cells, new fit: drag coefficient from the pressure",-0.00283903,,
+"straight, 0 degrees, 64 cells: digits of lift and load that the new fit changes",0,0,met
+"straight, 0 degrees, 64 cells: error of the drag, new fit over old",0.182753,0.33,met
+"straight, 0 degrees, 128 cells, old fit: drag coefficient from the pressure",-0.00135496,,
+"straight, 0 degrees, 128 cells, new fit: drag coefficient from the pressure",5.494e-05,0.0005,met
+"straight, 0 degrees, 128 cells: digits of lift and load that the new fit changes",0,0,met
+"straight, 0 degrees, 128 cells: error of the drag, new fit over old",0.0405473,,
+"all three, 4 degrees, 64 cells, old fit: drag coefficient from the pressure",-0.0098685,,
+"all three, 4 degrees, 64 cells, old fit: induced drag coefficient from the circulation",0.00183464,,
+"all three, 4 degrees, 64 cells, old fit: drag from the pressure over the induced drag - 1",-6.37898,,
+"all three, 4 degrees, 64 cells, old fit: lift from the pressure over that from the circulation - 1",0.00951426,,
+"all three, 4 degrees, 64 cells, new fit: drag coefficient from the pressure",0.00212641,,
+"all three, 4 degrees, 64 cells, new fit: induced drag coefficient from the circulation",0.00183464,,
+"all three, 4 degrees, 64 cells, new fit: drag from the pressure over the induced drag - 1",0.159033,,
+"all three, 4 degrees, 64 cells, new fit: lift from the pressure over that from the circulation - 1",0.00137008,,
+"all three, 4 degrees, 64 cells: digits of lift and load that the new fit changes",0,0,met
+"all three, 4 degrees, 64 cells: error of the drag, new fit over old",0.0249308,0.33,met
+"all three, 4 degrees, 128 cells, old fit: drag coefficient from the pressure",0.00095632,,
+"all three, 4 degrees, 128 cells, old fit: induced drag coefficient from the circulation",0.00183567,,
+"all three, 4 degrees, 128 cells, old fit: drag from the pressure over the induced drag - 1",-0.479033,,
+"all three, 4 degrees, 128 cells, old fit: lift from the pressure over that from the circulation - 1",0.00102387,,
+"all three, 4 degrees, 128 cells, new fit: drag coefficient from the pressure",0.00225662,,
+"all three, 4 degrees, 128 cells, new fit: induced drag coefficient from the circulation",0.00183567,,
+"all three, 4 degrees, 128 cells, new fit: drag from the pressure over the induced drag - 1",0.22932,0.1,not met
+"all three, 4 degrees, 128 cells, new fit: lift from the pressure over that from the circulation - 1",-0.000252977,0.01,met
+"all three, 4 degrees, 128 cells: digits of lift and load that the new fit changes",0,0,met
+"all three, 4 degrees, 128 cells: error of the drag, new fit over old",0.478714,,
+"turboprop, 4 degrees, 64 cells, old fit: drag coefficient from the pressure",-0.0106914,,
+"turboprop, 4 degrees, 64 cells, old fit: induced drag coefficient from the circulation",0.0028717,,
+"turboprop, 4 degrees, 64 cells, old fit: drag from the pressure over the induced drag - 1",-4.72303,,
+"turboprop, 4 degrees, 64 cells, old fit: lift from the pressure over that from the circulation - 1",-0.000793941,,
+"turboprop, 4 degrees, 64 cells, new fit: drag coefficient from the pressure",0.00278089,,
+"turboprop, 4 degrees, 64 cells, new fit: induced drag coefficient from the circulation",0.0028717,,
+"turboprop, 4 degrees, 64 cells, new fit: drag from the pressure over the induced drag - 1",-0.0316214,,
+"turboprop, 4 degrees, 64 cells, new fit: lift from the pressure over that from the circulation - 1",-0.00558426,,
+"turboprop, 4 degrees, 64 cells: digits of lift and load that the new fit changes",0,0,met
+"turboprop, 4 degrees, 64 cells: error of the drag, new fit over old",0.00669516,0.33,met
+"turboprop, 4 degrees, 128 cells, old fit: drag coefficient from the pressure",0.00268708,,
+"turboprop, 4 degrees, 128 cells, old fit: induced drag coefficient from the circulation",0.00287384,,
+"turboprop, 4 degrees, 128 cells, old fit: drag from the pressure over the induced drag - 1",-0.0649856,,
+"turboprop, 4 degrees, 128 cells, old fit: lift from the pressure over that from the circulation - 1",-0.00567422,,
+"turboprop, 4 degrees, 128 cells, new fit: drag coefficient from the pressure",0.00311461,,
+"turboprop, 4 degrees, 128 cells, new fit: induced drag coefficient from the circulation",0.00287384,,
+"turboprop, 4 degrees, 128 cells, new fit: drag from the pressure over the induced drag - 1",0.0837806,0.1,met
+"turboprop, 4 degrees, 128 cells, new fit: lift from the pressure over that from the circulation - 1",-0.00462337,0.01,met
+"turboprop, 4 degrees, 128 cells: digits of lift and load that the new fit changes",0,0,met
+"turboprop, 4 degrees, 128 cells: error of the drag, new fit over old",1.28922,,
+"section, 64 cells: pieces of wall without a fit",0,0,met
+"section, 64 cells: pieces of wall fitted by a plane, of 72704",0,,
+"section, 128 cells: pieces of wall without a fit",0,0,met
+"section, 128 cells: pieces of wall fitted by a plane, of 292864",0,,
+"straight, 64 cells: pieces of wall without a fit",0,0,met
+"straight, 64 cells: pieces of wall fitted by a plane, of 27668",0,,
+"straight, 128 cells: pieces of wall without a fit",0,0,met
+"straight, 128 cells: pieces of wall fitted by a plane, of 111306",0,,
+"all three, 64 cells: pieces of wall without a fit",0,0,met
+"all three, 64 cells: pieces of wall fitted by a plane, of 29195",12,,
+"all three, 128 cells: pieces of wall without a fit",0,0,met
+"all three, 128 cells: pieces of wall fitted by a plane, of 116619",9,,
+"turboprop, 64 cells: pieces of wall without a fit",0,0,met
+"turboprop, 64 cells: pieces of wall fitted by a plane, of 30018",13,,
+"turboprop, 128 cells: pieces of wall without a fit",0,0,met
+"turboprop, 128 cells: pieces of wall fitted by a plane, of 120045",9,,
+"section, 64 cells: results that differ between the program before and the old fit",0,0,met
+"straight, 64 cells: results that differ between the program before and the old fit",0,0,met
+"section, 4 degrees, 64 cells, old fit: error of the speed on the first 10%",0.0734806,,
+"section, 4 degrees, 64 cells, new fit: error of the speed on the first 10%",0.0126453,,
+"section, 4 degrees, 64 cells: error of the speed, new fit over old",0.17209,0.33,met
+"section, 4 degrees, 128 cells, old fit: error of the speed on the first 10%",0.0687182,,
+"section, 4 degrees, 128 cells, new fit: error of the speed on the first 10%",0.0159426,,
+"section, 4 degrees, 128 cells: error of the speed, new fit over old",0.231999,0.33,met
+"turboprop, old fit: change of the pressure coefficient from 64 to 128 cells, first 10%, root mean square",0.230544,,
+"turboprop, old fit: change of the pressure coefficient from 64 to 128 cells, first 10%, largest",4.01185,,
+"turboprop, new fit: change of the pressure coefficient from 64 to 128 cells, first 10%, root mean square",0.083727,,
+"turboprop, new fit: change of the pressure coefficient from 64 to 128 cells, first 10%, largest",4.12034,,
+"turboprop: change from 64 to 128 cells, new fit over old",0.363171,0.33,not met

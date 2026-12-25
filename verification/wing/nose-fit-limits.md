@@ -35,3 +35,17 @@ Cases: the section NACA 0012 at 4°, the straight wing at 4° and 0°, the wing 
 | Pieces of wall without a fit, all cases | 0 | 0 |
 
 If a limit is missed, it stays in the table as missed. A change after the first run is written down here with its reason, and the first numbers are kept.
+
+## A mistake in the program, found at the first score
+
+The first run met all limits but two. First numbers, kept here:
+
+| Check | First result | Limit |
+|---|---:|---:|
+| Sweep, twist and dihedral, 128 cells: drag from the pressure over the induced drag − 1 | **23%** (0.00226 against 0.00184) | 10% |
+| Turboprop-like wing: change of the pressure coefficient from 64 to 128 cells, new fit over old | **0.363** (0.084 against 0.231) | 0.33 |
+
+The second had one piece of wall as its reason, right at the nose at 84.5% of the semispan with 64 cells, where the air almost stands still. The program gave it a speed of 2.23, the largest change between the grids was 4.1, and without this piece the root mean square was 0.052.
+There the cells do not determine a quadratic, and the fit is a plane instead. As it was tried outside the program, that is a plane in the square-root coordinates. The program took the old fit there, on 14 pieces at the nose with 64 cells.
+
+The change: the program now takes the plane in the square-root coordinates, as in the test before. Limits, cases and everything else stay. For the first check no reason is known, and nothing was changed for it.

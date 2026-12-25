@@ -630,16 +630,16 @@ int main(int argc, char* argv[]) {
                     std::vector<double> row;
                     double slope[3];
                     bool flat;
-                    if (fit(at, &rooted, row, slope, flat) && !flat) {
+                    if (fit(at, &rooted, row, slope, flat)) {
                         const double back = std::clamp((part-.3)/.2, 0., 1.);
                         f.share = f.good ? 1-back*back*(3-2*back) : 1;
-                        if (!f.good) { f.row.assign(row.size(), 0.); std::fill_n(f.slope, 3, 0.); plane = false; }
+                        if (!f.good) { f.row.assign(row.size(), 0.); std::fill_n(f.slope, 3, 0.); }
                         for (std::size_t c = 0; c < row.size(); ++c) f.row[c] += f.share*(row[c]-f.row[c]);
                         for (int d = 0; d < 3; ++d) { f.slope[d] *= 1-f.share; f.nose_slope[d] = f.share*slope[d]; }
                         f.real = int(real_wall.size()/3);
                         real_wall.insert(real_wall.end(), at, at+3);
                         f.good = true;
-                        if (f.share == 1) plane = false;
+                        plane = flat || (plane && f.share < 1);
                     }
                 }
             }

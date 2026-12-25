@@ -406,6 +406,8 @@ Drawing the pressure on the whole wing showed something that the lift had hidden
 | 1% to 2% | 0.5 |
 | First 1% | 1.5 |
 
+These were read at 30 places along the span. Over every row of cells the largest change is 4.0, at 85% of the semispan.
+
 The speed on the wall comes from a fit to the cells around each piece of wall, and the fit leaves out cells on the other side of the chord line. The thin tail needs that. At the nose it takes away some of the cells, so it was the first suspect. Lifting the rule did not help. With it
 only on the rear half of the chord, at 64 cells, the differences at the nose stay as large, and the lift from the pressure moves from 0.1% to 2.2% below that from the circulation. The drag from the pressure, which cannot be used either, depends on the same speeds.
 
@@ -413,11 +415,11 @@ All scores of the flow are in [the results table](../../prototypes/amrex-wing/fl
 
 ### Why the pressure at the nose is wrong
 
-**The solution is right. The speed is read out of it in a wrong way,** for two reasons, and the first matters most:
+**The error comes from the way the speed is read out of the solution, not from the solution,** for two reasons:
 
 1. **A singularity just inside the nose.** The speed comes from a quadratic polynomial through the cells within two cells of the wall. The flow around a nose of radius $R$ behaves like $\sqrt{\zeta-\zeta_f}$ around a point $\zeta_f$ that lies $R/2$ inside it. On this wing that is 0.3 cells
    at the tip with 64 cells per chord and 2.3 cells at the root with 128. No polynomial can follow such a flow across several cells. The 2D solver had the same problem ([chapter 5](../theory/05-leading-edge.md)).
-2. **Flat pieces of wall.** In each cell the wall is one flat piece. Its middle lies up to $h^2/8R$ inside the round nose, for cells of size $h$, and there the continued flow is faster than on the wall by about
+2. **Flat pieces of wall.** In each cell the wall is one flat piece. Its middle lies about $h^2/8R$ inside the round nose for a piece of length $h$, the size of a cell, and up to twice as deep where the piece crosses its cell diagonally. There the continued flow is faster than on the wall by about
 
 $$
 \frac{\delta u}{u}\approx\frac1R\cdot\frac{h^2}{8R}=\frac{h^2}{8R^2} ,
@@ -438,7 +440,7 @@ $$
 
 In each pair the first number is for the stream along the chord and the second for the stream across it, both without circulation. Every flow around the nose is a sum of the two.
 
-- **Exact values in the cells change nothing** (0.95 to 1.00 of the error). So a finer or better solution would not help by itself.
+- **Exact values in the cells change almost nothing** (0.95 to 1.00 of the error). So a better solution on the same grid does not help this fit. A finer grid does, as the table shows. With the fit corrected, the solution is most of what is left for NACA 0012: exact values bring 1.2% to 1.6% down to 0.2% to 0.5% in three of its four cases.
 - **The coordinates.** With the square root of the distance from $\zeta_f$, the round wall becomes straight and the flow smooth:
 
 $$
@@ -448,7 +450,7 @@ $$
    with $\zeta=x+iz$ in the plane of the section and $e$ the direction into the wing. Same cells, same weights.
 - **The place alone does not help.** With the program's polynomial at the real wall the error is 5% to 19%, 3% for the finest case, about as before.
 
-**On the turboprop-like wing** the change of the pressure coefficient from 64 to 128 cells, over the first 10% of the chord and inboard of 90% of the semispan, falls from 0.23 to 0.055 (root mean square) with square-root coordinates. The second reason was not tested there.
+**On the turboprop-like wing** the change of the pressure coefficient from 64 to 128 cells, over the first 10% of the chord and inboard of 90% of the semispan, falls from 0.23 to 0.055 (root mean square) with square-root coordinates. In the first 1% of the chord 0.12 of change is left, and the largest is 0.70. There is no exact flow for this wing, so a smaller change between two grids does not prove the value right.
 
 The limits were committed before the runs and are **not reviewed by the owner** ([limits](../../verification/wing/nose-pressure-limits.md)). The first suspect missed several of its own: across the chord, the singularity explains only part of the error. The second reason was added after that, with its limits
 written before its test. Together they leave 9% to 23% of the error, within the limit of 33% in all eight cases. One of eight checks with exact values was missed, 0.22 against 0.2. A mistake in the first exact values is described in the limits file.
