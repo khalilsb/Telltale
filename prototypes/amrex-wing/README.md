@@ -28,6 +28,9 @@ never build it.
 | `fit.py` | Scores the pressure and the drag with the old and the new fit at the nose, against its [limits](../../verification/wing/nose-fit-limits.md) |
 | `plot_fit.py` | Draws its figure. `aero figures wing-nose-fit` runs it |
 | `fit-results.csv`, `fit-profile.csv` | Its scores, and the speed at the nose of the section |
+| `drag.py` | Drag of wings with one angle at a time, and of the section at eight places in the grid, for the [search](../../verification/wing/drag-cause-limits.md) for the error of the drag |
+| `drag-results.csv`, `drag-results-outside.csv` | Its scores, with the program as it is and with `inside=0` (`drag.py --outside`) |
+| `drag_parts.py`, `swept_nose.py`, `nose_cells.py` | Split the error of the section, repeat the fit on the exact flow of an endless swept wing, and compare rules for the cells of the fit, from stored output |
 | `plot.py` | Draws the figure from the stored results. `aero figures wing-cut-cells` runs it |
 | `reference.csv` | The 3D panel method on three grids, with its wake in the plane of the wing and along the stream |
 | `results.json`, `results.csv`, `surface-pressure.csv` | Raw output, scores, and the pressure on the upper side |
@@ -85,6 +88,8 @@ The lift coefficient then stands for the area of the mesh's plan, and lengths fo
 | `dipoles` | 1 solves the known flow of dipoles in the wing, as a check | 0 |
 | `verbose` | 1 or 2 shows AMReX's solver at work | 0 |
 | `section` | 1 lets the wing span the box, for the flow of a section | 0 |
+| `slab` | With `section`, width of the box in its largest cells. 8 needs half the memory of 16; 4 is too few for the solver | 16 |
+| `inside` | 0 leaves the cut cells whose centre lies inside the wing out of the fit at the nose. Tried and not kept | 1 |
 | `base`, `half` | Largest cell in chords, and the reach of the box in such cells | 0.5, 32 |
 | `pad` | Cells around the wing on every level. Below 6 the program may stop, because the finest grid can end before the fit at the edge does | 6 |
 | `offset` | Place of the leading edge in the largest cells | 0.3 |

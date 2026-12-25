@@ -1,0 +1,57 @@
+quantity,value
+"sweep only, 64 cells: drag from the pressure over the induced drag - 1",-0.212497
+"sweep only, 64 cells: error of the force along the chord",-0.000951784
+"sweep only, 64 cells: error of the force across the chord",-0.00252164
+"twist only, 64 cells: drag from the pressure over the induced drag - 1",-0.370356
+"twist only, 64 cells: error of the force along the chord",-0.000610358
+"twist only, 64 cells: error of the force across the chord",-0.00135413
+"dihedral only, 64 cells: drag from the pressure over the induced drag - 1",-0.301279
+"dihedral only, 64 cells: error of the force along the chord",-0.00146663
+"dihedral only, 64 cells: error of the force across the chord",-0.00257
+"section, 64 cells, place 0/8 of a cell: error of the force along the chord",-0.000669163
+"section, 64 cells, place 0/8 of a cell: error of the force across the chord",-0.00160511
+"section, 64 cells, place 1/8 of a cell: error of the force along the chord",-0.00197737
+"section, 64 cells, place 1/8 of a cell: error of the force across the chord",-0.000657245
+"section, 64 cells, place 2/8 of a cell: error of the force along the chord",0.00152022
+"section, 64 cells, place 2/8 of a cell: error of the force across the chord",-0.00272509
+"section, 64 cells, place 3/8 of a cell: error of the force along the chord",0.00196433
+"section, 64 cells, place 3/8 of a cell: error of the force across the chord",-0.0034783
+"section, 64 cells, place 4/8 of a cell: error of the force along the chord",-7.09833e-06
+"section, 64 cells, place 4/8 of a cell: error of the force across the chord",-0.00269006
+"section, 64 cells, place 5/8 of a cell: error of the force along the chord",-0.000630612
+"section, 64 cells, place 5/8 of a cell: error of the force across the chord",-0.00255696
+"section, 64 cells, place 6/8 of a cell: error of the force along the chord",-0.000861537
+"section, 64 cells, place 6/8 of a cell: error of the force across the chord",-0.00221831
+"section, 64 cells, place 7/8 of a cell: error of the force along the chord",-0.000823174
+"section, 64 cells, place 7/8 of a cell: error of the force across the chord",-0.00173577
+"section, 64 cells, all places: mean error of the force along the chord",-0.000185551
+"section, 64 cells, all places: largest minus smallest error of the force along the chord",0.0039417
+"section, 64 cells, all places: mean error of the force across the chord",-0.00220836
+"sweep only, 128 cells: drag from the pressure over the induced drag - 1",-0.0222577
+"sweep only, 128 cells: error of the force along the chord",5.79852e-06
+"sweep only, 128 cells: error of the force across the chord",-0.0016063
+"twist only, 128 cells: drag from the pressure over the induced drag - 1",-0.0083125
+"twist only, 128 cells: error of the force along the chord",5.27123e-05
+"twist only, 128 cells: error of the force across the chord",-0.000914671
+"dihedral only, 128 cells: drag from the pressure over the induced drag - 1",-0.0630941
+"dihedral only, 128 cells: error of the force along the chord",-0.000192912
+"dihedral only, 128 cells: error of the force across the chord",-0.00201723
+"section, 128 cells, place 0/8 of a cell: error of the force along the chord",3.16012e-05
+"section, 128 cells, place 0/8 of a cell: error of the force across the chord",-0.000767445
+"section, 128 cells, place 1/8 of a cell: error of the force along the chord",0.000340379
+"section, 128 cells, place 1/8 of a cell: error of the force across the chord",-0.00101725
+"section, 128 cells, place 2/8 of a cell: error of the force along the chord",0.000524014
+"section, 128 cells, place 2/8 of a cell: error of the force across the chord",-0.00118323
+"section, 128 cells, place 3/8 of a cell: error of the force along the chord",0.000275057
+"section, 128 cells, place 3/8 of a cell: error of the force across the chord",-0.000923593
+"section, 128 cells, place 4/8 of a cell: error of the force along the chord",0.000356011
+"section, 128 cells, place 4/8 of a cell: error of the force across the chord",-0.000996954
+"section, 128 cells, place 5/8 of a cell: error of the force along the chord",0.000376962
+"section, 128 cells, place 5/8 of a cell: error of the force across the chord",-0.00105143
+"section, 128 cells, place 6/8 of a cell: error of the force along the chord",0.00032529
+"section, 128 cells, place 6/8 of a cell: error of the force across the chord",-0.00103299
+"section, 128 cells, place 7/8 of a cell: error of the force along the chord",-0.000101308
+"section, 128 cells, place 7/8 of a cell: error of the force across the chord",-0.00065813
+"section, 128 cells, all places: mean error of the force along the chord",0.000266001
+"section, 128 cells, all places: largest minus smallest error of the force along the chord",0.000625322
+"section, 128 cells, all places: mean error of the force across the chord",-0.000953877
