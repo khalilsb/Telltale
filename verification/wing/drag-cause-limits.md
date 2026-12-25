@@ -66,3 +66,34 @@ the part of the ends at aspect ratio 6 is $2(E_6-E_{12})$ and the part along the
 | Is it along the span? | Yes, if that part is $2.6\times10^{-4}$ or more |
 
 **D. The section at the lift of the wing,** at 2.6° and eight places, 128 cells. Its mean error is the one that a long straight wing has along its span, whatever the place. No limit.
+
+## Result of the third test
+
+Error of the force along the chord at 128 cells, times $10^{-4}$:
+
+| | Aspect ratio 6 | Aspect ratio 12 | Part of the ends | Part along the span |
+|---|---:|---:|---:|---:|
+| Straight | −1.0 | −1.4 | +0.7 | −1.7 |
+| 20° of sweep | +3.9 | +3.9 | 0.0 | **+3.9** |
+
+By the rules the error of the swept wing is along its span, and not at its ends.
+
+**D.** The section at 2.6°, at eight places: −1.7 to +2.2, mean +0.7. Its exact flow is known, so here the error can be split without an assumption (`drag_parts.py`). The parts add up to the program's error within 0.16 at each place.
+
+| Part, times $10^{-4}$ | Section, mean of eight places | 20° of sweep, from the table above |
+|---|---:|---:|
+| Flat pieces | −0.4 | −0.3 |
+| Reading of the speed | −2.2 | +0.9 |
+| Solution: the values of $r$ in the cells | **+3.5** | **+3.3** |
+
+So the solution has the same error with and without sweep, nearly all of it on the first 3% of the chord. Without sweep the error of the reading has the other sign and hides most of it. With sweep it does not. For the swept wing the last row is what is left over, not a measurement.
+
+## Fourth test, written before its runs
+
+**E. The section at 64 and 256 cells,** at 2.6° and eight places. At 64 cells the swept wing had 13.5 left over, 4.0 times that at 128. An error of the difference scheme falls with the square of the cell size.
+
+| Question | Rule |
+|---|---|
+| Is the error of the solution one of the size of the cells at the nose? | Yes, if its mean falls by a factor of 3 to 5 from 64 to 128 cells, and again from 128 to 256 |
+
+The slab of the section is narrower in these runs (`slab=8`, and for 256 cells `base=.125 half=128`). At 128 cells and 4°, `slab=8` gives the lift of the full width to all its digits, and the forces within $5\times10^{-8}$.

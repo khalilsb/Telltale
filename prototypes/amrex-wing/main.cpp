@@ -263,6 +263,7 @@ struct Settings {
     double bottom = 1e-4;           // relative tolerance on its coarsest grid
     int dipoles = 0;                // 1: the known flow of dipoles in the wing instead, as a check
     int section = 0;                // 1: the wing spans the box, for the flow of a section
+    int slab = 16;                  // the width of that box in largest cells: nothing changes along it, so 8 gives the same flow for half the memory (4 is too few for multigrid)
     int chordwise = 16;             // pieces of the sheet along the chord
     int spanwise = 0;               // pieces along the half span at the sines of even angles; 0: graded towards the tip
     double last = 1, ratio = 1.6, most = .5; // graded: the last piece in cells, the growth inwards, the longest in chords
@@ -296,7 +297,7 @@ int main(int argc, char* argv[]) {
         pp.query("cells", s.cells); pp.query("base", s.base); pp.query("half", s.half); pp.query("thickness", s.thickness);
         pp.query("sweep", s.sweep); pp.query("twist", s.twist); pp.query("dihedral", s.dihedral); pp.query("turn", s.turn);
         pp.query("passes", s.passes); pp.query("extra", s.extra); pp.query("dipoles", s.dipoles); pp.query("verbose", s.verbose); pp.query("bottom", s.bottom);
-        pp.query("aspect", s.aspect); pp.query("section", s.section); pp.query("chordwise", s.chordwise);
+        pp.query("aspect", s.aspect); pp.query("section", s.section); pp.query("slab", s.slab); pp.query("chordwise", s.chordwise);
         pp.query("spanwise", s.spanwise); pp.query("last", s.last); pp.query("any_last", s.any_last); pp.query("ratio", s.ratio); pp.query("most", s.most); pp.query("first", s.first); pp.query("offset", s.offset);
         pp.query("pad", s.pad); pp.queryarr("alpha", s.alpha); pp.query("tol", s.tol); pp.query("threads", s.threads);
         pp.query("max_grid", s.max_grid); pp.query("out", s.out); pp.query("mesh", s.mesh);
@@ -327,7 +328,7 @@ int main(int argc, char* argv[]) {
         const double rise = wing.rise;
 
         // Nested grids of blocks of 8 cells. Each level but the first covers the wing and `pad` of its own cells around it.
-        const int across = s.section ? 16 : s.half;         // a slab does not change along y
+        const int across = s.section ? s.slab : s.half;
         const double h0 = s.base, width = across*h0;
         if (!s.section && width < tip+4) amrex::Abort("the tip is less than 4 chords from the end of the box; raise half");
         const std::array<Real,3> lo{(s.offset-s.half)*h0, 0., -s.half*h0};
