@@ -71,7 +71,7 @@ All cases with the new fit were run again after the change, and so were the sect
 
 The change between the grids leaves out the three rows of cells at the root, whose fits use mirrored cells. This had not been written down above. A review found the same ratio with them.
 
-The drag of the wing with sweep, twist and dihedral is 0.0004 too high. That hardly changes from 64 to 128 cells (0.0003 and 0.0004), and its cause was not found.
+The drag of the wing with sweep, twist and dihedral is 0.0004 too high. That hardly changes from 64 to 128 cells (0.0003 and 0.0004), and its cause was not found. A [later search](drag-cause-limits.md) places it at the nose, but does not explain it.
 
 ## Cambered wings, written before the change and before any run with these limits
 

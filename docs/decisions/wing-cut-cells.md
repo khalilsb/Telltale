@@ -517,7 +517,7 @@ The lift and the pressure of these wings were not compared with another method.
 
 **What is still wrong**
 
-- **The drag is good to about 0.0004 at 128 cells, not better.** For the wing with sweep, twist and dihedral that is 23% of its small induced drag. The error hardly changes from 64 to 128 cells, so the size of the cells at the nose does not explain it. Its cause is not known. Adding up the wake far behind the wing gives the same
+- **The drag is good to about 0.0004 at 128 cells, not better.** For the wing with sweep, twist and dihedral that is 23% of its small induced drag. The error comes from the nose, along the span, and mostly with sweep. The values that the solver finds in the cells there are a little off with and without sweep. On unswept wings the fit hides that by an error of the other sign, on swept wings it does not. What makes the values wrong is not known. Leaving the cut cells whose centre lies inside the wing out of the fit brings this wing to 6%, but the turboprop-like one from 8% to 16%, so it was not kept ([search](../../verification/wing/drag-cause-limits.md)). Adding up the wake far behind the wing gives the same
   induced drag as the sine series within 0.3%, so the reference is not the reason. The induced drag from the circulation stays the better number.
 - **At 128 cells the old fit was already close on two wings** (straight and turboprop-like, at 4°), at least partly by cancellation. On the turboprop-like wing the new fit is no closer to the induced drag: 0.0002 above it instead of 0.0002 below.
 - **The speed on the section does not get closer with twice as many cells:** its error is 1.3% at 64 cells and 1.6% at 128. What is left was not looked into.

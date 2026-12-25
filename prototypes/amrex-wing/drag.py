@@ -43,7 +43,7 @@ def main():
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     jobs = {(name, n): (8, dict(cells=n, first=.0625, **({name: angle} if angle else {}))) for n in reversed(CELLS) for name, angle in ANGLES.items()}
-    jobs |= {(f"section {k}", n): (6, dict(cells=n, section=1, offset=.3+k/(PLACES*LARGEST*n))) for n in reversed(CELLS) for k in range(PLACES)}
+    jobs |= {(f"section {k}", n): (6, dict(cells=n, section=1, slab=8, offset=.3+k/(PLACES*LARGEST*n))) for n in reversed(CELLS) for k in range(PLACES)}
     pool = Processors(args.jobs)
 
     def run(key):
@@ -68,7 +68,9 @@ def main():
     for n in CELLS:
         for name in ANGLES:
             r = found[name, n]
-            along, across = errors(r, induced_drag(r["runs"][0], r["aspect"]/2, r["area"]))
+            exact = induced_drag(r["runs"][0], r["aspect"]/2, r["area"])
+            along, across = errors(r, exact)
+            add(f"{name} only, {n} cells: drag from the pressure over the induced drag - 1", r["runs"][0]["cd_pressure"]/exact-1)
             add(f"{name} only, {n} cells: error of the force along the chord", along)
             add(f"{name} only, {n} cells: error of the force across the chord", across)
         both = np.array([errors(found[f"section {k}", n], 0.) for k in range(PLACES)])

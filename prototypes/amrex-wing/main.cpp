@@ -278,6 +278,7 @@ struct Settings {
     std::string points, lines;      // files with places, three numbers each: where to give the velocity, and where streamlines start
     double until = 3;               // the streamlines end at this x
     int fit = 1;                    // of the speed on the wall: 1 follows the round nose, 0 is a quadratic in space everywhere
+    int inside = 1;                 // 0: the fit at the nose leaves out the cut cells whose centre lies inside the wing; tried and not kept
     double nose = 0;                // over this part of the chord, write what the fits of the wall speed are made from to <out>-nose-<rank>.bin
     std::string mesh;               // file of a wing prepared from a surface mesh, instead of the shape settings above
 };
@@ -301,7 +302,7 @@ int main(int argc, char* argv[]) {
         pp.query("spanwise", s.spanwise); pp.query("last", s.last); pp.query("any_last", s.any_last); pp.query("ratio", s.ratio); pp.query("most", s.most); pp.query("first", s.first); pp.query("offset", s.offset);
         pp.query("pad", s.pad); pp.queryarr("alpha", s.alpha); pp.query("tol", s.tol); pp.query("threads", s.threads);
         pp.query("max_grid", s.max_grid); pp.query("out", s.out); pp.query("mesh", s.mesh);
-        pp.query("points", s.points); pp.query("lines", s.lines); pp.query("until", s.until); pp.query("nose", s.nose); pp.query("fit", s.fit);
+        pp.query("points", s.points); pp.query("lines", s.lines); pp.query("until", s.until); pp.query("nose", s.nose); pp.query("fit", s.fit); pp.query("inside", s.inside);
         if (s.verbose) std::setvbuf(stdout, nullptr, _IONBF, 0);
         const int levels = 1+int(std::lround(std::log2(s.cells*s.base)));
         if (std::abs(s.base*s.cells-std::pow(2., levels-1)) > 1e-9 || levels < 2) amrex::Abort("cells*base must be a power of two");
@@ -563,6 +564,7 @@ int main(int argc, char* argv[]) {
             wing.local(w.at[0], w.at[1], w.at[2]-rise*w.at[1], part, height);
             f.shown = s.nose > 0 && part < s.nose && (!s.section || w.cell[1] == rows/2);     // of a section one row is enough
             std::vector<std::array<double,3>> places;       // of the cells, in space
+            std::vector<char> buried;                       // centre inside the wing: r there belongs to the open part of the cell, not to the centre
             for (int k = -2; k <= 2; ++k) for (int j = -2; j <= 2; ++j) for (int i = -2; i <= 2; ++i) {
                 IntVect c = w.cell+IntVect(i,j,k);
                 const double y = (c[1]+.5)*h, Z = lo[2]+(c[2]+.5)*h, x = lo[0]+(c[0]+.5)*h;
@@ -570,15 +572,19 @@ int main(int argc, char* argv[]) {
                 if (c[1] >= geom[top].Domain().length(1)) continue;
                 if (wing.above(x, y, Z) != over || !fl.contains(c[0],c[1],c[2]) || fl(c[0],c[1],c[2]).isCovered()) continue;
                 f.cells.push_back(c); places.push_back({x, y, Z+rise*std::abs(y)});
+                buried.push_back(!s.inside && wing(RealArray{x, y, Z}) > 0);
                 if (f.shown) f.place.insert(f.place.end(), {(x-w.at[0])/h, (y-w.at[1])/h, (Z+rise*std::abs(y)-w.at[2])/h});
             }
             // The weights of r in the cells, and of its slope across the wall, for the three slopes of r at a place. False if the cells do not determine them.
             const auto fit = [&](const double* at, const Rooted* rooted, std::vector<double>& row, double* slope, bool& plane) {
                 std::array<std::array<double,N>,N> m{}, inverse;
                 std::vector<std::array<double,N>> basis; std::vector<double> weight;
-                for (const auto& p : places) {
+                std::size_t used = 0;
+                for (std::size_t c = 0; c < places.size(); ++c) {
+                    const auto& p = places[c];
                     double d[3] = {(p[0]-at[0])/h, (p[1]-at[1])/h, (p[2]-at[2])/h};
-                    const double q = 1/(1+d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
+                    const double q = rooted && buried[c] ? 0 : 1/(1+d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
+                    used += q > 0;
                     if (rooted) (*rooted)(p[0], p[1], p[2], d);
                     const std::array<double,N> b{1, d[0], d[1], d[2], d[0]*d[0], d[1]*d[1], d[2]*d[2], d[0]*d[1], d[0]*d[2], d[1]*d[2]};
                     for (int a = 0; a < N; ++a) for (int e = 0; e < N; ++e) m[a][e] += q*b[a]*b[e];
@@ -614,7 +620,7 @@ int main(int argc, char* argv[]) {
                 };
                 constexpr double strongest = 10;
                 plane = false;
-                if (places.size() >= 14 && invert<N>(m, inverse) && slopes(N) < strongest) return true;
+                if (used >= 14 && invert<N>(m, inverse) && slopes(N) < strongest) return true;
                 plane = true;                                // a plane instead
                 for (int a = 4; a < N; ++a) for (int e = 0; e < N; ++e) m[a][e] = m[e][a] = a == e;
                 return invert<N>(m, inverse) && slopes(4) < strongest;

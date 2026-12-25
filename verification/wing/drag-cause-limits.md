@@ -100,7 +100,7 @@ The slab of the section is narrower in these runs (`slab=8`, and for 256 cells `
 
 ## Where the error of the solution comes from
 
-From 64 to 128 cells the mean of the solution part falls from 5.2 to 3.5, a factor of 1.5. **By the rule of test E it is not a plain error of the cell size.** The factor of 4 of the swept wing was that of a remainder, not of a measurement.
+From 64 to 128 cells the mean of the solution part falls from 5.2 to 3.5, a factor of 1.5. At 256 cells it is 2.3, again a factor of 1.5. **By the rule of test E it is not a plain error of the cell size.** The factor of 4 of the swept wing was that of a remainder, not of a measurement.
 
 Two ideas were tried on the section, without limits (mean of the solution part at 128 cells, $10^{-4}$):
 
@@ -126,3 +126,37 @@ The section was used to choose the rule, so it is no test. The wings are one. Th
 | `inside=1` | the same digits as before in everything |
 
 These limits are not reviewed by the owner.
+
+## Results: two limits missed, the rule is not kept
+
+| Check, 128 cells unless given | Before | With the rule | Limit | Met |
+|---|---:|---:|---:|---|
+| Sweep, twist and dihedral together: drag over induced drag − 1 | 23% | 6.1% | 10% | yes |
+| Sweep alone | 5.5% | −2.2% | 10% | yes |
+| Twist alone | 2.8% | −0.8% | 10% | yes |
+| Dihedral alone | −5.3% | −6.3% | 10% | yes |
+| Straight wing | −4.6% | −6.4% | 10% | yes |
+| **Turboprop-like wing** | 8.1% | **16.4%** | 10% | **no** |
+| **NACA 43013 at 64 cells, new fit against the old, 15% to 50% of the chord** | 0.009 | **0.028** | 0.02 | **no** |
+| All other checks of `fit.py` that were met | | | still met | yes |
+| Lift and circulation: section, straight, all three, turboprop, 64 and 128 cells | | | same digits | yes |
+| `inside=1`: section and all three, at 64 cells | | | same digits | yes |
+
+The change of the drag is nearly even along the span, $+2.4\times10^{-4}$ on the turboprop-like wing and $-3.1\times10^{-4}$ on the wing with all three. So it is not from the tip or the root.
+
+**The rule was chosen at one angle, 2.6°, and that was the mistake.** At 4° the same section gets worse in the runs of `drag.py`: the mean error goes from 0.0 to 2.7, and the largest minus the smallest from 3.3 to 6.3 ($10^{-4}$). The stored output holds each stream on its own, so other angles need no new runs. `nose_cells.py` gives the mean error over the eight places, and in brackets the largest minus the smallest, at 128 cells:
+
+| Cells of the fit at the nose | 0° | 2.6° | 4° | 6° |
+|---|---:|---:|---:|---:|
+| All, as before | 1.2 (4.8) | 0.8 (3.9) | 0.3 (3.3) | −0.8 (6.9) |
+| Centre outside the wing | 0.0 (6.7) | 1.2 (6.4) | 3.0 (6.2) | 6.7 (6.2) |
+| Weight rising from 0 at the wall to 1 a cell away | 0.0 (4.0) | 1.6 (3.7) | 3.8 (3.4) | 8.4 (3.0) |
+| Weight rising from half a cell inside to half a cell outside | 1.3 (7.2) | 1.8 (6.2) | 2.4 (5.0) | 3.8 (4.5) |
+
+Putting the value of a cut cell at the middle of its open part, instead of its centre, is far worse (−37 to −68). At 64 cells every rule has a mean error above 15 at some angle.
+
+**So leaving out the cells inside the wing is not a fix, and they are not the whole cause.** They bring part of the error of the solution, but they also hold the fit at the wall. Without them the error of the section grows with the lift. On the wing with all three the shift happens to go the right way.
+
+What is known: the error comes from the nose, along the span and not from the tip, and from sweep more than from twist or dihedral. The solution has an error there that the reading hides on unswept wings and not on swept ones. It falls by only 1.5 when the cells are halved. **What makes this error of the solution is not known.** One place of the nose in the grid against another changes the drag of the section by up to $3\times10^{-4}$, which is 17% of the induced drag of the wing with all three.
+
+The program keeps the old rule. `inside=0` selects the one tried here, whose scores are in `drag-results-outside.csv`.
