@@ -34,6 +34,7 @@
 #include <AMReX_ParmParse.H>
 #include <AMReX_FillPatchUtil.H>
 #include <AMReX_PhysBCFunct.H>
+#include <complex>
 #include <map>
 #include <cstdio>
 #include <exception>
@@ -85,6 +86,20 @@ struct Wing {
         for (int d = 0; d < 2; ++d) e[d] = root[d]+f*(end[d]-root[d]);
     }
     double edge(double y) const { return 1+lean*std::abs(y); }
+    // Focus of the round nose in space, (x, z), where the flow around it has its singularity, and the direction from there into the wing.
+    void nose(double y, double* focus, double* into) const {
+        double e[2];
+        chord(y, e);
+        focus[0] = edge(y); focus[1] = rise*std::abs(y);
+        if (mesh) {
+            focus[0] += mesh->at(y, 5); focus[1] += mesh->at(y, 6);
+            const double a = mesh->at(y, 7);
+            into[0] = std::cos(a); into[1] = std::sin(a);
+            return;
+        }
+        const double size = std::hypot(e[0], e[1]), half_radius = .5*1.1019*thickness*thickness;     // over the chord
+        for (int d = 0; d < 2; ++d) { into[d] = e[d]/size; focus[d] -= (1-half_radius)*e[d]; }
+    }
     // Slopes of the upper and the lower side at the tail, against the chord line.
     std::array<double,2> tail_slopes(double y) const {
         if (mesh) return {mesh->at(y, 3), mesh->at(y, 4)};
@@ -161,6 +176,38 @@ double edge_weight(double cells) {
     return t*t*(3-2*t)/(1+cells*cells);
 }
 
+// Coordinates across a round nose in which its wall is straight and the flow smooth: the square root of the distance from the focus, measured from `at` and
+// scaled so that a step of one cell along the wall there is 1. With the place along y they take the place of x, y, z in the fits near the nose.
+struct Rooted {
+    const Wing& wing;
+    double h, at[3];
+    std::complex<double> root, turn;                        // the square root at `at`, and its slope along the wall per cell
+    double slopes[3][3];                                    // of the three coordinates over x, y, z in cells, at `at`
+
+    std::complex<double> of(double x, double y, double z) const {
+        double focus[2], into[2];
+        wing.nose(y, focus, into);
+        return std::sqrt(-std::complex<double>(x-focus[0], z-focus[1])/(std::complex<double>(into[0], into[1])*h));
+    }
+    Rooted(const Wing& w, double cell, const double* p, const double* normal) : wing(w), h(cell), at{p[0], p[1], p[2]} {
+        double focus[2], into[2];
+        wing.nose(at[1], focus, into);
+        const std::complex<double> e(into[0], into[1]), i(0, 1);
+        root = of(at[0], at[1], at[2]);
+        std::complex<double> tangent = i*std::complex<double>(normal[0], normal[2]);
+        tangent /= std::abs(tangent);
+        turn = -tangent/(2.*root*e);
+        const double away = 1e-5*h;                         // the focus moves along the span, and the coordinates with it
+        const auto along = (of(at[0], at[1]+away, at[2])-of(at[0], at[1]-away, at[2]))/turn*(h/(2*away)), one = std::conj(tangent);
+        const double all[3][3] = {{one.real(), along.real(), -one.imag()}, {0, 1, 0}, {one.imag(), along.imag(), one.real()}};
+        for (int a = 0; a < 3; ++a) for (int b = 0; b < 3; ++b) slopes[a][b] = all[a][b];
+    }
+    void operator()(double x, double y, double z, double* out) const {
+        const auto s = (of(x, y, z)-root)/turn;
+        out[0] = s.real(); out[1] = (y-at[1])/h; out[2] = s.imag();
+    }
+};
+
 // Weighted least squares: the rows of the pseudo-inverse for the first `want` unknowns.
 template<int N> bool invert(std::array<std::array<double,N>,N> m, std::array<std::array<double,N>,N>& out) {
     for (auto& r : out) r.fill(0);
@@ -225,6 +272,7 @@ struct Settings {
     std::string out;                // prefix of the files with the wall
     std::string points, lines;      // files with places, three numbers each: where to give the velocity, and where streamlines start
     double until = 3;               // the streamlines end at this x
+    int fit = 1;                    // of the speed on the wall: 1 follows the round nose, 0 is a quadratic in space everywhere
     double nose = 0;                // over this part of the chord, write what the fits of the wall speed are made from to <out>-nose-<rank>.bin
     std::string mesh;               // file of a wing prepared from a surface mesh, instead of the shape settings above
 };
@@ -248,7 +296,7 @@ int main(int argc, char* argv[]) {
         pp.query("spanwise", s.spanwise); pp.query("last", s.last); pp.query("any_last", s.any_last); pp.query("ratio", s.ratio); pp.query("most", s.most); pp.query("first", s.first); pp.query("offset", s.offset);
         pp.query("pad", s.pad); pp.queryarr("alpha", s.alpha); pp.query("tol", s.tol); pp.query("threads", s.threads);
         pp.query("max_grid", s.max_grid); pp.query("out", s.out); pp.query("mesh", s.mesh);
-        pp.query("points", s.points); pp.query("lines", s.lines); pp.query("until", s.until); pp.query("nose", s.nose);
+        pp.query("points", s.points); pp.query("lines", s.lines); pp.query("until", s.until); pp.query("nose", s.nose); pp.query("fit", s.fit);
         if (s.verbose) std::setvbuf(stdout, nullptr, _IONBF, 0);
         const int levels = 1+int(std::lround(std::log2(s.cells*s.base)));
         if (std::abs(s.base*s.cells-std::pow(2., levels-1)) > 1e-9 || levels < 2) amrex::Abort("cells*base must be a power of two");
@@ -491,8 +539,12 @@ int main(int argc, char* argv[]) {
 
         // Fit of r beside each piece of the finest wall: a quadratic through the cells on its side of the wing,
         // with the known normal slope. `rows_of` keeps the three rows that give the gradient.
-        struct Fit { std::vector<IntVect> cells; std::vector<double> row; double slope[3]; bool good; bool shown = false; std::vector<double> place, value; };
+        // Near a round nose r is no polynomial of the place: the flow has a singularity at the nose's focus, often less than two cells inside the wing. There
+        // the quadratic is one in `Rooted` coordinates, and the speed and the slope at the wall are those where the real wall is, along the normal of the flat
+        // piece, whose middle lies a little inside it. `share` is the part of this fit in the speed: 1 over the first 30% of the chord, 0 behind 50%.
+        struct Fit { std::vector<IntVect> cells; std::vector<double> row; double slope[3], nose_slope[3]{}; bool good; double share = 0; int real = -1; bool shown = false; std::vector<double> place, value; };
         std::vector<Fit> fits(walls[top].size());
+        std::vector<double> real_wall;                      // places on it, for the known velocity there
         long long weak = 0;                                 // fits by a plane
         for (std::size_t n = 0; n < fits.size(); ++n) {
             const auto& w = walls[top][n];
@@ -500,58 +552,100 @@ int main(int argc, char* argv[]) {
             const double size = std::sqrt(w.area[0]*w.area[0]+w.area[1]*w.area[1]+w.area[2]*w.area[2]);
             const double normal[3] = {w.area[0]/size, w.area[1]/size, w.area[2]/size};
             constexpr int N = 10;
-            std::array<std::array<double,N>,N> m{}, inverse;
-            std::vector<std::array<double,N>> basis; std::vector<double> weight;
             auto& f = fits[n];
             const bool over = wing.above(w.at[0], w.at[1], w.at[2]-rise*w.at[1]);
-            if (s.nose > 0) {                                // of a section one row is enough
-                double along, across;
-                wing.local(w.at[0], w.at[1], w.at[2]-rise*w.at[1], along, across);
-                f.shown = along < s.nose && (!s.section || w.cell[1] == rows/2);
-            }
+            double part, height;
+            wing.local(w.at[0], w.at[1], w.at[2]-rise*w.at[1], part, height);
+            f.shown = s.nose > 0 && part < s.nose && (!s.section || w.cell[1] == rows/2);     // of a section one row is enough
+            std::vector<std::array<double,3>> places;       // of the cells, in space
             for (int k = -2; k <= 2; ++k) for (int j = -2; j <= 2; ++j) for (int i = -2; i <= 2; ++i) {
                 IntVect c = w.cell+IntVect(i,j,k);
-                double d[3];
                 const double y = (c[1]+.5)*h, Z = lo[2]+(c[2]+.5)*h, x = lo[0]+(c[0]+.5)*h;
-                d[0] = (x-w.at[0])/h; d[1] = (y-w.at[1])/h; d[2] = (Z+rise*std::abs(y)-w.at[2])/h;
                 if (c[1] < 0) c[1] = -1-c[1];                 // mirror image behind the plane of symmetry
                 if (c[1] >= geom[top].Domain().length(1)) continue;
                 if (wing.above(x, y, Z) != over || !fl.contains(c[0],c[1],c[2]) || fl(c[0],c[1],c[2]).isCovered()) continue;
-                const std::array<double,N> b{1, d[0], d[1], d[2], d[0]*d[0], d[1]*d[1], d[2]*d[2], d[0]*d[1], d[0]*d[2], d[1]*d[2]};
-                const double q = 1/(1+d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
-                for (int a = 0; a < N; ++a) for (int e = 0; e < N; ++e) m[a][e] += q*b[a]*b[e];
-                f.cells.push_back(c); basis.push_back(b); weight.push_back(q);
-                if (f.shown) f.place.insert(f.place.end(), d, d+3);
+                f.cells.push_back(c); places.push_back({x, y, Z+rise*std::abs(y)});
+                if (f.shown) f.place.insert(f.place.end(), {(x-w.at[0])/h, (y-w.at[1])/h, (Z+rise*std::abs(y)-w.at[2])/h});
             }
-            constexpr double wall_weight = 100;
-            for (int a = 0; a < 3; ++a) for (int e = 0; e < 3; ++e) m[1+a][1+e] += wall_weight*normal[a]*normal[e];
-            // The weights of the three slopes, from the first `terms` functions. Their size says how much the fit amplifies: 1 to 3 as a rule,
-            // thousands where the cells hardly determine it.
-            const auto slopes = [&](int terms) {
-                f.row.clear();
-                double most = 0;
-                for (int g = 0; g < 3; ++g) {
-                    double size = 0;
-                    for (std::size_t c = 0; c < f.cells.size(); ++c) {
-                        double sum = 0;
-                        for (int a = 0; a < terms; ++a) sum += inverse[1+g][a]*basis[c][a];
-                        f.row.push_back(sum*weight[c]/h);
-                        size += std::abs(sum*weight[c]);
-                    }
-                    f.slope[g] = 0;
-                    for (int a = 0; a < 3; ++a) f.slope[g] += wall_weight*inverse[1+g][1+a]*normal[a];
-                    most = std::max(most, size);
+            // The weights of r in the cells, and of its slope across the wall, for the three slopes of r at a place. False if the cells do not determine them.
+            const auto fit = [&](const double* at, const Rooted* rooted, std::vector<double>& row, double* slope, bool& plane) {
+                std::array<std::array<double,N>,N> m{}, inverse;
+                std::vector<std::array<double,N>> basis; std::vector<double> weight;
+                for (const auto& p : places) {
+                    double d[3] = {(p[0]-at[0])/h, (p[1]-at[1])/h, (p[2]-at[2])/h};
+                    const double q = 1/(1+d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
+                    if (rooted) (*rooted)(p[0], p[1], p[2], d);
+                    const std::array<double,N> b{1, d[0], d[1], d[2], d[0]*d[0], d[1]*d[1], d[2]*d[2], d[0]*d[1], d[0]*d[2], d[1]*d[2]};
+                    for (int a = 0; a < N; ++a) for (int e = 0; e < N; ++e) m[a][e] += q*b[a]*b[e];
+                    basis.push_back(b); weight.push_back(q);
                 }
-                return most;
-            };
-            constexpr double strongest = 10;
-            f.good = f.cells.size() >= 14 && invert<N>(m, inverse) && slopes(N) < strongest;
-            if (!f.good) {                                   // a plane instead
-                ++weak;
+                double across[3] = {normal[0], normal[1], normal[2]};    // slopes of the three coordinates along the normal
+                if (rooted) for (int a = 0; a < 3; ++a) { across[a] = 0; for (int d = 0; d < 3; ++d) across[a] += rooted->slopes[a][d]*normal[d]; }
+                constexpr double wall_weight = 100;
+                for (int a = 0; a < 3; ++a) for (int e = 0; e < 3; ++e) m[1+a][1+e] += wall_weight*across[a]*across[e];
+                // The weights of the three slopes, from the first `terms` functions. Their size says how much the fit amplifies: 1 to 3 as a rule,
+                // thousands where the cells hardly determine it.
+                const auto slopes = [&](int terms) {
+                    std::array<std::array<double,N>,3> to;       // slope in space from the sums over the functions
+                    for (int g = 0; g < 3; ++g) for (int a = 0; a < N; ++a) {
+                        to[g][a] = rooted ? 0 : inverse[1+g][a];
+                        if (rooted) for (int k = 0; k < 3; ++k) to[g][a] += rooted->slopes[k][g]*inverse[1+k][a];
+                    }
+                    row.clear();
+                    double most = 0;
+                    for (int g = 0; g < 3; ++g) {
+                        double size = 0;
+                        for (std::size_t c = 0; c < places.size(); ++c) {
+                            double sum = 0;
+                            for (int a = 0; a < terms; ++a) sum += to[g][a]*basis[c][a];
+                            row.push_back(sum*weight[c]/h);
+                            size += std::abs(sum*weight[c]);
+                        }
+                        slope[g] = 0;
+                        for (int a = 0; a < 3; ++a) slope[g] += wall_weight*to[g][1+a]*across[a];
+                        most = std::max(most, size);
+                    }
+                    return most;
+                };
+                constexpr double strongest = 10;
+                plane = false;
+                if (places.size() >= 14 && invert<N>(m, inverse) && slopes(N) < strongest) return true;
+                plane = true;                                // a plane instead
                 for (int a = 4; a < N; ++a) for (int e = 0; e < N; ++e) m[a][e] = m[e][a] = a == e;
-                f.good = invert<N>(m, inverse) && slopes(4) < strongest;
+                return invert<N>(m, inverse) && slopes(4) < strongest;
+            };
+            bool plane;
+            f.good = fit(w.at, nullptr, f.row, f.slope, plane);
+            if (s.fit && part < .5 && std::abs(normal[1]) < .5) {    // not on the flat tip
+                // The real wall along the normal, which points into the wing.
+                const auto inside = [&](double depth) {
+                    const double x = w.at[0]+depth*normal[0], y = w.at[1]+depth*normal[1], z = w.at[2]+depth*normal[2];
+                    return wing(RealArray{x, y, z-rise*std::abs(y)}) > 0;
+                };
+                double out = -.5*h, in = .5*h;
+                if (!inside(out) && inside(in)) {
+                    for (int step = 0; step < 40; ++step) { const double mid = .5*(out+in); (inside(mid) ? in : out) = mid; }
+                    const double at[3] = {w.at[0]+out*normal[0], w.at[1]+out*normal[1], w.at[2]+out*normal[2]};
+                    const Rooted rooted(wing, h, at, normal);
+                    std::vector<double> row;
+                    double slope[3];
+                    bool flat;
+                    if (fit(at, &rooted, row, slope, flat) && !flat) {
+                        const double back = std::clamp((part-.3)/.2, 0., 1.);
+                        f.share = f.good ? 1-back*back*(3-2*back) : 1;
+                        if (!f.good) { f.row.assign(row.size(), 0.); std::fill_n(f.slope, 3, 0.); plane = false; }
+                        for (std::size_t c = 0; c < row.size(); ++c) f.row[c] += f.share*(row[c]-f.row[c]);
+                        for (int d = 0; d < 3; ++d) { f.slope[d] *= 1-f.share; f.nose_slope[d] = f.share*slope[d]; }
+                        f.real = int(real_wall.size()/3);
+                        real_wall.insert(real_wall.end(), at, at+3);
+                        f.good = true;
+                        if (f.share == 1) plane = false;
+                    }
+                }
             }
+            weak += plane;
         }
+        const std::vector<double> known_real = complete(real_wall);
 
         // One solve for each known flow.
         Vector<MultiFab> phi(levels), rhs(levels), zero(levels);
@@ -774,9 +868,12 @@ int main(int argc, char* argv[]) {
                 const double* u = &known[top][(q*solves+n)*3];
                 const double size = std::sqrt(w.area[0]*w.area[0]+w.area[1]*w.area[1]+w.area[2]*w.area[2]);
                 const double wanted = -(u[0]*w.area[0]+u[1]*w.area[1]+u[2]*w.area[2])/size;
+                const double* v = fits[q].real < 0 ? u : &known_real[(std::size_t(fits[q].real)*solves+n)*3];     // where the real wall is
+                const double wanted_there = -(v[0]*w.area[0]+v[1]*w.area[1]+v[2]*w.area[2])/size;
                 const std::size_t m = fits[q].cells.size();
                 for (int d = 0; d < 3; ++d) {
                     double sum = fits[q].slope[d]*wanted;
+                    if (fits[q].real >= 0) sum += fits[q].nose_slope[d]*wanted_there+fits[q].share*(v[d]-u[d]);
                     for (std::size_t c = 0; c < m; ++c) {
                         const auto& at = fits[q].cells[c];
                         sum += fits[q].row[d*m+c]*p(at[0],at[1],at[2]);

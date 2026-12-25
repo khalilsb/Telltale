@@ -468,7 +468,7 @@ class Wing:
     rise: float
     area: float                                                   # of the half wing's plan
     sheet: float                                                  # x at the root where the vortex sheet can start
-    stations: np.ndarray                                          # y, chord vector (x, z) from nose to tail, slopes of the two sides at the tail
+    stations: np.ndarray                                          # y, chord vector (x, z) from nose to tail, slopes of the two sides at the tail, focus of the nose (x, z) from the tail, its axis as an angle
 
 
 def two_sides(curve):
@@ -494,6 +494,53 @@ def tail_slope(side, sign):
     # All heights count alike. The points next to the edge are the least certain in slope, by rounding in the file.
     d = ahead[near]
     return float(np.linalg.lstsq(np.column_stack([d, d*d]), height[near], rcond=None)[0][0])
+
+
+def nose_focus(curve):
+    """Focus of the round nose of a section, as a vector from the tail, and the angle of the nose's axis, which points into the wing, to the x axis.
+
+    The points near the nose are fitted by x = x0 + w^2 / 2R + c |w|^3, with w across the axis from the vertex. The focus lies R / 2 behind the vertex. The
+    axis is the one that fits best, if there are nine points or more, or else the chord line. The cubic is there because the thickness of common sections
+    is not a parabola. If the radius found is not within a factor of two of t^2 / 2x at 5% of the chord, with t the half thickness, that one is taken."""
+    e, upper, lower = two_sides(curve)
+    size = float(np.linalg.norm(e))
+    up = np.array([-e[1], e[0]])
+    points = np.concatenate([upper[::-1], lower[::-1][1:]])
+    points = points[points[:, 0] <= max(np.sort(upper[:, 0])[:4].max(), np.sort(lower[:, 0])[:4].max(), .03)]
+    rough = (.5*(np.interp(.05, upper[::-1, 0], upper[::-1, 1])-np.interp(.05, lower[::-1, 0], lower[::-1, 1])))**2/.1
+
+    def fit(turn):
+        c, s = math.cos(turn), math.sin(turn)
+        a, b, middle = c*points[:, 0]+s*points[:, 1], c*points[:, 1]-s*points[:, 0], 0.
+        for _ in range(12):
+            w = b-middle
+            wide = float(np.abs(w).max())
+            v = w/wide
+            terms = np.column_stack([np.ones(len(v)), v, v*v, np.abs(v)**3])
+            k = np.linalg.lstsq(terms, a, rcond=None)[0]
+            if not k[2] > 0:
+                return math.inf, None, None
+            step = float(np.clip(-k[1]/(2*k[2]), -.5, .5))*wide
+            middle += step
+            if abs(step) < 1e-12:
+                break
+        radius = wide*wide/(2*k[2])
+        x = k[0]+radius/2
+        return float(((terms@k-a)**2).sum()), np.array([c*x-s*middle, s*x+c*middle]), radius
+    turn = 0.
+    if len(points) >= 9:
+        tried = np.linspace(-.4, .4, 33)
+        best = int(np.argmin([fit(t)[0] for t in tried]))
+        low, high = tried[max(best-1, 0)], tried[min(best+1, len(tried)-1)]
+        for _ in range(30):
+            a, b = low+.382*(high-low), high-.382*(high-low)
+            low, high = (low, b) if fit(a)[0] < fit(b)[0] else (a, high)
+        turn = .5*(low+high)
+    _, focus, radius = fit(turn)
+    if focus is None or not .5*rough < radius < 2*rough:
+        turn, focus = 0., np.array([rough/2, 0.])
+    axis = math.cos(turn)*e+math.sin(turn)*up
+    return (focus[0]-1)*e+focus[1]*up, math.atan2(axis[1], axis[0])
 
 
 def prepare(mesh, straight=1e-4, faults=None):
@@ -531,8 +578,10 @@ def prepare(mesh, straight=1e-4, faults=None):
     ys = np.linspace(1e-9, 1-1e-6, STATIONS)*tip
     rows, reach, table = [], np.inf, edges(shape)
     for y in ys:
-        e, upper, lower = two_sides(section(shape, y, (1+lean*y, 0.), table))
-        rows.append([y, *e, tail_slope(upper, 1), tail_slope(lower, -1)])
+        curve = section(shape, y, (1+lean*y, 0.), table)
+        e, upper, lower = two_sides(curve)
+        focus, axis = nose_focus(curve)
+        rows.append([y, *e, tail_slope(upper, 1), tail_slope(lower, -1), *focus, axis])
         reach = min(reach, sheet_length(e, upper, lower))
     if 1-reach > DEEPEST:
         raise MeshError(f"no room for the vortex sheet: from the trailing edge it fits only {reach:.2g} root chords into the wing, and {1-DEEPEST:g} are needed. "
@@ -561,7 +610,7 @@ def describe(source, out=None):
     root, tip = (float(np.hypot(*wing.stations[k, 1:3])) for k in (0, -1))
     lines += [f"semispan {wing.tip:.5g}, tip chord {tip:.5g}, aspect ratio {2*wing.tip**2/wing.area:.4g}, with a root chord of {root:.3g}",
               f"trailing edge: {math.degrees(math.atan(wing.lean)):.3g} degrees back, {math.degrees(math.atan(wing.rise)):.3g} degrees up, "
-              f"corner {math.degrees(np.arctan(wing.stations[0, 3:]).sum()):.4g} degrees at the root and {math.degrees(np.arctan(wing.stations[-1, 3:]).sum()):.4g} at the tip"]
+              f"corner {math.degrees(np.arctan(wing.stations[0, 3:5]).sum()):.4g} degrees at the root and {math.degrees(np.arctan(wing.stations[-1, 3:5]).sum()):.4g} at the tip"]
     if out:
         write_wing(out, wing)
         lines.append(f"Wing in {out}")
@@ -587,7 +636,7 @@ def write_wing(path, wing):
     """The input of prototypes/amrex-wing with `mesh=`."""
     faces = np.unique(wing.mesh.faces, return_inverse=True)
     points, faces = wing.mesh.points[faces[0]], faces[1].reshape(-1, 3)
-    lines = ["telltale-wing 1", " ".join(f"{v:.17g}" for v in (wing.tip, wing.lean, wing.rise, wing.area, wing.sheet)), str(len(wing.stations))]
+    lines = ["telltale-wing 2", " ".join(f"{v:.17g}" for v in (wing.tip, wing.lean, wing.rise, wing.area, wing.sheet)), str(len(wing.stations))]
     lines += [" ".join(f"{v:.17g}" for v in row) for row in wing.stations]
     lines.append(str(len(points)))
     lines += [f"{x:.17g} {y:.17g} {z:.17g}" for x, y, z in points]

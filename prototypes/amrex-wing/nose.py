@@ -335,8 +335,8 @@ def main():
             old.unlink()
         for cells in CELLS:
             for t in SECTIONS:
-                solve(args.exe.resolve(), args.processes, dict(section=1, thickness=t, cells=cells, nose=.12), out/f"section-{100*t:.0f}-{cells}")
-            solve(args.exe.resolve(), args.processes, dict(mesh=(out/"wing.txt").as_posix(), first=.0625, cells=cells, nose=.12), out/f"wing-{cells}")
+                solve(args.exe.resolve(), args.processes, dict(section=1, thickness=t, cells=cells, fit=0, nose=.12), out/f"section-{100*t:.0f}-{cells}")
+            solve(args.exe.resolve(), args.processes, dict(mesh=(out/"wing.txt").as_posix(), first=.0625, cells=cells, fit=0, nose=.12), out/f"wing-{cells}")
     wing, table = read_wing(out/"wing.txt"), []
 
     def add(name, value, limit=None):
