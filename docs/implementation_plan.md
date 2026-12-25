@@ -273,7 +273,7 @@ span has not been tried. So a trial comes before any production code
 
 1. A straight, untwisted NACA 0012 wing, against the 3D panel method of `aeroflow.thick_panel`. *Status:*
    [done](decisions/wing-cut-cells.md). The lift is within 0.12% and the load inboard of 90% within 0.2% at 128 cells per chord, after a first run missed its limits and
-   the sheet was changed near the tip. The treatment of the tip still has a length to choose, and the drag from the pressure cannot be used yet.
+   the sheet was changed near the tip. The treatment of the tip still has a length to choose, and the drag from the pressure is good to about 0.0004 since a [better fit at the nose](decisions/wing-cut-cells.md#a-better-fit-at-the-nose).
 2. The same wing with twist and with sweep, where the edge cannot stay on one grid plane. *Status:*
    [done](decisions/wing-cut-cells.md#step-2-sweep-twist-and-dihedral) for an edge that is straight from root to tip, dihedral included. The grid is slanted along the edge. At 128 cells per chord the lift of three such wings
    is within 0.13%, 0.12%, 0.15% of the panel method and the load inboard of 90% within 0.11%, 0.13%, 0.35% of its peak, after a first run missed one limit and the sheet was changed near the root. A bent or curved edge is still to come.

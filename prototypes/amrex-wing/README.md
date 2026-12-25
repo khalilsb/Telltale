@@ -22,6 +22,12 @@ never build it.
 | `flow.py` | Runs a wing with points and streamlines around it, and scores the velocity against its [limits](../../verification/wing/cut-cell-wing-field-limits.md) |
 | `plot_flow.py` | Draws their figure. `aero figures wing-cut-cells-flow` runs it |
 | `flow-planes.csv`, `flow-lines.csv`, `flow-results.csv` | The velocity in planes, the streamlines, and the scores |
+| `nose.py` | Finds why the pressure at the nose is wrong: repeats the fits of the wall speed with one thing changed at a time, against its [limits](../../verification/wing/nose-pressure-limits.md) |
+| `plot_nose.py` | Draws its figure. `aero figures wing-nose-pressure` runs it |
+| `nose-results.csv`, `nose-profile.csv` | Its scores, and the speed on the wall of the sections |
+| `fit.py` | Scores the pressure and the drag with the old and the new fit at the nose, against its [limits](../../verification/wing/nose-fit-limits.md) |
+| `plot_fit.py` | Draws its figure. `aero figures wing-nose-fit` runs it |
+| `fit-results.csv`, `fit-profile.csv` | Its scores, and the speed at the nose of the section |
 | `plot.py` | Draws the figure from the stored results. `aero figures wing-cut-cells` runs it |
 | `reference.csv` | The 3D panel method on three grids, with its wake in the plane of the wing and along the stream |
 | `results.json`, `results.csv`, `surface-pressure.csv` | Raw output, scores, and the pressure on the upper side |
@@ -41,9 +47,11 @@ python prototypes/amrex-wing/measure.py build/amrex/wing-mpi/Release/amrex-wing.
 python prototypes/amrex-wing/sweep.py build/amrex/wing-mpi/Release/amrex-wing.exe
 python prototypes/amrex-wing/surface.py build/amrex/wing-mpi/Release/amrex-wing.exe
 python prototypes/amrex-wing/flow.py build/amrex/wing-mpi/Release/amrex-wing.exe
+python prototypes/amrex-wing/nose.py build/amrex/wing-mpi/Release/amrex-wing.exe
+python prototypes/amrex-wing/fit.py build/amrex/wing-mpi/Release/amrex-wing.exe
 ```
 
-The program also builds against the serial AMReX and gives the same numbers. The stored results of `measure.py` come from the program of step 1.
+The program also builds against the serial AMReX and gives the same numbers. The stored results of `measure.py` come from the program of step 1. The pressures, and the lift and drag from them, that `measure.py`, `sweep.py`, `surface.py` and `flow.py` stored were made before the new fit at the nose. `fit=0` gives them, those of `measure.py` to about 0.00001. A wing prepared by an older version of `aeroflow` has to be prepared again.
 The present one repeats the lift of its straight wing at 64 cells per chord to 1 part in 80,000.
 
 ## Run one case
@@ -90,3 +98,5 @@ The lift coefficient then stands for the area of the mesh's plan, and lengths fo
 | `points` | File of points, three numbers a line, in root chords. The velocity there goes to `<out>-points.csv` | none |
 | `lines` | File of points where streamlines start. They go to `<out>-lines-<process>.csv` | none |
 | `until` | Place along $x$ where streamlines end | 3 |
+| `fit` | How the speed on the wall is read near the round nose: 1 follows the nose, 0 is the quadratic in space that is used elsewhere | 1 |
+| `nose` | Part of the chord over which the cells and values of the wall's fits are written to `<out>-nose-<process>.bin`, for the first incidence, 0 for none. Needs `out`. `nose.py` uses it with `fit=0` | 0 |

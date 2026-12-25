@@ -1,0 +1,200 @@
+quantity,value,limit,result
+"NACA 0012, 64 cells: the pieces' largest distance from the real wall, in cells",0.121514,,
+"NACA 0012, 64 cells: share of the fits' cells with their centre inside the wing",0.142857,,
+"NACA 0012, 64 cells, stream along x: the fit repeated against the program's, largest difference",6.32827e-15,1e-06,met
+"NACA 0012, 64 cells, stream along x: pieces fitted by a plane, A",0,,
+"NACA 0012, 64 cells, stream along x: pieces fitted by a plane, B",0,,
+"NACA 0012, 64 cells, stream along x: pieces fitted by a plane, C",0,,
+"NACA 0012, 64 cells, stream along x: pieces fitted by a plane, D",0,,
+"NACA 0012, 64 cells, stream along x: pieces fitted by a plane, E",0,,
+"NACA 0012, 64 cells, stream along x: pieces fitted by a plane, F",0,,
+"NACA 0012, 64 cells, stream along x: pieces fitted by a plane, G",0,,
+"NACA 0012, 64 cells, stream along x: error of the speed, the program's fit (A)",0.139647,,
+"NACA 0012, 64 cells, stream along x: error of the speed, the program's fit, exact r (B)",0.138395,,
+"NACA 0012, 64 cells, stream along x: error of the speed, square-root coordinates (C)",0.0322893,,
+"NACA 0012, 64 cells, stream along x: error of the speed, square-root coordinates, exact r (D)",0.0307948,,
+"NACA 0012, 64 cells, stream along x: error of the speed, square-root coordinates at the real wall (E)",0.012596,,
+"NACA 0012, 64 cells, stream along x: error of the speed, square-root coordinates at the real wall, exact r (F)",0.0105185,,
+"NACA 0012, 64 cells, stream along x: error of the speed, the program's fit at the real wall (G)",0.12488,,
+"NACA 0012, 64 cells, stream along x: B over A",0.991035,0.8 to 1.25,met
+"NACA 0012, 64 cells, stream along x: D over B",0.222513,0.2,not met
+"NACA 0012, 64 cells, stream along x: C over A",0.23122,0.33,met
+"NACA 0012, 64 cells, stream along x: F over B",0.076003,0.2,met
+"NACA 0012, 64 cells, stream along x: E over A",0.0901984,0.33,met
+"NACA 0012, 64 cells, stream along x: r in the cells against the exact one, over one cell, root mean square",0.00293954,,
+"NACA 0012, 64 cells, stream along z: the fit repeated against the program's, largest difference",4.44089e-15,1e-06,met
+"NACA 0012, 64 cells, stream along z: pieces fitted by a plane, A",0,,
+"NACA 0012, 64 cells, stream along z: pieces fitted by a plane, B",0,,
+"NACA 0012, 64 cells, stream along z: pieces fitted by a plane, C",0,,
+"NACA 0012, 64 cells, stream along z: pieces fitted by a plane, D",0,,
+"NACA 0012, 64 cells, stream along z: pieces fitted by a plane, E",0,,
+"NACA 0012, 64 cells, stream along z: pieces fitted by a plane, F",0,,
+"NACA 0012, 64 cells, stream along z: pieces fitted by a plane, G",0,,
+"NACA 0012, 64 cells, stream along z: error of the speed, the program's fit (A)",0.14844,,
+"NACA 0012, 64 cells, stream along z: error of the speed, the program's fit, exact r (B)",0.141504,,
+"NACA 0012, 64 cells, stream along z: error of the speed, square-root coordinates (C)",0.0700081,,
+"NACA 0012, 64 cells, stream along z: error of the speed, square-root coordinates, exact r (D)",0.0815723,,
+"NACA 0012, 64 cells, stream along z: error of the speed, square-root coordinates at the real wall (E)",0.014376,,
+"NACA 0012, 64 cells, stream along z: error of the speed, square-root coordinates at the real wall, exact r (F)",0.00253153,,
+"NACA 0012, 64 cells, stream along z: error of the speed, the program's fit at the real wall (G)",0.186456,,
+"NACA 0012, 64 cells, stream along z: B over A",0.953273,0.8 to 1.25,met
+"NACA 0012, 64 cells, stream along z: D over B",0.576467,0.2,not met
+"NACA 0012, 64 cells, stream along z: C over A",0.471625,0.33,not met
+"NACA 0012, 64 cells, stream along z: F over B",0.0178902,0.2,met
+"NACA 0012, 64 cells, stream along z: E over A",0.096847,0.33,met
+"NACA 0012, 64 cells, stream along z: r in the cells against the exact one, over one cell, root mean square",0.0454345,,
+"NACA 0012, 64 cells: distance from the nose to the singularity, in cells",0.507756,,
+"NACA 0012, 128 cells: the pieces' largest distance from the real wall, in cells",0.0573655,,
+"NACA 0012, 128 cells: share of the fits' cells with their centre inside the wing",0.203333,,
+"NACA 0012, 128 cells, stream along x: the fit repeated against the program's, largest difference",1.68754e-14,1e-06,met
+"NACA 0012, 128 cells, stream along x: pieces fitted by a plane, A",0,,
+"NACA 0012, 128 cells, stream along x: pieces fitted by a plane, B",0,,
+"NACA 0012, 128 cells, stream along x: pieces fitted by a plane, C",0,,
+"NACA 0012, 128 cells, stream along x: pieces fitted by a plane, D",0,,
+"NACA 0012, 128 cells, stream along x: pieces fitted by a plane, E",0,,
+"NACA 0012, 128 cells, stream along x: pieces fitted by a plane, F",0,,
+"NACA 0012, 128 cells, stream along x: pieces fitted by a plane, G",0,,
+"NACA 0012, 128 cells, stream along x: error of the speed, the program's fit (A)",0.0717878,,
+"NACA 0012, 128 cells, stream along x: error of the speed, the program's fit, exact r (B)",0.0693628,,
+"NACA 0012, 128 cells, stream along x: error of the speed, square-root coordinates (C)",0.0103737,,
+"NACA 0012, 128 cells, stream along x: error of the speed, square-root coordinates, exact r (D)",0.00463338,,
+"NACA 0012, 128 cells, stream along x: error of the speed, square-root coordinates at the real wall (E)",0.0160942,,
+"NACA 0012, 128 cells, stream along x: error of the speed, square-root coordinates at the real wall, exact r (F)",0.00237184,,
+"NACA 0012, 128 cells, stream along x: error of the speed, the program's fit at the real wall (G)",0.0720073,,
+"NACA 0012, 128 cells, stream along x: B over A",0.966219,0.8 to 1.25,met
+"NACA 0012, 128 cells, stream along x: D over B",0.0667992,0.2,met
+"NACA 0012, 128 cells, stream along x: C over A",0.144505,0.33,met
+"NACA 0012, 128 cells, stream along x: F over B",0.0341948,0.2,met
+"NACA 0012, 128 cells, stream along x: E over A",0.224191,0.33,met
+"NACA 0012, 128 cells, stream along x: r in the cells against the exact one, over one cell, root mean square",0.0116356,,
+"NACA 0012, 128 cells, stream along z: the fit repeated against the program's, largest difference",2.13163e-14,1e-06,met
+"NACA 0012, 128 cells, stream along z: pieces fitted by a plane, A",0,,
+"NACA 0012, 128 cells, stream along z: pieces fitted by a plane, B",0,,
+"NACA 0012, 128 cells, stream along z: pieces fitted by a plane, C",0,,
+"NACA 0012, 128 cells, stream along z: pieces fitted by a plane, D",0,,
+"NACA 0012, 128 cells, stream along z: pieces fitted by a plane, E",0,,
+"NACA 0012, 128 cells, stream along z: pieces fitted by a plane, F",0,,
+"NACA 0012, 128 cells, stream along z: pieces fitted by a plane, G",0,,
+"NACA 0012, 128 cells, stream along z: error of the speed, the program's fit (A)",0.0517472,,
+"NACA 0012, 128 cells, stream along z: error of the speed, the program's fit, exact r (B)",0.0500091,,
+"NACA 0012, 128 cells, stream along z: error of the speed, square-root coordinates (C)",0.0277239,,
+"NACA 0012, 128 cells, stream along z: error of the speed, square-root coordinates, exact r (D)",0.0227113,,
+"NACA 0012, 128 cells, stream along z: error of the speed, square-root coordinates at the real wall (E)",0.0116817,,
+"NACA 0012, 128 cells, stream along z: error of the speed, square-root coordinates at the real wall, exact r (F)",0.00527285,,
+"NACA 0012, 128 cells, stream along z: error of the speed, the program's fit at the real wall (G)",0.0572077,,
+"NACA 0012, 128 cells, stream along z: B over A",0.966412,0.8 to 1.25,met
+"NACA 0012, 128 cells, stream along z: D over B",0.454144,0.2,not met
+"NACA 0012, 128 cells, stream along z: C over A",0.535756,0.33,not met
+"NACA 0012, 128 cells, stream along z: F over B",0.105438,0.2,met
+"NACA 0012, 128 cells, stream along z: E over A",0.225745,0.33,met
+"NACA 0012, 128 cells, stream along z: r in the cells against the exact one, over one cell, root mean square",0.0271288,,
+"NACA 0012, 128 cells: distance from the nose to the singularity, in cells",1.01551,,
+"NACA 0018, 64 cells: the pieces' largest distance from the real wall, in cells",0.0576475,,
+"NACA 0018, 64 cells: share of the fits' cells with their centre inside the wing",0.201117,,
+"NACA 0018, 64 cells, stream along x: the fit repeated against the program's, largest difference",1.16573e-14,1e-06,met
+"NACA 0018, 64 cells, stream along x: pieces fitted by a plane, A",0,,
+"NACA 0018, 64 cells, stream along x: pieces fitted by a plane, B",0,,
+"NACA 0018, 64 cells, stream along x: pieces fitted by a plane, C",0,,
+"NACA 0018, 64 cells, stream along x: pieces fitted by a plane, D",0,,
+"NACA 0018, 64 cells, stream along x: pieces fitted by a plane, E",0,,
+"NACA 0018, 64 cells, stream along x: pieces fitted by a plane, F",0,,
+"NACA 0018, 64 cells, stream along x: pieces fitted by a plane, G",0,,
+"NACA 0018, 64 cells, stream along x: error of the speed, the program's fit (A)",0.113264,,
+"NACA 0018, 64 cells, stream along x: error of the speed, the program's fit, exact r (B)",0.112077,,
+"NACA 0018, 64 cells, stream along x: error of the speed, square-root coordinates (C)",0.00930139,,
+"NACA 0018, 64 cells, stream along x: error of the speed, square-root coordinates, exact r (D)",0.00843433,,
+"NACA 0018, 64 cells, stream along x: error of the speed, square-root coordinates at the real wall (E)",0.0103607,,
+"NACA 0018, 64 cells, stream along x: error of the speed, square-root coordinates at the real wall, exact r (F)",0.00917369,,
+"NACA 0018, 64 cells, stream along x: error of the speed, the program's fit at the real wall (G)",0.112056,,
+"NACA 0018, 64 cells, stream along x: B over A",0.989523,0.8 to 1.25,met
+"NACA 0018, 64 cells, stream along x: D over B",0.0752547,0.2,met
+"NACA 0018, 64 cells, stream along x: C over A",0.0821215,0.33,met
+"NACA 0018, 64 cells, stream along x: F over B",0.0818516,0.2,met
+"NACA 0018, 64 cells, stream along x: E over A",0.091474,0.33,met
+"NACA 0018, 64 cells, stream along x: r in the cells against the exact one, over one cell, root mean square",0.00351791,,
+"NACA 0018, 64 cells, stream along z: the fit repeated against the program's, largest difference",1.77636e-14,1e-06,met
+"NACA 0018, 64 cells, stream along z: pieces fitted by a plane, A",0,,
+"NACA 0018, 64 cells, stream along z: pieces fitted by a plane, B",0,,
+"NACA 0018, 64 cells, stream along z: pieces fitted by a plane, C",0,,
+"NACA 0018, 64 cells, stream along z: pieces fitted by a plane, D",0,,
+"NACA 0018, 64 cells, stream along z: pieces fitted by a plane, E",0,,
+"NACA 0018, 64 cells, stream along z: pieces fitted by a plane, F",0,,
+"NACA 0018, 64 cells, stream along z: pieces fitted by a plane, G",0,,
+"NACA 0018, 64 cells, stream along z: error of the speed, the program's fit (A)",0.0526963,,
+"NACA 0018, 64 cells, stream along z: error of the speed, the program's fit, exact r (B)",0.0528457,,
+"NACA 0018, 64 cells, stream along z: error of the speed, square-root coordinates (C)",0.023895,,
+"NACA 0018, 64 cells, stream along z: error of the speed, square-root coordinates, exact r (D)",0.0279189,,
+"NACA 0018, 64 cells, stream along z: error of the speed, square-root coordinates at the real wall (E)",0.00791991,,
+"NACA 0018, 64 cells, stream along z: error of the speed, square-root coordinates at the real wall, exact r (F)",0.0117642,,
+"NACA 0018, 64 cells, stream along z: error of the speed, the program's fit at the real wall (G)",0.0519508,,
+"NACA 0018, 64 cells, stream along z: B over A",1.00283,0.8 to 1.25,met
+"NACA 0018, 64 cells, stream along z: D over B",0.52831,0.2,not met
+"NACA 0018, 64 cells, stream along z: C over A",0.453447,0.33,not met
+"NACA 0018, 64 cells, stream along z: F over B",0.222614,0.2,not met
+"NACA 0018, 64 cells, stream along z: E over A",0.150293,0.33,met
+"NACA 0018, 64 cells, stream along z: r in the cells against the exact one, over one cell, root mean square",0.0179851,,
+"NACA 0018, 64 cells: distance from the nose to the singularity, in cells",1.14245,,
+"NACA 0018, 128 cells: the pieces' largest distance from the real wall, in cells",0.0288376,,
+"NACA 0018, 128 cells: share of the fits' cells with their centre inside the wing",0.169492,,
+"NACA 0018, 128 cells, stream along x: the fit repeated against the program's, largest difference",1.11022e-14,1e-06,met
+"NACA 0018, 128 cells, stream along x: pieces fitted by a plane, A",0,,
+"NACA 0018, 128 cells, stream along x: pieces fitted by a plane, B",0,,
+"NACA 0018, 128 cells, stream along x: pieces fitted by a plane, C",0,,
+"NACA 0018, 128 cells, stream along x: pieces fitted by a plane, D",0,,
+"NACA 0018, 128 cells, stream along x: pieces fitted by a plane, E",0,,
+"NACA 0018, 128 cells, stream along x: pieces fitted by a plane, F",0,,
+"NACA 0018, 128 cells, stream along x: pieces fitted by a plane, G",0,,
+"NACA 0018, 128 cells, stream along x: error of the speed, the program's fit (A)",0.0315629,,
+"NACA 0018, 128 cells, stream along x: error of the speed, the program's fit, exact r (B)",0.0300801,,
+"NACA 0018, 128 cells, stream along x: error of the speed, square-root coordinates (C)",0.00245269,,
+"NACA 0018, 128 cells, stream along x: error of the speed, square-root coordinates, exact r (D)",0.00129685,,
+"NACA 0018, 128 cells, stream along x: error of the speed, square-root coordinates at the real wall (E)",0.00363068,,
+"NACA 0018, 128 cells, stream along x: error of the speed, square-root coordinates at the real wall, exact r (F)",0.00184141,,
+"NACA 0018, 128 cells, stream along x: error of the speed, the program's fit at the real wall (G)",0.03207,,
+"NACA 0018, 128 cells, stream along x: B over A",0.95302,0.8 to 1.25,met
+"NACA 0018, 128 cells, stream along x: D over B",0.0431132,0.2,met
+"NACA 0018, 128 cells, stream along x: C over A",0.0777081,0.33,met
+"NACA 0018, 128 cells, stream along x: F over B",0.061217,0.2,met
+"NACA 0018, 128 cells, stream along x: E over A",0.11503,0.33,met
+"NACA 0018, 128 cells, stream along x: r in the cells against the exact one, over one cell, root mean square",0.00278793,,
+"NACA 0018, 128 cells, stream along z: the fit repeated against the program's, largest difference",8.88178e-15,1e-06,met
+"NACA 0018, 128 cells, stream along z: pieces fitted by a plane, A",0,,
+"NACA 0018, 128 cells, stream along z: pieces fitted by a plane, B",0,,
+"NACA 0018, 128 cells, stream along z: pieces fitted by a plane, C",0,,
+"NACA 0018, 128 cells, stream along z: pieces fitted by a plane, D",0,,
+"NACA 0018, 128 cells, stream along z: pieces fitted by a plane, E",0,,
+"NACA 0018, 128 cells, stream along z: pieces fitted by a plane, F",0,,
+"NACA 0018, 128 cells, stream along z: pieces fitted by a plane, G",0,,
+"NACA 0018, 128 cells, stream along z: error of the speed, the program's fit (A)",0.0314077,,
+"NACA 0018, 128 cells, stream along z: error of the speed, the program's fit, exact r (B)",0.0309237,,
+"NACA 0018, 128 cells, stream along z: error of the speed, square-root coordinates (C)",0.00605643,,
+"NACA 0018, 128 cells, stream along z: error of the speed, square-root coordinates, exact r (D)",0.00559808,,
+"NACA 0018, 128 cells, stream along z: error of the speed, square-root coordinates at the real wall (E)",0.00401436,,
+"NACA 0018, 128 cells, stream along z: error of the speed, square-root coordinates at the real wall, exact r (F)",0.00342204,,
+"NACA 0018, 128 cells, stream along z: error of the speed, the program's fit at the real wall (G)",0.0317358,,
+"NACA 0018, 128 cells, stream along z: B over A",0.984591,0.8 to 1.25,met
+"NACA 0018, 128 cells, stream along z: D over B",0.181029,0.2,met
+"NACA 0018, 128 cells, stream along z: C over A",0.192833,0.33,met
+"NACA 0018, 128 cells, stream along z: F over B",0.110661,0.2,met
+"NACA 0018, 128 cells, stream along z: E over A",0.127815,0.33,met
+"NACA 0018, 128 cells, stream along z: r in the cells against the exact one, over one cell, root mean square",0.016144,,
+"NACA 0018, 128 cells: distance from the nose to the singularity, in cells",2.2849,,
+"wing, 64 cells, the program's fit: pieces without a fit",0,,
+"wing, 64 cells: the fit repeated against the program's, largest difference",1.25677e-13,1e-06,met
+"wing, 64 cells, square-root coordinates: pieces without a fit",0,,
+"wing, 128 cells, the program's fit: pieces without a fit",0,,
+"wing, 128 cells: the fit repeated against the program's, largest difference",4.69846e-13,1e-06,met
+"wing, 128 cells, square-root coordinates: pieces without a fit",0,,
+"wing, change of the pressure coefficient from 64 to 128 cells, first 10%, the program's fit: root mean square",0.230548,,
+"wing, change of the pressure coefficient from 64 to 128 cells, first 10%, the program's fit: largest",4.01207,,
+"wing, change from 64 to 128 cells, 0% to 1% of the chord, the program's fit: root mean square",0.486278,,
+"wing, change from 64 to 128 cells, 1% to 2% of the chord, the program's fit: root mean square",0.111462,,
+"wing, change from 64 to 128 cells, 2% to 5% of the chord, the program's fit: root mean square",0.110023,,
+"wing, change from 64 to 128 cells, 5% to 10% of the chord, the program's fit: root mean square",0.0303327,,
+"wing, change of the pressure coefficient from 64 to 128 cells, first 10%, square-root coordinates: root mean square",0.0550133,,
+"wing, change of the pressure coefficient from 64 to 128 cells, first 10%, square-root coordinates: largest",0.698223,,
+"wing, change from 64 to 128 cells, 0% to 1% of the chord, square-root coordinates: root mean square",0.115845,,
+"wing, change from 64 to 128 cells, 1% to 2% of the chord, square-root coordinates: root mean square",0.0417912,,
+"wing, change from 64 to 128 cells, 2% to 5% of the chord, square-root coordinates: root mean square",0.0164016,,
+"wing, change from 64 to 128 cells, 5% to 10% of the chord, square-root coordinates: root mean square",0.00740952,,
+"wing, change from 64 to 128 cells: square-root coordinates over the program's fit",0.238619,0.33,met

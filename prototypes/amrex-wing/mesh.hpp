@@ -1,5 +1,5 @@
 // The wing of a surface mesh, as `aeroflow.surface_mesh.write_wing` prepares it: triangles in the slanted grid's coordinates, the
-// line of the trailing edge, and at stations along the span the chord and the slopes of the two sides at the tail.
+// line of the trailing edge, and at stations along the span the chord, the slopes of the two sides at the tail, and the focus of the nose.
 #pragma once
 #include <algorithm>
 #include <array>
@@ -14,7 +14,7 @@
 struct WingMesh {
     using Point = std::array<double,3>;
     double tip = 0, lean = 0, rise = 0, area = 0, sheet = 0;
-    std::vector<std::array<double,5>> stations;             // y, chord vector x and z, slopes of the upper and the lower side
+    std::vector<std::array<double,7>> stations;             // y, chord vector x and z, slopes of the upper and the lower side, focus of the nose x and z from the tail
     std::vector<Point> points;                              // of both halves: the file has the right one
     std::vector<std::array<int,3>> faces;
     std::size_t own = 0;                                    // faces of the right half come first
@@ -25,7 +25,8 @@ struct WingMesh {
         std::string name;
         int version = 0;
         std::size_t n = 0;
-        if (!(in >> name >> version) || name != "telltale-wing" || version != 1) throw std::runtime_error("not a prepared wing: "+path);
+        if (!(in >> name >> version) || name != "telltale-wing" || (version != 1 && version != 2)) throw std::runtime_error("not a prepared wing: "+path);
+        if (version == 1) throw std::runtime_error("this wing was prepared by an older version; prepare it again: "+path);
         in >> tip >> lean >> rise >> area >> sheet >> n;
         if (!in || n < 2) throw std::runtime_error("no stations in "+path);
         stations.resize(n);

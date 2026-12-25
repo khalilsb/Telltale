@@ -43,7 +43,7 @@ svg{display:block;width:100%;height:290px;overflow:visible}svg text{fill:var(--s
 </div>
 <div class="two notes">
 <section><h2>Using the view</h2><p>Drag to turn, scroll or pinch to zoom, drag with Shift or the right button to move. The slice cuts the wing open at the chosen section and colours the air around it. Colours stop at the ends of the scale.</p></section>
-<section><h2>What not to trust</h2><p>The first 10% of the chord behind the nose, the last cells at the trailing edge and the corners of the tip, where the pressure still depends on the grid. The drag from the pressure cannot be used. The flow has no friction and no compressibility, and its wake stays flat, where a real one rolls up.</p></section>
+<section><h2>What not to trust</h2><p>The first <span id="nosepart"></span> of the chord behind the nose, the last cells at the trailing edge and the corners of the tip, where the pressure still depends on the grid. <span id="nosemore"></span>The flow has no friction and no compressibility, and its wake stays flat, where a real one rolls up.</p></section>
 </div>
 </main>
 <script>
@@ -68,6 +68,7 @@ const press=()=>{for(const[k]of MODES)$('modes-'+k).setAttribute('aria-pressed',
 const chosen=()=>+$('eta').value;
 $('eta').max=D.cuts.length-1;$('eta').value=Math.floor(D.cuts.length/3);
 $('name').textContent=D.name;document.title=D.name+' - flow';
+$('nosepart').textContent=D.run.fit?'1%':'10%';$('nosemore').textContent=D.run.fit?'From 1% to 2% of the chord it still moves by up to 0.3 between 64 and 128 cells. ':'This result was made with the solver\'s old fit at the nose. ';
 $('facts').textContent=`${D.run.alpha}° incidence, lift coefficient ${D.run.lift.toFixed(4)}, aspect ratio ${D.run.aspect.toFixed(1)}. ${whole(D.mesh.triangles)} triangles in ${whole(D.run.cells)} cells, ${D.run.chord} per root chord.`;
 
 // Charts

@@ -241,20 +241,21 @@ def results(folder):
     return dict(mesh=mesh_data(shape)|dict(value=small(on_mesh(shape, at, out, size, value, h))),
                 cells=dict(low=low.tolist(), span=span.tolist(), size=h, position=text((at-low)/span*65535, "<u2"), value=small(value)),
                 cuts=cuts, wake=wake, lines=kept, load=np.round(np.column_stack([np.array(first["y"])/wing.tip, 2*np.array(first["circulation"])]), 5).tolist(),
-                run=dict(alpha=first["alpha"], lift=first["cl_circulation"], aspect=run["aspect"], cells=run["cells"], chord=run["cells_per_chord"], pieces=len(at)))
+                run=dict(alpha=first["alpha"], lift=first["cl_circulation"], aspect=run["aspect"], cells=run["cells"], chord=run["cells_per_chord"], pieces=len(at), fit=run.get("fit", 0)))       # results from before the better fit at the nose do not name it
 
 
 def read_wing(path):
     """The wing that `write_wing` wrote."""
     from .surface_mesh import SurfaceMesh, Wing
     words = iter(Path(path).read_text(encoding="utf-8").split())
-    if (next(words, ""), next(words, "")) != ("telltale-wing", "1"):
+    kind = next(words, ""), next(words, "")
+    if kind not in (("telltale-wing", "1"), ("telltale-wing", "2")):
         raise FlowError(f"not a prepared wing: {path}")
 
     def numbers(rows, columns, kind=float):
         return np.array([kind(next(words)) for _ in range(rows*columns)]).reshape(rows, columns)
     tip, lean, rise, area, sheet = numbers(1, 5)[0]
-    stations = numbers(int(next(words)), 5)
+    stations = numbers(int(next(words)), 5 if kind[1] == "1" else 7)       # the first version had no nose
     points = numbers(int(next(words)), 3)
     faces = numbers(int(next(words)), 3, int)
     return Wing(SurfaceMesh(points, faces, np.zeros(len(faces), int)), tip, lean, rise, area, sheet, stations)

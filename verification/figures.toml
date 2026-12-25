@@ -691,6 +691,22 @@ makes = ["wing-cut-cells-flow.png"]
 tables = { "wing-cut-cells-flow.csv" = "prototypes/amrex-wing/flow-results.csv" }
 
 [[figure]]
+name = "wing-nose-pressure"
+topic = "decision"
+script = "../prototypes/amrex-wing/plot_nose.py"
+args = ["--csv", "{figures}/tables/wing-nose-pressure.csv", "--plot", "{figures}/wing-nose-pressure.png"]
+makes = ["wing-nose-pressure.png"]
+tables = { "wing-nose-pressure.csv" = "prototypes/amrex-wing/nose-results.csv" }
+
+[[figure]]
+name = "wing-nose-fit"
+topic = "decision"
+script = "../prototypes/amrex-wing/plot_fit.py"
+args = ["--csv", "{figures}/tables/wing-nose-fit.csv", "--plot", "{figures}/wing-nose-fit.png"]
+makes = ["wing-nose-fit.png"]
+tables = { "wing-nose-fit.csv" = "prototypes/amrex-wing/fit-results.csv" }
+
+[[figure]]
 name = "verify-timing"
 topic = "guide"
 script = "timing.py"

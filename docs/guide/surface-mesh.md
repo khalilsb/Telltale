@@ -91,5 +91,5 @@ curve = surface_mesh.section(half, y=1.0)        # (x, z), from the tail along t
 
 - CGNS files and quadrilaterals. The format for meshes with names and marked edges will be chosen after looking at a real export ([issue #82](https://github.com/khalilsb/Telltale/issues/82)).
 - Trailing edges with a kink or a curve. The check for faults accepts them, the solver does not.
-- Camber. Some cambered wings are accepted, for example 12% thick with 3% of camber at 40% of the chord, but no result with camber has been checked.
+- Camber. Some cambered wings are accepted, for example 12% thick with 3% of camber at 40% of the chord, but their lift and pressure have not been compared with another method.
 - Bodies other than a wing: a fuselage has no sharp edge from the root to the tip. In Python, `check(mesh, wing=False)` leaves that fault out.
