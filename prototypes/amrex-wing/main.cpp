@@ -225,6 +225,7 @@ struct Settings {
     std::string out;                // prefix of the files with the wall
     std::string points, lines;      // files with places, three numbers each: where to give the velocity, and where streamlines start
     double until = 3;               // the streamlines end at this x
+    double nose = 0;                // over this part of the chord, write what the fits of the wall speed are made from to <out>-nose-<rank>.bin
     std::string mesh;               // file of a wing prepared from a surface mesh, instead of the shape settings above
 };
 
@@ -247,7 +248,7 @@ int main(int argc, char* argv[]) {
         pp.query("spanwise", s.spanwise); pp.query("last", s.last); pp.query("any_last", s.any_last); pp.query("ratio", s.ratio); pp.query("most", s.most); pp.query("first", s.first); pp.query("offset", s.offset);
         pp.query("pad", s.pad); pp.queryarr("alpha", s.alpha); pp.query("tol", s.tol); pp.query("threads", s.threads);
         pp.query("max_grid", s.max_grid); pp.query("out", s.out); pp.query("mesh", s.mesh);
-        pp.query("points", s.points); pp.query("lines", s.lines); pp.query("until", s.until);
+        pp.query("points", s.points); pp.query("lines", s.lines); pp.query("until", s.until); pp.query("nose", s.nose);
         if (s.verbose) std::setvbuf(stdout, nullptr, _IONBF, 0);
         const int levels = 1+int(std::lround(std::log2(s.cells*s.base)));
         if (std::abs(s.base*s.cells-std::pow(2., levels-1)) > 1e-9 || levels < 2) amrex::Abort("cells*base must be a power of two");
@@ -490,7 +491,7 @@ int main(int argc, char* argv[]) {
 
         // Fit of r beside each piece of the finest wall: a quadratic through the cells on its side of the wing,
         // with the known normal slope. `rows_of` keeps the three rows that give the gradient.
-        struct Fit { std::vector<IntVect> cells; std::vector<double> row; double slope[3]; bool good; };
+        struct Fit { std::vector<IntVect> cells; std::vector<double> row; double slope[3]; bool good; bool shown = false; std::vector<double> place, value; };
         std::vector<Fit> fits(walls[top].size());
         long long weak = 0;                                 // fits by a plane
         for (std::size_t n = 0; n < fits.size(); ++n) {
@@ -503,6 +504,11 @@ int main(int argc, char* argv[]) {
             std::vector<std::array<double,N>> basis; std::vector<double> weight;
             auto& f = fits[n];
             const bool over = wing.above(w.at[0], w.at[1], w.at[2]-rise*w.at[1]);
+            if (s.nose > 0) {                                // of a section one row is enough
+                double along, across;
+                wing.local(w.at[0], w.at[1], w.at[2]-rise*w.at[1], along, across);
+                f.shown = along < s.nose && (!s.section || w.cell[1] == rows/2);
+            }
             for (int k = -2; k <= 2; ++k) for (int j = -2; j <= 2; ++j) for (int i = -2; i <= 2; ++i) {
                 IntVect c = w.cell+IntVect(i,j,k);
                 double d[3];
@@ -515,6 +521,7 @@ int main(int argc, char* argv[]) {
                 const double q = 1/(1+d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
                 for (int a = 0; a < N; ++a) for (int e = 0; e < N; ++e) m[a][e] += q*b[a]*b[e];
                 f.cells.push_back(c); basis.push_back(b); weight.push_back(q);
+                if (f.shown) f.place.insert(f.place.end(), d, d+3);
             }
             constexpr double wall_weight = 100;
             for (int a = 0; a < 3; ++a) for (int e = 0; e < 3; ++e) m[1+a][1+e] += wall_weight*normal[a]*normal[e];
@@ -760,9 +767,10 @@ int main(int argc, char* argv[]) {
                 LoopOnCpu(mfi.validbox(), [&](int i, int j, int k) { kept[l].push_back(p(i,j,k)); });
             }
             for (std::size_t q = 0; q < fits.size(); ++q) {
-                if (!fits[q].good) continue;
                 const auto& w = walls[top][q];
                 const auto p = phi[top][w.box].const_array();
+                if (fits[q].shown) for (const auto& at : fits[q].cells) fits[q].value.push_back(p(at[0],at[1],at[2]));
+                if (!fits[q].good) continue;
                 const double* u = &known[top][(q*solves+n)*3];
                 const double size = std::sqrt(w.area[0]*w.area[0]+w.area[1]*w.area[1]+w.area[2]*w.area[2]);
                 const double wanted = -(u[0]*w.area[0]+u[1]*w.area[1]+u[2]*w.area[2])/size;
@@ -972,6 +980,28 @@ int main(int argc, char* argv[]) {
             for (int j = 0; j < stations; ++j) print("%s%.8f", j ? ", " : "", gamma(s.section ? 0. : tip*(j+.5)/stations));
             print("]}");
             if (s.out.empty() || a) continue;
+            // Doubles. For each piece of wall: place, area, whether the fit is good, number of cells; three times the known and the found velocity, for
+            // the stream along x, along z, and the whole flow; and for each cell its place from the piece in cells, and r three times.
+            if (s.nose > 0) if (std::FILE* f = std::fopen((s.out+"-nose-"+std::to_string(ParallelDescriptor::MyProc())+".bin").c_str(), "wb")) {
+                for (std::size_t p = 0; p < fits.size(); ++p) if (fits[p].shown) {
+                    const auto& w = walls[top][p];
+                    const std::size_t m = fits[p].cells.size();
+                    std::vector<double> line{w.at[0], w.at[1], w.at[2], w.area[0], w.area[1], w.area[2], double(fits[p].good), double(m)};
+                    const auto add = [&](const double* from, std::size_t step) {
+                        double all = 0;
+                        for (int n = 0; n < solves; ++n) all += mix[n]*from[n*step];
+                        line.insert(line.end(), {from[0], from[step], all});
+                    };
+                    for (int d = 0; d < 3; ++d) add(&known[top][p*solves*3+d], 3);
+                    for (int d = 0; d < 3; ++d) add(&wall_speed[p*solves*3+d], 3);
+                    for (std::size_t c = 0; c < m; ++c) {
+                        line.insert(line.end(), &fits[p].place[3*c], &fits[p].place[3*c]+3);
+                        add(&fits[p].value[c], m);
+                    }
+                    std::fwrite(line.data(), sizeof(double), line.size(), f);
+                }
+                std::fclose(f);
+            }
             if (wants_field) write_field(mix, {U[0], 0., U[1]});
             if (std::FILE* f = std::fopen((s.out+"-wall-"+std::to_string(ParallelDescriptor::MyProc())+".csv").c_str(), "wb")) {
                 std::fprintf(f, "x,y,z,area_x,area_y,area_z,u,v,w\n");

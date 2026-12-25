@@ -78,3 +78,34 @@ The test: the piece's place and normal are replaced by those of the nearest poin
 | E over A | 0.33 at most |
 
 G has no limit. It shows how much the place does by itself.
+
+## Result
+
+All numbers are in [the results table](../../prototypes/amrex-wing/nose-results.csv), made by `prototypes/amrex-wing/nose.py`. Error of the speed on the first 10% of the chord, in %:
+
+| Section, cells, stream | A | B | C | D | E | F | G |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| NACA 0012, 64, along $x$ | 14.0 | 13.8 | 3.2 | 3.1 | 1.3 | 1.1 | 12.5 |
+| NACA 0012, 64, along $z$ | 14.8 | 14.2 | 7.0 | 8.2 | 1.4 | 0.3 | 18.6 |
+| NACA 0012, 128, along $x$ | 7.2 | 6.9 | 1.0 | 0.5 | 1.6 | 0.2 | 7.2 |
+| NACA 0012, 128, along $z$ | 5.2 | 5.0 | 2.8 | 2.3 | 1.2 | 0.5 | 5.7 |
+| NACA 0018, 64, along $x$ | 11.3 | 11.2 | 0.9 | 0.8 | 1.0 | 0.9 | 11.2 |
+| NACA 0018, 64, along $z$ | 5.3 | 5.3 | 2.4 | 2.8 | 0.8 | 1.2 | 5.2 |
+| NACA 0018, 128, along $x$ | 3.2 | 3.0 | 0.2 | 0.1 | 0.4 | 0.2 | 3.2 |
+| NACA 0018, 128, along $z$ | 3.1 | 3.1 | 0.6 | 0.6 | 0.4 | 0.3 | 3.2 |
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| The fit repeated outside the program, largest difference | $5\times10^{-13}$ | $10^{-6}$ | yes |
+| B over A | 0.95 to 1.00 | 0.8 to 1.25 | yes |
+| D over B, along $x$ | 0.04 to 0.22 | 0.2 | **3 of 4** |
+| D over B, along $z$ | 0.18 to 0.58 | 0.2 | **1 of 4** |
+| C over A, along $x$ | 0.08 to 0.23 | 0.33 | yes |
+| C over A, along $z$ | 0.19 to 0.54 | 0.33 | **1 of 4** |
+| The turboprop-like wing, change from 64 to 128 cells, C over A | 0.24 | 0.33 | yes |
+| Second suspect, F over B | 0.02 to 0.22 | 0.2 | **7 of 8** |
+| Second suspect, E over A | 0.09 to 0.23 | 0.33 | yes |
+
+**By the rule above the singularity alone does not count as the cause,** because limits were missed. The two suspects together leave 9% to 23% of the error, within their limit. One of the eight cases with exact values stays above its limit, 0.22 against 0.2. What is left was not looked into.
+
+The second suspect was not tested on the turboprop-like wing.

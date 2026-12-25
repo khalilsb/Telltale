@@ -67,7 +67,7 @@ The pressure coefficient is $c_p=1-|\mathbf u|^2/U_\infty^2$, without compressib
 | Lift, and load along the span | Within 0.2% of a panel method on [one turboprop-like wing](../decisions/wing-cut-cells.md#result-of-step-3) at 128 cells, inboard of 90% of the semispan |
 | Velocity in the air | [About 1% error on a known flow](../decisions/wing-cut-cells.md#the-flow-around-the-wing) at 128 cells, two cells or more from the wall |
 | Pressure on the wall from 10% to 95% of the chord | On the same wing, changes by at most 0.03 from 64 to 128 cells inboard of 90% of the semispan. Nearer to the tip by more, up to 0.13 in the last 2% |
-| Pressure on the first 10% of the chord | **[Not reliable](../decisions/wing-cut-cells.md#the-pressure-at-the-nose).** It changes by up to 0.3 at 2% to 5%, and by more than 1 in the first 1% |
+| Pressure on the first 10% of the chord | **[Not reliable](../decisions/wing-cut-cells.md#the-pressure-at-the-nose).** It changes by up to 0.3 at 2% to 5%, and by more than 1 in the first 1%. [The cause](../decisions/wing-cut-cells.md#why-the-pressure-at-the-nose-is-wrong) is how the speed is read at the wall, not the flow around it |
 | Drag from the pressure | **Not usable,** so the page does not show it |
 
 No measurement has been compared with these results. Do not use them for design decisions.

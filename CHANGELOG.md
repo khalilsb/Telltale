@@ -7,6 +7,8 @@ a minor version may change case files or results.
 
 ### Added
 
+- The cause of the wrong pressure at the nose of a wing on cut cells ([decision page](docs/decisions/wing-cut-cells.md#why-the-pressure-at-the-nose-is-wrong), #40). The solution is right. The polynomial that reads the wall speed out of it cannot follow the flow near a singularity just inside the
+  nose, and the flat pieces of wall lie a little inside the round one. With both corrected outside the program, 9% to 23% of the error is left on two sections. Some limits were missed. The program was not changed.
 - The flow around a wing in 3D ([guide](docs/guide/flow.md), [decision page](docs/decisions/wing-cut-cells.md#the-flow-around-the-wing), #40, #82). `aero flow` takes an STL file, runs the trial solver, and writes one page that opens in a browser without a network:
   pressure on the wing, its mesh, the cut cells, slices of the flow, streamlines and the air behind the wing. The solver has to be built first. The trial's program gives the velocity at any point. Its error on a known flow is 1.1% at 128 cells per chord. One of the limits was missed:
   1.06% against 1% at a tenth of a chord from the wall. The pressure on the first 10% of the chord is not reliable. No results of the programs change.
