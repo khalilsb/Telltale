@@ -97,3 +97,32 @@ So the solution has the same error with and without sweep, nearly all of it on t
 | Is the error of the solution one of the size of the cells at the nose? | Yes, if its mean falls by a factor of 3 to 5 from 64 to 128 cells, and again from 128 to 256 |
 
 The slab of the section is narrower in these runs (`slab=8`, and for 256 cells `base=.125 half=128`). At 128 cells and 4°, `slab=8` gives the lift of the full width to all its digits, and the forces within $5\times10^{-8}$.
+
+## Where the error of the solution comes from
+
+From 64 to 128 cells the mean of the solution part falls from 5.2 to 3.5, a factor of 1.5. **By the rule of test E it is not a plain error of the cell size.** The factor of 4 of the swept wing was that of a remainder, not of a measurement.
+
+Two ideas were tried on the section, without limits (mean of the solution part at 128 cells, $10^{-4}$):
+
+| Idea | Result |
+|---|---|
+| The sheet has no load at the nose, so $r$ has to carry that part of the flow. Sheet with the load of a flat plate, in a trial copy | 5.3 to −0.3 at 64 cells, but 3.5 to 3.2 at 128, and 4.2 with the flow through each piece taken as a mean over it. **Not the cause**, dropped |
+| The fit uses cut cells whose centre lies inside the wing | Without them the solution part falls from 3.5 to 0.9, and the reading part from −2.5 to +0.5 |
+
+Most of the error (2.7 of 3.5) comes from the stream along the chord, so from the thickness and not from the lift. At a centre inside the wing there is no flow. The value of $r$ there stands for the open part of the cell, and near a round nose, less than two cells from the singularity, that is not the flow continued to the centre.
+
+Seven weights near the wall were compared on the section at 64 and 128 cells. The plain rule, no cell with its centre inside the wing, is as good as the smoother ones at 128 cells and has no number to choose. At 64 cells its mean is better than before (−1.9 against −12.5 on the first 10% of the chord), and its spread over the places in the grid is worse (31 against 7).
+
+## Limits for the change, written before any wing was run with it
+
+The section was used to choose the rule, so it is no test. The wings are one. The rule applies only to the fit in square-root coordinates. `inside=1` keeps the cells, as before.
+
+| Check | Limit |
+|---|---|
+| Drag from the pressure at 128 cells, against the induced drag: 20° of sweep alone, and sweep, twist and dihedral together | 10% |
+| Twist alone, dihedral alone, the straight wing and the turboprop-like wing, the same | 10% |
+| Every other check of `fit.py` that was met | still met |
+| Lift and circulation | the same digits |
+| `inside=1` | the same digits as before in everything |
+
+These limits are not reviewed by the owner.
