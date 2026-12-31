@@ -20,6 +20,7 @@ from section_drag_230 import call, sides, spaced
 
 SAME, SAME_ABRUPT, LEAST, SPREAD, SEEDED = .001, .005, 40, .002, 10        # switch-limits.md
 FORWARD, BY_PANELS, PLACE, DRAG = .002, .02, .05, .05
+BEHIND = .6                                            # a trip that transition does not reach; added after the review
 # Limits that the first run did not meet (the limits and the program of e61e38d): {check: (value, how far it may move)}.
 KNOWN_UNMET = {"One answer, NACA 2412 at 1°, 6 million, from other critical amplifications: runs that converge, of 14": (9., 1.),
                "One answer beside XFOIL: distance of transition, mean, chords": (.0586243, .005),
@@ -66,6 +67,7 @@ def cases():
             out["panels", code, n] = dict(section(code, n), alpha=few["alpha"])
         for feels in (True, False):
             out["trip", code, feels] = dict(few, alpha=[-3., 0., 3.], trip=.02, onset_feels_switch=feels)
+        out["behind", code] = dict(few, reynolds=3e6, trip=BEHIND)
     for code, alpha in FAMILIES.items():
         for seed in SEEDS:
             for feels in (True, False):
@@ -152,6 +154,13 @@ def compare(found):
         check(f"One answer, 6 million, {n} panels: change of the drag against 512, mean", float(np.mean(moved)))
     holds("One answer: runs with a trip at 0.02c give the same digits as before the change",
           all(found["trip", code, True] == found["trip", code, False] for code in SECTIONS))
+
+    # A trip behind transition plays no part, so the case has to give what it gives without one. The first version failed on most of these.
+    pairs = [(p, q) for code in SECTIONS for p, q in zip(found["behind", code], [found["both", code, 3, "standard"][ALPHA.index(a)] for a in FEW])
+             if q["converged"] and max(q["upper"]["onset_x"], q["lower"]["onset_x"]) < BEHIND]
+    check("One answer, 3 million, trip at 0.6c behind transition: cases that converge without the trip", float(len(pairs)))
+    check("One answer, 3 million, trip at 0.6c behind transition: of these, cases that fail with it", float(sum(not p["converged"] for p, _ in pairs)), at_most=.5)
+    check("One answer, 3 million, trip at 0.6c behind transition: largest difference of the drag from that without a trip", max(apart(*zip(*pairs))), at_most=SAME)
 
     place, drag, shown = [], [], []
     for r in xfoil():

@@ -124,8 +124,9 @@ TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
     std::vector<AttachedState> result;
     std::optional<double> held_from;
     for (auto p:laminar) {
-        if (!p.displacement && options.hold_shape_above_fit && p.lambda>thwaites_fit_end_lambda) {
-            p.displacement=thwaites_fit_end_shape*p.momentum;
+        // thwaites_held has set lambda to the end of the fit, and the displacement, where it is past it.
+        if (options.hold_shape_above_fit && p.lambda>=thwaites_fit_end_lambda) {
+            if (!p.displacement) p.displacement=thwaites_fit_end_shape*p.momentum;
             if (!held_from) held_from=p.s;
         }
         if (!p.displacement) throw LayerFailure("Thwaites displacement fit out of range",{},p.s);
@@ -189,7 +190,7 @@ TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
             const double g=tr.gamma(it->s);
             if (g<1) {
                 tr.laminar=tr.laminar_at(l,it->s-last.s,nu);
-                if (tr.laminar.lambda>thwaites_fit_end_lambda && !held_from) held_from=it->s;
+                if (tr.laminar.lambda>=thwaites_fit_end_lambda && !held_from) held_from=it->s;
                 tr.laminar.s=it->s;
                 c=tr.blend(c,tr.laminar,g,nu);
             }

@@ -47,7 +47,7 @@ struct CouplingSettings {
     // Where the layer turns turbulent its displacement drops, and the flow feels suction. Predicted on that wall speed,
     // transition stays wherever it happens to be (theory chapter 10), so it is predicted on the speed without the
     // suction. Only checks use the old way, true. It is also used with finite_difference, and with a trip as long as
-    // both layers turn turbulent at the trip.
+    // both layers turn turbulent at the trip. If one does so ahead of it, or the old way fails there, the new way decides.
     bool onset_feels_switch = false;
 };
 // `layer.reynolds` is ignored: `reynolds` is on this section's chord. `start` is the

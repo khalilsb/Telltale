@@ -208,6 +208,11 @@ int main() try {
         if (p.s_critical) before=*p.s_critical;
     }
     check(before>march_thwaites(adverse,1e-6).states.back().s,"transition behind separation");
+    // A shape factor held in fast flow is reported on speeds of its own, too.
+    const auto sink_plan=plan_onset(sink_edge,1e-6,std::nullopt,{.past_separation=true});
+    const auto sunk=continue_onset(sink_edge,1e-6,sink_plan,AtLaminarSeparation::transition,0,TurbulentModel::energy_shear_lag,sink_edge);
+    const auto as_before=march_transition(sink_edge,1e-6,std::nullopt,standard,AtLaminarSeparation::fail,0,TurbulentModel::energy_shear_lag);
+    check(sunk.onset.shape_held_from && std::abs(*sunk.onset.shape_held_from-*as_before.onset.shape_held_from)<2e-3,"held shape reported past the fit");
     try {
         march_envelope(adverse,1e-6,{.shape=AmplificationShape::finite_difference,.past_separation=true});
         check(false,"finite_difference accepted past_separation");

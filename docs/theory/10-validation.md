@@ -1117,7 +1117,7 @@ had been seen, the drag had not. The CTest is `wing-section-drag-230`.
 - **Thickness costs too little drag without the break, too.** The NACA 23018 is 3.7% too low against the 23012 over the four lifts that it reaches, and 5.4% over lifts from −0.2 to 0.2. So the break of the four-digit mean line is not needed for this error.
 - **The level is too low on all three.** In the first run it was −3.6%, −4.1% and −6.7%, with [transition held too far forward](#one-case-many-converged-states). It depends much on the critical amplification: with 7 it is −2.2%, −2.2% and −4.6%, and with 11 −9.6%, −9.9% and −13.1%.
   By the rule in the limits file a level that moves by more than 5% this way is not judged, and that is now so for all three. The critical amplification stands for the turbulence of the tunnel, and 9 was fixed beforehand. It was not chosen again to make the drag fit.
-- **The step is where it should be at 6 million, but it hardly moves with the Reynolds number.** On the NACA 23012 it moves by 0.11 in lift up to 8.8 million, and the computed one by 0.01. At 2.6 million it is off by 0.14 on the NACA 23015.
+- **The step is where it should be at 6 million, but it does not move with the Reynolds number as the measured one does.** On the NACA 23012 the measured step is at a lift of 0.08, 0.07 and 0.18 at 3, 6 and 8.8 million, and the computed one at 0.01, 0.10 and 0.11. On the 23015 it is off by 0.14 at 2.6 million and by 0.05 at 8.9 million.
 - **The rough sections say little about the model.** Smooth, the NACA 23018 is measured with 7% more drag than the 23012, and with roughness with 3%. With a trip the model gives 12%. What the grains add depends on the section and the lift, and a trip has none of it.
 
 ### One case, many converged states
@@ -1181,12 +1181,13 @@ Left: every converged run of three sections at 6 million, started from 14 other 
 | The same: runs that converge, NACA 23012, 2412 and 4415 | 14, **9** and 13 of 14 | 10 | not on the 2412 |
 | Critical amplification raised, 90 pairs: transition moves forward | never | 0.002c | yes |
 | 400, 600 and 700 panels against 512: change of the drag | up to 0.08% | 2% | yes |
-| Trip at 0.02c: the same digits as before | yes | yes | yes |
+| Trip at 0.02c: the same digits as in the old way | yes | yes | yes |
+| Trip at 0.6c, behind transition: the drag without a trip (added after the review) | the same digits | 0.1% | yes |
 | Beside XFOIL, 8 cases: distance of transition, mean | **0.059c** | 0.05c | no |
 | Beside XFOIL: difference of the drag, mean | **+9.0%** | 5% | no |
 
 - **A case has one answer now.** It does not depend on the start or on the number of panels, and it follows the critical amplification. On the 230-series the amplification at transition behind 0.1c is 9 everywhere, where it was below 7 on 14 of 47 sides.
-- **More cases converge.** Those of the NACA 2412 that do not, from other critical amplifications, circle at a residual of 2 to 8 ten-thousandths until the count of updates is used up. At 1 million nearly half of the cases still fail. That row has no limit.
+- **More cases converge.** Those of the NACA 2412 that do not, from other critical amplifications, still have a residual of 2 to 8 ten-thousandths when the count of updates is used up. At 1 million nearly half of the cases still fail. That row has no limit.
 - **Transition is 0.02c to 0.09c ahead of XFOIL's in every case.** A likely reason is the laminar shape factor. Here it comes from Thwaites' method, and in XFOIL from a second equation. [Chapter 6](06-boundary-layers.md#the-shape-rules-on-an-airfoil) shows that this choice moves transition by as much. It was not tested on these cases.
   XFOIL did not converge on the NACA 0012 at 0°, so eight of nine cases are compared.
 - **The drag is above XFOIL's, and on the NACA 4415, where both can be compared, below the measured one.** So XFOIL's drag is even lower, and it only shows what the same kind of method gives.

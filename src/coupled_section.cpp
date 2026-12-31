@@ -341,22 +341,33 @@ CoupledSection couple_section(const DisplacedSection& section, SectionTarget tar
             }
         }
     };
-    using Choice = CouplingSettings::Start;
-    // A given displacement is its own start. The caller starts again without one if it fails.
-    auto both = [&](bool feels) {
-        out.gentle_start = false;
-        if (start || settings.start != Choice::gentle) run(standard, feels);
-        if (!start && !out.converged && settings.start != Choice::standard) {
-            out.gentle_start = true;
-            run(gentle, feels);
-        }
-    };
     const bool old = settings.onset_feels_switch || layer.envelope.shape == AmplificationShape::finite_difference;
-    if (old || layer.trip) both(true);
-    auto predicted = [](const StripSide& side) { return side.onset && side.onset->cause != TransitionCause::trip; };
-    if (!old && (!layer.trip || (out.converged && (predicted(out.upper) || predicted(out.lower))))) {
-        out.converged = false;
-        both(false);
+    // Transition of a side is not at the trip. A side of a run that failed keeps the onset it had.
+    auto predicted = [&out] {
+        auto one = [](const StripSide& side) { return side.onset && side.onset->cause != TransitionCause::trip; };
+        return one(out.upper) || one(out.lower);
+    };
+    // One start in the way that the case calls for. With a trip that is the old one, unless a side turns turbulent ahead
+    // of the trip, or did when the run failed. What the new way then finds with both sides at the trip is not taken for a
+    // run that failed: that is for the old way to find.
+    auto attempt = [&](const Start& how) {
+        if (!old && !layer.trip) return run(how, false);
+        run(how, true);
+        if (old || !predicted()) return;
+        const auto first = out;
+        run(how, false);
+        if (first.converged || !out.converged || predicted()) return;
+        const int updates = out.updates;
+        out = first;
+        out.updates = updates;
+    };
+    // The gentle start is tried only if the standard one finds nothing, so it changes no answer of that. A given
+    // displacement is its own start. The caller starts again without one if it fails.
+    using Choice = CouplingSettings::Start;
+    if (start || settings.start != Choice::gentle) attempt(standard);
+    if (!start && !out.converged && settings.start != Choice::standard) {
+        out.gentle_start = true;
+        attempt(gentle);
     }
     return out;
 }

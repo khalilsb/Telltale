@@ -323,7 +323,7 @@ negative there, like suction. The outer flow speeds up ahead of the drop and slo
 speed separates at the place where the switch already is, or its amplification jumps there. So transition stayed wherever the iteration had once put it, and one
 case had [many converged states](10-validation.md#one-case-many-converged-states), with up to 14% between their drags.
 
-The remedy is to leave the switch's own suction out of the prediction. The displacement grows everywhere but at the switch, so the suction is the negative part of $\sigma$. On each pass the flow is solved
+The remedy is to leave the switch's own suction out of the prediction. Almost everywhere else the displacement grows, so the suction is the negative part of $\sigma$. (On the NACA 4412 at 3° the break of the mean line has some, too, a tenth of the switch's at most.) On each pass the flow is solved
 twice,
 
 $$
@@ -331,15 +331,15 @@ U_e=\gamma(\sigma,\sigma^w),\qquad U_e^{+}=\gamma\bigl(\max(\sigma,0),\sigma^w\b
 $$
 
 both with the one matrix that is already there. The laminar layer and the amplification are marched on $U_e^{+}$. The turbulent layer, the drag and
-the lift use $U_e$. In the transition length the two layers are blended, and the laminar part keeps $U_e^{+}$. $U_e^{+}$ is not the flow
+the lift use $U_e$. At transition the turbulent layer takes over at $U_e^{+}$ and reaches $U_e$ at the next station; the two differ by 0.3% to 0.6% there in five cases that were looked at. In the transition length the two layers are blended, and the laminar part keeps $U_e^{+}$. $U_e^{+}$ is not the flow
 without transition: the growth of the turbulent layer behind the switch is still in it. Only the pull of the drop is left out.
 
 Four more things had to change with it:
 
 - **Laminar separation is no longer a cause of transition.** Thwaites' method stops at $\lambda=-0.09$. Here its momentum integral goes on with $\lambda$ held in the shape
-  factor at that value, $H=3.55$. The amplification grows fast there, and transition is where $N=N_{\text{crit}}$, as in XFOIL.
+  factor at that value, $H=3.55$. The amplification grows fast there, with the growth rate of [chapter 6](06-boundary-layers.md#growth-rate), whose own shape factor has a limit of 4.03. Transition is where $N=N_{\text{crit}}$, as in XFOIL.
 - **The shape factor does not jump at the stations.** The speed is linear between stations, so its gradient $g$ has a jump at each of them, and so has $\lambda=\theta^2g/\nu$. With transition between two stations that jump keeps the iteration
-  from settling. The gradient at a station is now that of the interval ahead of it, and linear in between:
+  from settling. For the displacement, the friction and the start of the turbulent layer, the gradient at a station is now that of the interval ahead of it, and linear in between. The amplification keeps the gradient of each interval, because it is an integral:
 
   $$
   g(s)=g_{k-1}+(g_k-g_{k-1})\,\frac{s-s_{k-1}}{s_k-s_{k-1}},\qquad s_{k-1}\le s\le s_k,\quad g_k=\frac{U_k-U_{k-1}}{s_k-s_{k-1}} .
@@ -358,8 +358,9 @@ Four more things had to change with it:
 - **The mixing weight is 0.05,** for both starts. Near separation a small change of the speed changes the displacement much. More weight makes some cases circle.
 
 This holds for coupled sections and wings where transition is not at a trip. **With a trip** the section is solved as before. If both sides turn turbulent at the trip,
-that is the answer. If a side turns turbulent ahead of it, the section is solved again in the new way. So the results at neighbouring incidences can come from the one
-way and the other, where transition passes the trip. With `finite_difference` everything is as before, because that layer cannot be marched past separation. With `at_laminar_separation: fail` a strip whose laminar layer
+that is the answer. If a side turns turbulent ahead of it, or did so when the run failed, the section is solved again in the new way from the same start. That is then the answer, or the failure, with one exception: where the old way failed and the new one
+ends with both sides at the trip, the run counts as failed. Only then is the second start tried, in the same order. So a trip behind transition gives what the section gives without a trip. It also means that results at neighbouring incidences come from the one way and the other where transition passes the trip, and there they jump a little. On the NACA 4415 with a trip at 0.08c at 6 million the
+drag rises by 0.5% between −3.2° and −3.1°. Just there the two starts can also end in different ways: 0.3% apart in drag on the NACA 0012 at 0.6° with a trip at 0.3c. These are single runs from the review and not kept as a check. With `finite_difference` everything is as before, because that layer cannot be marched past separation. With `at_laminar_separation: fail` a strip whose laminar layer
 separates on $U_e^{+}$ ahead of transition fails, as it did.
 
 [Chapter 10](10-validation.md#one-case-one-answer) has the checks: one answer from any start, no effect of the number of panels, and more cases that converge.
@@ -383,7 +384,7 @@ So there are now two starts:
 |---|---|---|
 | The wall speed continues in a straight line from | 0.95c | 0.85c |
 | The wake's speed | the true one from the first pass | brought in with the wall's, from the speed at the edge |
-| Weight of the mixing, with a trip (without: 0.05) | 0.5 | 0.25 |
+| Weight of the mixing (where transition is predicted: 0.05) | 0.5 | 0.25 |
 | Times it may go back after a pass that separates | 20 | 100 |
 | Updates at most | 80 | 400 |
 | Gives up when going back leaves a step in which no speed changes by | not used | 0.001 of the free stream or more |
