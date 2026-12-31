@@ -1,0 +1,5 @@
+reynolds_millions,converged_before,converged,from_both_starts,largest_difference_of_drag
+1,4,24,0,0.000000
+3,22,43,36,0.000028
+6,35,45,42,0.000031
+9,43,45,44,0.000011
