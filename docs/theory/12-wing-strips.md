@@ -416,7 +416,7 @@ Three maps: each case is found by the standard start, only by the gentle one, or
 squares the gentle one's.
 ```
 
-On the 105 cases of the figure the standard start finds 35 and the two together 64. The gentle start was chosen on these cases,
+On the 105 cases of the figure the standard start finds 35 and the two together 65 (64 before the change [above](#transition-that-does-not-feel-its-own-switch)). The gentle start was chosen on these cases,
 so they do not test it. The test is a second set of eight families that had not been run when the limits were committed
 ([`coupled-start-limits.md`](../../verification/wing/coupled-start-limits.md)), each at −4° to 8° in steps of 1°. It was not
 wholly unseen: the wings of chapter 10 with the first four of these roots had been run at −2° with the new start, so it was
@@ -439,7 +439,7 @@ The first four are roots of four of the wings of [chapter 10](10-validation.md#s
 | Check | Result | Limit | Met |
 |---|---:|---:|---|
 | Cases that the standard start finds whose lift or updates change when the gentle one is allowed behind it, both sets | none | none | yes |
-| First set: cases found | 64 of 105 | at least 60 | yes |
+| First set: cases found | 65 of 105 | at least 60 | yes |
 | Second set: incidences that fail between two that converge | one | none | **no** |
 | Second set: largest shape factor found, in each family | 2.38 to 2.78 | at least 2.3 | yes |
 | Lift with the gentle start alone, less with the standard start, 57 cases | up to 0.0011 | 0.002 | yes |
@@ -465,7 +465,7 @@ Three of these say less than they seem to.
 - **One of the 13 cases does not converge when solved for its lift:** the 3% mean line at 5°.
 
 **What stops the start.** A rough measure is the shape factor $H$ at the trailing edge. The largest that the standard start
-finds is 2.25 on the first set and 2.26 on the second, and the largest that the gentle one finds is 2.65 and 2.78. The order
+finds is 2.25 on the first set and 2.26 on the second, and the largest that the gentle one finds is 2.73 and 2.78. The order
 is not strict: the standard start fails on a NACA 0021 at 0° that the gentle one finds at 2.06, and the gentle one finds
 nothing beyond 2.24 on that section. The closure of [chapter 6](06-boundary-layers.md#turbulent-energy-and-shear-lag) finds
 $H$ from the energy shape factor $H^{\ast}$, and its attached branch ends where $H^{\ast}$ has its minimum, at

@@ -84,4 +84,16 @@ On 31 December 2026, with the program and the limits of e61e38d. `one_answer.py`
 - **Transition is ahead of XFOIL's on every side of every case,** by 0.023c to 0.095c, and the drag is 7% to 12% higher. XFOIL did not converge on the NACA 0012 at 0°.
 - **The numbers recorded before that move:** the smooth drag of the [44-series](section-drag-limits.md#later) and the [230-series](section-drag-230-limits.md#later), where three limits that were met are now missed: the level of the NACA 4415, 23012 and 23015. With a trip at 0.08c, results move
   where a layer turns turbulent ahead of it: the slopes of four tapered wings by +0.2% to +0.3% ([tn1270-limits.md](tn1270-limits.md)), of the NACA 4412 and 4415 by +0.1% to +0.2%, and the largest and the median error of the semispan wing by 0.1%. All these had missed their limits before, except the median error, which still meets it.
+- **Tripped results do not go over smoothly** where transition passes the trip. [Chapter 12](../../docs/theory/12-wing-strips.md#transition-that-does-not-feel-its-own-switch) has the size.
 - **It takes longer.** The mixing weight is a tenth of what it was, and each pass solves the flow twice. `wing-tn1270` took 1,281 s beside other tests. It had taken 772 s in the last full verification.
+
+## After the review
+
+One reviewer, on 31 December 2026. No limit and no value in the table above changed. What was wrong, and is corrected:
+
+- **A trip that no layer reaches made cases fail.** The new way was tried only where the old one had converged first. With a trip at 0.6c, 8 of 15 cases converged at 3 million that were 14 without a trip. Now it is 14 of 14, with the same digits. `one_answer.py` checks it at 3 million: no case may fail that converges
+  without the trip, and the drag agrees within 0.1%. These two limits were set after the result was known.
+- **The first correction broke a promise of [coupled-start-limits.md](coupled-start-limits.md):** allowing the gentle start changed one case that the standard one finds. Each start is now tried in both ways before the next one.
+- **The flag `laminar_shape_held` was lost** where the new way is used.
+- **"The same digits as the program before the change"** is checked against the old way in the new program, not against the old program. Against that, all recorded values of the coupled wings of chapter 12, which have trips, are the same.
+- The text said that the computed step of the drag on the NACA 23012 hardly moves with the Reynolds number. Below 6 million it moves by 0.09 in lift.

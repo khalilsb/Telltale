@@ -888,10 +888,10 @@ expected to miss their limit.
 
 | Wing | Above the measured smooth slope | What its sections bring | What is left for the wing |
 |---|---:|---:|---:|
-| 2.5-8-44,16 | +3.2% | +3.9% | −1.0% |
-| 3.5-8-44,14.7 | +4.2% | +3.7% | +0.2% |
-| 2.5-10-44,20 | +2.7% | +3.4% | −0.9% |
-| 3.5-10-44,18.4 | +4.3% | +3.9% | +0.2% |
+| 2.5-8-44,16 | +3.2% | +3.9% | −0.7% |
+| 3.5-8-44,14.7 | +4.2% | +3.7% | +0.5% |
+| 2.5-10-44,20 | +2.7% | +3.4% | −0.7% |
+| 3.5-10-44,18.4 | +4.3% | +3.9% | +0.3% |
 
 | Check | Result | Limit | Met |
 |---|---:|---:|---|
@@ -899,7 +899,7 @@ expected to miss their limit.
 | Section slope outside the bracket from rough to smooth: NACA 4412 | 4.6% above the smooth slope | 2% | **no** |
 | The same: NACA 4415 | 5.5% above the smooth slope | 2% | **no** |
 | The same: NACA 4418 | 5.4% above the smooth slope | 2% | **no** |
-| What is left for the wing, four wings, largest | 1.0% | 2.5% | yes |
+| What is left for the wing, four wings, largest | 0.7% | 2.5% | yes |
 | Lifting line on an elliptic wing, against the exact slope | below $10^{-5}$ | 0.1% | yes |
 | Rise from thin to thick sections, lifting line against `aero-wing` | 0.7% | 1.5% | yes |
 
@@ -921,16 +921,16 @@ step to the wings also needs all five section slopes at 4 million, and the scrip
 
   | What is left for the wing | 2.5-8-44,16 | 3.5-8-44,14.7 | 2.5-10-44,20 | 3.5-10-44,18.4 |
   |---|---:|---:|---:|---:|
-  | As scored | −1.0% | +0.2% | −0.9% | +0.2% |
-  | Sections at 6 million | −1.4% | −0.2% | −1.8% | −0.5% |
-  | The same, with the Mach number of the wing's rough table, as in its coupled slope | −2.1% | −0.9% | −2.8% | −1.6% |
-  | As scored, with the traced curves as the measured slopes | −3.2% | −1.4% | −3.9% | −2.8% |
+  | As scored | −0.7% | +0.5% | −0.7% | +0.3% |
+  | Sections at 6 million | −1.1% | +0.1% | −1.6% | −0.3% |
+  | The same, with the Mach number of the wing's rough table, as in its coupled slope | −1.8% | −0.6% | −2.6% | −1.4% |
+  | As scored, with the traced curves as the measured slopes | −2.9% | −1.1% | −3.8% | −2.7% |
 
   So none of these leaves an excess larger than the tests can resolve, and the wings may even be up to 4% lower than their sections
   call for. The lattice is not cleared by this: an error of a few percent on the low side would not be seen.
 - **The traced curves need caution.** On the NACA 4418 they give the same slope smooth and rough, where the faired rough line is 6%
   below the smooth one. The slope at 20% is extended from those at 15% and 18%.
-- **Against the rough surfaces** the sections are 7.1% to 12.4% too steep, and 0.8% to 3.1% is left for the wings:
+- **Against the rough surfaces** the sections are 7.1% to 12.4% too steep, and 1.1% to 3.3% is left for the wings:
   on 3.5-10-44,18.4 more than the 2.5%. The trip lies between the two surfaces, so a small excess of the wing itself is not ruled out.
 - **At a Reynolds number of 3 million** the sections are 3.4% to 4.3% above the same smooth lines.
 - The NACA 4418 fails at 0° and converges at −1° and 1°, both from the gentle start. Its slope is the line through the other

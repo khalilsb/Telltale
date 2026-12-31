@@ -177,4 +177,4 @@ One reviewer, on 22 December 2026, after the first run. The scored results did n
 
 ## After the change of transition, 31 December 2026
 
-Transition [no longer feels its own switch](switch-limits.md). The slopes of the NACA 4412 and 4415 at 6 million are now 4.6% and 5.5% above the smooth lines, in place of 4.4% and 5.3%, and that of the 4418 is the same. At most 1.0% is left for the wings, in place of 0.7%. Which limits are met does not change. The tables above are those of the first run.
+Transition [no longer feels its own switch](switch-limits.md). The slopes of the NACA 4412 and 4415 at 6 million are now 4.6% and 5.5% above the smooth lines, in place of 4.4% and 5.3%, and that of the 4418 is the same. At most 0.7% is left for the wings, as before. Which limits are met does not change. The tables above are those of the first run.
