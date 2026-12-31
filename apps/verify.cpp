@@ -320,7 +320,7 @@ int main(int argc, char** argv) try {
         return 0;
     }
     if (argc==2 && std::string_view(argv[1])=="--coupled-section") {
-        // {points, or camber, position and thickness; reynolds, trip, transition_length; alpha or lift: [..]}.
+        // {points, or camber, position and thickness; reynolds, trip, transition_length, n_critical; alpha or lift: [..]}.
         // Every run starts without displacement, unless "continue" is given.
         using Coupling=aero::CouplingSettings;
         using nlohmann::json;

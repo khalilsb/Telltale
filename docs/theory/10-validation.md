@@ -1059,7 +1059,7 @@ The limits were set by the developer and committed before the first run, and no 
 - **The model gives thickness too little drag, and that is the firm result.** The order of the three sections is right, but with predicted transition the NACA 4418 gets 7% more drag than the 4412, where 16% is measured. A
   study of wing thickness with this model would favour thick sections too much.
 - **"Predicted transition" here means laminar separation.** 47 of the 52 transitions at 6 million are where the laminar layer separates, and not where the amplification reaches its limit. On the upper side most of them are at 0.39c to 0.44c, by the
-  [break at the top of the mean line](12-wing-strips.md#the-break-at-the-top-of-the-mean-line), which a real layer does not feel so sharply. So this is no test of the amplification method, and the drag depends on how finely the break is resolved:
+  [break at the top of the mean line](12-wing-strips.md#the-break-at-the-top-of-the-mean-line), which a real layer does not feel so sharply. So this is no clean test of the amplification method, and the drag depends on how finely the break is resolved:
 
   | Panels, mean over lifts of 0, 0.2 and 0.4 | 400 | 512 (default) | 600 | 700 |
   |---|---:|---:|---:|---:|
@@ -1069,6 +1069,7 @@ The limits were set by the developer and committed before the first run, and no 
   | NACA 4412 at −4°: transition on the upper side, x/c | 0.57 | 0.44 | 0.40 | 0.40 |
 
   The level moves by as much as its limit of 5%: with 600 panels it would be the NACA 4412 that misses it, and not the 4418. The ratio is 6% to 9% too low at every count.
+  The panels are not the only thing that moves it: [the same case can converge to two states](#one-case-two-converged-states). From the other one the ratio is 5.7% too low.
 - **The level at 6 million is also a mean over errors of both signs, and partly a crossing.** At the default panels the error goes from +5% at zero lift to −2% at a lift of 0.6 on the NACA 4412, from +6% to −3% on the 4415, and from −4% to −8% on the 4418. The computed drag falls faster with the Reynolds number than the measured one:
 
   | Smooth, mean error of the drag | 3 million | 6 million | 9 million |
@@ -1082,6 +1083,56 @@ The limits were set by the developer and committed before the first run, and no 
 - **With a trip the ratios are within 2%.** The laminar part or transition could be the reason that they are worse without one. This comparison does not show it, because
   at 9 million the smooth ratios are within 2% as well.
 - **Higher lift is not scored.** At 6 million with predicted transition the coupled layers stop at a lift of about 0.7 on all three sections, except for two points of the NACA 4412.
+
+### Sections without the break in the mean line
+
+The NACA 23012, 23015 and 23018 have the same thickness form, but slope and curvature of their mean line are continuous. With $m=0.2025$ and $k_1=15.957$ it is
+
+$$
+\frac{y_c}{c}=\begin{cases}\dfrac{k_1}{6}\left[x^3-3mx^2+m^2(3-m)x\right], & x<m,\\[2ex] \dfrac{k_1m^3}{6}(1-x), & x\ge m,\end{cases}
+$$
+
+with $x$ in chords. The second derivative, $k_1(x-m)$ ahead of $m$ and zero behind it, has no jump. The wing programs take four-digit sections only, so here the points are given to `aero-verify`. They agree with the ordinates in Report 824 within 0.03% of the chord.
+
+The measured drag of the smooth 23012 and 23015 has a step near zero lift, where transition on the lower side moves back from the nose. So this comparison also says something about where transition is.
+
+```{figure} ../figures/wing-section-drag-230.png
+:alt: Drag against lift of three NACA 230-series sections, measured smooth and rough and computed with a trip and with predicted transition from two starts, and how much more drag the thicker sections have
+
+Drag against lift at a Reynolds number of 6 million, and how much more drag the two thicker sections have than the NACA 23012, over lifts from −0.4 to 0.3.
+```
+
+The limits were set by the developer and committed before the first run ([`section-drag-230-limits.md`](../../verification/wing/section-drag-230-limits.md)). The owner has not reviewed them. That for the step is not blind: the place of transition
+had been seen, the drag had not. The CTest is `wing-section-drag-230`.
+
+| Check, 6 million | NACA 23012 | NACA 23015 | NACA 23018 | Limit | Met |
+|---|---:|---:|---:|---:|---|
+| Smooth, predicted transition: mean error of the drag | −3.6% | −4.1% | **−6.7%** | 5% | not at 18% |
+| Smooth: drag over that of the NACA 23012, computed and measured | | 1.021, 1.026 | 1.037, 1.071 | | |
+| The error of that ratio | | −0.5% | **−3.1%** | 3% | not at 18% |
+| Trip against rough: the error of the same ratio | | **+4.7%** | **+7.3%** | 3% | no |
+| Tripped drag between the smooth and the rough one | yes | yes | yes | yes | yes |
+| Lift at the step of the drag, computed and measured | 0.088, 0.069 | −0.044, 0.004 | | within 0.1 | yes |
+
+- **Thickness still costs too little drag without the break, but by less:** 3.1% on the 18% section, against 7.5% on the 44-series. At a Reynolds number near 9 million it is the other way round, 5.5% against 1.9%. So the break is not all of the error.
+- **The level is too low on all three.** It moves by 4% to 6% when the critical amplification goes from 7 to 11.
+- **The step is where it should be at 6 million.** On the NACA 23012 it moves by 0.11 in lift up to 8.8 million, and the computed one by 0.02.
+- **The rough sections say little about the model.** Roughness adds more drag to the thin section than to the thick one here, which it does not on the 44-series, and a trip has no such effect.
+
+### One case, two converged states
+
+The program starts the coupling in one of [two ways](12-wing-strips.md), the gentle one only when the standard one fails. Run from both, the same smooth section often converges to **two different results**. At 6 million the drag differs by up to 3.1%, 5.4% and 4.9% on the NACA 23012, 23015 and
+23018, by up to 9.4% on the NACA 4412, and by up to 5.4% on the NACA 0012. Transition lies up to 0.13c apart. The gentle start never gives more drag.
+
+- **So the smooth drag of a section is known to about 5% at best,** and a difference of a few percent between two sections with predicted transition means nothing. With a trip the place of transition is given, and this does not arise.
+- **The likely reason is the switch at laminar separation.** There the layer becomes turbulent at once, without the transition length. Its displacement thickness drops, and the coupling slows the flow just ahead of the drop:
+
+  $$
+  \frac{d(U_e\delta^*)}{ds}<0\ \text{at the switch}\quad\Rightarrow\quad \frac{dU_e}{ds}<0\ \text{just ahead of it}.
+  $$
+
+  A slower flow brings separation, so the switch can keep itself in place, at one point or at another. On the NACA 0012 at 0° transition is by amplification, at 0.35c, when a quarter of the displacement is fed back, and by separation, at 0.33c, with all of it. This has not been tested further, and no result has been changed.
+- **The cause that the program gives is therefore not to be taken literally.** Most transitions of these sections are called laminar separation, but on the 230-series they move back when the critical amplification is raised.
 
 ## What this does not show
 
@@ -1120,7 +1171,7 @@ The limits were set by the developer and committed before the first run, and no 
 | Transition on given edge speeds | `aero-verify --transition`, in `apps/verify.cpp` |
 | Pressures read from TM-110148 | `verification/wing/tm110148.py` |
 | The seven tapered wings | `verification/wing/tn1270.py`, limits in `verification/wing/tn1270-limits.md`, tables in `verification/wing/experiment/tn1270_*.csv` |
-| Section drag | `verification/wing/section_drag.py`, measurements read by `verification/wing/r824_drag.py` |
+| Section drag | `verification/wing/section_drag.py` and `section_drag_230.py`, measurements read by `verification/wing/r824_drag.py` |
 | The section beside XFOIL | `verification/wing/section_xfoil.py`, tables by `verification/wing/xfoil_reference.py` |
 | Semispan wing comparison | `verification/wing/semispan.py` |
 | Tunnel walls | `python/aeroflow/tunnel.py` |

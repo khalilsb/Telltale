@@ -81,3 +81,59 @@ Written before the run.
 - **A level that moves by more than 5% between a critical amplification of 7 and 11.** Then the level is set by that choice, and the test does not judge it.
 
 Every result is reported whether or not it meets its limit, and nothing is tuned to it.
+
+## First run
+
+On 30 December 2026, with the limits above as committed in 6bb2b28, which also has the programs.
+
+| Check, 6 million | NACA 23012 | NACA 23015 | NACA 23018 | Limit | Met |
+|---|---:|---:|---:|---:|---|
+| Smooth, predicted transition: mean error of the drag | −3.6% | −4.1% | **−6.7%** | 5% | not at 18% |
+| Smooth: drag over that of the NACA 23012, computed and measured | | 1.021, 1.026 | 1.037, 1.071 | | |
+| The error of that ratio | | −0.5% | **−3.1%** | 3% | not at 18% |
+| Trip against rough: drag over that of the NACA 23012, computed and measured | | 1.053, 1.006 | 1.109, 1.034 | | |
+| The error of that ratio | | **+4.7%** | **+7.3%** | 3% | no |
+| Tripped drag between the smooth and the rough one | yes | yes | yes | yes | yes |
+| Lift at the step, computed and measured | 0.088, 0.069 | −0.044, 0.004 | | within 0.1 | yes |
+| Lifts that can be compared, smooth and tripped, of 5 | 5, 5 | 5, 5 | 4, 5 | 4 | yes |
+
+The four misses are recorded as known in `section_drag_230.py`.
+
+- **The answer to the question is between the two that were written down.** Without the break the 18% section still gets too little drag against the 12% one, but by 3.1% and not by 7.5%. The miss of the limit is by a hair. The ratio is 2.3% to
+  3.9% too low with a critical amplification of 7 and 11 and with 400 panels. At the highest Reynolds number it is 5.5% too low, where that of the 44-series was only 1.9% too low. So the break can be part of the error with thickness, and it is not all of it.
+- **The level is too low on all three sections,** at 6 million at nearly every lift. By the rule above it is not judged on the NACA 23018, because the choice of the critical amplification moves it by 5.6%:
+
+  | Smooth, 6 million, mean error of the drag | NACA 23012 | NACA 23015 | NACA 23018 |
+  |---|---:|---:|---:|
+  | Critical amplification 7 | −1.0% (4 lifts) | −1.4% (4) | −3.3% (4) |
+  | 9, the default, with 512 panels | −3.6% | −4.1% | −6.7% (4) |
+  | 11 | −5.4% | −5.1% | −8.9% |
+  | 400 panels | −4.9% | −5.2% | −8.5% (4) |
+  | 600 panels | | −2.4% | −5.0% |
+  | 700 panels | | | −3.5% (4) |
+
+  An empty place has fewer than four lifts.
+- **The step is at the right lift at 6 million, but it does not move enough with the Reynolds number.** On the NACA 23012 the measured one goes from 0.07 to 0.18 between 6 and 8.8 million, and the computed one from 0.09 to 0.11.
+- **The tripped sections do not test thickness here.** Measured with roughness, the thicker sections have only 1% and 3% more drag, where the 44-series has 7% and 13%. The tripped drag is 16% to 37% below the rough one, and by the most on the NACA 23012
+  at a lift of −0.4. What the grains add depends on the section and the lift, and a trip has none of it.
+
+## After the first run: two starts, two results
+
+This was not planned, and it was looked at after the results above.
+
+The program has [two starts](../../docs/theory/12-wing-strips.md) for the iteration, and uses the gentle one only when the standard one fails. Both were run on the same cases, at 6 million with predicted transition. **Both converge, to different states:**
+
+| Section | Incidences at which both converge | Largest change of the drag | Largest move of transition |
+|---|---:|---:|---:|
+| NACA 23012 | 6 | 3.1% | 0.075c |
+| NACA 23015 | 7 | 5.4% | 0.087c |
+| NACA 23018 | 9 | 4.9% | 0.067c |
+| NACA 4412 | 8 | 9.4% | 0.133c |
+| NACA 4418 | 5 | 6.6% | 0.097c |
+| NACA 0012, 0° to 3° | 4 | 5.4% | |
+
+- **So the drag with predicted transition is not determined to better than about 5%,** and in one case 9%. That is more than the 3% that a comparison between sections needs. The gentle start gives the lower drag or the same in every case.
+- **The likely reason is what the model does at laminar separation.** It switches to turbulent at once, whatever the transition length. The displacement drops there, and through the coupling that slows the flow just ahead. That can cause the separation which the switch needs, at one place as well as at another. In favour of this: with a
+  quarter of the displacement, transition on the NACA 0012 at 0° is by amplification. It was not tested further.
+- **It also explains why the drag moves with the number of panels** and does not always follow the critical amplification, if the reason is right.
+- **The missed ratio of the 44-series stands.** From the gentle start the NACA 4418 is 5.7% too low against the 4412, and from the standard one 7.5%, over the same four lifts.
