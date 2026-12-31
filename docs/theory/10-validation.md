@@ -1027,7 +1027,7 @@ $$
 c_d=2\,\frac{\theta}{c}\left(\frac{U_e}{U_\infty}\right)^{(H+5)/2},
 $$
 
-summed over both sides. Smooth sections are compared with predicted transition. The rough ones are compared with a trip at 0.08c. The
+of the two layers joined at the trailing edge. Smooth sections are compared with predicted transition. The rough ones are compared with a trip at 0.08c. The
 grains thicken the layer and a trip does not, so the tripped drag has to lie between the smooth and the rough one, and only its ratios are scored. With $c_d(t,c_l)$ for the
 thickness $t$, the error of a ratio is
 
@@ -1056,7 +1056,20 @@ The limits were set by the developer and committed before the first run, and no 
 | Tripped drag between the smooth and the rough one | yes | yes | yes | yes | yes |
 | Lifts that can be compared, smooth and tripped, of 4 | 4, 4 | 4, 4 | 4, 3 | 3 | yes |
 
-- **The level is good to about 6% at 6 million, partly by a crossing.** The computed drag falls faster with the Reynolds number than the measured one:
+- **The model gives thickness too little drag, and that is the firm result.** The order of the three sections is right, but with predicted transition the NACA 4418 gets 7% more drag than the 4412, where 16% is measured. A
+  study of wing thickness with this model would favour thick sections too much.
+- **"Predicted transition" here means laminar separation.** 47 of the 52 transitions at 6 million are where the laminar layer separates, and not where the amplification reaches its limit. On the upper side most of them are at 0.39c to 0.44c, by the
+  [break at the top of the mean line](12-wing-strips.md#the-break-at-the-top-of-the-mean-line), which a real layer does not feel so sharply. So this is no test of the amplification method, and the drag depends on how finely the break is resolved:
+
+  | Panels, mean over lifts of 0, 0.2 and 0.4 | 400 | 512 (default) | 600 | 700 |
+  |---|---:|---:|---:|---:|
+  | NACA 4412, error of the drag | −1.4% | +3.0% | +5.4% | +5.2% |
+  | NACA 4418, error of the drag | −7.5% | −5.3% | −3.7% | −2.7% |
+  | Error of the ratio of the two | −6.3% | −8.1% | −8.5% | −7.5% |
+  | NACA 4412 at −4°: transition on the upper side, x/c | 0.57 | 0.44 | 0.40 | 0.40 |
+
+  The level moves by as much as its limit of 5%: with 600 panels it would be the NACA 4412 that misses it, and not the 4418. The ratio is 6% to 9% too low at every count.
+- **The level at 6 million is also a mean over errors of both signs, and partly a crossing.** At the default panels the error goes from +5% at zero lift to −2% at a lift of 0.6 on the NACA 4412, from +6% to −3% on the 4415, and from −4% to −8% on the 4418. The computed drag falls faster with the Reynolds number than the measured one:
 
   | Smooth, mean error of the drag | 3 million | 6 million | 9 million |
   |---|---:|---:|---:|
@@ -1064,10 +1077,8 @@ The limits were set by the developer and committed before the first run, and no 
   | NACA 4415 | +4.4% (2 lifts) | 0.0% | −4.7% |
   | NACA 4418 | −1.2% | −6.0% | −4.7% |
 
-  The error also changes with lift, from +5% at zero lift to −2% at 0.6 on the NACA 4412.
-- **The model gives thickness too little drag.** The order of the three sections is right, but with predicted transition the NACA 4418 gets 7% more drag than the 4412, where 16% is measured. A
-  study of wing thickness with this model would favour thick sections too much.
-- **Part of that may be the test.** The measured 16% is 11% at 3 million and 12% at 9 million. The computed values are 5%, 7% and 10%, below the measured ones each time.
+- **Part of the missing drag of thickness may be the test.** The measured 16% is 12% at 9 million, where 10% is computed. At 3 million only two lifts can be compared, and symbols off the curve are among them.
+- **A rough wing is outside the model.** The tripped drag is 18% to 28% below that of the rough sections, 22% to 24% in the mean. The trip makes the layer turbulent, but it does not have the drag or the thickening of the grains.
 - **With a trip the ratios are within 2%.** The laminar part or transition could be the reason that they are worse without one. This comparison does not show it, because
   at 9 million the smooth ratios are within 2% as well.
 - **Higher lift is not scored.** At 6 million with predicted transition the coupled layers stop at a lift of about 0.7 on all three sections, except for two points of the NACA 4412.

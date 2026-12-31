@@ -24,6 +24,7 @@ from section_slope import table
 SECTIONS = (.12, .15, .18)
 LIFTS = (0., .2, .4, .6)
 STEP = 2.                                              # degrees: the widest gap between converged incidences that is bridged
+PANELS, BRIDGE = (400, 512, 600, 700), 4.             # 512 is the default; degrees bridged in that comparison, which has no limit
 MEAN, RATIO, LEAST = .05, .03, 3                       # section-drag-limits.md
 # Limits that the first run did not meet, with its values (the limits of 3a2bc38, the programs of 6235727). A change of more than KNOWN_DRIFT
 # fails the test. It is as wide as in section_slope.py, because another compiler may find or lose an incidence of the NACA 4418.
@@ -32,36 +33,42 @@ KNOWN_UNMET = {"Section drag, NACA 4418, smooth, 6 million: mean error of the dr
 KNOWN_DRIFT = .005
 
 
-def couple(verify, thickness, reynolds, alpha, trip):
+def couple(verify, thickness, reynolds, alpha, trip, panels=None):
     case = dict(camber=.04, position=.4, thickness=thickness, reynolds=reynolds, alpha=[alpha], transition_length=.01)
     if trip:
         case["trip"] = .08
+    if panels:
+        case["panels"] = panels
     done = subprocess.run([verify, "--coupled-section"], input=json.dumps(case), capture_output=True, text=True)
     if done.returncode:
         raise RuntimeError(f"thickness {thickness:g}, Reynolds number {reynolds:g}, incidence {alpha:g}: {done.stderr}")
     r = json.loads(done.stdout)[0]
     good = r["converged"] and r["drag"] is not None
     return dict(alpha=alpha, lift=r["lift"] if good else math.nan, drag=r["drag"] if good else math.nan, gentle=r["gentle_start"],
-                onset=[r[side].get("onset_x") for side in ("upper", "lower")] if good else None)
+                onset=[(r[side]["onset_x"], r[side]["onset_cause"]) for side in ("upper", "lower")] if good else None)
 
 
 def run(verify):
     """{(thickness, surface, Reynolds number in millions): cases}, one case per call so that they share the cores."""
     wanted = [(t, surface, 6, a) for t in SECTIONS for surface in ("smooth", "rough") for a in range(-6, 9)]
     wanted += [(t, "smooth", re, a) for t in SECTIONS for re in (3, 9) for a in range(-6, 9, 2)]
-    with ThreadPoolExecutor(workers(len(wanted))) as pool:
-        found = list(pool.map(lambda w: couple(verify, w[0], 1e6*w[2], float(w[3]), w[1] == "rough"), wanted))
-    out = {}
-    for (*key, _), r in zip(wanted, found):
-        out.setdefault(tuple(key), []).append(r)
-    return out
+    panels = [(t, n, a) for t in (SECTIONS[0], SECTIONS[-1]) for n in PANELS for a in range(-6, 4)]
+    with ThreadPoolExecutor(workers(len(wanted), 8)) as pool:
+        found = pool.map(lambda w: couple(verify, w[0], 1e6*w[2], float(w[3]), w[1] == "rough"), wanted)
+        finer = pool.map(lambda w: couple(verify, w[0], 6e6, float(w[2]), False, w[1]), panels)
+        out, by_panels = {}, {}
+        for (*key, _), r in zip(wanted, found):
+            out.setdefault(tuple(key), []).append(r)
+        for (*key, _), r in zip(panels, finer):
+            by_panels.setdefault(tuple(key), []).append(r)
+    return out, by_panels
 
 
-def computed(points, lift):
-    """Drag at a lift, between converged incidences at most STEP apart, or None."""
+def computed(points, lift, step=STEP):
+    """Drag at a lift, between converged incidences at most `step` apart, or None."""
     good = [p for p in points if not math.isnan(p["drag"])]
     for a, b in zip(good, good[1:]):
-        if a["lift"] <= lift <= b["lift"] and b["alpha"]-a["alpha"] <= STEP:
+        if a["lift"] <= lift <= b["lift"] and b["alpha"]-a["alpha"] <= step:
             return a["drag"]+(b["drag"]-a["drag"])*(lift-a["lift"])/(b["lift"]-a["lift"])
     return None
 
@@ -74,7 +81,7 @@ def measurements():
     return {key: np.array(sorted(p)).T for key, p in out.items()}
 
 
-def compare(found, measured):
+def compare(found, by_panels, measured):
     rows, failures = [], []
 
     def check(name, value, **limits):
@@ -95,10 +102,14 @@ def compare(found, measured):
                 drag[(*key, lift)] = (mine, float(curve(lift)))
                 rows.append(dict(section=f"44{round(100*key[0])}", surface=key[1], reynolds_millions=key[2], lift=lift, drag=mine, measured=float(curve(lift))))
     for (t, surface, re), points in found.items():
-        for p in points:                                # where the model puts transition, for the drag it gives
-            if surface == "smooth" and re == 6 and p["onset"] and None not in p["onset"] and p["alpha"] in (-4, -2, 0, 2):
-                for side, x in zip(("upper", "lower"), p["onset"]):
-                    check(f"Section drag, NACA 44{round(100*t)}, smooth, 6 million, {p['alpha']:g} degrees: transition on the {side} side, x/c", x)
+        if surface == "smooth" and re == 6:             # where the model puts transition, and why
+            causes = [cause for p in points if p["onset"] for _, cause in p["onset"]]
+            check(f"Section drag, NACA 44{round(100*t)}, smooth, 6 million: part of the transitions that are at laminar separation, of {len(causes)}",
+                  causes.count("laminar_separation")/len(causes))
+            for p in points:
+                if p["onset"] and p["alpha"] in (-4, -2, 0, 2):
+                    for side, (x, _) in zip(("upper", "lower"), p["onset"]):
+                        check(f"Section drag, NACA 44{round(100*t)}, smooth, 6 million, {p['alpha']:g} degrees: transition on the {side} side, x/c", x)
         label = f"Section drag, NACA 44{round(100*t)}, {surface}, {re} million"
         both = {lift: drag[t, surface, re, lift] for lift in LIFTS if (t, surface, re, lift) in drag}
         if re == 6:
@@ -130,6 +141,22 @@ def compare(found, measured):
             if shared:
                 check(f"Section drag, NACA 44{round(100*t)}, smooth: drag at 9 million over that at 3 million, {name}, mean of {len(shared)} lifts",
                       float(np.mean([drag[t, "smooth", 9, lift][k]/drag[t, "smooth", 3, lift][k] for lift in shared])))
+    # How much of this depends on the number of panels. Fewer incidences converge at some counts, so wider gaps are bridged than above.
+    thin, thick = SECTIONS[0], SECTIONS[-1]
+    curve = {t: PchipInterpolator(*measured[t, "smooth", 6]) for t in (thin, thick)}
+    mine = {(t, n, lift): computed(by_panels[t, n], lift, BRIDGE) for t in (thin, thick) for n in PANELS for lift in LIFTS}
+    shared = [lift for lift in LIFTS if all(mine[t, n, lift] for t in (thin, thick) for n in PANELS)]
+    print("Panels: lifts reached at every count", shared)
+    for n in PANELS if shared else ():
+        for t in (thin, thick):
+            check(f"Section drag, NACA 44{round(100*t)}, smooth, 6 million, {n} panels: drag over the measured one - 1, mean of {len(shared)} lifts",
+                  float(np.mean([mine[t, n, lift]/curve[t](lift)-1 for lift in shared])))
+        ratio = [np.mean([mine[thick, n, lift]/mine[thin, n, lift] for lift in shared]), np.mean([curve[thick](lift)/curve[thin](lift) for lift in shared])]
+        check(f"Section drag, NACA 4418 over NACA 4412, smooth, 6 million, {n} panels: the computed ratio over the measured one - 1", float(ratio[0]/ratio[1]-1))
+        at = {p["alpha"]: p for p in by_panels[thin, n]}[-4.]
+        if at["onset"]:
+            check(f"Section drag, NACA 4412, smooth, 6 million, -4 degrees, {n} panels: drag", at["drag"])
+            check(f"Section drag, NACA 4412, smooth, 6 million, -4 degrees, {n} panels: transition on the upper side, x/c", at["onset"][0][0])
     return rows, failures
 
 
@@ -188,11 +215,11 @@ def main():
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--plot", type=Path)
     args = parser.parse_args()
-    found, measured = run(str(args.verify.resolve())), measurements()
+    (found, by_panels), measured = run(str(args.verify.resolve())), measurements()
     for (t, surface, re), points in found.items():
         print(f"NACA 44{round(100*t)} {surface} {re} million", " ".join(
             f"{p['alpha']:+g}:{p['lift']:.3f}/{1e4*p['drag']:.1f}{'g' if p['gentle'] else ''}" for p in points if not math.isnan(p["drag"])))
-    rows, failures = compare(found, measured)
+    rows, failures = compare(found, by_panels, measured)
     if args.csv:
         write(args.csv, rows)
     if args.plot:

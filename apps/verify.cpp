@@ -365,7 +365,8 @@ int main(int argc, char** argv) try {
                 {"failure",r.failure ? json(r.failure->side+(r.failure->x ? " at x/c "+std::to_string(*r.failure->x) : "")+": "+r.failure->reason) : json(nullptr)},
                 {"wall",r.displacement.wall},{"wake",r.displacement.wake},{"wake_speed",r.wake_speed},{"nodes",section.nodes()}};
             for (const auto* side:{&r.upper,&r.lower}) {
-                json s{{"x",side->flow.x},{"onset_x",r.converged ? json(side->onset_x) : json(nullptr)},{"speed",json::array()},{"s",json::array()},
+                json s{{"x",side->flow.x},{"onset_x",r.converged ? json(side->onset_x) : json(nullptr)},
+                       {"onset_cause",r.converged && side->onset ? json(aero::cause_name(side->onset->cause)) : json(nullptr)},{"speed",json::array()},{"s",json::array()},
                        {"delta_star",json::array()},{"shape",json::array()}};
                 for (const auto& e:side->flow.edge) s["speed"].push_back(e.speed);
                 for (const auto& p:side->rows) {

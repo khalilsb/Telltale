@@ -115,8 +115,28 @@ The two misses are recorded as known in `section_drag.py`.
 - **It is also a mean over lifts with errors of both signs.** At 6 million the error on the NACA 4412 goes from +5% at zero lift to −2% at a lift of 0.6, and
   on the 4415 from +6% to −3%. On the 4418 it is −4% to −8%.
 - **The measured ratio is not steady either.** The smooth NACA 4418 has 11%, 16% and 12% more drag than the 4412 at 3, 6 and 9 million, over the lifts that can
-  be compared. The computed one has 5%, 7% and 10% more. At 9 million the error of the ratio is −1.9%. So the scatter of the test may be larger than the 2% allowed for, and part of the miss may be the test's.
+  be compared. At 3 million that is from two lifts only. The computed one has 5%, 7% and 10% more. At 9 million the error of the ratio is −1.9%. So the scatter of the test may be larger than the 2% allowed for, and part of the miss may be the test's.
 - **By the rule written above, the model is not to be trusted to rank sections of different thickness,** at least not up to 18% with free transition. It has the
   right order everywhere, but it gives too little drag to thickness in every one of these comparisons.
+- **The tripped drag** is 22%, 23% and 24% below the rough one in the mean, and 18% to 28% by lift.
 - **Two mistakes in the script** were corrected after this run. Two checks had the same name, and the figure joined points across incidences that do not
   converge. No value changed.
+
+## After the review
+
+One reviewer, on 30 December 2026. No scored value changed. The reviewer read the axes and the 6 million symbols again and agreed with the table.
+
+- **What the text above leaves out: transition is nearly always at laminar separation.** That is so for 47 of the 52 transitions at 6 million, mostly at the break of the mean line at 0.4c. The critical amplification of 9
+  and the transition length hardly enter.
+- **The drag then depends on the number of panels,** which had not been looked at. `section_drag.py` now publishes it, without a limit. Fewer incidences converge at some counts, so gaps of up to 4° are bridged here:
+
+  | Panels, mean over lifts of 0, 0.2 and 0.4 | 400 | 512 (default) | 600 | 700 |
+  |---|---:|---:|---:|---:|
+  | NACA 4412, error of the drag | −1.4% | +3.0% | +5.4% | +5.2% |
+  | NACA 4418, error of the drag | −7.5% | −5.3% | −3.7% | −2.7% |
+  | Error of the ratio of the two | −6.3% | −8.1% | −8.5% | −7.5% |
+  | NACA 4412 at −4°: transition on the upper side, x/c | 0.57 | 0.44 | 0.40 | 0.40 |
+
+- **So the missed level on the NACA 4418 is not a firm result,** and neither is the level that was met on the NACA 4412. With 600 or 700 panels they change places. **The missed ratio is firm.** The reviewer also found it missed with other curves through
+  the symbols, with random reading errors, and with transition lengths of 0.02c and 0.05c.
+- **The 3 million ratio is weak evidence** that the test scatters. It has two lifts, and two symbols of it lie 0.0002 to 0.0003 off the curves of the report.
