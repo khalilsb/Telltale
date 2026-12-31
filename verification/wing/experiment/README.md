@@ -124,8 +124,10 @@ Abbott, von Doenhoff and Stivers, *Summary of Airfoil Data*, NACA Report 824, 19
 |---|---|
 | `r824_slopes.csv` | Fig. 38(a): the faired lines of lift slope against thickness, smooth and rough, read by `../r824.py` |
 | `r824_lift.csv` | Pages 141 to 143: lift against incidence of the NACA 4412, 4415 and 4418, traced by `../r824.py` |
+| `r824_drag.csv` | The same pages: drag against lift, every symbol, read by `../r824_drag.py` |
 
-[`../section-slope-limits.md`](../section-slope-limits.md) describes the test and says how well the two readings agree.
+[`../section-slope-limits.md`](../section-slope-limits.md) describes the test of the lift and says how well its two readings agree.
+[`../section-drag-limits.md`](../section-drag-limits.md) describes the test of the drag.
 
 ## XFOIL on the NACA 0012, 4412, 4415 and 4418
 
