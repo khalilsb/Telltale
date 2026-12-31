@@ -101,7 +101,7 @@ The four misses are recorded as known in `section_drag_230.py`.
 
 - **The answer to the question is between the two that were written down.** Without the break the 18% section still gets too little drag against the 12% one, but by 3.1% and not by 7.5%. The miss of the limit is by a hair. The ratio is 2.3% to
   3.9% too low with a critical amplification of 7 and 11 and with 400 panels. At the highest Reynolds number it is 5.5% too low, where that of the 44-series was only 1.9% too low. So the break can be part of the error with thickness, and it is not all of it.
-- **The level is too low on all three sections,** at 6 million at nearly every lift. By the rule above it is not judged on the NACA 23018, because the choice of the critical amplification moves it by 5.6%:
+- **The level is too low on all three sections,** at 6 million at every lift. By the rule above it is not judged on the NACA 23018, because the choice of the critical amplification moves it by 5.6%:
 
   | Smooth, 6 million, mean error of the drag | NACA 23012 | NACA 23015 | NACA 23018 |
   |---|---:|---:|---:|
@@ -133,7 +133,10 @@ The program has [two starts](../../docs/theory/12-wing-strips.md) for the iterat
 | NACA 0012, 0° to 3° | 4 | 5.4% | |
 
 - **So the drag with predicted transition is not determined to better than about 5%,** and in one case 9%. That is more than the 3% that a comparison between sections needs. The gentle start gives the lower drag or the same in every case.
-- **The likely reason is what the model does at laminar separation.** It switches to turbulent at once, whatever the transition length. The displacement drops there, and through the coupling that slows the flow just ahead. That can cause the separation which the switch needs, at one place as well as at another. In favour of this: with a
-  quarter of the displacement, transition on the NACA 0012 at 0° is by amplification. It was not tested further.
-- **It also explains why the drag moves with the number of panels** and does not always follow the critical amplification, if the reason is right.
+- **The reason is the switch at laminar separation.** The model turns the layer turbulent there at once, whatever the transition length. The displacement drops, and through the coupling
+  the flow speeds up ahead of the drop and slows down steeply behind it: by 0.8 to 1.3 times the free stream a chord, against 0.15 to 0.33 in the other state at the same place. A laminar layer cannot pass that, so it separates where the switch already is.
+- **From the standard start the switch often sits much too far forward.** In the four cases with the speed plotted ([chapter 10](../../docs/theory/10-validation.md#one-case-two-converged-states)) the amplification there is 2 to 6, and from the gentle start 8 to 9, close to the 9 at which transition is predicted. So the gentle
+  start gives nearly the prediction, and the standard one, which the program uses first, does not.
+- **The first explanation, in e8c376e, was wrong.** It said that the flow slows down *ahead* of the drop. It speeds up there.
+- **The scored results are those of the program as it is,** from the standard start where it converges. With the gentle start fewer than five lifts can be compared, and the drag is 4.4%, 6.1% and 8.8% too low over four.
 - **The missed ratio of the 44-series stands.** From the gentle start the NACA 4418 is 5.7% too low against the 4412, and from the standard one 7.5%, over the same four lifts.

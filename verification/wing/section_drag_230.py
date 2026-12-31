@@ -3,7 +3,7 @@
 As section_drag.py for the NACA 44-series, plus the lift at which the drag steps, because transition on the lower side leaves the nose. The limits are
 in section-drag-230-limits.md, committed before this script was run.
 
-    python section_drag_230.py aero-verify [--csv table.csv] [--plot fig.png]
+    python section_drag_230.py aero-verify [--csv table.csv] [--plot fig.png] [--states fig.png]
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -264,6 +264,58 @@ def compare(found, measured):
     return rows, failures
 
 
+STATES = {"NACA 23015, 1°, lower side": (dict(points=.15), 1., "lower"), "NACA 23018, 0°, lower side": (dict(points=.18), 0., "lower"),
+          "NACA 0012, 2°, lower side": (dict(thickness=.12), 2., "lower"), "NACA 4412, −3°, upper side": (dict(camber=.04, position=.4, thickness=.12), -3., "upper")}
+
+
+def states(verify):
+    """Both converged states of a few cases, and the wall speed about the switch: {name: {start: (x, speed, x and N of transition)}}."""
+    wanted = [(name, only) for name in STATES for only in ("standard", "gentle")]
+
+    def one(w):
+        section, alpha, side = STATES[w[0]]
+        if "points" in section:
+            section = dict(points=spaced(sides(section["points"])))
+        r = call(verify, dict(section, alpha=[alpha], only=w[1], reynolds=6e6, transition_length=.01))
+        if not r["converged"]:
+            raise RuntimeError(f"{w}: not converged")
+        x, speed = np.array(r[side]["x"]), np.array(r[side]["speed"])
+        nose = int(np.argmin(x))
+        return x[nose:], speed[nose:], r[side]["onset_x"], r[side]["onset_n"]
+
+    with ThreadPoolExecutor(workers(len(wanted), 8)) as pool:
+        found = dict(zip(wanted, pool.map(one, wanted)))
+    for name in STATES:
+        first = found[name, "standard"][2]             # the switch that lies further forward
+        for only in ("standard", "gentle"):
+            x, speed, onset, n = found[name, only]
+            label = f"Section drag, {name}, 6 million, {only} start"
+            checks.check(f"{label}: transition, x/c", onset)
+            checks.check(f"{label}: amplification at transition, of 9", n)
+            near = np.interp([first, first+.01], x, speed)
+            checks.check(f"{label}: slope of the speed over 0.01c behind the switch of the standard start", float(near[1]-near[0])/.01)
+    return found
+
+
+def plot_states(path, found):
+    plt = plotting.pyplot()
+    fig, axes = plt.subplots(1, len(STATES), figsize=(15, 3.9), layout="constrained")
+    for ax, name in zip(axes, STATES):
+        middle = .5*(found[name, "standard"][2]+found[name, "gentle"][2])
+        for only, color, style in (("standard", plotting.BLUE, "-"), ("gentle", plotting.TEAL, "--")):
+            x, speed, onset, n = found[name, only]
+            part = abs(x-middle) < .16
+            ax.plot(x[part], speed[part], style, lw=1.8, color=color, label=f"{only.capitalize()} start, and its switch to turbulent")
+            ax.plot(onset, np.interp(onset, x, speed), "o", ms=7, color=color)
+            ax.annotate(f"N = {n:.1f}", (onset, np.interp(onset, x, speed)), xytext=(6, 7), textcoords="offset points", fontsize=9)
+        ax.set(title=name, xlabel="x/c")
+        ax.title.set_fontsize(11)
+        ax.grid(True)
+    axes[0].set_ylabel("Speed at the wall over the free stream's")
+    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, fontsize=9, loc="outside lower left", ncols=2)
+    plotting.save(fig, path)
+
+
 def symmetric(verify):
     """The two starts on the NACA 0012, which has no mean line at all."""
     case = dict(thickness=.12, reynolds=6e6, transition_length=.01)
@@ -331,6 +383,7 @@ def main():
     parser.add_argument("verify", type=Path, help="aero-verify")
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--plot", type=Path)
+    parser.add_argument("--states", type=Path)
     args = parser.parse_args()
     verify = str(args.verify.resolve())
     geometry(verify)
@@ -339,11 +392,14 @@ def main():
         print(f"NACA {s} {surface} {re:g} million {varied}", " ".join(
             f"{p['alpha']:+g}:{p['lift']:.3f}/{1e4*p['drag']:.1f}" for p in points if not math.isnan(p["drag"])))
     symmetric(verify)
+    pairs = states(verify)
     rows, failures = compare(found, measured)
     if args.csv:
         write(args.csv, rows)
     if args.plot:
         plot(args.plot, found, measured, rows)
+    if args.states:
+        plot_states(args.states, pairs)
     if failures:
         raise AssertionError("\n".join(failures))
 

@@ -1117,7 +1117,7 @@ had been seen, the drag had not. The CTest is `wing-section-drag-230`.
 - **Thickness still costs too little drag without the break, but by less:** 3.1% on the 18% section, against 7.5% on the 44-series. At a Reynolds number near 9 million it is the other way round, 5.5% against 1.9%. So the break is not all of the error.
 - **The level is too low on all three.** It moves by 4% to 6% when the critical amplification goes from 7 to 11.
 - **The step is where it should be at 6 million.** On the NACA 23012 it moves by 0.11 in lift up to 8.8 million, and the computed one by 0.02.
-- **The rough sections say little about the model.** Roughness adds more drag to the thin section than to the thick one here, which it does not on the 44-series, and a trip has no such effect.
+- **The rough sections say little about the model.** Smooth, the NACA 23018 is measured with 7% more drag than the 23012, and with roughness with 3%. With a trip the model gives 11%. What the grains add depends on the section and the lift, and a trip has none of it.
 
 ### One case, two converged states
 
@@ -1125,14 +1125,25 @@ The program starts the coupling in one of [two ways](12-wing-strips.md), the gen
 23018, by up to 9.4% on the NACA 4412, and by up to 5.4% on the NACA 0012. Transition lies up to 0.13c apart. The gentle start never gives more drag.
 
 - **So the smooth drag of a section is known to about 5% at best,** and a difference of a few percent between two sections with predicted transition means nothing. With a trip the place of transition is given, and this does not arise.
-- **The likely reason is the switch at laminar separation.** There the layer becomes turbulent at once, without the transition length. Its displacement thickness drops, and the coupling slows the flow just ahead of the drop:
+- **The reason is the switch at laminar separation.** There the layer becomes turbulent at once, without the transition length, and its displacement thickness drops. The outer flow sees the flux
 
   $$
-  \frac{d(U_e\delta^*)}{ds}<0\ \text{at the switch}\quad\Rightarrow\quad \frac{dU_e}{ds}<0\ \text{just ahead of it}.
+  v_w=\frac{d(U_e\delta^*)}{ds},
   $$
 
-  A slower flow brings separation, so the switch can keep itself in place, at one point or at another. On the NACA 0012 at 0° transition is by amplification, at 0.35c, when a quarter of the displacement is fed back, and by separation, at 0.33c, with all of it. This has not been tested further, and no result has been changed.
-- **The cause that the program gives is therefore not to be taken literally.** Most transitions of these sections are called laminar separation, but on the 230-series they move back when the critical amplification is raised.
+  which is strongly negative at the drop, like suction. The flow speeds up ahead of it and slows down steeply behind it. A laminar layer cannot pass that fall in speed, so it separates where the switch already is, and the switch keeps itself in place.
+
+```{figure} ../figures/wing-section-two-states.png
+:alt: Speed at the wall about transition for four cases, from the standard and from the gentle start. The standard one has a steep fall at its switch, further forward
+
+Speed at the wall about transition, at a Reynolds number of 6 million. $N$ is the amplification at the switch. Transition is predicted at 9.
+```
+
+- **The default is the worse of the two.** From the standard start the switch sits at an amplification of 2 to 6 in these four cases. From the gentle start it goes back to 8 to 9, close to the 9 of the prediction. Where the gentle start converges, its place of transition is nearly that of the amplification method.
+- **That does not make the drag better.** From the gentle start it is lower still, 4% to 9% too low on the three sections. The agreement of the level from the standard start is partly owed to transition too far forward.
+- **The cause that the program gives is not to be taken literally.** Most transitions of these sections are called laminar separation, but on the 230-series they move back when the critical amplification is raised.
+
+No result has been changed. A separation test that does not see the switch's own pressure rise, or a switch with a finite length, has not been tried.
 
 ## What this does not show
 
