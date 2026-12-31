@@ -287,7 +287,8 @@ panel method on the surface mesh ([#83](https://github.com/khalilsb/Telltale/iss
 Four gaps stay on either route, and they block the first use of this plan, ranking at matched lift in cruise and climb:
 
 - coupled layers on thick cambered sections at working lift ([#102](https://github.com/khalilsb/Telltale/issues/102));
-- section drag, compared with measurements on the NACA 0012 only, and no measured wing drag;
+- section drag at higher lift and for thick sections: on the NACA 4412, 4415 and 4418 it is [within 6% of the measured one](theory/10-validation.md#the-drag-of-the-same-sections) in the mean up to a lift of 0.6,
+  but thickness costs too little drag. And there is no measured wing drag;
 - layers at a Mach number, and flow at a Mach number around a body on cut cells ([#9](https://github.com/khalilsb/Telltale/issues/9));
 - sections beyond the four-digit family.
 

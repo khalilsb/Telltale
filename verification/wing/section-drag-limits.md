@@ -85,3 +85,38 @@ Written before the run.
   not reach it on the thicker sections ([#102](https://github.com/khalilsb/Telltale/issues/102)).
 
 Every result is reported whether or not it meets its limit, and nothing is tuned to it.
+
+## First run
+
+On 30 December 2026, with the limits above as committed in 3a2bc38 and the programs of 6235727.
+
+| Check, 6 million | NACA 4412 | NACA 4415 | NACA 4418 | Limit | Met |
+|---|---:|---:|---:|---:|---|
+| Smooth, predicted transition: mean error of the drag | +1.7% | 0.0% | **−6.0%** | 5% | not at 18% |
+| Smooth: drag over that of the NACA 4412, computed and measured | | 1.046, 1.064 | 1.071, 1.158 | | |
+| The error of that ratio | | −1.7% | **−7.5%** | 3% | not at 18% |
+| Trip against rough: drag over that of the NACA 4412, computed and measured | | 1.055, 1.067 | 1.106, 1.128 | | |
+| The error of that ratio | | −1.1% | −1.9% | 3% | yes |
+| Tripped drag between the smooth and the rough one | yes | yes | yes | yes | yes |
+| Lifts that can be compared, smooth and tripped, of 4 | 4, 4 | 4, 4 | 4, 3 | 3 | yes |
+
+The two misses are recorded as known in `section_drag.py`.
+
+- **The smooth drag was expected to be too high, and it is not.** The expectation came from the NACA 0012 beside XFOIL without coupling.
+- **The agreement at 6 million is partly a crossing.** The computed drag falls faster with the Reynolds number than the measured one. From 3 to 9 million it
+  falls by 20%, 22% and 17% on the three sections, the measured one by 13%, 15% and 13%:
+
+  | Smooth, mean error of the drag | 3 million | 6 million | 9 million |
+  |---|---:|---:|---:|
+  | NACA 4412 | +5.7% (2 lifts) | +1.7% | −2.9% |
+  | NACA 4415 | +4.4% (2 lifts) | 0.0% | −4.7% |
+  | NACA 4418 | −1.2% | −6.0% | −4.7% |
+
+- **It is also a mean over lifts with errors of both signs.** At 6 million the error on the NACA 4412 goes from +5% at zero lift to −2% at a lift of 0.6, and
+  on the 4415 from +6% to −3%. On the 4418 it is −4% to −8%.
+- **The measured ratio is not steady either.** The smooth NACA 4418 has 11%, 16% and 12% more drag than the 4412 at 3, 6 and 9 million, over the lifts that can
+  be compared. The computed one has 5%, 7% and 10% more. At 9 million the error of the ratio is −1.9%. So the scatter of the test may be larger than the 2% allowed for, and part of the miss may be the test's.
+- **By the rule written above, the model is not to be trusted to rank sections of different thickness,** at least not up to 18% with free transition. It has the
+  right order everywhere, but it gives too little drag to thickness in every one of these comparisons.
+- **Two mistakes in the script** were corrected after this run. Two checks had the same name, and the figure joined points across incidences that do not
+  converge. No value changed.

@@ -1015,6 +1015,63 @@ Measured is Ladson's slope for the NACA 0012 and the faired smooth line of Repor
 - **XFOIL's agreement with the measured slopes at its usual panels is no guide:** it comes with a last panel of about 0.005c on a sharp
   edge, and goes with a shorter panel or a hair's breadth of gap.
 
+### The drag of the same sections
+
+A design study ranks wings by drag at the same lift, so the difference between two sections matters more than the level. Report 824 also
+gives the drag of the NACA 4412, 4415 and 4418, from a survey of the wake. Every symbol of its plots was read, to about 1%. They are smooth sections at Reynolds
+numbers of 3, 6 and 9 million, and sections with standard roughness at 6 million.
+
+**The model** is the coupled section behind a strip of `aero-wing`. Its drag is the Squire–Young value of [chapter 12](12-wing-strips.md#the-layers-and-the-drag),
+
+$$
+c_d=2\,\frac{\theta}{c}\left(\frac{U_e}{U_\infty}\right)^{(H+5)/2},
+$$
+
+summed over both sides. Smooth sections are compared with predicted transition. The rough ones are compared with a trip at 0.08c. The
+grains thicken the layer and a trip does not, so the tripped drag has to lie between the smooth and the rough one, and only its ratios are scored. With $c_d(t,c_l)$ for the
+thickness $t$, the error of a ratio is
+
+$$
+\varepsilon_t=\frac{\langle c_d(t,c_l)/c_d(0.12,c_l)\rangle_{\text{model}}}{\langle c_d(t,c_l)/c_d(0.12,c_l)\rangle_{\text{measured}}}-1,
+$$
+
+where the mean is over lift coefficients of 0, 0.2, 0.4 and 0.6.
+
+```{figure} ../figures/wing-section-drag.png
+:alt: Drag against lift of three NACA 44-series sections, measured smooth and rough and computed with predicted transition and with a trip, and how much more drag the thicker sections have
+
+Drag against lift at a Reynolds number of 6 million, and how much more drag the two thicker sections have than the NACA 4412.
+```
+
+The limits were set by the developer and committed before the first run, and no computed drag of these sections had been looked at
+([`section-drag-limits.md`](../../verification/wing/section-drag-limits.md)). The owner has not reviewed them. The CTest is `wing-section-drag`.
+
+| Check, 6 million | NACA 4412 | NACA 4415 | NACA 4418 | Limit | Met |
+|---|---:|---:|---:|---:|---|
+| Smooth, predicted transition: mean error of the drag | +1.7% | 0.0% | **−6.0%** | 5% | not at 18% |
+| Smooth: drag over that of the NACA 4412, computed and measured | | 1.046, 1.064 | 1.071, 1.158 | | |
+| The error of that ratio | | −1.7% | **−7.5%** | 3% | not at 18% |
+| Trip against rough: drag over that of the NACA 4412, computed and measured | | 1.055, 1.067 | 1.106, 1.128 | | |
+| The error of that ratio | | −1.1% | −1.9% | 3% | yes |
+| Tripped drag between the smooth and the rough one | yes | yes | yes | yes | yes |
+| Lifts that can be compared, smooth and tripped, of 4 | 4, 4 | 4, 4 | 4, 3 | 3 | yes |
+
+- **The level is good to about 6% at 6 million, partly by a crossing.** The computed drag falls faster with the Reynolds number than the measured one:
+
+  | Smooth, mean error of the drag | 3 million | 6 million | 9 million |
+  |---|---:|---:|---:|
+  | NACA 4412 | +5.7% (2 lifts) | +1.7% | −2.9% |
+  | NACA 4415 | +4.4% (2 lifts) | 0.0% | −4.7% |
+  | NACA 4418 | −1.2% | −6.0% | −4.7% |
+
+  The error also changes with lift, from +5% at zero lift to −2% at 0.6 on the NACA 4412.
+- **The model gives thickness too little drag.** The order of the three sections is right, but with predicted transition the NACA 4418 gets 7% more drag than the 4412, where 16% is measured. A
+  study of wing thickness with this model would favour thick sections too much.
+- **Part of that may be the test.** The measured 16% is 11% at 3 million and 12% at 9 million. The computed values are 5%, 7% and 10%, below the measured ones each time.
+- **With a trip the ratios are within 2%.** The laminar part or transition could be the reason that they are worse without one. This comparison does not show it, because
+  at 9 million the smooth ratios are within 2% as well.
+- **Higher lift is not scored.** At 6 million with predicted transition the coupled layers stop at a lift of about 0.7 on all three sections, except for two points of the NACA 4412.
+
 ## What this does not show
 
 - Coupled lift at 6° and above. The laminar layer separates ahead of the trip there, before the first update.
@@ -1028,7 +1085,7 @@ Measured is Ladson's slope for the NACA 0012 and the faired smooth line of Repor
   speeds ([issue #34](https://github.com/khalilsb/Telltale/issues/34)).
 - Laminar bubbles. The model switches to turbulent at laminar separation, so where the real
   layer reattaches downstream the onset is early.
-- A swept wing, and drag. The semispan
+- A swept wing, and the drag of a wing. The semispan
   test measured pressures only, and the drag of the seven tapered wings was not compared, so the profile drag of
   [chapter 12](12-wing-strips.md) has no measured wing behind it.
 - The full model on a thick cambered root. Three of the seven tapered wings cannot be run with coupled layers
@@ -1052,6 +1109,7 @@ Measured is Ladson's slope for the NACA 0012 and the faired smooth line of Repor
 | Transition on given edge speeds | `aero-verify --transition`, in `apps/verify.cpp` |
 | Pressures read from TM-110148 | `verification/wing/tm110148.py` |
 | The seven tapered wings | `verification/wing/tn1270.py`, limits in `verification/wing/tn1270-limits.md`, tables in `verification/wing/experiment/tn1270_*.csv` |
+| Section drag | `verification/wing/section_drag.py`, measurements read by `verification/wing/r824_drag.py` |
 | The section beside XFOIL | `verification/wing/section_xfoil.py`, tables by `verification/wing/xfoil_reference.py` |
 | Semispan wing comparison | `verification/wing/semispan.py` |
 | Tunnel walls | `python/aeroflow/tunnel.py` |
