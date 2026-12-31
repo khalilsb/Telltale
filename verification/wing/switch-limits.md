@@ -91,7 +91,7 @@ On 31 December 2026, with the program and the limits of e61e38d. `one_answer.py`
 
 One reviewer, on 31 December 2026. No limit and no value in the table above changed. What was wrong, and is corrected:
 
-- **A trip that no layer reaches made cases fail.** The new way was tried only where the old one had converged first. With a trip at 0.6c, 8 of 15 cases converged at 3 million that were 14 without a trip. Now it is 14 of 14, with the same digits. `one_answer.py` checks it at 3 million: no case may fail that converges
+- **A trip that no layer reaches made cases fail.** The new way was tried only where the old one had converged first. At 3 million, 14 of 15 cases converged without a trip and 8 with one at 0.6c. Now 14 do, with the same digits as without. `one_answer.py` checks it at 3 million: no case may fail that converges
   without the trip, and the drag agrees within 0.1%. These two limits were set after the result was known.
 - **The first correction broke a promise of [coupled-start-limits.md](coupled-start-limits.md):** allowing the gentle start changed one case that the standard one finds. Each start is now tried in both ways before the next one.
 - **The flag `laminar_shape_held` was lost** where the new way is used.
