@@ -77,6 +77,8 @@ def measurements():
     """{(thickness, surface, Reynolds number in millions): (lift, drag) of the symbols}."""
     out = {}
     for r in table("r824_drag.csv"):
+        if not r["section"].startswith("44"):
+            continue
         out.setdefault((int(r["section"][2:])/100, r["surface"], int(r["reynolds_millions"])), []).append((float(r["lift"]), float(r["drag"])))
     return {key: np.array(sorted(p)).T for key, p in out.items()}
 

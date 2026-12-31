@@ -339,6 +339,7 @@ int main(int argc, char** argv) try {
         aero::StripLayerSettings layer;
         if (item.contains("trip")) layer.trip=item["trip"].get<double>();
         layer.transition_length=item.value("transition_length",0.);
+        layer.envelope.n_critical=item.value("n_critical",layer.envelope.n_critical);
         layer.model=aero::TurbulentModel::energy_shear_lag;
         Coupling settings;
         settings.strength=item.value("strength",1.);
@@ -366,7 +367,8 @@ int main(int argc, char** argv) try {
                 {"wall",r.displacement.wall},{"wake",r.displacement.wake},{"wake_speed",r.wake_speed},{"nodes",section.nodes()}};
             for (const auto* side:{&r.upper,&r.lower}) {
                 json s{{"x",side->flow.x},{"onset_x",r.converged ? json(side->onset_x) : json(nullptr)},
-                       {"onset_cause",r.converged && side->onset ? json(aero::cause_name(side->onset->cause)) : json(nullptr)},{"speed",json::array()},{"s",json::array()},
+                       {"onset_cause",r.converged && side->onset ? json(aero::cause_name(side->onset->cause)) : json(nullptr)},
+                       {"onset_n",r.converged && side->onset ? json(side->onset->n_at_onset) : json(nullptr)},{"speed",json::array()},{"s",json::array()},
                        {"delta_star",json::array()},{"shape",json::array()}};
                 for (const auto& e:side->flow.edge) s["speed"].push_back(e.speed);
                 for (const auto& p:side->rows) {
