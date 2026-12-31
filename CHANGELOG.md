@@ -7,6 +7,8 @@ a minor version may change case files or results.
 
 ### Added
 
+- The drag of the NACA 4412, 4415 and 4418 against NACA Report 824 ([chapter 10](docs/theory/10-validation.md#the-drag-of-the-same-sections)), as the test `wing-section-drag`. At 6 million and smooth, the mean error over lifts from 0 to 0.6 is +1.7%, 0.0% and −6.0%.
+  Two limits are missed, both on the NACA 4418: 5% for that error, and 3% for its drag over that of the NACA 4412, which is 7.5% too low. The model gives thickness too little drag. The level moves by about 5% with the number of panels, because transition is nearly always at laminar separation by the break of the mean line. `aero-verify --coupled-section` also gives the place and the cause of transition. No results change.
 - A search for the error in the drag of the swept wing on cut cells ([record](verification/wing/drag-cause-limits.md), #40). It is at the nose. On a section, two errors of opposite sign hide each other there at 128 cells per chord. The cause is still not known. Leaving the cut cells whose centre lies inside the wing out of the
   fit brings the wing with sweep, twist and dihedral from 23% to 6%, but the turboprop-like one from 8% to 16%, against a limit of 10%. It also misses the check on the NACA 43013 wing at 64 cells, 0.028 against 0.02. So it was not kept, and no results change. The trial solver gets the settings `slab`, which halves the memory for a section, and `inside`.
 - A better pressure at the nose of a wing on cut cells ([decision page](docs/decisions/wing-cut-cells.md#a-better-fit-at-the-nose), #40). The error came from the way the wall speed is read out of the solution: a polynomial cannot follow the flow near a singularity just inside the nose
