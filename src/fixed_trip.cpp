@@ -45,7 +45,8 @@ Closure closure(State y, double u, double nu) {
 struct Transition {
     double trip, length;
     LaminarState laminar;
-    bool transport,hold_shape;
+    bool transport,hold_shape,past_separation;
+    std::span<const EdgeSample> laminar_edge;
     double cut = std::numeric_limits<double>::infinity();
 
     double gamma(double s) const {
@@ -55,17 +56,22 @@ struct Transition {
         return -std::expm1(-0.412*t*t);
     }
 
+    // The laminar part at x behind the last station, on the way to l.
+    LaminarState laminar_at(EdgeSample l,double x,double nu) const {
+        return past_separation ? thwaites_held(thwaites_sample(laminar,l,x,nu),laminar_edge,nu) : thwaites_segment(laminar,l,x,nu,hold_shape);
+    }
     Closure blend(Closure c,const LaminarState& p,double g,double nu) const {
         // One momentum equation, with Head's auxiliary entrainment flow
         // based on the mean theta. Only the closures are interpolated.
         c.h=std::lerp(*p.displacement/p.momentum,c.h,g);
-        c.cf=std::lerp(thwaites_cf(p,nu).value(),c.cf,g);
+        const double cf=thwaites_cf(p,nu).value();
+        c.cf=std::lerp(past_separation ? std::max(cf,0.) : cf,c.cf,g);
         return c;
     }
 };
 
-// stop is a local position where a substep must end (the blend cut).
-State advance(State y, EdgeSample a, EdgeSample b, double nu,const Transition& tr,
+// stop is a local position where a substep must end (the blend cut). l: the end of the interval for the laminar part of the blend.
+State advance(State y, EdgeSample a, EdgeSample b, EdgeSample l, double nu,const Transition& tr,
               double stop=std::numeric_limits<double>::infinity()) {
     const double span = b.s-a.s, gradient = (b.speed-a.speed)/span;
     auto rate = [&](State z, double x) {
@@ -77,13 +83,13 @@ State advance(State y, EdgeSample a, EdgeSample b, double nu,const Transition& t
             // During transition the turbulent component evolves at the mean
             // theta. Weight only H and Cf in the common momentum balance.
             Closure mean{0,wall.h,wall.cf};
-            if (g<1) mean=tr.blend(mean,thwaites_segment(tr.laminar,b,std::min(x,span),nu,tr.hold_shape),g,nu);
+            if (g<1) mean=tr.blend(mean,tr.laminar_at(l,std::min(x,span),nu),g,nu);
             return State{mean.cf/2-(2+mean.h)*z.theta*gradient/u,
                          wall.hs*((wall.h-1)*gradient/u+(wall.dissipation(ct)-wall.cf/2)/z.theta),
                          wall.shear.log_rate(ct,gradient/u)};
         }
         auto c = closure(z,u,nu);
-        if (g<1) c=tr.blend(c,thwaites_segment(tr.laminar,b,std::min(x,span),nu,tr.hold_shape),g,nu);
+        if (g<1) c=tr.blend(c,tr.laminar_at(l,std::min(x,span),nu),g,nu);
         const auto [h1,h,cf] = c;
         return State{cf/2-(2+h)*z.theta*gradient/u, u*0.0306*std::pow(h1-3.,-0.6169)};
     };
@@ -128,14 +134,17 @@ TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
     }
     auto& start = result.back();
     Transition tr{trip,length,laminar.back(),model==TurbulentModel::energy_shear_lag,
-                  options.hold_shape_above_fit};
+                  options.hold_shape_above_fit,options.hold_past_separation,
+                  options.laminar_edge.empty() ? edge : options.laminar_edge};
     State y{start.momentum,0};
     if (tr.transport) {
         const double re=start.speed*y.theta/nu;
-        y.auxiliary=detail::EnergyFit(re).energy(start.shape);
+        y.auxiliary=options.keep_energy ? detail::laminar_energy(start.shape) : detail::EnergyFit(re).energy(start.shape);
         const detail::TurbulentWall wall(y.theta,re,y.auxiliary);
         start.energy_shape=wall.hs;
-        start.shear_coefficient=wall.trip_shear();
+        start.shear_coefficient=options.keep_energy
+            ? detail::TurbulentWall::trip_shear(start.shape,detail::ShearLag(start.shape,wall.hs,y.theta,re,wall.cf,true).eq)
+            : wall.trip_shear();
         y.log_shear=std::log(*start.shear_coefficient);
         if (length==0) start.cf=wall.cf;
     } else {
@@ -152,16 +161,17 @@ TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
     std::optional<double> blend_cut;
     for (auto it=split; it!=edge.end(); ++it) {
         if (it->s==trip) continue;
+        const EdgeSample l=options.laminar_edge.empty() ? *it : options.laminar_edge[it-edge.begin()];
         try {
             double stop=std::numeric_limits<double>::infinity();
             if (options.cut_blend_at_laminar_separation && tr.gamma(last.s)<1 &&
-                thwaites_sample(tr.laminar,*it,it->s-last.s,nu).lambda<=thwaites_separation_lambda) {
+                thwaites_sample(tr.laminar,l,it->s-last.s,nu).lambda<=thwaites_separation_lambda) {
                 // The laminar part of the blend separates inside this interval.
                 // lambda falls monotonically here because the gradient is adverse.
                 double lo=0,hi=it->s-last.s;
                 for (int iteration=0;iteration<60;++iteration) {
                     const double mid=(lo+hi)/2;
-                    if (thwaites_sample(tr.laminar,*it,mid,nu).lambda<=thwaites_separation_lambda) hi=mid; else lo=mid;
+                    if (thwaites_sample(tr.laminar,l,mid,nu).lambda<=thwaites_separation_lambda) hi=mid; else lo=mid;
                 }
                 // A separation after the blend has ended on its own cuts nothing.
                 if (last.s+lo<tr.trip+6*tr.length) {
@@ -170,7 +180,7 @@ TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
                     blend_cut=tr.cut;
                 }
             }
-            y = advance(y,last,*it,nu,tr,stop);
+            y = advance(y,last,*it,l,nu,tr,stop);
             Closure c{};
             if (tr.transport) {
                 const detail::TurbulentWall wall(y.theta,it->speed*y.theta/nu,y.auxiliary);
@@ -178,7 +188,7 @@ TripBranch continue_after_trip(std::span<const EdgeSample> edge,double nu,
             } else c=closure(y,it->speed,nu);
             const double g=tr.gamma(it->s);
             if (g<1) {
-                tr.laminar=thwaites_segment(tr.laminar,*it,it->s-last.s,nu,tr.hold_shape);
+                tr.laminar=tr.laminar_at(l,it->s-last.s,nu);
                 if (tr.laminar.lambda>thwaites_fit_end_lambda && !held_from) held_from=it->s;
                 tr.laminar.s=it->s;
                 c=tr.blend(c,tr.laminar,g,nu);

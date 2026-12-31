@@ -28,6 +28,9 @@ struct EnvelopeSettings {
     double n_critical = 9;
     AmplificationShape shape = AmplificationShape::falkner_skan_wedge;
     double tolerance = 1e-12;   // absolute, on N over one interval between stations
+    // The laminar layer runs on behind lambda = -0.09 (march_thwaites), so that N alone decides and separation is no
+    // cause. The branch then ends at the first station behind the crossing. Not with finite_difference.
+    bool past_separation = false;
 };
 // clamp: -1 where lambda lies below the table's separation end, +1 above
 // its favourable end, 0 inside. Not defined for finite_difference.
@@ -107,9 +110,11 @@ struct OnsetPlan {
 OnsetPlan plan_onset(std::span<const EdgeSample> edge, double nu, std::optional<double> trip,
                      const EnvelopeSettings& settings);
 // Throws LayerFailure (empty side) for laminar separation under fail, and
-// for failures of the turbulent march.
+// for failures of the turbulent march. laminar_edge: the speeds, at the same stations, that the plan was made
+// with, if they are others than the turbulent layer's. The laminar part of the blend then keeps them.
 PredictedBranch continue_onset(std::span<const EdgeSample> edge, double nu, const OnsetPlan& plan,
-                               AtLaminarSeparation at_separation, double length, TurbulentModel model);
+                               AtLaminarSeparation at_separation, double length, TurbulentModel model,
+                               std::span<const EdgeSample> laminar_edge = {});
 PredictedBranch march_transition(std::span<const EdgeSample> edge, double nu, std::optional<double> trip,
                                  const EnvelopeSettings& settings, AtLaminarSeparation at_separation,
                                  double length = 0, TurbulentModel model = TurbulentModel::head);

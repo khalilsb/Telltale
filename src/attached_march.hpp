@@ -2,6 +2,7 @@
 #include "aero/fixed_trip.hpp"
 #include <limits>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace aero::detail {
@@ -14,6 +15,12 @@ struct TripOptions {
     // Where a laminar state accelerates beyond the displacement fit (lambda > 0.1),
     // keep the fit's last shape factor instead of failing.
     bool hold_shape_above_fit = false;
+    // Speeds for the laminar part of the blend, at the stations of `edge`; empty: those of `edge`.
+    std::span<const EdgeSample> laminar_edge = {};
+    // The laminar part of the blend runs on past its separation, as march_thwaites does. Not with the cut.
+    bool hold_past_separation = false;
+    // Start the turbulent layer with the laminar energy thickness instead of the laminar shape factor (energy_shear_lag only).
+    bool keep_energy = false;
 };
 struct TripBranch {
     std::vector<AttachedState> rows;

@@ -346,6 +346,7 @@ int main(int argc, char** argv) try {
         layer.model=aero::TurbulentModel::energy_shear_lag;
         Coupling settings;
         settings.strength=item.value("strength",1.);
+        settings.onset_feels_switch=item.value("onset_feels_switch",false);   // true in checks only
         // Checks only: "only" tries one of the two starts, and "continue" starts each run from the last converged
         // one, with the standard start's weight and counts. So the two cannot be given together.
         const bool carry=item.value("continue",false);

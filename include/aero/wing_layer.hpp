@@ -65,7 +65,10 @@ struct WingLayers {
 // Transition and the layer along side.flow, whose lengths are per chord. Throws
 // LayerFailure or std::domain_error; what was found before that stays in `side`.
 // With `quick`, amplification is integrated to 1e-8 instead of 1e-12 and no further than the trip.
-void march_side(StripSide& side, double nu, const StripLayerSettings& settings, bool quick = false);
+// With `ahead`, transition is predicted on these speeds, at the stations of side.flow, and so are the laminar states. The
+// laminar layer then runs on past separation, which is no cause of transition but still a failure if the settings say so.
+void march_side(StripSide& side, double nu, const StripLayerSettings& settings, bool quick = false,
+                std::span<const EdgeSample> ahead = {});
 
 // The strips of a solved wing without their layers, with the flags that follow from
 // shape, loading and Reynolds number; and the sums over strips whose layers are known.
