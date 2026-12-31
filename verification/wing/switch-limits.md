@@ -97,3 +97,5 @@ One reviewer, on 31 December 2026. No limit and no value in the table above chan
 - **The flag `laminar_shape_held` was lost** where the new way is used.
 - **"The same digits as the program before the change"** is checked against the old way in the new program, not against the old program. Against that, all recorded values of the coupled wings of chapter 12, which have trips, are the same.
 - The text said that the computed step of the drag on the NACA 23012 hardly moves with the Reynolds number. Below 6 million it moves by 0.09 in lift.
+- **A unit test expected a failure that is gone.** `vortex-lattice` failed in the full verification: it took the NACA 4412 at 8° with a trip at 0.08c as the case that no start finds. The gentle start now finds it, after 104 updates in the old way and 170 in the new one.
+  The test of giving up keeps its limit of 140 updates. It uses the old way there, and 8.5°, where both ways still fail.
