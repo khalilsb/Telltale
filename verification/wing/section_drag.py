@@ -157,7 +157,7 @@ def plot(path, found, measured, rows):
                     line.append((math.nan, math.nan))
                 line.append((b["lift"], 1e4*b["drag"]))
             ax.plot(*zip(*line), "-"+mark, ms=4, lw=1.8, color=color, label=f"{mine}, computed")
-        ax.set(title=f"NACA 44{round(100*t)}", xlabel="Section lift coefficient", xlim=(-.4, 1.2), ylim=(40, 160))
+        ax.set(title=f"NACA 44{round(100*t)}", xlabel="Section lift coefficient", xlim=(-.4, 1.35), ylim=(40, 160))
         ax.grid(True)
     axes[0].set_ylabel("Section drag coefficient, times 10⁴")
     ax = axes[3]
