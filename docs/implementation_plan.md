@@ -288,7 +288,8 @@ Four gaps stay on either route, and they block the first use of this plan, ranki
 
 - coupled layers on thick cambered sections at working lift ([#102](https://github.com/khalilsb/Telltale/issues/102));
 - section drag at higher lift and for thick sections: on the NACA 4412, 4415 and 4418 its mean up to a lift of 0.6 is [within 6% of the measured one](theory/10-validation.md#the-drag-of-the-same-sections),
-  but it moves by 5% with the number of panels, and thickness costs too little drag. And there is no measured wing drag;
+  but thickness costs too little drag. On the NACA 230-series, without a break in the mean line, that error is [there too](theory/10-validation.md#sections-without-the-break-in-the-mean-line). With predicted transition the same case has
+  [many converged states](theory/10-validation.md#one-case-many-converged-states) whose drag differs by about 10%, so this comes first. And there is no measured wing drag;
 - layers at a Mach number, and flow at a Mach number around a body on cut cells ([#9](https://github.com/khalilsb/Telltale/issues/9));
 - sections beyond the four-digit family.
 

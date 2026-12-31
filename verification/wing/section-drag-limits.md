@@ -140,3 +140,8 @@ One reviewer, on 30 December 2026. No scored value changed. The reviewer read th
 - **So the missed level on the NACA 4418 is not a firm result,** and neither is the level that was met on the NACA 4412. With 600 or 700 panels they change places. **The missed ratio is firm.** The reviewer also found it missed with other curves through
   the symbols, with random reading errors, and with transition lengths of 0.02c and 0.05c.
 - **The 3 million ratio is weak evidence** that the test scatters. It has two lifts, and two symbols of it lie 0.0002 to 0.0003 off the curves of the report.
+
+## Later
+
+The [comparison on the NACA 230-series](section-drag-230-limits.md#after-the-first-run-one-case-many-results) found, also on 30 December 2026, that the coupled layers with predicted transition have many converged states. On the NACA 4412 the drag differs by up to 9.4%
+between the two starts of the program. So two statements above are too strong: that the critical amplification hardly enters, and that the number of panels alone moves the level. Much of the change with panels is a change of state: with 400 panels the NACA 4412 at −4° has transition at 0.57c and a drag of 0.00624, just as from the gentle start with 512. The missed ratio stands: 5.7% too low from the other start.

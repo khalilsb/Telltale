@@ -33,12 +33,14 @@ KNOWN_UNMET = {"Section drag, NACA 4418, smooth, 6 million: mean error of the dr
 KNOWN_DRIFT = .005
 
 
-def couple(verify, thickness, reynolds, alpha, trip, panels=None):
+def couple(verify, thickness, reynolds, alpha, trip, panels=None, only=None):
     case = dict(camber=.04, position=.4, thickness=thickness, reynolds=reynolds, alpha=[alpha], transition_length=.01)
     if trip:
         case["trip"] = .08
     if panels:
         case["panels"] = panels
+    if only:
+        case["only"] = only
     done = subprocess.run([verify, "--coupled-section"], input=json.dumps(case), capture_output=True, text=True)
     if done.returncode:
         raise RuntimeError(f"thickness {thickness:g}, Reynolds number {reynolds:g}, incidence {alpha:g}: {done.stderr}")
@@ -52,10 +54,10 @@ def run(verify):
     """{(thickness, surface, Reynolds number in millions): cases}, one case per call so that they share the cores."""
     wanted = [(t, surface, 6, a) for t in SECTIONS for surface in ("smooth", "rough") for a in range(-6, 9)]
     wanted += [(t, "smooth", re, a) for t in SECTIONS for re in (3, 9) for a in range(-6, 9, 2)]
-    panels = [(t, n, a) for t in (SECTIONS[0], SECTIONS[-1]) for n in PANELS for a in range(-6, 4)]
+    panels = [(t, n, a) for t in (SECTIONS[0], SECTIONS[-1]) for n in (*PANELS, "gentle") for a in range(-6, 4)]
     with ThreadPoolExecutor(workers(len(wanted), 8)) as pool:
         found = pool.map(lambda w: couple(verify, w[0], 1e6*w[2], float(w[3]), w[1] == "rough"), wanted)
-        finer = pool.map(lambda w: couple(verify, w[0], 6e6, float(w[2]), False, w[1]), panels)
+        finer = pool.map(lambda w: couple(verify, w[0], 6e6, float(w[2]), False, *((None, "gentle") if w[1] == "gentle" else (w[1],))), panels)
         out, by_panels = {}, {}
         for (*key, _), r in zip(wanted, found):
             out.setdefault(tuple(key), []).append(r)
@@ -77,6 +79,8 @@ def measurements():
     """{(thickness, surface, Reynolds number in millions): (lift, drag) of the symbols}."""
     out = {}
     for r in table("r824_drag.csv"):
+        if not r["section"].startswith("44"):
+            continue
         out.setdefault((int(r["section"][2:])/100, r["surface"], int(r["reynolds_millions"])), []).append((float(r["lift"]), float(r["drag"])))
     return {key: np.array(sorted(p)).T for key, p in out.items()}
 
@@ -157,6 +161,25 @@ def compare(found, by_panels, measured):
         if at["onset"]:
             check(f"Section drag, NACA 4412, smooth, 6 million, -4 degrees, {n} panels: drag", at["drag"])
             check(f"Section drag, NACA 4412, smooth, 6 million, -4 degrees, {n} panels: transition on the upper side, x/c", at["onset"][0][0])
+    at = {p["alpha"]: p for p in by_panels[thin, "gentle"]}[-4.]
+    check("Section drag, NACA 4412, smooth, 6 million, -4 degrees, gentle start: drag", at["drag"])
+    check("Section drag, NACA 4412, smooth, 6 million, -4 degrees, gentle start: transition on the upper side, x/c", at["onset"][0][0])
+    # The same cases from the other start of the program. Added with section_drag_230.py, which found that the two do not end in the same state.
+    both = {(t, n): {lift: computed(by_panels[t, n], lift, BRIDGE) for lift in LIFTS} for t in (thin, thick) for n in (512, "gentle")}
+    shared = [lift for lift in LIFTS if all(b[lift] for b in both.values())]
+    for n, name in ((512, "default"), ("gentle", "gentle")):   # the default is the standard start, or the gentle one where that fails
+        for t in (thin, thick):
+            check(f"Section drag, NACA 44{round(100*t)}, smooth, 6 million, {name} start: drag over the measured one - 1, mean of {len(shared)} lifts",
+                  float(np.mean([both[t, n][lift]/curve[t](lift)-1 for lift in shared])))
+        ratio = [np.mean([both[thick, n][lift]/both[thin, n][lift] for lift in shared]), np.mean([curve[thick](lift)/curve[thin](lift) for lift in shared])]
+        check(f"Section drag, NACA 4418 over NACA 4412, smooth, 6 million, {name} start, {len(shared)} lifts: the computed ratio over the measured one - 1",
+              float(ratio[0]/ratio[1]-1))
+    for t in (thin, thick):
+        usual = {p["alpha"]: p for p in by_panels[t, 512] if p["onset"] and not p["gentle"]}
+        pairs = [(usual[p["alpha"]], p) for p in by_panels[t, "gentle"] if p["onset"] and p["alpha"] in usual]
+        label = f"Section drag, NACA 44{round(100*t)}, smooth, 6 million, gentle start against the standard one, {len(pairs)} incidences"
+        check(f"{label}: change of the drag, largest either way", max(abs(b["drag"]/a["drag"]-1) for a, b in pairs))
+        check(f"{label}: largest move of transition, chords", max(abs(a["onset"][k][0]-b["onset"][k][0]) for a, b in pairs for k in (0, 1)))
     return rows, failures
 
 
