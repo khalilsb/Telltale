@@ -248,9 +248,9 @@ tolerances pass on holdouts.
   (issue #78) the median is 7.4% and the largest error 17.4%, next to the root at −4°. About 7% of the load is unexplained, so the
   wing is still not validated.
   A second comparison (issue #99), with the seven tapered wings of NACA TN 1270, whose wall corrections are stated: with
-  thickness and layers the lift slope is 2.5% to 4.1% above the measured smooth one on the four wings that can be run, against a
-  limit of 2%, and it should lie below it. So the full model is too high on a second set of wings, by 2.5% at the least. The
-  sections of those wings, compared with NACA Report 824 in two dimensions, are 4.4% to 5.4% too steep. That is about
+  thickness and layers the lift slope is 2.7% to 4.3% above the measured smooth one on the four wings that can be run, against a
+  limit of 2%, and it should lie below it. So the full model is too high on a second set of wings, by 2.7% at the least. The
+  sections of those wings, compared with NACA Report 824 in two dimensions, are 4.6% to 5.5% too steep. That is about
   what the wings' excess over the smooth wings calls for, within the accuracy of the tests, 2.5% (issue #105: why the section is too steep. XFOIL has the same excess, once its equation at a sharp edge is out of the way). None of this tests the semispan
   wing's tunnel walls, so that wing's excess is still unexplained. Two of the four wings could be run only after issue #100 gave the coupled section a second,
   gentler start. The other three, with roots of 22.1% and 24%, still cannot: 40% to 52% of their area couples at −2°, because the
@@ -287,9 +287,9 @@ panel method on the surface mesh ([#83](https://github.com/khalilsb/Telltale/iss
 Four gaps stay on either route, and they block the first use of this plan, ranking at matched lift in cruise and climb:
 
 - coupled layers on thick cambered sections at working lift ([#102](https://github.com/khalilsb/Telltale/issues/102));
-- section drag at higher lift and for thick sections: on the NACA 4412, 4415 and 4418 its mean up to a lift of 0.6 is [within 6% of the measured one](theory/10-validation.md#the-drag-of-the-same-sections),
-  but thickness costs too little drag. On the NACA 230-series, without a break in the mean line, that error is [there too](theory/10-validation.md#sections-without-the-break-in-the-mean-line). With predicted transition the same case has
-  [many converged states](theory/10-validation.md#one-case-many-converged-states) whose drag differs by about 10%, so this comes first. And there is no measured wing drag;
+- section drag at higher lift and for thick sections: on the NACA 4412, 4415 and 4418 its mean up to a lift of 0.6 is [4% to 9% below the measured one](theory/10-validation.md#the-drag-of-the-same-sections),
+  and thickness costs too little drag. On the NACA 230-series, without a break in the mean line, that error is [there too](theory/10-validation.md#sections-without-the-break-in-the-mean-line). A case with predicted transition now has
+  [one answer](theory/10-validation.md#one-case-one-answer) from any start, so the cause of the low drag can be looked for next. And there is no measured wing drag;
 - layers at a Mach number, and flow at a Mach number around a body on cut cells ([#9](https://github.com/khalilsb/Telltale/issues/9));
 - sections beyond the four-digit family.
 

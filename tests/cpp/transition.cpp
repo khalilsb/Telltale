@@ -198,6 +198,21 @@ int main() try {
     const auto uncut=march_transition(how,nu_b,0.1,standard,AtLaminarSeparation::fail,0.001);
     check(!uncut.onset.blend_cut,"short blend finishes");
 
+    // With past_separation N alone decides: no separation, and a larger critical N moves transition back.
+    const auto adverse=edge(400,0.3,howarth);
+    check(march_transition(adverse,1e-6,std::nullopt,standard,AtLaminarSeparation::transition).onset.cause==TransitionCause::laminar_separation,"separates before N = 9");
+    double before=0;
+    for (double n:{5.,9.,12.}) {
+        const auto p=march_envelope(adverse,1e-6,{.n_critical=n,.past_separation=true});
+        check(!p.laminar.separated && p.s_critical && *p.s_critical>before,"transition moves back with the critical N");
+        if (p.s_critical) before=*p.s_critical;
+    }
+    check(before>march_thwaites(adverse,1e-6).states.back().s,"transition behind separation");
+    try {
+        march_envelope(adverse,1e-6,{.shape=AmplificationShape::finite_difference,.past_separation=true});
+        check(false,"finite_difference accepted past_separation");
+    } catch (const std::invalid_argument&) {}
+
     if (failures) { std::cerr << failures << " transition checks failed\n"; return 1; }
     return 0;
 } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

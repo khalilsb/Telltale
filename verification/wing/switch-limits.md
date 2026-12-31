@@ -61,3 +61,27 @@ The limits of the [44-series](section-drag-limits.md) and of the [230-series](se
 **More of them may be missed:** the drag was mostly too low already, and the change makes it lower.
 
 Published without a limit: what converges at 1 million, and every number recorded before that the change moves.
+
+## First run
+
+On 31 December 2026, with the program and the limits of e61e38d. `one_answer.py` was written after them. No setting was changed since.
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| Both starts: difference of the drag at 3, 6 and 9 million, any case | 0.0028%, 0.0031%, 0.0011% | 0.1% | yes |
+| Without a transition length, 6 million | 0.20% | 0.5% | yes |
+| Cases that converge at 3, 6 and 9 million; before | 43, 45, 45; 22, 35, 43 | 40, not fewer than before | yes |
+| From 14 other critical amplifications, NACA 23012, 2412, 4415: highest over lowest drag; before | 0.005%, 0.008%, 0.010%; 3.2%, 14.0%, 2.9% | 0.2% | yes |
+| The same: runs that converge; before | 14, **9**, 13; 3, 9, 13 | 10 of 14 | **not on the 2412** |
+| Critical amplification raised, 90 pairs: transition moves forward | never | 0.002c | yes |
+| 400, 600 and 700 panels: change of the drag, any case | 0.08%, 0.05%, 0.07% | 2% | yes |
+| Trip at 0.02c: the same digits | yes | yes | yes |
+| Beside XFOIL, 8 of the 9 cases: distance of transition, mean | **0.059c** | 0.05c | **no** |
+| Beside XFOIL: difference of the drag, mean | **+9.0%** | 5% | **no** |
+
+- **At 1 million** 24 of 45 cases converge, 4 before, and none from both starts, so at that Reynolds number the one answer is not shown.
+- **The five runs of the NACA 2412 that do not converge:** from 6.5, 7, 7.5 and 8 they stop at 80 updates with a residual of 0.0002 to 0.0008. From 12 the first run, at 12, fails already.
+- **Transition is ahead of XFOIL's on every side of every case,** by 0.023c to 0.095c, and the drag is 7% to 12% higher. XFOIL did not converge on the NACA 0012 at 0°.
+- **The numbers recorded before that move:** the smooth drag of the [44-series](section-drag-limits.md#later) and the [230-series](section-drag-230-limits.md#later), where three limits that were met are now missed: the level of the NACA 4415, 23012 and 23015. With a trip at 0.08c, results move
+  where a layer turns turbulent ahead of it: the slopes of four tapered wings by +0.2% to +0.3% ([tn1270-limits.md](tn1270-limits.md)), of the NACA 4412 and 4415 by +0.1% to +0.2%, and the largest and the median error of the semispan wing by 0.1%. All these had missed their limits before, except the median error, which still meets it.
+- **It takes longer.** The mixing weight is a tenth of what it was, and each pass solves the flow twice. `wing-tn1270` took 1,281 s beside other tests. It had taken 772 s in the last full verification.

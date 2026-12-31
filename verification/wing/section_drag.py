@@ -28,8 +28,11 @@ PANELS, BRIDGE = (400, 512, 600, 700), 4.             # 512 is the default; degr
 MEAN, RATIO, LEAST = .05, .03, 3                       # section-drag-limits.md
 # Limits that the first run did not meet, with its values (the limits of 3a2bc38, the programs of 6235727). A change of more than KNOWN_DRIFT
 # fails the test. It is as wide as in section_slope.py, because another compiler may find or lose an incidence of the NACA 4418.
-KNOWN_UNMET = {"Section drag, NACA 4418, smooth, 6 million: mean error of the drag, either way": .0599866,
-               "Section drag, NACA 4418, smooth, 6 million: error of the ratio, either way": .0750579}
+# The values are those since transition no longer feels the switch (switch-limits.md). In the first run they were 0.0599866 and 0.0750579, and the
+# NACA 4415 met its limit, with 0.0002.
+KNOWN_UNMET = {"Section drag, NACA 4415, smooth, 6 million: mean error of the drag, either way": .052068,
+               "Section drag, NACA 4418, smooth, 6 million: mean error of the drag, either way": .0933696,
+               "Section drag, NACA 4418, smooth, 6 million: error of the ratio, either way": .0554319}
 KNOWN_DRIFT = .005
 
 
@@ -95,7 +98,7 @@ def compare(found, by_panels, measured):
         except AssertionError as error:
             failures.append(str(error))
         if known is not None and abs(value-known) > KNOWN_DRIFT:
-            failures.append(f"{name}: {value:.6g}, and {known:.6g} in the first run")
+            failures.append(f"{name}: {value:.6g}, and {known:.6g} is recorded")
 
     drag = {}
     for key, points in found.items():

@@ -255,3 +255,7 @@ One verifier, on the same day, checked the fixes.
 - **The shared shape is not neutral.** Both codes close the trailing edge. With that of the original four-digit formula, open by 0.0025c to
   0.0038c, XFOIL is 6.4%, 6.9%, 8.4% and 9.5% above the measured slopes. So closing the edge does not explain the excess: it makes it smaller.
   What edge the tunnel models had was not looked up.
+
+## After the change of transition, 31 December 2026
+
+Transition [no longer feels its own switch](switch-limits.md). The slopes of the NACA 4412 and 4415 with layers are now 2.5% and 4.6% above XFOIL's, in place of 2.3% and 4.5%. The other two are the same. Which limits are met does not change. The tables above are those of the first run.

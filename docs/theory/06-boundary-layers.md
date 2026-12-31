@@ -221,6 +221,10 @@ fixed trip. The blend may still be running at the trailing edge, and the intermi
 there is reported. And if the laminar part of the blend reaches $\lambda=-0.09$, the blend
 ends there with $\gamma=1$, and `blend_cut` records where. A fixed trip fails instead.
 
+**Coupled sections and wings** treat this differently since their layers displace the flow. Laminar separation is no cause of transition there: the laminar layer runs on with its
+shape factor held at $\lambda=-0.09$, and $N$ alone decides, on a wall speed without the suction of the switch
+([chapter 12](12-wing-strips.md#transition-that-does-not-feel-its-own-switch)).
+
 ### Choosing $N_{\text{crit}}$
 
 $N_{\text{crit}}$ stands for the disturbance level of the free stream, and it has to come

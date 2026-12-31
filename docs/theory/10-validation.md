@@ -627,10 +627,10 @@ setting was adjusted after it. The script was then made faster: it starts the tu
 
 | Quantity | One-way | Coupled | Limit | Met |
 |---|---:|---:|---:|---|
-| Median error in section load, 36 points | 6.0% | 1.0% | 5% | yes |
-| Largest error in section load | 15.5% | 13.2% | 10% | **no** |
+| Median error in section load, 36 points | 6.0% | 1.1% | 5% | yes |
+| Largest error in section load | 15.5% | 13.1% | 10% | **no** |
 | Error in root bending at −4° | 8.2% | 3.1% | 7% | yes |
-| Error in root bending at 4°, 6° and 8° | 3.6%, 3.9%, 3.3% | −1.3%, −1.1%, −1.9% | 7% | yes |
+| Error in root bending at 4°, 6° and 8° | 3.6%, 3.9%, 3.3% | −1.3%, −1.1%, −1.8% | 7% | yes |
 
 - **The layers take about 5% off the load** inboard and 4% near the tip. That is as much as the
   lattice had too much: at 4°, 6° and 8° the median error falls from 5.7% to 0.6%.
@@ -654,10 +654,10 @@ expectation that the agreement would get worse, and the settings were not change
 
 | Quantity | One-way | Layers | Thickness and layers | Limit | Met with both |
 |---|---:|---:|---:|---:|---|
-| Median error in section load, 36 points | 6.0% | 1.0% | 7.4% | 5% | **no** |
-| Largest error in section load | 15.5% | 13.2% | 17.4% | 10% | **no** |
+| Median error in section load, 36 points | 6.0% | 1.1% | 7.4% | 5% | **no** |
+| Largest error in section load | 15.5% | 13.1% | 17.4% | 10% | **no** |
 | Error in root bending at −4° | 8.2% | 3.1% | 9.9% | 7% | **no** |
-| Error in root bending at 4°, 6° and 8° | 3.6%, 3.9%, 3.3% | −1.3%, −1.1%, −1.9% | 5.2%, 5.4%, 4.4% | 7% | yes |
+| Error in root bending at 4°, 6° and 8° | 3.6%, 3.9%, 3.3% | −1.3%, −1.1%, −1.8% | 5.2%, 5.4%, 4.5% | 7% | yes |
 
 - **The good agreement with the layers alone was two errors cancelling.** With both effects the load is
   1 to 2% above that of the thin wing without layers, and so further from the measurement.
@@ -750,12 +750,12 @@ Slopes per degree, with the difference from the measured smooth slope in bracket
 
 | Wing | Smooth | Rough | Thin | Thickness | Thickness and layers | Area that couples at −2° |
 |---|---:|---:|---:|---:|---:|---:|
-| 2.5-8-44,16 | 0.0820 | 0.0774 | 0.0841 (+2.6%) | 0.0920 (+12.2%) | **0.0844 (+2.9%)** | 100% |
-| 2.5-10-44,20 | 0.0860 | 0.0796 | 0.0887 (+3.2%) | 0.0991 (+15.3%) | **0.0882 (+2.5%)** | 100% |
+| 2.5-8-44,16 | 0.0820 | 0.0774 | 0.0841 (+2.6%) | 0.0920 (+12.2%) | **0.0846 (+3.2%)** | 100% |
+| 2.5-10-44,20 | 0.0860 | 0.0796 | 0.0887 (+3.2%) | 0.0991 (+15.3%) | **0.0883 (+2.7%)** | 100% |
 | 2.5-12-44,24 | 0.0870 | 0.0792 | 0.0920 (+5.8%) | 0.1051 (+20.7%) | | 43% |
 | 2.5-8-44,24 | 0.0795 | 0.0732 | 0.0841 (+5.7%) | 0.0948 (+19.3%) | | 40% |
-| 3.5-8-44,14.7 | 0.0812 | 0.0785 | 0.0839 (+3.3%) | 0.0913 (+12.4%) | **0.0844 (+3.9%)** | 100% |
-| 3.5-10-44,18.4 | 0.0852 | 0.0790 | 0.0889 (+4.3%) | 0.0988 (+15.9%) | **0.0887 (+4.1%)** | 100% |
+| 3.5-8-44,14.7 | 0.0812 | 0.0785 | 0.0839 (+3.3%) | 0.0913 (+12.4%) | **0.0846 (+4.2%)** | 100% |
+| 3.5-10-44,18.4 | 0.0852 | 0.0790 | 0.0889 (+4.3%) | 0.0988 (+15.9%) | **0.0889 (+4.3%)** | 100% |
 | 3.5-12-44,22.1 | 0.0870 | 0.0795 | 0.0927 (+6.5%) | 0.1052 (+21.0%) | | 52% |
 
 | Check | Result | Limit | Met |
@@ -764,16 +764,17 @@ Slopes per degree, with the difference from the measured smooth slope in bracket
 | Mean aerodynamic chord of the planform against Table I | +0.3% to +0.7% | 1% | yes |
 | Incidences that count, on each of the first two wings | 4 of 4 | at least 3 | yes |
 | The same on the two added wings: 2.5-10-44,20 and 3.5-10-44,18.4 | 3 of 4, 4 of 4 | at least 3 | yes |
-| Slope with thickness and layers, outside the bracket: 2.5-8-44,16 | 2.9% above the smooth slope | 2% | **no** |
-| The same: 3.5-8-44,14.7 | 3.9% above the smooth slope | 2% | **no** |
-| The same, added: 2.5-10-44,20 | 2.5% above the smooth slope | 2% | **no** |
-| The same, added: 3.5-10-44,18.4 | 4.1% above the smooth slope | 2% | **no** |
+| Slope with thickness and layers, outside the bracket: 2.5-8-44,16 | 3.2% above the smooth slope | 2% | **no** |
+| The same: 3.5-8-44,14.7 | 4.2% above the smooth slope | 2% | **no** |
+| The same, added: 2.5-10-44,20 | 2.7% above the smooth slope | 2% | **no** |
+| The same, added: 3.5-10-44,18.4 | 4.3% above the smooth slope | 2% | **no** |
 | Thin slope of 2.5-12-44,24 over 2.5-8-44,24, against the measured ratio | +0.03% | 3% | yes |
 
-- **The full model is too high.** With thickness and layers the slope lies 2.9% and 3.9% above the smooth wing's, where it should
-  lie below it, and 9.0% and 7.5% above the rough wing's. The two results are recorded as known in `tn1270.py` and are reported at
-  every run.
-- **The two added wings say the same.** Their slopes lie 2.5% and 4.1% above the smooth wing's, and 10.7% and 12.3% above the
+- **The full model is too high.** With thickness and layers the slope lies 3.2% and 4.2% above the smooth wing's, where it should
+  lie below it, and 9.4% and 7.8% above the rough wing's. The two results are recorded as known in `tn1270.py` and are reported at
+  every run. In the first run they were 2.9% and 3.9%, and 2.5% and 4.1% on the two added wings. Where transition lies ahead of the trip,
+  the change of [one case, one answer](#one-case-one-answer) moves the result.
+- **The two added wings say the same.** Their slopes lie 2.7% and 4.3% above the smooth wing's, and 10.9% and 12.5% above the
   rough wing's. The limits file had expected 3% to 5% from the first two wings, so this was not a blind test. These two are less
   sure than the first two: their roots are found only by the gentle start, near the edge of what the attached layers can
   describe, and on 2.5-10-44,20 one of the four incidences does not count, with 94% of the area coupled. The output of
@@ -796,12 +797,12 @@ Slopes per degree, with the difference from the measured smooth slope in bracket
   |---|---|---|
   | Thin, seven wings | −0.35° to −0.01° | +0.01° to +0.60° |
   | Thickness alone, seven wings | −0.61° to −0.23° | −0.24° to +0.42° |
-  | Thickness and layers, the first two wings | +0.15°, +0.07° | +0.80°, +0.63° |
-  | Thickness and layers, the two added wings | +0.31°, +0.28° | not run |
+  | Thickness and layers, the first two wings | +0.16°, +0.07° | +0.81°, +0.64° |
+  | Thickness and layers, the two added wings | +0.32°, +0.28° | not run |
 
   Thickness alone makes the angle more negative with either reading, so it cannot tell them apart. This was not scored.
 - **The report's tip changes little.** With the tip of Fig. 1 the thin slopes are 0.08% to 0.19% lower, and the slopes with
-  thickness and layers are 2.8% and 3.8% above the smooth wing's in place of 2.9% and 3.9%.
+  thickness and layers are 3.1% and 4.1% above the smooth wing's in place of 3.2% and 4.2%.
 - The pitching moment at zero lift is 0.005 to 0.020 more negative than measured. Doubling the panels in both directions changes
   the thin slopes by at most 0.04%.
 
@@ -811,9 +812,9 @@ The limits file said beforehand what each result would mean. A slope more than 2
 high on a wing whose wall correction is stated, so the excess on the semispan wing is less likely to be that test's walls alone.
 That is a statement about likelihood, written before the run. It is not a measurement of those walls.
 
-How much too high is not fixed by this test. A tripped model should lie below the smooth wing, so the 2.9% and 3.9% are the
-least of it, and the 9.0% and 7.5% above the rough wing are the most. On the two added wings the same two ends are 2.5% and 4.1%,
-and 10.7% and 12.3%.
+How much too high is not fixed by this test. A tripped model should lie below the smooth wing, so the 3.2% and 4.2% are the
+least of it, and the 9.4% and 7.8% above the rough wing are the most. On the two added wings the same two ends are 2.7% and 4.3%,
+and 10.9% and 12.5%.
 
 Two things were worked out after the run. They are not tests.
 
@@ -826,7 +827,7 @@ Two things were worked out after the run. They are not tests.
   the lattice alone, and it is too weak for that, as said above.
 
 So the excess on the semispan wing is still unexplained, and nothing here tests that tunnel's walls. What is new is that the full
-model is too high, by 2.5% at the least, on a second set of wings measured in another tunnel.
+model is too high, by 2.7% at the least, on a second set of wings measured in another tunnel.
 
 This rests on four wings of aspect ratios 8 and 10, near zero lift, with a trip that is neither tested surface. It does not
 validate the wing.
@@ -881,24 +882,24 @@ expected to miss their limit.
 
 | Section, 6 million | Model | Measured smooth | Rough | Above the smooth | Without layers |
 |---|---:|---:|---:|---:|---:|
-| NACA 4412 | 0.1119 | 0.1072 | 0.1047 | **+4.4%** | +12.8% |
-| NACA 4415 | 0.1116 | 0.1060 | 0.1017 | **+5.3%** | +16.8% |
+| NACA 4412 | 0.1121 | 0.1072 | 0.1047 | **+4.6%** | +12.8% |
+| NACA 4415 | 0.1118 | 0.1060 | 0.1017 | **+5.5%** | +16.8% |
 | NACA 4418 | 0.1102 | 0.1045 | 0.0980 | **+5.4%** | +21.1% |
 
 | Wing | Above the measured smooth slope | What its sections bring | What is left for the wing |
 |---|---:|---:|---:|
-| 2.5-8-44,16 | +2.9% | +3.5% | −0.6% |
-| 3.5-8-44,14.7 | +3.9% | +3.4% | +0.5% |
-| 2.5-10-44,20 | +2.5% | +3.3% | −0.7% |
-| 3.5-10-44,18.4 | +4.1% | +3.7% | +0.4% |
+| 2.5-8-44,16 | +3.2% | +3.9% | −1.0% |
+| 3.5-8-44,14.7 | +4.2% | +3.7% | +0.2% |
+| 2.5-10-44,20 | +2.7% | +3.4% | −0.9% |
+| 3.5-10-44,18.4 | +4.3% | +3.9% | +0.2% |
 
 | Check | Result | Limit | Met |
 |---|---:|---:|---|
 | Incidences that converge, three sections | 5, 5 and 4 of 5 | at least 3 | yes |
-| Section slope outside the bracket from rough to smooth: NACA 4412 | 4.4% above the smooth slope | 2% | **no** |
-| The same: NACA 4415 | 5.3% above the smooth slope | 2% | **no** |
+| Section slope outside the bracket from rough to smooth: NACA 4412 | 4.6% above the smooth slope | 2% | **no** |
+| The same: NACA 4415 | 5.5% above the smooth slope | 2% | **no** |
 | The same: NACA 4418 | 5.4% above the smooth slope | 2% | **no** |
-| What is left for the wing, four wings, largest | 0.7% | 2.5% | yes |
+| What is left for the wing, four wings, largest | 1.0% | 2.5% | yes |
 | Lifting line on an elliptic wing, against the exact slope | below $10^{-5}$ | 0.1% | yes |
 | Rise from thin to thick sections, lifting line against `aero-wing` | 0.7% | 1.5% | yes |
 
@@ -920,18 +921,18 @@ step to the wings also needs all five section slopes at 4 million, and the scrip
 
   | What is left for the wing | 2.5-8-44,16 | 3.5-8-44,14.7 | 2.5-10-44,20 | 3.5-10-44,18.4 |
   |---|---:|---:|---:|---:|
-  | As scored | −0.6% | +0.5% | −0.7% | +0.4% |
-  | Sections at 6 million | −1.2% | 0.0% | −1.7% | −0.4% |
-  | The same, with the Mach number of the wing's rough table, as in its coupled slope | −1.8% | −0.7% | −2.7% | −1.5% |
-  | As scored, with the traced curves as the measured slopes | −2.8% | −1.1% | −3.8% | −2.6% |
+  | As scored | −1.0% | +0.2% | −0.9% | +0.2% |
+  | Sections at 6 million | −1.4% | −0.2% | −1.8% | −0.5% |
+  | The same, with the Mach number of the wing's rough table, as in its coupled slope | −2.1% | −0.9% | −2.8% | −1.6% |
+  | As scored, with the traced curves as the measured slopes | −3.2% | −1.4% | −3.9% | −2.8% |
 
   So none of these leaves an excess larger than the tests can resolve, and the wings may even be up to 4% lower than their sections
   call for. The lattice is not cleared by this: an error of a few percent on the low side would not be seen.
 - **The traced curves need caution.** On the NACA 4418 they give the same slope smooth and rough, where the faired rough line is 6%
   below the smooth one. The slope at 20% is extended from those at 15% and 18%.
-- **Against the rough surfaces** the sections are 6.9% to 12.4% too steep, and 1.1% to 3.3% is left for the wings:
+- **Against the rough surfaces** the sections are 7.1% to 12.4% too steep, and 0.8% to 3.1% is left for the wings:
   on 3.5-10-44,18.4 more than the 2.5%. The trip lies between the two surfaces, so a small excess of the wing itself is not ruled out.
-- **At a Reynolds number of 3 million** the sections are 3.4% to 3.9% above the same smooth lines.
+- **At a Reynolds number of 3 million** the sections are 3.4% to 4.3% above the same smooth lines.
 - The NACA 4418 fails at 0° and converges at −1° and 1°, both from the gentle start. Its slope is the line through the other
   four incidences.
 
@@ -954,7 +955,7 @@ not reviewed them. `verification/wing/section_xfoil.py` checks them as the CTest
 | Check | NACA 0012 | NACA 4412 | NACA 4415 | NACA 4418 | Limit | Met |
 |---|---:|---:|---:|---:|---:|---|
 | Slope without layers, model over XFOIL | 0.00% | +0.01% | 0.00% | 0.00% | 0.2% | yes |
-| Slope with layers, model over XFOIL | +2.1% | +2.3% | +4.5% | +10.8% | 2% | **no** |
+| Slope with layers, model over XFOIL | +2.1% | +2.5% | +4.6% | +10.8% | 2% | **no** |
 
 **One term at the edge accounts for the difference.** Both ask for no flow just inside the trailing edge. XFOIL leaves the wake's sources
 out of that equation, and the model counts them ([chapter 12](12-wing-strips.md#one-section-with-its-layers)). This was looked for
@@ -966,15 +967,15 @@ after the comparison, so the three tests of it have no limits:
 
   | Model over XFOIL, 200 panels | NACA 0012 | NACA 4412 | NACA 4415 | NACA 4418 |
   |---|---:|---:|---:|---:|
-  | Edge closed, as compared above | +2.1% | +2.3% | +4.5% | +10.8% |
-  | Opened by 0.00009c, still sharp to XFOIL | +2.0% | +2.3% | +4.4% | +10.5% |
-  | Opened by 0.00011c, blunt to XFOIL | 0.0% | −0.3% | −0.2% | +0.1% |
-  | Opened by 0.0003c | −0.3% | −0.6% | −0.6% | −0.4% |
-  | Opened by 0.001c | −1.0% | −1.3% | −1.3% | −1.3% |
+  | Edge closed, as compared above | +2.1% | +2.5% | +4.6% | +10.8% |
+  | Opened by 0.00009c, still sharp to XFOIL | +2.0% | +2.5% | +4.6% | +10.5% |
+  | Opened by 0.00011c, blunt to XFOIL | 0.0% | −0.2% | −0.1% | +0.1% |
+  | Opened by 0.0003c | −0.3% | −0.4% | −0.4% | −0.4% |
+  | Opened by 0.001c | −1.0% | −1.1% | −1.2% | −1.3% |
 
 - *The model without that term gives XFOIL's speed at the edge.* With XFOIL's displacement as input it is 0.851, 0.857, 0.837 and 0.826,
   within 1.1% of XFOIL's on all four sections. With the term it is 0.96 to 1.08.
-- *Coupled without that term, the model behaves as XFOIL does.* The slope falls to 0.6%, 1.0% and 2.6% below XFOIL's at the same last panel
+- *Coupled without that term, the model behaves as XFOIL does.* The slope falls to 0.6%, 0.8% and 2.3% below XFOIL's at the same last panel
   on the first three sections, and depends on that panel as XFOIL's does. So the term explains somewhat more than the
   difference. The NACA 4418 converges at one incidence of five in this form, which is too few for a slope.
 
@@ -1003,7 +1004,7 @@ panels at the edge are halved and the wake intervals cut to a sixth.
 | XFOIL, 0.0006c to 0.0008c | +3.3% | +3.7% | +4.0% | +2.8% |
 | XFOIL, edge opened by 0.00011c, 0.005c to 0.006c | +4.2% | +4.7% | +5.5% | +5.4% |
 | XFOIL, edge opened by 0.00011c, 0.0007c to 0.001c | +4.4% | +4.9% | +5.7% | +5.6% |
-| Model | +4.2% | +4.4% | +5.3% | +5.4% |
+| Model | +4.2% | +4.6% | +5.5% | +5.4% |
 
 Measured is Ladson's slope for the NACA 0012 and the faired smooth line of Report 824 for the others.
 
@@ -1027,7 +1028,7 @@ $$
 c_d=2\,\frac{\theta}{c}\left(\frac{U_e}{U_\infty}\right)^{(H+5)/2},
 $$
 
-of the two layers joined at the trailing edge. Smooth sections are compared with predicted transition. The rough ones are compared with a trip at 0.08c. The
+of the two layers joined at the trailing edge. Smooth sections are compared with predicted transition, as in [one case, one answer](#one-case-one-answer) below. The rough ones are compared with a trip at 0.08c. The
 grains thicken the layer and a trip does not, so the tripped drag has to lie between the smooth and the rough one, and only its ratios are scored. With $c_d(t,c_l)$ for the
 thickness $t$, the error of a ratio is
 
@@ -1048,41 +1049,40 @@ The limits were set by the developer and committed before the first run, and no 
 
 | Check, 6 million | NACA 4412 | NACA 4415 | NACA 4418 | Limit | Met |
 |---|---:|---:|---:|---:|---|
-| Smooth, predicted transition: mean error of the drag | +1.7% | 0.0% | **−6.0%** | 5% | not at 18% |
-| Smooth: drag over that of the NACA 4412, computed and measured | | 1.046, 1.064 | 1.071, 1.158 | | |
-| The error of that ratio | | −1.7% | **−7.5%** | 3% | not at 18% |
-| Trip against rough: drag over that of the NACA 4412, computed and measured | | 1.055, 1.067 | 1.106, 1.128 | | |
-| The error of that ratio | | −1.1% | −1.9% | 3% | yes |
+| Smooth, predicted transition: mean error of the drag | −4.0% | **−5.2%** | **−9.3%** | 5% | only at 12% |
+| Smooth: drag over that of the NACA 4412, computed and measured | | 1.051, 1.064 | 1.094, 1.158 | | |
+| The error of that ratio | | −1.3% | **−5.5%** | 3% | not at 18% |
+| Trip against rough: drag over that of the NACA 4412, computed and measured | | 1.056, 1.067 | 1.112, 1.128 | | |
+| The error of that ratio | | −1.0% | −1.4% | 3% | yes |
 | Tripped drag between the smooth and the rough one | yes | yes | yes | yes | yes |
 | Lifts that can be compared, smooth and tripped, of 4 | 4, 4 | 4, 4 | 4, 3 | 3 | yes |
 
-- **The model gives thickness too little drag, and that is the firm result.** The order of the three sections is right, but with predicted transition the NACA 4418 gets 7% more drag than the 4412, where 16% is measured. A
+- **The model gives thickness too little drag, and that is the firm result.** The order of the three sections is right, but with predicted transition the NACA 4418 gets 9% more drag than the 4412, where 16% is measured. A
   study of wing thickness with this model would favour thick sections too much.
-- **"Predicted transition" here means laminar separation.** 47 of the 52 transitions at 6 million are where the laminar layer separates, and not where the amplification reaches its limit. On the upper side most of them are at 0.39c to 0.44c, by the
-  [break at the top of the mean line](12-wing-strips.md#the-break-at-the-top-of-the-mean-line), which a real layer does not feel so sharply. So this is no clean test of the amplification method, and the drag depends on the number of panels:
+- **The level is too low on all three, at every lift, by 3% to 10%.** In the first run it was +1.7%, 0.0% and −6.0%. That agreement was partly luck: the switch to turbulent
+  [held transition too far forward](#one-case-many-converged-states), and that added drag. The ratio was −7.5% at 18% then. The change that took this away was not made to fit these measurements, and it makes the level worse.
+- **The result no longer depends on the number of panels.** Before, the level moved by 7% between 400 and 600 panels. Over all four lifts it is now:
 
-  | Panels, mean over lifts of 0, 0.2 and 0.4 | 400 | 512 (default) | 600 | 700 |
+  | Panels, mean over four lifts | 400 | 512 (default) | 600 | 700 |
   |---|---:|---:|---:|---:|
-  | NACA 4412, error of the drag | −1.4% | +3.0% | +5.4% | +5.2% |
-  | NACA 4418, error of the drag | −7.5% | −5.3% | −3.7% | −2.7% |
-  | Error of the ratio of the two | −6.3% | −8.1% | −8.5% | −7.5% |
-  | NACA 4412 at −4°: transition on the upper side, x/c | 0.57 | 0.44 | 0.40 | 0.40 |
+  | NACA 4412, error of the drag | −4.0% | −4.0% | −4.0% | −4.0% |
+  | NACA 4418, error of the drag | −9.3% | −9.3% | −9.3% | −9.3% |
+  | Error of the ratio of the two | −5.5% | −5.5% | −5.5% | −5.5% |
+  | NACA 4412 at −4°: transition on the upper side, x/c | 0.56 | 0.56 | 0.56 | 0.56 |
 
-  The level moves by as much as its limit of 5%: with 600 panels it would be the NACA 4412 that misses it, and not the 4418. The ratio is 6% to 9% too low at every count.
-  Much of that is not the resolution. [The same case has many converged states](#one-case-many-converged-states), and another number of panels can end in another one: with 400 panels the NACA 4412 at −4° has the transition and the drag that the other start of the iteration gives with 512. From that start the ratio is 5.7% too low.
-- **The level at 6 million is also a mean over errors of both signs, and partly a crossing.** At the default panels the error goes from +5% at zero lift to −2% at a lift of 0.6 on the NACA 4412, from +6% to −3% on the 4415, and from −4% to −8% on the 4418. The computed drag falls faster with the Reynolds number than the measured one:
+- **The level changes little with the Reynolds number.** From 3 to 9 million the computed drag falls by 11% to 13%, and the measured one by 13% to 15%:
 
   | Smooth, mean error of the drag | 3 million | 6 million | 9 million |
   |---|---:|---:|---:|
-  | NACA 4412 | +5.7% (2 lifts) | +1.7% | −2.9% |
-  | NACA 4415 | +4.4% (2 lifts) | 0.0% | −4.7% |
-  | NACA 4418 | −1.2% | −6.0% | −4.7% |
+  | NACA 4412 | −6.8% | −4.0% | −5.0% |
+  | NACA 4415 | −7.6% (3 lifts) | −5.2% | −6.1% |
+  | NACA 4418 | −7.8% | −9.3% | −7.3% |
 
-- **Part of the missing drag of thickness may be the test.** The measured 16% is 12% at 9 million, where 10% is computed. At 3 million only two lifts can be compared, and symbols off the curve are among them.
-- **A rough wing is outside the model.** The tripped drag is 18% to 28% below that of the rough sections, 22% to 24% in the mean. The trip makes the layer turbulent, but it does not have the drag or the thickening of the grains.
+- **Part of the missing drag of thickness may be the test.** The measured 16% is 12% at 9 million, where 9% is computed, and 12% at 3 million, where 11% is computed. At both the ratio is within the limit of 3%. Some symbols at 3 million lie off the curve.
+- **A rough wing is outside the model.** The tripped drag is 22% to 24% below that of the rough sections in the mean. The trip makes the layer turbulent, but it does not have the drag or the thickening of the grains.
 - **With a trip the ratios are within 2%.** The laminar part or transition could be the reason that they are worse without one. This comparison does not show it, because
-  at 9 million the smooth ratios are within 2% as well.
-- **Higher lift is not scored.** At 6 million with predicted transition the coupled layers stop at a lift of about 0.7 on all three sections, except for two points of the NACA 4412.
+  at 3 and 9 million the smooth ratios are within 3% as well.
+- **Higher lift is not scored, but the model now reaches it.** With predicted transition the layers used to stop at a lift of about 0.7. At 6 million they now go to 1.3 on the NACA 4412, 1.2 on the 4415 and 0.8 on the 4418. On the first two it starts to rise about where the measured one does, and lies further below it there than at low lift.
 
 ### Sections without the break in the mean line
 
@@ -1097,7 +1097,7 @@ with $x$ in chords. The second derivative, $k_1(x-m)$ ahead of $m$ and zero behi
 The measured drag of the smooth 23012 and 23015 has a step near zero lift, where transition on the lower side moves back from the nose. So this comparison also says something about where transition is.
 
 ```{figure} ../figures/wing-section-drag-230.png
-:alt: Drag against lift of three NACA 230-series sections, measured smooth and rough and computed with a trip and with predicted transition from two starts, and how much more drag the thicker sections have
+:alt: Drag against lift of three NACA 230-series sections, measured smooth and rough and computed with a trip and with predicted transition from two starts, which lie on each other, and how much more drag the thicker sections have
 
 Drag against lift at a Reynolds number of 6 million, and how much more drag the two thicker sections have than the NACA 23012, over lifts from −0.4 to 0.3 (smooth 23018: from −0.2).
 ```
@@ -1107,22 +1107,24 @@ had been seen, the drag had not. The CTest is `wing-section-drag-230`.
 
 | Check, 6 million | NACA 23012 | NACA 23015 | NACA 23018 | Limit | Met |
 |---|---:|---:|---:|---:|---|
-| Smooth, predicted transition: mean error of the drag | −3.6% | −4.1% | **−6.7%** (4 lifts of 5) | 5% | not at 18% |
-| Smooth: drag over that of the NACA 23012, computed and measured | | 1.021, 1.026 | 1.037, 1.071 | | |
-| The error of that ratio | | −0.5% | **−3.1%** | 3% | not at 18% |
-| Trip against rough: the error of the same ratio | | **+4.7%** | **+7.3%** | 3% | no |
+| Smooth, predicted transition: mean error of the drag | **−6.2%** | **−6.5%** | **−9.2%** (4 lifts of 5) | 5% | no |
+| Smooth: drag over that of the NACA 23012, computed and measured | | 1.023, 1.026 | 1.031, 1.071 | | |
+| The error of that ratio | | −0.2% | **−3.7%** | 3% | not at 18% |
+| Trip against rough: the error of the same ratio | | **+5.1%** | **+8.0%** | 3% | no |
 | Tripped drag between the smooth and the rough one | yes | yes | yes | yes | yes |
-| Lift at the step of the drag, computed and measured | 0.088, 0.069 | −0.044, 0.004 | | within 0.1 | yes |
+| Lift at the step of the drag, computed and measured | 0.100, 0.069 | −0.040, 0.004 | | within 0.1 | yes |
 
-- **Thickness costs too little drag without the break, too.** The NACA 23018 is 3.1% too low against the 23012 over the four lifts that it reaches. At a lift of −0.4, which it misses by 0.0006, it is worse. Whether the break adds to the error cannot be told, because
-  [the start of the iteration](#one-case-many-converged-states) moves these ratios by as much: over lifts from −0.2 to 0.2 the 23018 is 5.1% too low by default and 6.2% from the other start.
-- **The level is too low on all three.** It moves by 3% to 6% when the critical amplification goes from 7 to 11. For the NACA 23018 that is more than the limit, so its level is not judged.
-- **The step is where it should be at 6 million, but it hardly moves with the Reynolds number.** On the NACA 23012 it moves by 0.11 in lift up to 8.8 million, and the computed one by 0.02. At 2.6 million it is off by 0.14 on the NACA 23015.
-- **The rough sections say little about the model.** Smooth, the NACA 23018 is measured with 7% more drag than the 23012, and with roughness with 3%. With a trip the model gives 11%. What the grains add depends on the section and the lift, and a trip has none of it.
+- **Thickness costs too little drag without the break, too.** The NACA 23018 is 3.7% too low against the 23012 over the four lifts that it reaches, and 5.4% over lifts from −0.2 to 0.2. So the break of the four-digit mean line is not needed for this error.
+- **The level is too low on all three.** In the first run it was −3.6%, −4.1% and −6.7%, with [transition held too far forward](#one-case-many-converged-states). It depends much on the critical amplification: with 7 it is −2.2%, −2.2% and −4.6%, and with 11 −9.6%, −9.9% and −13.1%.
+  By the rule in the limits file a level that moves by more than 5% this way is not judged, and that is now so for all three. The critical amplification stands for the turbulence of the tunnel, and 9 was fixed beforehand. It was not chosen again to make the drag fit.
+- **The step is where it should be at 6 million, but it hardly moves with the Reynolds number.** On the NACA 23012 it moves by 0.11 in lift up to 8.8 million, and the computed one by 0.01. At 2.6 million it is off by 0.14 on the NACA 23015.
+- **The rough sections say little about the model.** Smooth, the NACA 23018 is measured with 7% more drag than the 23012, and with roughness with 3%. With a trip the model gives 12%. What the grains add depends on the section and the lift, and a trip has none of it.
 
 ### One case, many converged states
 
-The program starts the coupling in one of [two ways](12-wing-strips.md), the gentle one only when the standard one fails. Run from both, the same smooth section often converges to **different results**. At 6 million the drag differs by up to 3.1%, 5.4% and 4.9% on the NACA 23012, 23015 and
+This was so until transition stopped feeling its own switch, which is [the next section](#one-case-one-answer). The numbers here are of the program before that. The two tests still compute them, with a setting for checks only.
+
+The program starts the coupling in one of [two ways](12-wing-strips.md), the gentle one only when the standard one fails. Run from both, the same smooth section often converged to **different results**. At 6 million the drag differs by up to 3.1%, 5.4% and 4.9% on the NACA 23012, 23015 and
 23018, by up to 9.4% on the NACA 4412, and by up to 5.4% on the NACA 0012. Transition lies up to 0.13c apart. The gentle start never gives more drag.
 
 These are only two of many. A run can also begin from the converged state of another critical amplification. From 14 of them, and always with 9 for the result:
@@ -1133,7 +1135,7 @@ These are only two of many. A run can also begin from the converged state of ano
 | NACA 23015, 1° | 13 | 12 | +9.0% |
 | NACA 23018, 0° | 13 | 13 | +8.5% |
 
-- **So the smooth drag of a section with coupled layers is not determined to better than about 10%,** and a difference of a few percent between two sections with predicted transition means nothing. With a trip ahead of it the place of transition is given, and this does not arise.
+- **So the smooth drag of a section with coupled layers was not determined to better than about 10%,** and a difference of a few percent between two sections with predicted transition meant nothing. With a trip ahead of it the place of transition is given, and this does not arise.
 - **The reason is the switch at laminar separation.** There the layer becomes turbulent at once, without the transition length, and its displacement thickness drops. The outer flow sees the flux
 
   $$
@@ -1150,9 +1152,45 @@ Speed at the wall about transition, at a Reynolds number of 6 million. $N$ is th
 
 - **Once the switch is there, the prediction has no say.** When the critical amplification is raised from 9 to 30 in a converged state, not one of the 72 transitions at separation in these three cases moves. Where the switch ends up depends on the way there. A run from the start does follow the critical amplification, on the whole, but not steadily.
 - **By default it is more often too far forward.** On the 230-series, 14 of the 47 switches behind 0.1c have an amplification below 7, and from the gentle start 2 of 40. The gentle start is no cure: on the upper side of the NACA 4412 it, too, can stop at 5 to 6.
-- **That does not make the drag better.** From the gentle start it is lower still, 4% to 9% too low on the three sections. The agreement of the level by default is partly owed to transition too far forward.
+- **That does not make the drag better.** From the gentle start it is lower still, 4% to 9% too low on the three sections. The agreement of the level by default was partly owed to transition too far forward.
 
-No result has been changed. A separation test that does not see the switch's own pressure rise, or a switch with a finite length, has not been tried.
+### One case, one answer
+
+Transition is now predicted on the wall speed without the suction of its own switch, and laminar separation no longer sets it. [Chapter 12](12-wing-strips.md#transition-that-does-not-feel-its-own-switch) has the equations. The change was developed on the NACA 0012, 4412, 4418, 23015 and 23018, and their drag was not compared with measurements
+meanwhile. The limits were then committed ([`switch-limits.md`](../../verification/wing/switch-limits.md); the owner has not reviewed them), and five other sections were run: NACA 0015, 2412, 2415, 4415 and 23012, from −4° to 4°. The CTest is `wing-one-answer`.
+
+```{figure} ../figures/wing-one-answer.png
+:alt: Drag against the place of transition for three sections. Before, the converged states are scattered, now each section has one point. On the right, transition here against transition in XFOIL, a little ahead of it everywhere
+
+Left: every converged run of three sections at 6 million, started from 14 other critical amplifications. Open symbols are the program before the change. The filled ones lie on each other. Right: the place of transition against that of XFOIL 6.99.
+```
+
+| Converged, of 45 | 1 million | 3 million | 6 million | 9 million |
+|---|---:|---:|---:|---:|
+| Before | 4 | 22 | 35 | 43 |
+| Now | 24 | 43 | 45 | 45 |
+| Now, from both starts | 0 | 36 | 42 | 44 |
+| Largest difference of the drag between the starts | | 0.003% | 0.003% | 0.001% |
+
+| Check | Result | Limit | Met |
+|---|---:|---:|---|
+| Drag from the two starts, any case | within 0.003% | 0.1% | yes |
+| The same without a transition length, 6 million | within 0.2% | 0.5% | yes |
+| Cases that converge at 3, 6 and 9 million | 43, 45, 45 of 45 | 40, and not fewer than before | yes |
+| From 14 other critical amplifications, three sections: highest over lowest drag | +0.01% (before: 3% to 14%) | 0.2% | yes |
+| The same: runs that converge, NACA 23012, 2412 and 4415 | 14, **9** and 13 of 14 | 10 | not on the 2412 |
+| Critical amplification raised, 90 pairs: transition moves forward | never | 0.002c | yes |
+| 400, 600 and 700 panels against 512: change of the drag | up to 0.08% | 2% | yes |
+| Trip at 0.02c: the same digits as before | yes | yes | yes |
+| Beside XFOIL, 8 cases: distance of transition, mean | **0.059c** | 0.05c | no |
+| Beside XFOIL: difference of the drag, mean | **+9.0%** | 5% | no |
+
+- **A case has one answer now.** It does not depend on the start or on the number of panels, and it follows the critical amplification. On the 230-series the amplification at transition behind 0.1c is 9 everywhere, where it was below 7 on 14 of 47 sides.
+- **More cases converge.** Those of the NACA 2412 that do not, from other critical amplifications, circle at a residual of 2 to 8 ten-thousandths until the count of updates is used up. At 1 million nearly half of the cases still fail. That row has no limit.
+- **Transition is 0.02c to 0.09c ahead of XFOIL's in every case.** A likely reason is the laminar shape factor. Here it comes from Thwaites' method, and in XFOIL from a second equation. [Chapter 6](06-boundary-layers.md#the-shape-rules-on-an-airfoil) shows that this choice moves transition by as much. It was not tested on these cases.
+  XFOIL did not converge on the NACA 0012 at 0°, so eight of nine cases are compared.
+- **The drag is above XFOIL's, and on the NACA 4415, where both can be compared, below the measured one.** So XFOIL's drag is even lower, and it only shows what the same kind of method gives.
+- **The measured drag agrees less well than before,** by 2% to 6% of the drag [on the 44-series](#the-drag-of-the-same-sections) and the [230-series](#sections-without-the-break-in-the-mean-line). The place of the switch hid part of that error. At 6 million the drag is now too low at every lift that is compared, on all six sections. What causes it is not known.
 
 ## What this does not show
 
@@ -1165,15 +1203,16 @@ No result has been changed. A separation test that does not see the switch's own
   speeds move the onset, but the brackets have not been rescored on them.
 - Transition that moves with the coupled solution. The onset here is one way, on inviscid
   speeds ([issue #34](https://github.com/khalilsb/Telltale/issues/34)).
-- Laminar bubbles. The model switches to turbulent at laminar separation, so where the real
-  layer reattaches downstream the onset is early.
+- Laminar bubbles. One-way layers switch to turbulent at laminar separation, so where the real
+  layer reattaches downstream the onset is early. Coupled layers run on past separation, with a shape factor that is held, and not with that of a bubble.
 - A swept wing, and the drag of a wing. The semispan
   test measured pressures only, and the drag of the seven tapered wings was not compared, so the profile drag of
   [chapter 12](12-wing-strips.md) has no measured wing behind it.
 - The full model on a thick cambered root. Three of the seven tapered wings cannot be run with coupled layers
   ([issue #102](https://github.com/khalilsb/Telltale/issues/102)), and the four that can were run only near zero lift.
 - The seven tapered wings at higher lift, their drag, and their highest lift over drag, which is what a design study ranks by.
-- Why the coupled sections are 4% to 5% too steep ([issue #105](https://github.com/khalilsb/Telltale/issues/105)).
+- Why the smooth drag of the coupled sections is 4% to 9% too low, and more so on thick ones.
+- Why the coupled sections are about 5% too steep ([issue #105](https://github.com/khalilsb/Telltale/issues/105)).
 - Free transition on NACA 0012 against measured transition points. The comparison with XFOIL is
   one code against another.
 
@@ -1192,6 +1231,7 @@ No result has been changed. A separation test that does not see the switch's own
 | Pressures read from TM-110148 | `verification/wing/tm110148.py` |
 | The seven tapered wings | `verification/wing/tn1270.py`, limits in `verification/wing/tn1270-limits.md`, tables in `verification/wing/experiment/tn1270_*.csv` |
 | Section drag | `verification/wing/section_drag.py` and `section_drag_230.py`, measurements read by `verification/wing/r824_drag.py` |
+| One answer per case | `verification/wing/one_answer.py`, limits in `verification/wing/switch-limits.md`, XFOIL's table by `verification/wing/xfoil_reference.py` |
 | The section beside XFOIL | `verification/wing/section_xfoil.py`, tables by `verification/wing/xfoil_reference.py` |
 | Semispan wing comparison | `verification/wing/semispan.py` |
 | Tunnel walls | `python/aeroflow/tunnel.py` |

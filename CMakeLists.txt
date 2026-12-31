@@ -189,6 +189,8 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/section_drag.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME wing-section-drag-230 COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/section_drag_230.py" $<TARGET_FILE:aero-verify>)
+    add_test(NAME wing-one-answer COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/one_answer.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME wing-section-xfoil COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/verification/wing/section_xfoil.py" $<TARGET_FILE:aero-verify>)
     add_test(NAME joukowski-lift COMMAND "${Python3_EXECUTABLE}"
@@ -211,7 +213,7 @@ if(BUILD_TESTING)
     # on a build with no timing history; ctest keeps its own afterwards. TIMEOUT
     # lifts the 1500 s default for tests that slow down when the machine is shared.
     set_tests_properties(edge-sources wing-coupled semispan-wing-coupled semispan-wing-thick wing-tn1270 wing-coupled-start
-      wing-section-slope wing-section-drag wing-section-drag-230 wing-section-xfoil PROPERTIES PROCESSORS 8)
+      wing-section-slope wing-section-drag wing-section-drag-230 wing-one-answer wing-section-xfoil PROPERTIES PROCESSORS 8)
     set_tests_properties(naca0012-ladson naca0012-ladson-held-back coupled-sharp-edge
       naca0012-ladson-free-transition naca0012-ladson-free-transition-finite-difference
       nlf0416-cut-cells nlf0416-coupled transition-shape-rules joukowski-focal-nose
@@ -226,13 +228,13 @@ if(BUILD_TESTING)
       transition-prediction naca0012-ladson-free-transition-finite-difference wing-strips
       naca0012-xfoil-finite-difference semispan-wing-held-back coupled-sharp-edge wing-coupled
       semispan-wing-coupled semispan-wing-thick wing-thickness wing-slipstream wing-prowim wing-tn1270 wing-coupled-start
-      PROPERTIES TIMEOUT 3600)
-    foreach(cost IN ITEMS wing-prowim:980 wing-tn1270:600 wing-coupled-start:200 naca0012-ladson-free-transition:283
+      wing-one-answer PROPERTIES TIMEOUT 3600)
+    foreach(cost IN ITEMS wing-prowim:980 wing-tn1270:900 wing-coupled-start:200 naca0012-ladson-free-transition:283
         naca0012-ladson-free-transition-finite-difference:230 nlf0416-cut-cells:182
         wing-slipstream:187 semispan-wing-thick:152 semispan-wing-coupled:134 edge-sources:129 naca0012-ladson-held-back:114 wing-strips:87
         coupled-sharp-edge:85 wing-thickness:82 coordinate-import:75 transition-prediction:58
         semispan-wing-held-back:55 nlf0416-coupled:43 naca0012-ladson:32 wing-section-slope:32
-        wing-section-xfoil:90 wing-section-drag:120 wing-section-drag-230:160
+        wing-section-xfoil:90 wing-section-drag:120 wing-section-drag-230:200 wing-one-answer:300
         nlf0416-transition-finite-difference:29 nlf0416-transition-held-back-finite-difference:28
         envelope-amplification:26 naca0012-xfoil-finite-difference:26 karman-trefftz-points:26
         transition-shape-rules:26 nlf0416-brackets:25)

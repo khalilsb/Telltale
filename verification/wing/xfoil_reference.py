@@ -34,6 +34,8 @@ BLUNT = 1e-4                                           # chords: the gap from wh
 OPENED = ((9e-5, SCORED), (1.1e-4, (120, .15)), (1.1e-4, SCORED), (1.1e-4, (280, 2.)), (3e-4, SCORED), (1e-3, SCORED))
 LAYERS_AT = {"0012": 2., "4412": -2., "4415": -2., "4418": -2.}
 SLOPE_COLUMNS = ("section", "gap", "n", "t", "critical_n", "last_panel", "alpha", "lift")     # critical_n 0: without layers
+FREE, FREE_AT = ("0012", "2412", "4415"), (-2., 0., 2.)      # with predicted transition, for one_answer.py
+FREE_COLUMNS = ("section", "alpha", "lift", "drag", "upper", "lower")
 LAYER_COLUMNS = ("section", "alpha", "s", "x", "speed", "delta_star", "shape")
 
 
@@ -42,8 +44,10 @@ def incidences(code):
     return (-4., -2., 0., 2., 4.) if code == "0012" else (0., -1., -2., -3., -4.)
 
 
-def run(exe, code, gap, grid, critical, alphas, dump=False):
-    """(last panel, {incidence: lift}, rows of the dump). Incidences at which XFOIL does not converge are left out."""
+def run(exe, code, gap, grid, critical, alphas, dump=False, free=False):
+    """(last panel, {incidence: lift}, rows of the dump). Incidences at which XFOIL does not converge are left out.
+
+    With `free` there is no trip, and the rows are those of the polar: incidence, lift, drag and both places of transition."""
     points = naca4(code, 120)
     points[:121, 1] += gap/2*points[:121, 0]           # the upper side up and the lower down, in proportion to x
     points[121:, 1] -= gap/2*points[121:, 0]
@@ -52,7 +56,7 @@ def run(exe, code, gap, grid, critical, alphas, dump=False):
         (folder/"s.dat").write_text("section\n"+"".join(f" {x:.10f} {y:.10f}\n" for x, y in points), encoding="ascii")
         lines = ["PLOP", "G F", "", "LOAD s.dat", "PPAR", f"N {grid[0]}", f"T {grid[1]}", "", "", "PSAV panels.txt", "OPER", "ITER 300"]
         if critical:
-            lines += ["VISC 6000000", "VPAR", "XTR 0.08 0.08", f"N {critical}", ""]
+            lines += ["VISC 6000000", "VPAR", "XTR 1 1" if free else "XTR 0.08 0.08", f"N {critical}", ""]
         lines += ["PACC", "polar.txt", "", *(f"ALFA {a}" for a in alphas), *(["DUMP layers.txt"] if dump else []), "PACC", "", "QUIT", ""]
         done = subprocess.run([exe], input="\n".join(lines), cwd=folder, capture_output=True, text=True, errors="replace", timeout=100)
         kind = "Blunt" if gap >= BLUNT else "Sharp"
@@ -62,6 +66,8 @@ def run(exe, code, gap, grid, critical, alphas, dump=False):
         polar = (folder/"polar.txt").read_text().split("---\n")[-1]
         lift = {float(r.split()[0]): float(r.split()[1]) for r in polar.splitlines() if len(r.split()) >= 7}
         rows = []
+        if free:
+            rows = [[r.split()[k] for k in (0, 1, 2, 5, 6)] for r in polar.splitlines() if len(r.split()) >= 7]
         if dump:
             for row in (folder/"layers.txt").read_text().splitlines():
                 values = row.split()
@@ -76,10 +82,13 @@ def tables(exe):
     with ThreadPoolExecutor(workers(len(wanted))) as pool:
         slopes = list(pool.map(lambda w: run(exe, *w, incidences(w[0])), wanted))
         layers = list(pool.map(lambda c: run(exe, c, 0., SCORED, 25, (LAYERS_AT[c],), dump=True)[2], CODES))
+        free = list(pool.map(lambda c: run(exe, c, 0., SCORED, 9, FREE_AT, free=True)[2], FREE))
     return {"xfoil_lift.csv": ("Lift of XFOIL 6.99, Reynolds number 6 million, trip at 0.08c. gap: of the opened trailing edge, in chords. critical_n 0: without layers.", SLOPE_COLUMNS,
                                [(c, gap, g[0], g[1], n, f"{last:.5f}", a, lift[a]) for (c, gap, g, n), (last, lift, _) in zip(wanted, slopes) for a in sorted(lift)]),
             "xfoil_layers.csv": ("Layers of XFOIL 6.99 with 200 panels, from the upper side of the edge around the nose to the lower, then the wake.",
-                                 LAYER_COLUMNS, [(c, LAYERS_AT[c], *row) for c, rows in zip(CODES, layers) for row in rows])}
+                                 LAYER_COLUMNS, [(c, LAYERS_AT[c], *row) for c, rows in zip(CODES, layers) for row in rows]),
+            "xfoil_transition.csv": ("XFOIL 6.99 with predicted transition, critical amplification 9, Reynolds number 6 million, 200 panels. upper, lower: x/c of transition.",
+                                     FREE_COLUMNS, [(c, *row) for c, rows in zip(FREE, free) for row in rows])}
 
 
 def main():
