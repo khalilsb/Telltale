@@ -161,10 +161,13 @@ def compare(found, by_panels, measured):
         if at["onset"]:
             check(f"Section drag, NACA 4412, smooth, 6 million, -4 degrees, {n} panels: drag", at["drag"])
             check(f"Section drag, NACA 4412, smooth, 6 million, -4 degrees, {n} panels: transition on the upper side, x/c", at["onset"][0][0])
+    at = {p["alpha"]: p for p in by_panels[thin, "gentle"]}[-4.]
+    check("Section drag, NACA 4412, smooth, 6 million, -4 degrees, gentle start: drag", at["drag"])
+    check("Section drag, NACA 4412, smooth, 6 million, -4 degrees, gentle start: transition on the upper side, x/c", at["onset"][0][0])
     # The same cases from the other start of the program. Added with section_drag_230.py, which found that the two do not end in the same state.
     both = {(t, n): {lift: computed(by_panels[t, n], lift, BRIDGE) for lift in LIFTS} for t in (thin, thick) for n in (512, "gentle")}
     shared = [lift for lift in LIFTS if all(b[lift] for b in both.values())]
-    for n, name in ((512, "standard"), ("gentle", "gentle")):
+    for n, name in ((512, "default"), ("gentle", "gentle")):   # the default is the standard start, or the gentle one where that fails
         for t in (thin, thick):
             check(f"Section drag, NACA 44{round(100*t)}, smooth, 6 million, {name} start: drag over the measured one - 1, mean of {len(shared)} lifts",
                   float(np.mean([both[t, n][lift]/curve[t](lift)-1 for lift in shared])))

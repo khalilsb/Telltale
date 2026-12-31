@@ -99,9 +99,9 @@ On 30 December 2026, with the limits above as committed in 6bb2b28, which also h
 
 The four misses are recorded as known in `section_drag_230.py`.
 
-- **The answer to the question is between the two that were written down.** Without the break the 18% section still gets too little drag against the 12% one, but by 3.1% and not by 7.5%. The miss of the limit is by a hair. The ratio is 2.3% to
-  3.9% too low with a critical amplification of 7 and 11 and with 400 panels. At the highest Reynolds number it is 5.5% too low, where that of the 44-series was only 1.9% too low. So the break can be part of the error with thickness, and it is not all of it.
-- **The level is too low on all three sections,** at 6 million at every lift. By the rule above it is not judged on the NACA 23018, because the choice of the critical amplification moves it by 5.6%:
+- **The NACA 23018 is compared at four lifts. The one left out is −0.4,** because the lift at −5° is −0.3994. It would have made the result worse: with a lift of −0.39 in its place the mean error is −7.2% and that of the ratio −3.6%.
+- **Without the break the 18% section still gets too little drag against the 12% one.** Whether the break adds to that error cannot be told. The 3.1% is not a firm number: by lift, from −0.2 to 0.3, the error of the ratio is −3.4%, −6.4%, −5.3% and +2.3%. See also the two starts below.
+- **The level is too low on all three sections,** at 6 million at every lift. By the rule above it is not judged on the NACA 23018, because on the same lifts the critical amplification, from 7 to 11, moves it by 6.0% of the measured drag. On the 23012 it is 4.3% and on the 23015 2.9%.
 
   | Smooth, 6 million, mean error of the drag | NACA 23012 | NACA 23015 | NACA 23018 |
   |---|---:|---:|---:|
@@ -113,11 +113,12 @@ The four misses are recorded as known in `section_drag_230.py`.
   | 700 panels | | | −3.5% (4) |
 
   An empty place has fewer than four lifts.
-- **The step is at the right lift at 6 million, but it does not move enough with the Reynolds number.** On the NACA 23012 the measured one goes from 0.07 to 0.18 between 6 and 8.8 million, and the computed one from 0.09 to 0.11.
+- **The step is at the right lift at 6 million, but it does not move enough with the Reynolds number.** On the NACA 23012 the measured one goes from 0.07 to 0.18 between 6 and 8.8 million, and the computed one from 0.09 to 0.11. At the lowest Reynolds number it is off by 0.08 on the 23012 and by 0.14 on the 23015. On the
+  23012 it is read across a gap of 0.16 in lift at 6 million, between −1° and 0.5°.
 - **The tripped sections do not test thickness here.** Measured with roughness, the thicker sections have only 1% and 3% more drag, where the 44-series has 7% and 13%. The tripped drag is 16% to 37% below the rough one, and by the most on the NACA 23012
   at a lift of −0.4. What the grains add depends on the section and the lift, and a trip has none of it.
 
-## After the first run: two starts, two results
+## After the first run: one case, many results
 
 This was not planned, and it was looked at after the results above.
 
@@ -132,11 +133,31 @@ The program has [two starts](../../docs/theory/12-wing-strips.md) for the iterat
 | NACA 4418 | 5 | 6.6% | 0.097c |
 | NACA 0012, 0° to 3° | 4 | 5.4% | |
 
-- **So the drag with predicted transition is not determined to better than about 5%,** and in one case 9%. That is more than the 3% that a comparison between sections needs. The gentle start gives the lower drag or the same in every case.
+**They are two of many.** The review found that a run can also be started from a state of another critical amplification, and then stops at yet another place. The script now does that from 14 values between 5 and 30, always with 9 for the result:
+
+| Case | Runs that converge | Different drags | Highest over lowest drag |
+|---|---:|---:|---:|
+| NACA 0012, 0° | 12 | 10 | +13.0% |
+| NACA 23015, 1° | 13 | 12 | +9.0% |
+| NACA 23018, 0° | 13 | 13 | +8.5% |
+
+- **So the drag with predicted transition is not determined to better than about 10%.** That is more than the 3% that a comparison between sections needs. It is not a loose stopping rule: the reviewer's runs with a tolerance of 1e-7 kept the states of the two starts apart.
 - **The reason is the switch at laminar separation.** The model turns the layer turbulent there at once, whatever the transition length. The displacement drops, and through the coupling
   the flow speeds up ahead of the drop and slows down steeply behind it: by 0.8 to 1.3 times the free stream a chord, against 0.15 to 0.33 in the other state at the same place. A laminar layer cannot pass that, so it separates where the switch already is.
-- **From the standard start the switch often sits much too far forward.** In the four cases with the speed plotted ([chapter 10](../../docs/theory/10-validation.md#one-case-two-converged-states)) the amplification there is 2 to 6, and from the gentle start 8 to 9, close to the 9 at which transition is predicted. So the gentle
-  start gives nearly the prediction, and the standard one, which the program uses first, does not.
+- **The test of that:** when the critical amplification is raised from 9 to 30 in a converged state, not one of the 72 transitions at separation moves. The prediction has no say any more. Only a run from the start follows the critical amplification, because it is the way there that places the switch.
+- **From the standard start the switch is more often too far forward.** Of the switches behind 0.1c on the 230-series, 14 of 47 have an amplification below 7 with the program's default, and 2 of 40 from the gentle start, both on the NACA 23018 at 4° and 5°. On the upper side of the NACA 4412 and 4418 the gentle start also stops at 5 to 6.
+- **The ratio of the 18% to the 12% section depends on the start.** Over lifts of −0.2, 0 and 0.2, all that the gentle start reaches on both, it is 5.1% too low by default and 6.2% from the gentle start. The NACA 4418 is 7.5% too low against the 4412 by default and 5.7% from the gentle start, over four lifts. So the
+  error with thickness is there on both families and from both starts, and its size cannot be compared between them.
 - **The first explanation, in e8c376e, was wrong.** It said that the flow slows down *ahead* of the drop. It speeds up there.
-- **The scored results are those of the program as it is,** from the standard start where it converges. With the gentle start fewer than five lifts can be compared, and the drag is 4.4%, 6.1% and 8.8% too low over four.
-- **The missed ratio of the 44-series stands.** From the gentle start the NACA 4418 is 5.7% too low against the 4412, and from the standard one 7.5%, over the same four lifts.
+- **The scored results are those of the program as it is,** from the standard start where it converges. From the gentle start the drag is 4.4%, 6.1% and 8.8% too low, over four lifts.
+
+## After the review
+
+One reviewer, on 30 December 2026. The data, the geometry, the frozen part of this file and the scoring were checked again and agreed. No scored result changed. What was wrong, and is corrected above:
+
+- **"Two states" were many.** The spread was given as 5%, and in one case 9%.
+- **It said that the error with thickness is smaller without the break.** The choice of the state moves the ratio by as much as the difference.
+- The missing lift of the NACA 23018 was not named.
+- The place of transition from the gentle start was said to be nearly the predicted one. That holds in the four cases of the figure, not everywhere.
+- One symbol was missing, the NACA 23012 at 6 million and a lift of −0.72, half under another. There are 169 and not 168. It moves the measured drag at a lift of −0.4 by 0.02%.
+- Two limits of the geometry checks in the script were not in this file: 1e-9 chords for the points against those of the program, and 0.03% of the chord for the ordinates up to half chord. They were set with the script, after the limits above. Nearer the tail the difference grows to 0.15%, because the program closes the trailing edge.

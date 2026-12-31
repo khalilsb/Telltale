@@ -143,5 +143,5 @@ One reviewer, on 30 December 2026. No scored value changed. The reviewer read th
 
 ## Later
 
-The [comparison on the NACA 230-series](section-drag-230-limits.md#after-the-first-run-two-starts-two-results) found, also on 30 December 2026, that the coupled layers with predicted transition have more than one converged state. On the NACA 4412 the drag differs by up to 9.4%
-between the two starts of the program. So two statements above are too strong: that the critical amplification hardly enters, and that the number of panels alone moves the level. The missed ratio stands: 5.7% too low from the other start.
+The [comparison on the NACA 230-series](section-drag-230-limits.md#after-the-first-run-one-case-many-results) found, also on 30 December 2026, that the coupled layers with predicted transition have many converged states. On the NACA 4412 the drag differs by up to 9.4%
+between the two starts of the program. So two statements above are too strong: that the critical amplification hardly enters, and that the number of panels alone moves the level. Much of the change with panels is a change of state: with 400 panels the NACA 4412 at −4° has transition at 0.57c and a drag of 0.00624, just as from the gentle start with 512. The missed ratio stands: 5.7% too low from the other start.

@@ -339,7 +339,10 @@ int main(int argc, char** argv) try {
         aero::StripLayerSettings layer;
         if (item.contains("trip")) layer.trip=item["trip"].get<double>();
         layer.transition_length=item.value("transition_length",0.);
-        layer.envelope.n_critical=item.value("n_critical",layer.envelope.n_critical);
+        // One critical amplification, or one for each run. With "continue" that starts a run from a state of another one.
+        std::vector<double> critical{layer.envelope.n_critical};
+        if (item.contains("n_critical")) critical=item["n_critical"].is_array() ? item["n_critical"].get<std::vector<double>>()
+                                                                                : std::vector{item["n_critical"].get<double>()};
         layer.model=aero::TurbulentModel::energy_shear_lag;
         Coupling settings;
         settings.strength=item.value("strength",1.);
@@ -356,7 +359,12 @@ int main(int argc, char** argv) try {
         const bool by_lift=item.contains("lift");
         const auto kind=by_lift ? aero::SectionTarget::Kind::lift : aero::SectionTarget::Kind::alpha;
         json out=json::array();
-        for (double value:item.at(by_lift ? "lift" : "alpha").get<std::vector<double>>()) {
+        const auto targets=item.at(by_lift ? "lift" : "alpha").get<std::vector<double>>();
+        if (critical.size()!=1 && critical.size()!=targets.size())
+            throw std::invalid_argument("\"n_critical\" is one number, or one for each run");
+        for (std::size_t run=0;run<targets.size();++run) {
+            const double value=targets[run];
+            layer.envelope.n_critical=critical[critical.size()==1 ? 0 : run];
             const auto r=aero::couple_section(section,{kind,value},item.at("reynolds"),layer,settings,start ? &*start : nullptr);
             if (carry && r.converged) start=r.displacement;
             json row{{"converged",r.converged},{"gentle_start",r.gentle_start},{"updates",r.updates},{"alpha",r.alpha},{"lift",r.lift},

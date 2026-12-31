@@ -214,6 +214,8 @@ Rounded, at 4°:
   `failure` say where the time of a slow run goes.
 - Give a trip and a transition length. An abrupt trip, or a predicted onset that moves, can keep
   a strip from converging.
+- **Without a trip, do not rank wings by `profile_drag` from coupled layers.** Where the layer separates before transition, the same section has
+  [many converged states](../theory/10-validation.md#one-case-many-converged-states), about 10% apart in drag, and the start of the iteration decides which one comes out.
 - `section_thickness` shapes the flow that the layers see. It does not act on the lift by itself. On a real section,
   thickness raises the lift slope by nearly as much as the layers lower it, so give
   [`thickness`](#lift-with-thickness) as well.

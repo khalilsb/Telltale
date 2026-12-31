@@ -158,6 +158,7 @@ section,surface,reynolds_millions,lift,drag
 23012,smooth,3,1.376,0.01631
 23012,smooth,3,1.494,0.02146
 23012,smooth,6,-0.944,0.01103
+23012,smooth,6,-0.719,0.00883
 23012,smooth,6,-0.505,0.00782
 23012,smooth,6,-0.293,0.00749
 23012,smooth,6,-0.090,0.00724

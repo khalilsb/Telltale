@@ -1059,7 +1059,7 @@ The limits were set by the developer and committed before the first run, and no 
 - **The model gives thickness too little drag, and that is the firm result.** The order of the three sections is right, but with predicted transition the NACA 4418 gets 7% more drag than the 4412, where 16% is measured. A
   study of wing thickness with this model would favour thick sections too much.
 - **"Predicted transition" here means laminar separation.** 47 of the 52 transitions at 6 million are where the laminar layer separates, and not where the amplification reaches its limit. On the upper side most of them are at 0.39c to 0.44c, by the
-  [break at the top of the mean line](12-wing-strips.md#the-break-at-the-top-of-the-mean-line), which a real layer does not feel so sharply. So this is no clean test of the amplification method, and the drag depends on how finely the break is resolved:
+  [break at the top of the mean line](12-wing-strips.md#the-break-at-the-top-of-the-mean-line), which a real layer does not feel so sharply. So this is no clean test of the amplification method, and the drag depends on the number of panels:
 
   | Panels, mean over lifts of 0, 0.2 and 0.4 | 400 | 512 (default) | 600 | 700 |
   |---|---:|---:|---:|---:|
@@ -1069,7 +1069,7 @@ The limits were set by the developer and committed before the first run, and no 
   | NACA 4412 at −4°: transition on the upper side, x/c | 0.57 | 0.44 | 0.40 | 0.40 |
 
   The level moves by as much as its limit of 5%: with 600 panels it would be the NACA 4412 that misses it, and not the 4418. The ratio is 6% to 9% too low at every count.
-  The panels are not the only thing that moves it: [the same case can converge to two states](#one-case-two-converged-states). From the other one the ratio is 5.7% too low.
+  Much of that is not the resolution. [The same case has many converged states](#one-case-many-converged-states), and another number of panels can end in another one: with 400 panels the NACA 4412 at −4° has the transition and the drag that the other start of the iteration gives with 512. From that start the ratio is 5.7% too low.
 - **The level at 6 million is also a mean over errors of both signs, and partly a crossing.** At the default panels the error goes from +5% at zero lift to −2% at a lift of 0.6 on the NACA 4412, from +6% to −3% on the 4415, and from −4% to −8% on the 4418. The computed drag falls faster with the Reynolds number than the measured one:
 
   | Smooth, mean error of the drag | 3 million | 6 million | 9 million |
@@ -1092,14 +1092,14 @@ $$
 \frac{y_c}{c}=\begin{cases}\dfrac{k_1}{6}\left[x^3-3mx^2+m^2(3-m)x\right], & x<m,\\[2ex] \dfrac{k_1m^3}{6}(1-x), & x\ge m,\end{cases}
 $$
 
-with $x$ in chords. The second derivative, $k_1(x-m)$ ahead of $m$ and zero behind it, has no jump. The wing programs take four-digit sections only, so here the points are given to `aero-verify`. They agree with the ordinates in Report 824 within 0.03% of the chord.
+with $x$ in chords. The second derivative, $k_1(x-m)$ ahead of $m$ and zero behind it, has no jump. The wing programs take four-digit sections only, so here the points are given to `aero-verify`. They agree with the ordinates in Report 824 within 0.03% of the chord up to half chord, and within 0.15% near the tail, whose edge is closed here.
 
 The measured drag of the smooth 23012 and 23015 has a step near zero lift, where transition on the lower side moves back from the nose. So this comparison also says something about where transition is.
 
 ```{figure} ../figures/wing-section-drag-230.png
 :alt: Drag against lift of three NACA 230-series sections, measured smooth and rough and computed with a trip and with predicted transition from two starts, and how much more drag the thicker sections have
 
-Drag against lift at a Reynolds number of 6 million, and how much more drag the two thicker sections have than the NACA 23012, over lifts from −0.4 to 0.3.
+Drag against lift at a Reynolds number of 6 million, and how much more drag the two thicker sections have than the NACA 23012, over lifts from −0.4 to 0.3 (smooth 23018: from −0.2).
 ```
 
 The limits were set by the developer and committed before the first run ([`section-drag-230-limits.md`](../../verification/wing/section-drag-230-limits.md)). The owner has not reviewed them. That for the step is not blind: the place of transition
@@ -1107,24 +1107,33 @@ had been seen, the drag had not. The CTest is `wing-section-drag-230`.
 
 | Check, 6 million | NACA 23012 | NACA 23015 | NACA 23018 | Limit | Met |
 |---|---:|---:|---:|---:|---|
-| Smooth, predicted transition: mean error of the drag | −3.6% | −4.1% | **−6.7%** | 5% | not at 18% |
+| Smooth, predicted transition: mean error of the drag | −3.6% | −4.1% | **−6.7%** (4 lifts of 5) | 5% | not at 18% |
 | Smooth: drag over that of the NACA 23012, computed and measured | | 1.021, 1.026 | 1.037, 1.071 | | |
 | The error of that ratio | | −0.5% | **−3.1%** | 3% | not at 18% |
 | Trip against rough: the error of the same ratio | | **+4.7%** | **+7.3%** | 3% | no |
 | Tripped drag between the smooth and the rough one | yes | yes | yes | yes | yes |
 | Lift at the step of the drag, computed and measured | 0.088, 0.069 | −0.044, 0.004 | | within 0.1 | yes |
 
-- **Thickness still costs too little drag without the break, but by less:** 3.1% on the 18% section, against 7.5% on the 44-series. At a Reynolds number near 9 million it is the other way round, 5.5% against 1.9%. So the break is not all of the error.
-- **The level is too low on all three.** It moves by 4% to 6% when the critical amplification goes from 7 to 11.
-- **The step is where it should be at 6 million.** On the NACA 23012 it moves by 0.11 in lift up to 8.8 million, and the computed one by 0.02.
+- **Thickness costs too little drag without the break, too.** The NACA 23018 is 3.1% too low against the 23012 over the four lifts that it reaches. At a lift of −0.4, which it misses by 0.0006, it is worse. Whether the break adds to the error cannot be told, because
+  [the start of the iteration](#one-case-many-converged-states) moves these ratios by as much: over lifts from −0.2 to 0.2 the 23018 is 5.1% too low by default and 6.2% from the other start.
+- **The level is too low on all three.** It moves by 3% to 6% when the critical amplification goes from 7 to 11. For the NACA 23018 that is more than the limit, so its level is not judged.
+- **The step is where it should be at 6 million, but it hardly moves with the Reynolds number.** On the NACA 23012 it moves by 0.11 in lift up to 8.8 million, and the computed one by 0.02. At 2.6 million it is off by 0.14 on the NACA 23015.
 - **The rough sections say little about the model.** Smooth, the NACA 23018 is measured with 7% more drag than the 23012, and with roughness with 3%. With a trip the model gives 11%. What the grains add depends on the section and the lift, and a trip has none of it.
 
-### One case, two converged states
+### One case, many converged states
 
-The program starts the coupling in one of [two ways](12-wing-strips.md), the gentle one only when the standard one fails. Run from both, the same smooth section often converges to **two different results**. At 6 million the drag differs by up to 3.1%, 5.4% and 4.9% on the NACA 23012, 23015 and
+The program starts the coupling in one of [two ways](12-wing-strips.md), the gentle one only when the standard one fails. Run from both, the same smooth section often converges to **different results**. At 6 million the drag differs by up to 3.1%, 5.4% and 4.9% on the NACA 23012, 23015 and
 23018, by up to 9.4% on the NACA 4412, and by up to 5.4% on the NACA 0012. Transition lies up to 0.13c apart. The gentle start never gives more drag.
 
-- **So the smooth drag of a section is known to about 5% at best,** and a difference of a few percent between two sections with predicted transition means nothing. With a trip the place of transition is given, and this does not arise.
+These are only two of many. A run can also begin from the converged state of another critical amplification. From 14 of them, and always with 9 for the result:
+
+| Case, 6 million | Runs that converge | Different drags | Highest over lowest drag |
+|---|---:|---:|---:|
+| NACA 0012, 0° | 12 | 10 | +13.0% |
+| NACA 23015, 1° | 13 | 12 | +9.0% |
+| NACA 23018, 0° | 13 | 13 | +8.5% |
+
+- **So the smooth drag of a section with coupled layers is not determined to better than about 10%,** and a difference of a few percent between two sections with predicted transition means nothing. With a trip ahead of it the place of transition is given, and this does not arise.
 - **The reason is the switch at laminar separation.** There the layer becomes turbulent at once, without the transition length, and its displacement thickness drops. The outer flow sees the flux
 
   $$
@@ -1134,14 +1143,14 @@ The program starts the coupling in one of [two ways](12-wing-strips.md), the gen
   which is strongly negative at the drop, like suction. The flow speeds up ahead of it and slows down steeply behind it. A laminar layer cannot pass that fall in speed, so it separates where the switch already is, and the switch keeps itself in place.
 
 ```{figure} ../figures/wing-section-two-states.png
-:alt: Speed at the wall about transition for four cases, from the standard and from the gentle start. The standard one has a steep fall at its switch, further forward
+:alt: Speed at the wall about transition for three cases, from the standard and from the gentle start. The standard one has a steep fall at its switch, further forward. On the right, drag against the place of transition for the many states of three cases
 
-Speed at the wall about transition, at a Reynolds number of 6 million. $N$ is the amplification at the switch. Transition is predicted at 9.
+Speed at the wall about transition, at a Reynolds number of 6 million. $N$ is the amplification at the switch. Transition is predicted at 9. On the right, the states that the table counts.
 ```
 
-- **The default is the worse of the two.** From the standard start the switch sits at an amplification of 2 to 6 in these four cases. From the gentle start it goes back to 8 to 9, close to the 9 of the prediction. Where the gentle start converges, its place of transition is nearly that of the amplification method.
-- **That does not make the drag better.** From the gentle start it is lower still, 4% to 9% too low on the three sections. The agreement of the level from the standard start is partly owed to transition too far forward.
-- **The cause that the program gives is not to be taken literally.** Most transitions of these sections are called laminar separation, but on the 230-series they move back when the critical amplification is raised.
+- **Once the switch is there, the prediction has no say.** When the critical amplification is raised from 9 to 30 in a converged state, not one of the 72 transitions at separation in these three cases moves. Where the switch ends up depends on the way there. A run from the start does follow the critical amplification, on the whole, but not steadily.
+- **By default it is more often too far forward.** On the 230-series, 14 of the 47 switches behind 0.1c have an amplification below 7, and from the gentle start 2 of 40. The gentle start is no cure: on the upper side of the NACA 4412 it, too, can stop at 5 to 6.
+- **That does not make the drag better.** From the gentle start it is lower still, 4% to 9% too low on the three sections. The agreement of the level by default is partly owed to transition too far forward.
 
 No result has been changed. A separation test that does not see the switch's own pressure rise, or a switch with a finite length, has not been tried.
 

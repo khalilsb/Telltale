@@ -33,7 +33,7 @@ VARIED = [dict(n_critical=7.), dict(n_critical=11.), dict(panels=400), dict(pane
           dict(only="gentle")]                         # the last one was added after the first run
 MEAN, RATIO, LEAST, STEP_LIFT = .05, .03, 4, .1        # section-drag-230-limits.md
 FOUR = (.04, .4)
-# Station, upper and lower ordinate, % of the chord, from the tables of the report, page 102. Behind 50% its open trailing edge begins to count.
+# Station, upper and lower ordinate, % of the chord, from the tables of the report, page 101. Behind 50% its open trailing edge begins to count.
 ORDINATES = {"23012": ((1.25, 2.67, -1.23), (10, 6.43, -2.92), (30, 7.55, -4.46), (50, 6.41, -4.17)),
              "23018": ((1.25, 4.09, -1.83), (10, 8.83, -5.22), (30, 10.55, -7.47), (50, 9.05, -6.81))}
 # Limits that the first run did not meet, with its values. A change of more than KNOWN_DRIFT fails the test, as in section_drag.py.
@@ -96,11 +96,11 @@ def spaced(both, panels=512, tail=.004, nose=.001):
     return [[float(z.real), float(z.imag)] for z in upper+lower[:-1][:0:-1]]
 
 
-def call(verify, case):
+def call(verify, case, every=False):
     done = subprocess.run([verify, "--coupled-section"], input=json.dumps(case), capture_output=True, text=True)
     if done.returncode:
         raise RuntimeError(f"{ {k: v for k, v in case.items() if k != 'points'} }: {done.stderr}")
-    return json.loads(done.stdout)[0]
+    return json.loads(done.stdout) if every else json.loads(done.stdout)[0]
 
 
 def couple(verify, points, reynolds, alpha, trip=False, n_critical=9., only=None):
@@ -112,7 +112,8 @@ def couple(verify, points, reynolds, alpha, trip=False, n_critical=9., only=None
     r = call(verify, case)
     good = r["converged"] and r["drag"] is not None
     return dict(alpha=alpha, lift=r["lift"] if good else math.nan, drag=r["drag"] if good else math.nan, gentle=r["gentle_start"],
-                onset=[(r[side]["onset_x"], r[side]["onset_cause"]) for side in ("upper", "lower")] if good else None)
+                onset=[(r[side]["onset_x"], r[side]["onset_cause"]) for side in ("upper", "lower")] if good else None,
+                n=[r[side]["onset_n"] for side in ("upper", "lower")] if good else None)
 
 
 def run(verify):
@@ -251,7 +252,32 @@ def compare(found, measured):
                 if p["onset"] and p["alpha"] in (-4, -2, -1, 1, 2):
                     for side, (x, _) in zip(("upper", "lower"), p["onset"]):
                         check(f"{label}, {p['alpha']:g} degrees: transition on the {side} side, x/c", x)
-    # The same cases from the other start of the program (docs/theory/12-wing-strips.md). Both converge, and not to the same state.
+    # What the choice of lifts, of the start and of the critical amplification does to the ratio and the level. Added after the review.
+    gentle = json.dumps(dict(only="gentle"))
+    curve = {s: PchipInterpolator(*measured[s, "smooth", 6.]) for s in SECTIONS}
+    for name, varied in (("default", ""), ("gentle", gentle)):
+        three = {s: {lift: computed(found[s, "smooth", 6., varied], lift) for lift in (-.2, 0., .2)} for s in (THIN, "23018")}
+        pair = [np.mean([a[lift]/b[lift] for lift in (-.2, 0., .2)]) for a, b in ((three["23018"], three[THIN]),)]
+        seen = np.mean([curve["23018"](lift)/curve[THIN](lift) for lift in (-.2, 0., .2)])
+        check(f"Section drag, NACA 23018 over NACA 23012, smooth, 6 million, {name} start, lifts of -0.2, 0 and 0.2: the computed ratio over the measured one - 1",
+              float(pair[0]/seen-1))
+    lifts = (-.39, *LIFTS[1:])                         # the NACA 23018 stops 0.0006 short of -0.4
+    near = {s: [computed(found[s, "smooth", 6., ""], lift) for lift in lifts] for s in (THIN, "23018")}
+    seen = {s: [float(curve[s](lift)) for lift in lifts] for s in near}
+    check("Section drag, NACA 23018, smooth, 6 million, a lift of -0.39 for the missing -0.4: drag over the measured one - 1, mean of 5 lifts",
+          float(np.mean(np.array(near["23018"])/seen["23018"]-1)))
+    check("Section drag, NACA 23018, smooth, 6 million, a lift of -0.39 for the missing -0.4: the computed ratio over the measured one - 1",
+          float(np.mean(np.array(near["23018"])/near[THIN])/np.mean(np.array(seen["23018"])/seen[THIN])-1))
+    for s in SECTIONS:
+        low, high = (both[s, "smooth", 6., json.dumps(dict(n_critical=n))] for n in (7., 11.))
+        shared = [lift for lift in low if lift in high]
+        check(f"Section drag, NACA {s}, smooth, 6 million: drag with a critical amplification of 7 less that with 11, over the measured one, mean of {len(shared)} lifts",
+              float(np.mean([(low[lift][0]-high[lift][0])/low[lift][1] for lift in shared])))
+        for name, varied in (("default", ""), ("gentle", gentle)):
+            behind = [n for p in found[s, "smooth", 6., varied] if p["onset"] and p["alpha"] == round(p["alpha"]) for (x, _), n in zip(p["onset"], p["n"]) if x > .1]
+            check(f"Section drag, NACA {s}, smooth, 6 million, {name} start: least amplification at transition behind 0.1c, of {len(behind)} sides", min(behind))
+            check(f"Section drag, NACA {s}, smooth, 6 million, {name} start: part of those sides with less than 7", sum(n < 7 for n in behind)/len(behind))
+    # The same cases from the other start of the program (docs/theory/12-wing-strips.md). Both converge, and not to the same state: see families().
     for s in SECTIONS:
         usual = {p["alpha"]: p for p in found[s, "smooth", 6., ""] if p["onset"] and not p["gentle"]}
         pairs = [(usual[p["alpha"]], p) for p in found[s, "smooth", 6., json.dumps(dict(only="gentle"))] if p["onset"] and p["alpha"] in usual]
@@ -297,10 +323,59 @@ def states(verify):
     return found
 
 
-def plot_states(path, found):
+FAMILIES = {"NACA 0012, 0°": (dict(thickness=.12), 0.), "NACA 23015, 1°": (dict(points=.15), 1.), "NACA 23018, 0°": (dict(points=.18), 0.)}
+SEEDS = (5., 5.5, 6., 6.5, 7., 7.5, 8., 8.5, 9.5, 10., 11., 12., 14., 30.)
+
+
+def families(verify):
+    """States at a critical amplification of 9 reached from states at others, and what then happens at 30: {name: [(x lower, drag)]}. Added after the review."""
+    wanted = [(name, seed) for name in FAMILIES for seed in SEEDS]
+
+    def one(w):
+        section, alpha = FAMILIES[w[0]]
+        if "points" in section:
+            section = dict(points=spaced(sides(section["points"])))
+        return call(verify, {**section, "alpha": [alpha]*3, "n_critical": [w[1], 9., 30.], "continue": True, "reynolds": 6e6, "transition_length": .01}, every=True)
+
+    with ThreadPoolExecutor(workers(len(wanted), 8)) as pool:
+        runs = dict(zip(wanted, pool.map(one, wanted)))
+    out = {}
+    for name in FAMILIES:
+        kept, moved = [], []
+        for seed in SEEDS:
+            first, at9, at30 = runs[name, seed]
+            if not (first["converged"] and at9["converged"]):
+                continue
+            kept.append((at9["lower"]["onset_x"], at9["drag"]))
+            if at30["converged"]:
+                moved += [abs(at30[side]["onset_x"]-at9[side]["onset_x"]) for side in ("upper", "lower") if at9[side]["onset_cause"] == "laminar_separation"]
+        drags = sorted(d for _, d in kept)
+        apart = 1+sum(b/a-1 > 5e-4 for a, b in zip(drags, drags[1:]))
+        label = f"Section drag, {name}, smooth, 6 million, started from states at other critical amplifications"
+        checks.check(f"{label}: runs that converge, of {len(SEEDS)}", float(len(kept)))
+        checks.check(f"{label}: states whose drag differs by more than 0.05%", float(apart))
+        checks.check(f"{label}: lowest drag", drags[0])
+        checks.check(f"{label}: highest drag over the lowest - 1", drags[-1]/drags[0]-1)
+        if moved:
+            checks.check(f"{label}: largest move of a transition at separation when the critical amplification is then raised to 30, of {len(moved)}, chords", max(moved))
+        print(name, " ".join(f"{x:.3f}/{1e4*d:.2f}" for x, d in sorted(kept)))
+        out[name] = kept
+    return out
+
+
+def plot_states(path, found, family):
     plt = plotting.pyplot()
-    fig, axes = plt.subplots(1, len(STATES), figsize=(15, 3.9), layout="constrained")
-    for ax, name in zip(axes, STATES):
+    shown = [name for name in STATES if "23018" not in name]
+    fig, axes = plt.subplots(1, len(shown)+1, figsize=(15, 3.9), layout="constrained")
+    ax = axes[-1]
+    for (name, kept), color, mark in zip(family.items(), (plotting.INK, plotting.ORANGE, plotting.BLUE), "sD^"):
+        x, drag = np.array(sorted(kept)).T
+        ax.plot(x, 1e4*drag, mark, ms=6, color=color, label=name)
+    ax.set(title="Converged states of three cases", xlabel="Transition on the lower side, x/c", ylabel="Section drag coefficient, times 10⁴")
+    ax.title.set_fontsize(11)
+    ax.legend(frameon=False, fontsize=8)
+    ax.grid(True)
+    for ax, name in zip(axes, shown):
         middle = .5*(found[name, "standard"][2]+found[name, "gentle"][2])
         for only, color, style in (("standard", plotting.BLUE, "-"), ("gentle", plotting.TEAL, "--")):
             x, speed, onset, n = found[name, only]
@@ -392,14 +467,14 @@ def main():
         print(f"NACA {s} {surface} {re:g} million {varied}", " ".join(
             f"{p['alpha']:+g}:{p['lift']:.3f}/{1e4*p['drag']:.1f}" for p in points if not math.isnan(p["drag"])))
     symmetric(verify)
-    pairs = states(verify)
+    pairs, family = states(verify), families(verify)
     rows, failures = compare(found, measured)
     if args.csv:
         write(args.csv, rows)
     if args.plot:
         plot(args.plot, found, measured, rows)
     if args.states:
-        plot_states(args.states, pairs)
+        plot_states(args.states, pairs, family)
     if failures:
         raise AssertionError("\n".join(failures))
 

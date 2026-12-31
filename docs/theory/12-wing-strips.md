@@ -73,7 +73,7 @@ where $Re$ is based on the mean chord $\bar c=S/b$. Transition is where the enve
 predicts it, at a trip if that comes first, or at laminar separation. The last case is the
 default here, because an untripped wing at moderate Reynolds number meets it on many strips.
 It is flagged, since the code has no model of the bubble. With coupled layers the switch can cause the separation itself, and the result then
-[depends on the start of the iteration](10-validation.md#one-case-two-converged-states), by 5% in drag and more.
+[depends on the start of the iteration](10-validation.md#one-case-many-converged-states), by about 10% in the drag of a section.
 
 The march stops at $x/c=0.98$. The trailing edge has a finite angle, so the inviscid speed
 falls to zero there, and the turbulent layer separates just ahead of it. A real layer smooths that
