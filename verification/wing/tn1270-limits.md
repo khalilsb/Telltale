@@ -340,3 +340,8 @@ On 22 December 2026, with the addition above as committed in 7981984.
   angle of 2.5-8-44,16 with the linear reading and with the tangent tip, and the slopes of 3.5-8-44,14.7 with the tangent
   tip. The lift at −3° differs by 2e-9 and the same strips fail in the end
   ([`coupled-start-limits.md`](coupled-start-limits.md), the corrections at its end).
+
+## After the change of transition, 31 December 2026
+
+Transition [no longer feels its own switch](switch-limits.md). The layers of these wings turn turbulent ahead of the trip on some strips, so the coupled slopes move: 3.2%, 4.2%, 2.7% and 4.3% above the smooth wings' in place of 2.9%, 3.9%, 2.5% and 4.1%.
+The four limits stay missed. With the linear reading of the washout, one of the four incidences of 3.5-8-44,14.7 no longer counts, with 99.2% of the area coupled. `tn1270.py` now records the new values as known. The tables above are those of the first run.

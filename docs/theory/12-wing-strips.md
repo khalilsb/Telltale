@@ -72,8 +72,8 @@ $$
 where $Re$ is based on the mean chord $\bar c=S/b$. Transition is where the envelope method
 predicts it, at a trip if that comes first, or at laminar separation. The last case is the
 default here, because an untripped wing at moderate Reynolds number meets it on many strips.
-It is flagged, since the code has no model of the bubble. With coupled layers the switch can cause the separation itself, and the result then
-[depends on the start of the iteration](10-validation.md#one-case-many-converged-states), by about 10% in the drag of a section.
+It is flagged, since the code has no model of the bubble. With coupled layers there is no such case:
+[the amplification alone decides](#transition-that-does-not-feel-its-own-switch).
 
 The march stops at $x/c=0.98$. The trailing edge has a finite angle, so the inviscid speed
 falls to zero there, and the turbulent layer separates just ahead of it. A real layer smooths that
@@ -132,7 +132,7 @@ doubt. The limits are judgements, not derived values.
 | `sweep` | Quarter-chord line swept more than 20° | Crossflow instability and the spanwise layer of a swept wing are not modelled |
 | `root`, `kink` | Within half a local chord of a place where the quarter-chord line turns by more than 5°, at $y=0$ or at another section of the wing | The isobars do not follow the sections there |
 | `low_reynolds` | Reynolds number on the strip's chord below $10^5$ | The turbulent closures have not been compared with any data that low here |
-| `laminar_separation` | The layer separated before it was amplified enough, on either side | Transition is placed at separation, without a bubble |
+| `laminar_separation` | The layer separated before it was amplified enough, on either side | Transition is placed at separation, without a bubble. With coupled layers only with `finite_difference` |
 | `laminar_shape_held` | The laminar layer accelerated beyond the displacement fit | Its shape factor is [held](06-boundary-layers.md#laminar-thwaites-method) from there |
 | `laminar_to_drag_station` | No transition before $x/c=0.98$ on either side | The wake formula then starts from a layer that has only just been switched to turbulent |
 
@@ -303,7 +303,7 @@ The section has 512 panels, none shorter than 0.004 of a side at the trailing ed
 is half a chord long in 40 intervals, along the bisector of the trailing edge.
 
 **The iteration.** Blowing and sources are mixed with those of earlier passes (Anderson mixing, eight
-passes deep, with a weight of 0.5). Two things need care:
+passes deep, with a weight of 0.5, or 0.05 [where transition is predicted](#transition-that-does-not-feel-its-own-switch)). Two things need care:
 
 - *The trailing edge.* Without displacement, the speed falls so steeply there that every layer
   separates. The first passes therefore run on a gentler speed: from a station ahead of the edge they continue the speed
@@ -315,6 +315,56 @@ passes deep, with a weight of 0.5). Two things need care:
 
 A strip has converged when, three passes in a row, blowing and sources change by less than $10^{-4}$ of
 the free stream and the lift by less than $10^{-5}$.
+
+### Transition that does not feel its own switch
+
+Where the layer turns turbulent its displacement thickness drops, within the transition length. The source strength $\sigma$ is strongly
+negative there, like suction. The outer flow speeds up ahead of the drop and slows down steeply behind it. A laminar layer marched on that
+speed separates at the place where the switch already is, or its amplification jumps there. So transition stayed wherever the iteration had once put it, and one
+case had [many converged states](10-validation.md#one-case-many-converged-states), with up to 14% between their drags.
+
+The remedy is to leave the switch's own suction out of the prediction. Almost everywhere else the displacement grows, so the suction is the negative part of $\sigma$. (On the NACA 4412 at 3° the break of the mean line has some, too, a tenth of the switch's at most.) On each pass the flow is solved
+twice,
+
+$$
+U_e=\gamma(\sigma,\sigma^w),\qquad U_e^{+}=\gamma\bigl(\max(\sigma,0),\sigma^w\bigr),
+$$
+
+both with the one matrix that is already there. The laminar layer and the amplification are marched on $U_e^{+}$. The turbulent layer, the drag and
+the lift use $U_e$. At transition the turbulent layer takes over at $U_e^{+}$ and reaches $U_e$ at the next station; the two differ by 0.3% to 0.6% there in five cases that were looked at. In the transition length the two layers are blended, and the laminar part keeps $U_e^{+}$. $U_e^{+}$ is not the flow
+without transition: the growth of the turbulent layer behind the switch is still in it. Only the pull of the drop is left out.
+
+Four more things had to change with it:
+
+- **Laminar separation is no longer a cause of transition.** Thwaites' method stops at $\lambda=-0.09$. Here its momentum integral goes on with $\lambda$ held in the shape
+  factor at that value, $H=3.55$. The amplification grows fast there, with the growth rate of [chapter 6](06-boundary-layers.md#growth-rate), whose own shape factor has a limit of 4.03. Transition is where $N=N_{\text{crit}}$, as in XFOIL.
+- **The shape factor does not jump at the stations.** The speed is linear between stations, so its gradient $g$ has a jump at each of them, and so has $\lambda=\theta^2g/\nu$. With transition between two stations that jump keeps the iteration
+  from settling. For the displacement, the friction and the start of the turbulent layer, the gradient at a station is now that of the interval ahead of it, and linear in between. The amplification keeps the gradient of each interval, because it is an integral:
+
+  $$
+  g(s)=g_{k-1}+(g_k-g_{k-1})\,\frac{s-s_{k-1}}{s_k-s_{k-1}},\qquad s_{k-1}\le s\le s_k,\quad g_k=\frac{U_k-U_{k-1}}{s_k-s_{k-1}} .
+  $$
+
+  A gradient centred on the station was tried first. It lets the blowing of a panel act on the layer ahead of it, and fewer cases converged.
+- **The turbulent layer starts with the energy of the laminar one.** A laminar shape factor of 3.55 is more than the turbulent closure of
+  [chapter 6](06-boundary-layers.md#turbulent-energy-and-shear-lag) allows. The energy thickness does not jump in a short transition, so what is
+  handed over is the laminar energy shape factor, in the form that XFOIL uses,
+
+  $$
+  H^{\ast}(H)=\frac{0.0111\,(H-4.35)^2-0.0278\,(H-4.35)^3}{H+1}+1.528-0.0002\,(H-4.35)^2H^2,\qquad H<4.35,
+  $$
+
+  and the turbulent $H$ follows from $H^{\ast}$. The first shear stress is worked out from the laminar $H$.
+- **The mixing weight is 0.05,** for both starts. Near separation a small change of the speed changes the displacement much. More weight makes some cases circle.
+
+This holds for coupled sections and wings where transition is not at a trip. **With a trip** the section is solved as before. If both sides turn turbulent at the trip,
+that is the answer. If a side turns turbulent ahead of it, or did so when the run failed, the section is solved again in the new way from the same start. That is then the answer, or the failure, with one exception: where the old way failed and the new one
+ends with both sides at the trip, the run counts as failed. Only then is the second start tried, in the same order. So a trip behind transition gives what the section gives without a trip. It also means that results at neighbouring incidences come from the one way and the other where transition passes the trip, and there they jump a little. On the NACA 4415 with a trip at 0.08c at 6 million the
+drag rises by 0.5% between −3.2° and −3.1°. Just there the two starts can also end in different ways: 0.3% apart in drag on the NACA 0012 at 0.6° with a trip at 0.3c. These are single runs from the review and not kept as a check. With `finite_difference` everything is as before, because that layer cannot be marched past separation. With `at_laminar_separation: fail` a strip whose laminar layer
+separates on $U_e^{+}$ ahead of transition fails, as it did.
+
+[Chapter 10](10-validation.md#one-case-one-answer) has the checks: one answer from any start, no effect of the number of panels, and more cases that converge.
+Transition comes out about 0.06c ahead of XFOIL's, and the drag 4% to 9% below measurements on six sections.
 
 ### How far the start reaches
 
@@ -334,7 +384,7 @@ So there are now two starts:
 |---|---|---|
 | The wall speed continues in a straight line from | 0.95c | 0.85c |
 | The wake's speed | the true one from the first pass | brought in with the wall's, from the speed at the edge |
-| Weight of the mixing | 0.5 | 0.25 |
+| Weight of the mixing (where transition is predicted: 0.05) | 0.5 | 0.25 |
 | Times it may go back after a pass that separates | 20 | 100 |
 | Updates at most | 80 | 400 |
 | Gives up when going back leaves a step in which no speed changes by | not used | 0.001 of the free stream or more |
@@ -366,7 +416,7 @@ Three maps: each case is found by the standard start, only by the gentle one, or
 squares the gentle one's.
 ```
 
-On the 105 cases of the figure the standard start finds 35 and the two together 64. The gentle start was chosen on these cases,
+On the 105 cases of the figure the standard start finds 35 and the two together 65 (64 before the change [above](#transition-that-does-not-feel-its-own-switch)). The gentle start was chosen on these cases,
 so they do not test it. The test is a second set of eight families that had not been run when the limits were committed
 ([`coupled-start-limits.md`](../../verification/wing/coupled-start-limits.md)), each at −4° to 8° in steps of 1°. It was not
 wholly unseen: the wings of chapter 10 with the first four of these roots had been run at −2° with the new start, so it was
@@ -382,19 +432,22 @@ roughly known whether such sections couple at low lift. `verification/wing/coupl
 | 3% camber at 0.3c, 17% thick | 4 | 9 | 2.71 |
 | NACA 6414 | 2 | 5 | 2.53 |
 | NACA 4415 at a Reynolds number of 1 million | 1 | 6 | 2.58 |
-| NACA 0018 at 10 million | 10 | 13 | 2.39 |
+| NACA 0018 at 10 million | 10 | 13 | 2.38 |
 
 The first four are roots of four of the wings of [chapter 10](10-validation.md#seven-tapered-wings).
 
 | Check | Result | Limit | Met |
 |---|---:|---:|---|
 | Cases that the standard start finds whose lift or updates change when the gentle one is allowed behind it, both sets | none | none | yes |
-| First set: cases found | 64 of 105 | at least 60 | yes |
+| First set: cases found | 65 of 105 | at least 60 | yes |
 | Second set: incidences that fail between two that converge | one | none | **no** |
-| Second set: largest shape factor found, in each family | 2.39 to 2.78 | at least 2.3 | yes |
-| Lift with the gentle start alone, less with the standard start, 57 cases | up to 0.00095 | 0.002 | yes |
-| Lift from the gentle start, less continued from 1° lower, 8 of 24 cases | up to 0.00067 | 0.002 | yes |
-| Incidence found for the lift of a converged case, 12 of 13 cases | within 0.0053° | 0.02° | yes |
+| Second set: largest shape factor found, in each family | 2.38 to 2.78 | at least 2.3 | yes |
+| Lift with the gentle start alone, less with the standard start, 57 cases | up to 0.0011 | 0.002 | yes |
+| Lift from the gentle start, less continued from 1° lower, 9 of 24 cases | up to 0.00034 | 0.002 | yes |
+| Incidence found for the lift of a converged case, 12 of 13 cases | within 0.0080° | 0.02° | yes |
+
+The last three rows were 0.00095, 0.00067 and 0.0053° before the change of the [section above](#transition-that-does-not-feel-its-own-switch), which acts on the cases with
+transition ahead of the trip. What is said below about 0.00095, about continued runs and about runs of other programs is from before it.
 
 Three of these say less than they seem to.
 
@@ -406,13 +459,13 @@ Three of these say less than they seem to.
   chapter 10, with the linear reading and with the tangent tip, which move in the eighth digit. On 2.5-8-44,16 the same strips
   fail in the end with both programs, and the lift at −3° differs by $2\times10^{-9}$. That is what a strip gives that fails
   the standard start on a pass in between; the strip was not traced.
-- **Only 8 of 24 continued runs converge.** A case that only the gentle start finds was continued from its converged neighbour
-  1° lower, with the standard start's weight and counts. 16 of the 24 fail. The 8 that converge have shape factors up to 2.37,
+- **Only 8 of 24 continued runs converged, 9 now.** A case that only the gentle start finds was continued from its converged neighbour
+  1° lower, with the standard start's weight and counts. 16 of the 24 failed. The 8 that converged had shape factors up to 2.37,
   so the agreement is not tested nearer the edge, where the roots of the thicker wings lie.
 - **One of the 13 cases does not converge when solved for its lift:** the 3% mean line at 5°.
 
 **What stops the start.** A rough measure is the shape factor $H$ at the trailing edge. The largest that the standard start
-finds is 2.25 on the first set and 2.26 on the second, and the largest that the gentle one finds is 2.65 and 2.78. The order
+finds is 2.25 on the first set and 2.26 on the second, and the largest that the gentle one finds is 2.73 and 2.78. The order
 is not strict: the standard start fails on a NACA 0021 at 0° that the gentle one finds at 2.06, and the gentle one finds
 nothing beyond 2.24 on that section. The closure of [chapter 6](06-boundary-layers.md#turbulent-energy-and-shear-lag) finds
 $H$ from the energy shape factor $H^{\ast}$, and its attached branch ends where $H^{\ast}$ has its minimum, at
@@ -449,14 +502,14 @@ What the runs show:
   within $10^{-5}$ and 12 differ by 0.0001 to 0.00095, two of them a NACA 0012 at ±4°, far from the edge. The cause is not
   known. One converged run changes by less than $10^{-5}$ between passes
   ([issue #86](https://github.com/khalilsb/Telltale/issues/86)).
-- **Free transition is not addressed.** There the failures are at the onset.
+- **Free transition is not addressed by the second start.** There the failures were at the onset, and [the section above](#transition-that-does-not-feel-its-own-switch) treats those.
 - **A strip that fails still costs time, on every pass of the wing.** A strip that has not converged starts afresh on each pass
   and tries both starts. When the gentle start was added, one
   incidence of the wing 2.5-12-44,24 of chapter 10 at −2°, where 28 of the 80 strips fail, took 232 s in place of 23 s
   ([issue #103](https://github.com/khalilsb/Telltale/issues/103)). A trace of that wing gave two reasons. The runs that
   failed took 83% of the updates, most of them going back at the same $p$. And one strip on each half coupled for the first time on the
   third pass, which halved $s$ for good and drew the wing out to 13 passes. The last row of the table above and the rule for $s$
-  [below](#the-wing-around-them) answer these. The wing now takes 6 passes and 14,466 updates of a section in place of 52,938,
+  [below](#the-wing-around-them) answer these. The wing then took 6 passes and 14,466 updates of a section in place of 52,938,
   and no strip's lift coefficient moves by more than $4\times10^{-6}$. On one laptop with nothing else running, that is 57 s and
   62 s in place of 152 s and 158 s.
 
@@ -635,7 +688,7 @@ thick tip, falls in the same way: 9.13%, 8.31% and 7.41%. These wings were not c
 
 The thin strip without layers is closest to the measured slope, because two omissions cancel. With both effects the
 slope is 3.6% too high, and with the layers alone about 5% too low. **More physics does not give a better prediction
-here**, and the remaining 3.6% is unexplained. NACA 44-series sections are 4.4% to 5.4% too steep in the same way, about as much
+here**, and the remaining 3.6% is unexplained. NACA 44-series sections are 4.6% to 5.5% too steep in the same way, about as much
 as the excess of four measured wings calls for ([chapter 10](10-validation.md#the-sections-behind-these-wings)). XFOIL has the
 same excess, once its equation at a sharp edge is out of the way ([chapter 10](10-validation.md#the-section-beside-xfoil),
 [issue #105](https://github.com/khalilsb/Telltale/issues/105)).

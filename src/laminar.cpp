@@ -14,8 +14,7 @@ LaminarState state(double s,double u,double theta2_over_nu,double gradient,doubl
     if(!std::isfinite(theta) || !std::isfinite(lambda)) throw std::domain_error("nonfinite BL state");
     std::optional<double> displacement;
     if(lambda>=-0.1 && lambda<=thwaites_fit_end_lambda) {
-        const double H=lambda<0 ? 2.088+0.0731/(lambda+0.14) : 2.61-3.75*lambda+5.24*lambda*lambda;
-        displacement=H*theta;
+        displacement=laminar_shape(lambda)*theta;
     }
     return {s,u,theta,lambda,displacement};
 }
@@ -26,6 +25,10 @@ double advance(double q,double u0,double u1,double ds) {
     for(int i=1;i<6;++i) sum=1+ratio*sum;
     return q*std::pow(ratio,6)+0.075*(ds/u1)*sum;
 }
+}
+
+double laminar_shape(double lambda) {
+    return lambda<0 ? 2.088+0.0731/(lambda+0.14) : 2.61-3.75*lambda+5.24*lambda*lambda;
 }
 
 LaminarState thwaites_sample(const LaminarState& from,EdgeSample end,double x,double nu) {
@@ -46,7 +49,16 @@ LaminarState thwaites_segment(const LaminarState& from,EdgeSample end,double x,d
     return p;
 }
 
-LaminarBranch march_thwaites(std::span<const EdgeSample> edge,double nu) {
+LaminarState thwaites_held(LaminarState p,std::span<const EdgeSample> edge,double nu) {
+    const auto gradient=[&](std::size_t k){return (edge[k].speed-edge[k-1].speed)/(edge[k].s-edge[k-1].s);};  // of interval k
+    const std::size_t k=std::lower_bound(edge.begin()+1,edge.end()-1,p.s,[](EdgeSample e,double s){return e.s<s;})-edge.begin();
+    const double g=std::lerp(gradient(k>1 ? k-1 : k),gradient(k),(p.s-edge[k-1].s)/(edge[k].s-edge[k-1].s));
+    p.lambda=std::clamp(p.momentum*p.momentum/nu*g,thwaites_separation_lambda,thwaites_fit_end_lambda);
+    p.displacement=laminar_shape(p.lambda)*p.momentum;
+    return p;
+}
+
+LaminarBranch march_thwaites(std::span<const EdgeSample> edge,double nu,bool past_separation) {
     if(!(nu>0 && std::isfinite(nu)) || edge.size()<2 || edge.front().s!=0)
         throw std::invalid_argument("BL requires positive viscosity and a branch starting at s=0");
     for(std::size_t i=0;i<edge.size();++i) {
@@ -63,14 +75,14 @@ LaminarBranch march_thwaites(std::span<const EdgeSample> edge,double nu) {
         const auto [s0,u0]=edge[i-1];
         const auto [s1,u1]=edge[i];
         const double ds=s1-s0, gradient=(u1-u0)/ds;
-        if(q*gradient<=separation_lambda) {
+        if(!past_separation && q*gradient<=separation_lambda) {
             // The linear input gradient jumps at a data station.
             branch.states.back()=state(s0,u0,q,gradient,nu);
             branch.separated=true;
             break;
         }
         const double next=advance(q,u0,u1,ds);
-        if(next*gradient<=separation_lambda) {
+        if(!past_separation && next*gradient<=separation_lambda) {
             double lo=0,hi=1;
             for(int iteration=0;iteration<50;++iteration) {
                 const double t=(lo+hi)/2;
@@ -85,6 +97,7 @@ LaminarBranch march_thwaites(std::span<const EdgeSample> edge,double nu) {
         q=next;
         branch.states.push_back(state(s1,u1,q,gradient,nu));
     }
+    if(past_separation) for(auto& p:branch.states) p=thwaites_held(p,edge,nu);
     return branch;
 }
 

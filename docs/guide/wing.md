@@ -126,7 +126,7 @@ the strip's lift ([chapter 12](../theory/12-wing-strips.md)).
 | `transition` | Settings of the predicted transition, as in [aero-solve](case-file.md) |
 | `n_critical` | Amplification $N$ at which transition starts. Default 9 |
 | `amplification_shape` | Shape factor fed to the growth rate, as in aero-solve: `falkner_skan_wedge` (default), `falkner_skan_lambda`, `thwaites_fit` or `finite_difference` |
-| `at_laminar_separation` | `transition` (default): switch there and flag the strip. `fail`: report the strip as failed. `aero-solve` fails by default |
+| `at_laminar_separation` | `transition` (default): switch there and flag the strip. With `displacement` coupling the laminar layer runs on past separation instead, and `n_critical` alone decides. `fail`: report the strip as failed. `aero-solve` fails by default |
 | `drag_station_x_over_c` | Where the layers end and the drag is taken. Further forward, strips march to a higher lift, and the drag is a few percent lower. Default 0.98. Not with `displacement` coupling, whose layers run to the trailing edge |
 | `section_panels` | Panels on the section. Default 400, or 512 with `displacement` coupling |
 | `coupling` | `one_way` (default): the layers do not change the lift. `displacement`: they do. See [below](#lift-with-boundary-layers) |
@@ -212,10 +212,10 @@ Rounded, at 4°:
   start that was tried, and `gentle_start`. That is true if the strip was last begun afresh with the second, gentler start
   ([chapter 12](../theory/12-wing-strips.md#how-far-the-start-reaches)), or failed with it. Many updates on strips with a
   `failure` say where the time of a slow run goes.
-- Give a trip and a transition length. An abrupt trip, or a predicted onset that moves, can keep
-  a strip from converging.
-- **Without a trip, do not rank wings by `profile_drag` from coupled layers.** Where the layer separates before transition, the same section has
-  [many converged states](../theory/10-validation.md#one-case-many-converged-states), about 10% apart in drag, and the start of the iteration decides which one comes out.
+- Give a transition length. An abrupt switch can keep a strip from converging. Without a trip, nearly half of the sections
+  that were tried at a Reynolds number of 1 million do not converge.
+- **Without a trip, `profile_drag` from coupled layers is too low.** On six sections it is [4% to 9% below the measured drag](../theory/10-validation.md#one-case-one-answer) at a Reynolds number of
+  6 million, and more so on thick ones, so a ranking favours thick sections. The result does not depend on the start of the iteration.
 - `section_thickness` shapes the flow that the layers see. It does not act on the lift by itself. On a real section,
   thickness raises the lift slope by nearly as much as the layers lower it, so give
   [`thickness`](#lift-with-thickness) as well.
@@ -491,10 +491,10 @@ case["slipstreams"] = [s.tube]          # also s.thrust_coefficient, s.radius an
 - Against seven measured tapered wings with NACA 44-series sections and aspect ratios of 8 to 12
   ([chapter 10](../theory/10-validation.md#seven-tapered-wings)), the lift slope of the thin wing is 2.6% to 6.5% too high, and
   with `thickness` alone 12% to 21%. With thickness and layers and a trip, on the four wings that can be run and near zero lift,
-  it is 2.5% to 4.1% above the smooth wing's, where it should lie below it, against a limit of 2%. The section behind the strips
-  is the likely cause: with layers its lift slope is 4.4% to 5.4% above the measured one on sections 12% to 18% thick
+  it is 2.7% to 4.3% above the smooth wing's, where it should lie below it, against a limit of 2%. The section behind the strips
+  is the likely cause: with layers its lift slope is 4.6% to 5.5% above the measured one on sections 12% to 18% thick
   ([chapter 10](../theory/10-validation.md#the-sections-behind-these-wings)). Expect a wing with thickness and layers to have
-  at least 2.5% to 4% too much lift slope.
+  at least 2.7% to 4.3% too much lift slope.
 - All sections belong to the NACA four-digit family. The five-digit and other sections of real transport wings are not available yet.
 - The wake is straight along the free stream. It does not roll up.
 - Against one measured wing, a rectangular NACA 0012 of aspect ratio 5.9, the section load has

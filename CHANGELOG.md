@@ -5,6 +5,14 @@ a minor version may change case files or results.
 
 ## Unreleased
 
+### Changed
+
+- **Coupled sections and wings with predicted transition have [one answer per case](docs/theory/10-validation.md#one-case-one-answer). Results change.** Transition is predicted on the wall speed without the suction of its own switch, and laminar separation no longer sets it
+  ([chapter 12](docs/theory/12-wing-strips.md#transition-that-does-not-feel-its-own-switch)). On five sections that were not used to develop this, the drag from both starts agrees within 0.003%, and from 14 other critical amplifications within 0.01%, where it was up to 14% apart. At 6 million all 45 cases converge, where 35 did.
+  Three limits are missed: one section converges from 9 of 14 starts and not 10, transition is 0.059c ahead of XFOIL's against 0.05c, and the drag 9.0% above XFOIL's against 5%.
+  **The smooth drag now lies further below NACA Report 824:** 4.0%, 5.2% and 9.3% on the NACA 4412, 4415 and 4418, and 6.2%, 6.5% and 9.2% on the 23012, 23015 and 23018. Three limits that were met are missed. Transition held too far forward had hidden part of this.
+  With a trip, results change only where a layer turns turbulent ahead of it: wing lift slopes rise by up to 0.3%. Uncoupled layers do not change. The test is `wing-one-answer`.
+
 ### Added
 
 - The drag of the NACA 23012, 23015 and 23018 against NACA Report 824 ([chapter 10](docs/theory/10-validation.md#sections-without-the-break-in-the-mean-line)), as the test `wing-section-drag-230`. Their mean line has no break. At 6 million and smooth, the mean error over lifts from −0.4 to 0.3 is −3.6%, −4.1% and −6.7%, and the NACA 23018

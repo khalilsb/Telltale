@@ -31,6 +31,12 @@ struct EnergyFit {
     }
 };
 
+// Energy shape factor of a laminar layer, H < 4.35 (XFOIL 6.99 xblsys.f, SUBROUTINE HSL).
+inline double laminar_energy(double h) {
+    const double d=h-4.35;
+    return (.0111*d*d-.0278*d*d*d)/(h+1)+1.528-.0002*d*d*h*h;
+}
+
 struct ShearLag {
     static constexpr double ga=6.7,gb=.75,lag=5.6;
     double us,eq,uq,delta,eta;
@@ -67,8 +73,10 @@ struct TurbulentWall {
     TurbulentWall(double theta,double re,double hs)
         : h(EnergyFit(re).shape(hs)),hs(hs),re(re),cf(friction(h,re)),
           shear(h,hs,theta,re,cf,true) {}
-    double trip_shear() const {
-        const double root=1.8*std::exp(-3.3/(h-1))*std::sqrt(shear.eq);
+    double trip_shear() const { return trip_shear(h,shear.eq); }
+    // With the shape factor and the equilibrium shear of the layer before the switch.
+    static double trip_shear(double h,double eq) {
+        const double root=1.8*std::exp(-3.3/(h-1))*std::sqrt(eq);
         if (!(root>0)) throw std::domain_error("invalid shear at trip");
         return root*root;
     }

@@ -36,11 +36,15 @@ FOUR = (.04, .4)
 # Station, upper and lower ordinate, % of the chord, from the tables of the report, page 101. Behind 50% its open trailing edge begins to count.
 ORDINATES = {"23012": ((1.25, 2.67, -1.23), (10, 6.43, -2.92), (30, 7.55, -4.46), (50, 6.41, -4.17)),
              "23018": ((1.25, 4.09, -1.83), (10, 8.83, -5.22), (30, 10.55, -7.47), (50, 9.05, -6.81))}
-# Limits that the first run did not meet, with its values. A change of more than KNOWN_DRIFT fails the test, as in section_drag.py.
-KNOWN_UNMET = {"Section drag, NACA 23018, smooth, 6 million: mean error of the drag, either way": .0670446,
-               "Section drag, NACA 23018, smooth, 6 million: error of the ratio, either way": .0314203,
-               "Section drag, NACA 23015, rough, 6 million: error of the ratio, either way": .0466663,
-               "Section drag, NACA 23018, rough, 6 million: error of the ratio, either way": .0731861}
+# Limits that are not met. A change of more than KNOWN_DRIFT fails the test, as in section_drag.py. The values are those since transition no longer
+# feels the switch (switch-limits.md). The first run, before that: the NACA 23012 and 23015 met the limit of the mean error, with 0.0362 and 0.0409, and
+# the other four were 0.0670446, 0.0314203, 0.0466663 and 0.0731861.
+KNOWN_UNMET = {"Section drag, NACA 23012, smooth, 6 million: mean error of the drag, either way": .0617598,
+               "Section drag, NACA 23015, smooth, 6 million: mean error of the drag, either way": .0645301,
+               "Section drag, NACA 23018, smooth, 6 million: mean error of the drag, either way": .0921032,
+               "Section drag, NACA 23018, smooth, 6 million: error of the ratio, either way": .0371672,
+               "Section drag, NACA 23015, rough, 6 million: error of the ratio, either way": .0505116,
+               "Section drag, NACA 23018, rough, 6 million: error of the ratio, either way": .0796981}
 KNOWN_DRIFT = .005
 FIVE = (.2025, 15.957)                                 # the 230 mean line: where its curvature ends, and its constant k1
 
@@ -201,7 +205,7 @@ def compare(found, measured):
         except AssertionError as error:
             failures.append(str(error))
         if known is not None and abs(value-known) > KNOWN_DRIFT:
-            failures.append(f"{name}: {value:.6g}, and {known:.6g} in the first run")
+            failures.append(f"{name}: {value:.6g}, and {known:.6g} is recorded")
 
     both = {key: score(points, PchipInterpolator(*measured[key[:3]])) for key, points in found.items()}
     for (s, surface, re, varied), points in found.items():
@@ -295,14 +299,15 @@ STATES = {"NACA 23015, 1°, lower side": (dict(points=.15), 1., "lower"), "NACA 
 
 
 def states(verify):
-    """Both converged states of a few cases, and the wall speed about the switch: {name: {start: (x, speed, x and N of transition)}}."""
+    """Both converged states of a few cases, and the wall speed about the switch: {name: {start: (x, speed, x and N of transition)}}. With the
+    treatment of transition from before switch-limits.md, which `onset_feels_switch` keeps for this: there is one state since."""
     wanted = [(name, only) for name in STATES for only in ("standard", "gentle")]
 
     def one(w):
         section, alpha, side = STATES[w[0]]
         if "points" in section:
             section = dict(points=spaced(sides(section["points"])))
-        r = call(verify, dict(section, alpha=[alpha], only=w[1], reynolds=6e6, transition_length=.01))
+        r = call(verify, dict(section, alpha=[alpha], only=w[1], reynolds=6e6, transition_length=.01, onset_feels_switch=True))
         if not r["converged"]:
             raise RuntimeError(f"{w}: not converged")
         x, speed = np.array(r[side]["x"]), np.array(r[side]["speed"])
@@ -328,14 +333,15 @@ SEEDS = (5., 5.5, 6., 6.5, 7., 7.5, 8., 8.5, 9.5, 10., 11., 12., 14., 30.)
 
 
 def families(verify):
-    """States at a critical amplification of 9 reached from states at others, and what then happens at 30: {name: [(x lower, drag)]}. Added after the review."""
+    """States at a critical amplification of 9 reached from states at others, and what then happens at 30: {name: [(x lower, drag)]}. Added after the review.
+    As states(), with the treatment of transition from before. one_answer.py does the same with the present one."""
     wanted = [(name, seed) for name in FAMILIES for seed in SEEDS]
 
     def one(w):
         section, alpha = FAMILIES[w[0]]
         if "points" in section:
             section = dict(points=spaced(sides(section["points"])))
-        return call(verify, {**section, "alpha": [alpha]*3, "n_critical": [w[1], 9., 30.], "continue": True, "reynolds": 6e6, "transition_length": .01}, every=True)
+        return call(verify, {**section, "alpha": [alpha]*3, "n_critical": [w[1], 9., 30.], "continue": True, "reynolds": 6e6, "transition_length": .01, "onset_feels_switch": True}, every=True)
 
     with ThreadPoolExecutor(workers(len(wanted), 8)) as pool:
         runs = dict(zip(wanted, pool.map(one, wanted)))

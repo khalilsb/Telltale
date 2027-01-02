@@ -10,6 +10,9 @@ namespace aero {
 namespace {
 using Vector = std::vector<double>;
 constexpr int depth = 8, settled_passes = 3, longest_wait = 6;
+// Weight of the mixing where transition is predicted without the suction of the switch, for either start. The laminar
+// layer close to separation answers a small change of the speed with a large one of its displacement.
+constexpr double predicted_weight = 0.05;
 // Without displacement the speed falls too steeply at the trailing edge for an attached
 // layer. The first passes continue it in a straight line from `from` instead, and the
 // later ones bring in the true speed: a quarter more of it whenever the residual falls
@@ -44,7 +47,9 @@ double largest(const Vector& a, std::size_t from, std::size_t to) {
 // Both sides from stagnation to the trailing edge. The stations are the middles of the
 // panels, as in the cut-cell solver; the last one continues the speed of the two
 // before it in a straight line to the edge.
-SectionSides sides(const DisplacedSection& section, const Vector& speed, double true_part, double start_x) {  // Start::from
+// With `other`, the sides have its speeds, at the stations that belong to `speed`.
+SectionSides sides(const DisplacedSection& section, const Vector& speed, double true_part, double start_x,   // Start::from
+                   const Vector* other = nullptr) {
     const auto& nodes = section.nodes();
     const auto& arc = section.arc();
     const std::size_t n = section.panels();
@@ -76,6 +81,8 @@ SectionSides sides(const DisplacedSection& section, const Vector& speed, double 
             const double distance = std::abs(s[k]-s0);
             if (distance < 1e-9) continue;
             double v = -step*u[k];
+            if (other)
+                if (const double w = -step*0.5*((*other)[k]+(*other)[k+1]); w > 0) v = w;
             if (true_part < 1 && x[k] > start_x && e.size() > 10) {
                 if (ahead.size() < 2) ahead = {e[e.size()-2], e.back()};
                 const auto &p = ahead[1], &q = ahead[0];
@@ -156,6 +163,7 @@ struct Problem {
     const StripLayerSettings& layer;
     double strength;
     Start start;
+    bool onset_feels_switch;
 
     // Fills `pass` as far as it gets; returns why it stopped, if it did.
     std::optional<StripFailure> run(const Vector& applied, double true_part, Pass& pass) const {
@@ -175,12 +183,21 @@ struct Problem {
             auto both = sides(section, flow.wall, true_part, start.from);
             pass.upper.flow = std::move(both.upper);
             pass.lower.flow = std::move(both.lower);
+            // The displacement grows everywhere but where the layer turns turbulent: only there does the wall suck.
+            std::optional<SectionSides> ahead;
+            if (!onset_feels_switch) {
+                Vector blowing(wall.begin(), wall.end());
+                for (double& v : blowing) v = std::max(v, 0.);
+                const auto other = section.solve(pass.alpha, blowing, wake).wall;
+                ahead = sides(section, flow.wall, true_part, start.from, &other);
+            }
             // March both sides even if the first fails, so that each can be looked at.
             std::optional<StripFailure> failure;
             for (auto* side : {&pass.upper, &pass.lower}) {
                 at = side == &pass.upper ? "upper" : "lower";
                 try {
-                    march_side(*side, nu, layer, true);
+                    march_side(*side, nu, layer, true, !ahead ? std::span<const EdgeSample>()
+                                                       : side == &pass.upper ? ahead->upper.edge : ahead->lower.edge);
                 } catch (const LayerFailure& e) {
                     if (!failure) failure = StripFailure{at, e.what(), side->flow.x_at(e.s)};
                 } catch (const std::domain_error& e) {
@@ -246,8 +263,9 @@ CoupledSection couple_section(const DisplacedSection& section, SectionTarget tar
     out.lift_one_way = section.solve(*one_way, no_wall, no_wake).lift;
 
     // One start, to convergence or failure. Fills the fields of `out` that belong to the coupled flow.
-    auto run = [&](const Start& how) {
-        const Problem problem{section, target, 1/reynolds, layer, settings.strength, how};
+    auto run = [&](Start how, bool feels) {
+        if (!feels) how.weight = predicted_weight;
+        const Problem problem{section, target, 1/reynolds, layer, settings.strength, how, feels};
         out.wall_residual = out.wake_residual = 0;   // not those of a start that was tried before
         Vector applied(none), good;   // good: the last displacement whose layers stayed attached
         if (start) {
@@ -323,12 +341,33 @@ CoupledSection couple_section(const DisplacedSection& section, SectionTarget tar
             }
         }
     };
+    const bool old = settings.onset_feels_switch || layer.envelope.shape == AmplificationShape::finite_difference;
+    // Transition of a side is not at the trip. A side of a run that failed keeps the onset it had.
+    auto predicted = [&out] {
+        auto one = [](const StripSide& side) { return side.onset && side.onset->cause != TransitionCause::trip; };
+        return one(out.upper) || one(out.lower);
+    };
+    // One start in the way that the case calls for. With a trip that is the old one, unless a side turns turbulent ahead
+    // of the trip, or did when the run failed. What the new way then finds with both sides at the trip is not taken for a
+    // run that failed: that is for the old way to find.
+    auto attempt = [&](const Start& how) {
+        if (!old && !layer.trip) return run(how, false);
+        run(how, true);
+        if (old || !predicted()) return;
+        const auto first = out;
+        run(how, false);
+        if (first.converged || !out.converged || predicted()) return;
+        const int updates = out.updates;
+        out = first;
+        out.updates = updates;
+    };
+    // The gentle start is tried only if the standard one finds nothing, so it changes no answer of that. A given
+    // displacement is its own start. The caller starts again without one if it fails.
     using Choice = CouplingSettings::Start;
-    // A given displacement is its own start. The caller starts again without one if it fails.
-    if (start || settings.start != Choice::gentle) run(standard);
+    if (start || settings.start != Choice::gentle) attempt(standard);
     if (!start && !out.converged && settings.start != Choice::standard) {
         out.gentle_start = true;
-        run(gentle);
+        attempt(gentle);
     }
     return out;
 }

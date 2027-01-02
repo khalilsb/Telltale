@@ -143,5 +143,15 @@ One reviewer, on 30 December 2026. No scored value changed. The reviewer read th
 
 ## Later
 
+**31 December 2026: the program changed, and with it the results.** Transition no longer feels its own switch ([switch-limits.md](switch-limits.md)). The comparison was repeated with the same limits. The tables above are those of the first run.
+
+| 6 million | First run | Now | Limit | Met |
+|---|---:|---:|---:|---|
+| NACA 4412, 4415, 4418, smooth: mean error of the drag | +1.7%, 0.0%, **−6.0%** | −4.0%, **−5.2%**, **−9.3%** | 5% | only on the 4412 |
+| Error of the ratio to the 4412, smooth: 4415, 4418 | −1.7%, **−7.5%** | −1.3%, **−5.5%** | 3% | not on the 4418 |
+| The same, tripped against rough | −1.1%, −1.9% | −1.0%, −1.4% | 3% | yes |
+
+The level is the same within 0.1% with 400 to 700 panels and from both starts. **The good level of the first run was partly luck.** What follows was written before this change.
+
 The [comparison on the NACA 230-series](section-drag-230-limits.md#after-the-first-run-one-case-many-results) found, also on 30 December 2026, that the coupled layers with predicted transition have many converged states. On the NACA 4412 the drag differs by up to 9.4%
 between the two starts of the program. So two statements above are too strong: that the critical amplification hardly enters, and that the number of panels alone moves the level. Much of the change with panels is a change of state: with 400 panels the NACA 4412 at −4° has transition at 0.57c and a drag of 0.00624, just as from the gentle start with 512. The missed ratio stands: 5.7% too low from the other start.

@@ -250,8 +250,10 @@ double EnvelopeBranch::rate_shape(double s) const {
 EnvelopeBranch march_envelope(std::span<const EdgeSample> edge,double nu,const EnvelopeSettings& settings) {
     if (!(settings.n_critical>0 && std::isfinite(settings.n_critical)))
         throw std::invalid_argument("critical amplification must be positive");
+    if (settings.past_separation && settings.shape==AmplificationShape::finite_difference)
+        throw std::invalid_argument("the finite-difference layer cannot run on past separation");
     EnvelopeBranch b;
-    b.laminar=march_thwaites(edge,nu);
+    b.laminar=march_thwaites(edge,nu,settings.past_separation);
     b.edge.assign(edge.begin(),edge.end());
     b.nu=nu;
     b.settings=settings;
@@ -262,7 +264,7 @@ EnvelopeBranch march_envelope(std::span<const EdgeSample> edge,double nu,const E
     }
     b.n.push_back(0);
     b.n_clamped.push_back(0);
-    const auto& st=b.laminar.states;
+    auto& st=b.laminar.states;
     for (std::size_t k=1;k<st.size();++k) {
         const auto f=interval(b,k);
         const double span=st[k].s-st[k-1].s;
@@ -278,6 +280,7 @@ EnvelopeBranch march_envelope(std::span<const EdgeSample> edge,double nu,const E
                 if (b.n[k-1]+integrate(f,mid).total>=settings.n_critical) hi=mid; else lo=mid;
             }
             b.s_critical=hi==span ? st[k].s : st[k-1].s+hi;
+            if (settings.past_separation) st.resize(k+1);
         }
     }
     b.n_end=b.n.back();
@@ -329,7 +332,10 @@ OnsetPlan plan_onset(std::span<const EdgeSample> edge,double nu,std::optional<do
             const auto a=upstream.back();
             upstream.push_back({s,std::lerp(a.speed,split->speed,(s-a.s)/(split->s-a.s))});
         }
-        return march_thwaites(upstream,nu);
+        auto branch=march_thwaites(upstream,nu,settings.past_separation);
+        // The last states need the gradient behind s, too.
+        if (settings.past_separation) for (auto& p:branch.states) p=thwaites_held(p,edge,nu);
+        return branch;
     };
     auto at_separation=[&]{
         on.cause=TransitionCause::laminar_separation;
@@ -362,7 +368,9 @@ OnsetPlan plan_onset(std::span<const EdgeSample> edge,double nu,std::optional<do
 }
 
 PredictedBranch continue_onset(std::span<const EdgeSample> edge,double nu,const OnsetPlan& plan,
-                               AtLaminarSeparation at_separation,double length,TurbulentModel model) {
+                               AtLaminarSeparation at_separation,double length,TurbulentModel model,
+                               std::span<const EdgeSample> laminar_edge) {
+    if (!laminar_edge.empty() && laminar_edge.size()!=edge.size()) throw std::invalid_argument("the laminar speeds need the same stations");
     if (!(length>=0 && std::isfinite(length))) throw std::invalid_argument("transition length must be nonnegative");
     const auto& on=plan.onset;
     PredictedBranch out{{},{},{},on};
@@ -373,12 +381,14 @@ PredictedBranch continue_onset(std::span<const EdgeSample> edge,double nu,const 
         throw LayerFailure(text,{},on.s);
     }
     // A blend needs a laminar continuation, which neither separation nor the
-    // last station has: both switch abruptly.
+    // last station has: both switch abruptly. With speeds of its own the laminar part runs on past separation.
+    const bool own=!laminar_edge.empty();
     const bool abrupt=on.cause==TransitionCause::laminar_separation || on.cause==TransitionCause::trailing_edge;
     detail::TripBranch branch;
     try {
         branch=detail::continue_after_trip(edge,nu,plan.laminar,abrupt ? 0. : length,model,
-                                           {.cut_blend_at_laminar_separation=true,.hold_shape_above_fit=true});
+                                           {.cut_blend_at_laminar_separation=!own,.hold_shape_above_fit=true,
+                                            .laminar_edge=laminar_edge,.hold_past_separation=own,.keep_energy=own});
     } catch (const LayerFailure&) {
         throw;
     } catch (const std::domain_error& e) {

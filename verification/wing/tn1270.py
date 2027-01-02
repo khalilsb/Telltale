@@ -44,14 +44,15 @@ AREA_LIMIT, MAC_LIMIT, COUNT_LIMIT, BRACKET_LIMIT, RATIO_LIMIT = .002, .01, 3, .
 COUPLED_AREA = .995
 PARTLY_COUPLED_PASSES = 10                             # issue #103: coupled-start-limits.md, the cost of a strip that fails
 MAX_PASSES = 40                                        # CoupledWing::max_passes: the loop stops there, settled or not
-# Limits the first run (of 4d10e6d) did not meet, with their values: the coupled slope lies above the smooth wing's. A
-# change of more than KNOWN_DRIFT, or a change in which limits are unmet, fails the test.
+# Limits that are not met: the coupled slope lies above the smooth wing's. A change of more than KNOWN_DRIFT, or a change in
+# which limits are unmet, fails the test. The values are those since transition ahead of the trip no longer feels its own
+# switch (switch-limits.md). They were 0.0290812 and 0.0393222 in the first run (of 4d10e6d), and 0.0250539 and 0.0410244
+# in that of the two added wings (the program of 1635af6, the limits of 7981984).
 KNOWN_UNMET = {
-    "2.5-8-44,16, coupled with a trip: slope outside the bracket from the rough 0.0774 to the smooth 0.082, over the smooth": .0290812,
-    "3.5-8-44,14.7, coupled with a trip: slope outside the bracket from the rough 0.0785 to the smooth 0.0812, over the smooth": .0393222,
-    # The two added wings, in their first run: the program of 1635af6, the limits of 7981984.
-    "2.5-10-44,20, coupled with a trip: slope outside the bracket from the rough 0.0796 to the smooth 0.086, over the smooth": .0250539,
-    "3.5-10-44,18.4, coupled with a trip: slope outside the bracket from the rough 0.079 to the smooth 0.0852, over the smooth": .0410244,
+    "2.5-8-44,16, coupled with a trip: slope outside the bracket from the rough 0.0774 to the smooth 0.082, over the smooth": .0322307,
+    "3.5-8-44,14.7, coupled with a trip: slope outside the bracket from the rough 0.0785 to the smooth 0.0812, over the smooth": .0420868,
+    "2.5-10-44,20, coupled with a trip: slope outside the bracket from the rough 0.0796 to the smooth 0.086, over the smooth": .0267982,
+    "3.5-10-44,18.4, coupled with a trip: slope outside the bracket from the rough 0.079 to the smooth 0.0852, over the smooth": .0428986,
 }
 KNOWN_DRIFT = .002
 
@@ -223,7 +224,7 @@ def compare(wings, tables, found):
         except AssertionError as error:
             failures.append(str(error))
         if known is not None and not (abs(value) >= limits["below"] and abs(value-known) < KNOWN_DRIFT):
-            failures.append(f"{name}: {value:.6g}, and {known:.6g} in the first run")
+            failures.append(f"{name}: {value:.6g}, and {known:.6g} is recorded")
 
     thin = {}
     for name, w in wings.items():

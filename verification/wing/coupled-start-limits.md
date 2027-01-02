@@ -336,3 +336,7 @@ Nine sections like that strip were then run with both programs, with thicknesses
 the start finds such a section is a matter of chance, with either rule.
 
 The 0.001 and the limit stay as they were.
+
+## After the change of transition, 31 December 2026
+
+Transition [no longer feels its own switch](switch-limits.md). Cases whose layers turn turbulent ahead of the trip move. One more case of the first set is found, 65 of 105: the NACA 4412 at 8°, with a shape factor of 2.73 at the trailing edge. The lift from the two starts differs by up to 0.0011 in place of 0.00095, the incidence found for a lift is within 0.0080° in place of 0.0053°, and 9 of 24 continued runs converge in place of 8, within 0.00034 in place of 0.00067. Which limits are met does not change. The tables above are those of the first run.

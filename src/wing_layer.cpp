@@ -7,21 +7,34 @@
 #include <stdexcept>
 
 namespace aero {
-void march_side(StripSide& side, double nu, const StripLayerSettings& settings, bool quick) {
+void march_side(StripSide& side, double nu, const StripLayerSettings& settings, bool quick, std::span<const EdgeSample> ahead) {
     const auto trip = settings.trip ? std::optional(side.flow.arc_at(*settings.trip)) : std::nullopt;
     std::span<const EdgeSample> edge(side.flow.edge);
+    const auto laminar_edge = ahead;
     auto envelope = settings.envelope;
     if (quick) {
         envelope.tolerance = 1e-8;
         if (trip) {
             const auto past = std::upper_bound(edge.begin(), edge.end(), *trip, [](double s, const EdgeSample& e) { return s < e.s; });
             edge = edge.first(std::min(edge.size(), static_cast<std::size_t>(past-edge.begin())+1));
+            if (!ahead.empty()) ahead = ahead.first(edge.size());
         }
     }
-    const auto plan = plan_onset(edge, nu, trip, envelope);
+    auto predict = [&] {
+        if (ahead.empty()) return plan_onset(edge, nu, trip, envelope);
+        if (settings.at_separation == AtLaminarSeparation::fail) {
+            auto plan = plan_onset(ahead, nu, trip, envelope);
+            if (plan.onset.cause == TransitionCause::laminar_separation) return plan;   // continue_onset refuses it
+        }
+        auto past = envelope;
+        past.past_separation = true;
+        return plan_onset(ahead, nu, trip, past);
+    };
+    const auto plan = predict();
     side.onset = plan.onset;
     side.onset_x = side.flow.x_at(plan.onset.s);
-    auto branch = continue_onset(side.flow.edge, nu, plan, settings.at_separation, settings.transition_length, settings.model);
+    auto branch = continue_onset(side.flow.edge, nu, plan, settings.at_separation, settings.transition_length, settings.model,
+                                 laminar_edge);
     side.onset = branch.onset;
     side.rows = std::move(branch.rows);
 }

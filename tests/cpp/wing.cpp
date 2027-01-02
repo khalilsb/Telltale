@@ -204,9 +204,16 @@ void coupled_wing() {
     const auto easy = aero::couple_section(thick, two, 4e6, layer, first), same = aero::couple_section(thick, two, 4e6, layer);
     check(easy.converged && same.converged && !same.gentle_start && same.lift == easy.lift && same.updates == easy.updates,
           "a section that the standard start finds is left to it");
-    // At 8 degrees no start finds it. The gentle one stops when it is stuck and not after its 100 retreats, 178 updates (issue #103).
-    const auto stuck = aero::couple_section(thick, {aero::SectionTarget::Kind::alpha, 8}, 4e6, layer);
+    // At 8 degrees no start finds it while the onset feels the switch. The gentle one stops when it is stuck and not after its
+    // 100 retreats, 178 updates (issue #103). Without that suction the gentle start finds it. At 8.5 degrees both ways fail.
+    aero::CouplingSettings feels;
+    feels.onset_feels_switch = true;
+    const aero::SectionTarget eight{aero::SectionTarget::Kind::alpha, 8};
+    const auto stuck = aero::couple_section(thick, eight, 4e6, layer, feels), freed = aero::couple_section(thick, eight, 4e6, layer);
     check(!stuck.converged && stuck.gentle_start && stuck.failure && stuck.updates < 140, "a stuck start gives up: " + std::to_string(stuck.updates));
+    check(freed.converged && freed.gentle_start && !freed.failure && freed.drag, "an onset that does not feel the switch finds it");
+    const auto neither = aero::couple_section(thick, {aero::SectionTarget::Kind::alpha, 8.5}, 4e6, layer);
+    check(!neither.converged && neither.failure && neither.updates < 140, "both ways give up: " + std::to_string(neither.updates));
 
     // A flat wing lowered evenly by d is the wing at an incidence lower by d, to second order in d.
     const aero::Wing flat = rectangle(3);

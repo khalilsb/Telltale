@@ -161,3 +161,17 @@ One reviewer, on 30 December 2026. The data, the geometry, the frozen part of th
 - The place of transition from the gentle start was said to be nearly the predicted one. That holds in the four cases of the figure, not everywhere.
 - One symbol was missing, the NACA 23012 at 6 million and a lift of −0.72, half under another. There are 169 and not 168. It moves the measured drag at a lift of −0.4 by 0.02%.
 - Two limits of the geometry checks in the script were not in this file: 1e-9 chords for the points against those of the program, and 0.03% of the chord for the ordinates up to half chord. They were set with the script, after the limits above. Nearer the tail the difference grows to 0.15%, because the program closes the trailing edge.
+
+## Later
+
+**31 December 2026: the program changed, and with it the results.** Transition no longer feels its own switch ([switch-limits.md](switch-limits.md)). The comparison was repeated with the same limits. The tables above are those of the first run.
+
+| 6 million | First run | Now | Limit | Met |
+|---|---:|---:|---:|---|
+| NACA 23012, 23015, 23018, smooth: mean error of the drag | −3.6%, −4.1%, **−6.7%** | **−6.2%**, **−6.5%**, **−9.2%** | 5% | no |
+| Error of the ratio to the 23012, smooth: 23015, 23018 | −0.5%, **−3.1%** | −0.2%, **−3.7%** | 3% | not on the 23018 |
+| The same, tripped against rough | **+4.7%**, **+7.3%** | **+5.1%**, **+8.0%** | 3% | no |
+| Error of the lift at the step: 23012, 23015 | 0.019, 0.048 | 0.031, 0.044 | 0.1 | yes |
+
+A critical amplification of 7 in place of 11 now moves the level by 7.4%, 7.7% and 9.2% of the measured drag, so by the rule above it is not judged on any of the three. The sections about the many states describe the program before the change.
+The script still computes them, with `onset_feels_switch`.
