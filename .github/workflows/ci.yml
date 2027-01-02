@@ -14,19 +14,21 @@ concurrency:
 
 jobs:
   test:
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 180
+    name: ${{ matrix.system.name }} ${{ matrix.part }} of 4
+    runs-on: ${{ matrix.system.os }}
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
-        include:
+        system:
           - { name: Linux, os: ubuntu-latest, solver: build/ci/aero-solve }
           - { name: Windows, os: windows-latest, solver: build/ci/Release/aero-solve.exe }
+        # Together the four parts run every test once (aeroflow.verify.split).
+        part: [1, 2, 3, 4]
     env:
       # The stored outputs come from one MSVC version. Other compilers round differently.
       AERO_GOLDEN_RTOL: "1e-6"
-      AERO_SOLVE: ${{ github.workspace }}/${{ matrix.solver }}
+      AERO_SOLVE: ${{ github.workspace }}/${{ matrix.system.solver }}
     defaults:
       run:
         shell: bash
@@ -46,11 +48,11 @@ jobs:
           cmake -S . -B build/ci -DCMAKE_BUILD_TYPE=Release -DNLOHMANN_INCLUDE_DIR=build/json/include
           cmake --build build/ci --config Release --parallel
       - name: Run every test and accuracy check
-        run: aero verify --native build/ci --out build/results
+        run: aero verify --native build/ci --out build/results --part ${{ matrix.part }}/4
       - name: Keep the accuracy numbers
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: accuracy-${{ matrix.name }}
+          name: accuracy-${{ matrix.system.name }}-${{ matrix.part }}
           path: build/results/summary.json
           if-no-files-found: ignore

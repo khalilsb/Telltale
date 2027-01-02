@@ -22,6 +22,8 @@ def main():
     ver.add_argument("--out", type=Path, help="default: build/verification/REVISION")
     ver.add_argument("--jobs", type=int, help="run this many CTest tests at once, and pytest beside them "
                      "(default: one at a time)")
+    ver.add_argument("--part", help="k/n: run only the k-th of n parts of the tests, each of about the same time; "
+                     "pytest runs with the first (default: everything)")
     cmp = commands.add_parser("compare", help="list the recorded numbers in which two summaries differ")
     cmp.add_argument("first", type=Path)
     cmp.add_argument("second", type=Path)
@@ -90,13 +92,16 @@ def main():
         raise SystemExit(bool(failed))
     if args.command == "verify":
         out = (args.out or results).resolve()
-        failed = verify.verify(args.native.resolve(), out, args.jobs)
+        failed = verify.verify(args.native.resolve(), out, args.jobs, args.part)
         print(f"Summary in {out/'summary.json'}")
         raise SystemExit(bool(failed))
     path = args.summary or results/"summary.json"
     if not path.is_file():
         raise SystemExit(f"{path} not found. Run `aero verify` first.")
-    report.write(json.loads(path.read_text(encoding="utf-8")), ROOT/"docs/verification.md", ROOT/"docs/figures")
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    if "part" in summary:
+        raise SystemExit(f"{path} holds only part {summary['part']} of the tests. The report needs all of them.")
+    report.write(summary, ROOT/"docs/verification.md", ROOT/"docs/figures")
 
 
 if __name__ == "__main__":

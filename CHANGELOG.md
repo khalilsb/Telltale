@@ -15,6 +15,7 @@ a minor version may change case files or results.
 
 ### Added
 
+- `aero verify --part k/n` runs the k-th of n parts of the tests. CI runs four on each system at once.
 - The drag of the NACA 23012, 23015 and 23018 against NACA Report 824 ([chapter 10](docs/theory/10-validation.md#sections-without-the-break-in-the-mean-line)), as the test `wing-section-drag-230`. Their mean line has no break. At 6 million and smooth, the mean error over lifts from −0.4 to 0.3 is −3.6%, −4.1% and −6.7%, and the NACA 23018
   has 3.1% too little drag against the 23012, over the four lifts of five that it reaches. Four limits are missed: 5% and 3% for these two, and 3% for the ratios of the tripped sections to the rough ones. The lift at which transition on the lower side leaves the nose is within 0.1 of the measured one.
   **A finding about every smooth section with coupled layers:** with predicted transition the same case has [many converged states](docs/theory/10-validation.md#one-case-many-converged-states), about 10% apart in drag, by the start of the iteration. The abrupt switch to turbulent at laminar separation causes the separation that keeps it in place, often well ahead of the predicted transition. No results change. `aero-verify --coupled-section` takes `n_critical`, one or one for each run, and gives the amplification at transition.
