@@ -1,5 +1,6 @@
 import json
 import math
+import re
 
 import pytest
 
@@ -78,6 +79,34 @@ def test_jobs_run_ctest_in_parallel_only_when_asked(tmp_path):
     assert serial["native"][0] == "C:/cmake/bin/ctest.exe" and "-j" not in serial["native"]
     assert verify.commands(tmp_path, tmp_path, 12)["native"][-2:] == ["-j", "12"]
     assert verify.commands(tmp_path, tmp_path, 12)["python"] == serial["python"]
+
+
+def listed(**tests):
+    return [dict(name=n.replace("_", "-"), properties=[dict(name="COST", value=float(c)), dict(name="PROCESSORS", value=p)]
+                 if c else [dict(name="TIMEOUT", value=1500.)]) for n, (c, p) in tests.items()]
+
+
+def test_parts_hold_every_test_once():
+    tests = listed(wing_a=(900, 8), wing_b=(300, 8), wing=(980, 1), plate=(0, 1), nose=(0, 1), edge=(120, 4))
+    for n in (1, 2, 4, 6):
+        parts = verify.split(tests, n)
+        assert len(parts) == n and all(parts)
+        assert sorted(sum(parts, [])) == sorted(t["name"] for t in tests)
+        assert parts == verify.split(tests[::-1], n)                 # whatever order ctest lists them in
+    assert verify.split(tests, 4)[0] == ["wing-a"]                   # the longest alone
+
+
+def test_part_selects_whole_names(tmp_path):
+    (tmp_path/"CMakeCache.txt").write_text("CMAKE_CTEST_COMMAND:INTERNAL=ctest\n", encoding="utf-8")
+    chosen = verify.commands(tmp_path, tmp_path, names=["wing", "nlf0416-cut-cells"])["native"]
+    pattern = re.compile(chosen[chosen.index("-R")+1])
+    assert [n for n in ("wing", "wing-a", "semispan-wing", "nlf0416-cut-cells") if pattern.search(n)] == ["wing", "nlf0416-cut-cells"]
+
+
+@pytest.mark.parametrize("part", ["0/4", "5/4", "1", "1/0", "a/b", "1/4 "])
+def test_wrong_part_is_refused(tmp_path, part):
+    with pytest.raises(SystemExit, match="give k/n"):
+        verify.part_of(tmp_path, part)
 
 
 def test_compare_ignores_order_and_times(tmp_path):
