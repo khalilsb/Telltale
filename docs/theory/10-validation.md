@@ -1187,7 +1187,7 @@ Left: every converged run of three sections at 6 million, started from 14 other 
 | Beside XFOIL: difference of the drag, mean | **+9.0%** | 5% | no |
 
 - **A case has one answer now.** It does not depend on the start or on the number of panels, and it follows the critical amplification. On the 230-series the amplification at transition behind 0.1c is 9 everywhere, where it was below 7 on 14 of 47 sides.
-- **More cases converge.** Those of the NACA 2412 that do not, from other critical amplifications, still have a residual of 2 to 8 ten-thousandths when the count of updates is used up. At 1 million nearly half of the cases still fail. That row has no limit.
+- **More cases converge.** Those of the NACA 2412 that do not, from other critical amplifications, still have a residual of 2 to 8 ten-thousandths when the count of updates is used up. So close to the tolerance, their number depends on the compiler: 9 of 14 converge on Windows and 11 on Linux. At 1 million nearly half of the cases still fail. That row has no limit.
 - **Transition is 0.02c to 0.09c ahead of XFOIL's in every case.** A likely reason is the laminar shape factor. Here it comes from Thwaites' method, and in XFOIL from a second equation. [Chapter 6](06-boundary-layers.md#the-shape-rules-on-an-airfoil) shows that this choice moves transition by as much. It was not tested on these cases.
   XFOIL did not converge on the NACA 0012 at 0°, so eight of nine cases are compared.
 - **The drag is above XFOIL's, and on the NACA 4415, where both can be compared, below the measured one.** So XFOIL's drag is even lower, and it only shows what the same kind of method gives.

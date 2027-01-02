@@ -22,7 +22,8 @@ SAME, SAME_ABRUPT, LEAST, SPREAD, SEEDED = .001, .005, 40, .002, 10        # swi
 FORWARD, BY_PANELS, PLACE, DRAG = .002, .02, .05, .05
 BEHIND = .6                                            # a trip that transition does not reach; added after the review
 # Limits that the first run did not meet (the limits and the program of e61e38d): {check: (value, how far it may move)}.
-KNOWN_UNMET = {"One answer, NACA 2412 at 1°, 6 million, from other critical amplifications: runs that converge, of 14": (9., 1.),
+# The first is a count, 9 with the Windows compiler and 11 with the Linux one: the runs left over stop just short of the tolerance.
+KNOWN_UNMET = {"One answer, NACA 2412 at 1°, 6 million, from other critical amplifications: runs that converge, of 14": (9., 2.),
                "One answer beside XFOIL: distance of transition, mean, chords": (.0586243, .005),
                "One answer beside XFOIL: difference of the drag, mean, either way": (.0898322, .005)}
 SECTIONS = {"0015": (0., .15), "2412": (.02, .12), "2415": (.02, .15), "4415": (.04, .15), "23012": (None, .12)}
